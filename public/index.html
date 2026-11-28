@@ -1469,21 +1469,29 @@
   .up-gmore{align-self:flex-start;border:0;background:none;padding:2px 6px;font:inherit;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;border-radius:6px}
   .up-gmore:hover{background:var(--accent-weak)}
   /* To do card (home): one row per poll, a chip per thing to do, reply-by date on the right (amber when today / tomorrow). */
-  .td-list{display:flex;flex-direction:column;margin-top:var(--s3)}
-  .td-row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px;border-radius:var(--r)}
-  .td-row+.td-row{border-top:1px solid var(--line);border-radius:0}
-  .td-row .tile{margin-top:2px}
-  .td-b{min-width:0;display:flex;flex-direction:column;gap:6px}
-  .td-t{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} a.td-t:hover{text-decoration:none;color:var(--accent)}
-  .td-cs{display:flex;flex-wrap:wrap;gap:6px}
-  .td-c{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px;background:var(--accent-weak);color:var(--accent-ink);max-width:100%}
-  .td-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .td-c svg{width:14px;height:14px;flex:none}
-  .td-c:hover{text-decoration:none;filter:brightness(.96)}
-  .td-dl{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;margin-top:3px} .td-dl svg{width:14px;height:14px}
-  .td-row.soon .td-dl{padding:2px 8px;border-radius:999px;background:var(--maybe-bg);color:var(--maybe-ink);margin-top:0}
+  .td-list{display:flex;flex-direction:column;gap:var(--s3)}
+  .td-gh{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--muted);padding:0 2px 6px} .td-gh svg{width:14px;height:14px}
+  .td-g.soon .td-gh{color:var(--maybe-ink)}
+  .td-r{display:grid;grid-template-columns:22px 32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 6px;border-top:1px solid var(--line);color:var(--ink);border-radius:0}
+  .td-r:hover{text-decoration:none;background:var(--sunken)}
+  .td-ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;flex:none;transition:border-color .15s}
+  .td-r:hover .td-ck{border-color:var(--accent)}
+  .td-ck svg{width:13px;height:13px;stroke-width:3}
+  .td-r.done .td-ck{background:var(--yes);border-color:var(--yes);color:#fff}
+  .td-r.done .td-t{text-decoration:line-through;color:var(--muted);font-weight:500}
+  .td-r.done .tile{opacity:.6}
+  .td-b{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .td-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .td-s{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .td-dl{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .td-dl.soon{padding:2px 9px;border-radius:999px;background:var(--maybe-bg);color:var(--maybe-ink)}
+  .td-all{display:flex;align-items:center;gap:8px;margin:0;font-weight:600;color:var(--yes-dark)} .td-all svg{width:18px;height:18px}
+  .td-wk{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap} .td-wk[hidden]{display:none}
+  .td-bar{display:inline-block;width:56px;height:5px;border-radius:3px;background:var(--empty);overflow:hidden} .td-bar i{display:block;height:100%;background:var(--yes);border-radius:3px}
+  #hp_todo .card-h .pill[hidden]{display:none}
   .mrow-q.off{opacity:.45}
   .pc-td{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--maybe-bg);color:var(--maybe-ink)} .pc-td svg{width:13px;height:13px}
-  @media (max-width:560px){ .td-row{grid-template-columns:36px minmax(0,1fr);padding:10px 2px} .td-row .tile.sm{width:36px;height:36px;border-radius:10px} .td-dl{grid-column:2;margin-top:0} .td-row.soon .td-dl{justify-self:start} }
+  @media (max-width:560px){ .td-r{grid-template-columns:22px 32px minmax(0,1fr) auto;gap:8px;padding:9px 2px} }
   /* Phones: a week of day chips fills the width (swipe for the next), rows drop the time column and show it in the second line. */
   @media (max-width:560px){
     .up-strip{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 6 * 5px) / 7);gap:5px;scroll-snap-type:x mandatory;margin-inline:-2px;padding-inline:2px}
@@ -2153,14 +2161,22 @@
   /* in the poll header (brand band) */
   #hdr .pshare{max-width:560px;margin:12px 0 0}
   /* To do strip (todoSync): what the person answering still has to do. */
-  .todo{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;padding:7px 8px 7px 12px;max-width:720px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--on-brand)}
-  .todo>.tip{position:static} /* the bubble lines up with the strip, so it doesn't stick out past the screen edge (phones scrolled sideways) */
+  .todo{position:relative;display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:9px 10px 10px 12px;max-width:720px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--on-brand)}
+  .todo-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+  .todo-top>.tip{position:static} /* the bubble lines up with the strip, so it doesn't stick out past the screen edge (phones scrolled sideways) */
   .todo[hidden]{display:none} .todo .tip{color:var(--on-brand-muted)}
   .todo.soon{background:color-mix(in srgb,var(--maybe) 22%,transparent);border-color:color-mix(in srgb,var(--maybe) 55%,transparent)}
   .todo-h{display:inline-flex;align-items:center;gap:6px;font-size:13px} .todo-h svg{width:16px;height:16px;color:var(--maybe)}
+  .todo-bar{display:inline-block;width:64px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden} .todo-bar i{display:block;height:100%;background:var(--yes);border-radius:3px}
+  .todo-n{font-size:12px;color:var(--on-brand-muted)}
+  .todo-steps{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
+  .todo-s{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--on-brand-muted)} .todo-s.done>span{text-decoration:line-through}
+  .todo-s svg{width:15px;height:15px;color:var(--yes);stroke-width:3} .todo-s.wait svg{color:var(--on-brand-muted);stroke-width:2;width:13px;height:13px}
+  .todo-sep{color:var(--on-brand-muted);opacity:.7}
   .todo-c{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer;background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 3px rgba(0,0,0,.18)}
   .todo-c svg{width:14px;height:14px;color:var(--accent)} .todo-c:hover{transform:translateY(-1px)} .todo-c:focus-visible{outline:2px solid var(--maybe);outline-offset:2px}
-  .todo-dl{font-size:12px;color:var(--on-brand-muted)}
+  .todo-c.later{background:transparent;color:var(--on-brand);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)} .todo-c.later svg{color:var(--on-brand-muted)}
+  .todo-dl{font-size:12px;font-weight:600;color:var(--on-brand-muted)} .todo.soon .todo-dl{color:var(--on-brand)}
   .tdot{display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card);vertical-align:2px} .tdot[hidden]{display:none}
   .vpanel.flash,#wsme.flash{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent);transition:box-shadow .3s}
   #hdr .pshare-l{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);color:var(--on-brand-muted)}
@@ -4372,18 +4388,35 @@ document.addEventListener('keydown',e=>{ if(!$('calvdlg')?.open||e.target.closes
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); cvGo(e.key==='ArrowLeft'?-1:1); }
   else if(e.key==='t'){ cvGo(0); } });
 
-// To do card (home, signed in, above Upcoming): GET /api/me/todo = what's still open for me in polls I'm in (not my own, no role):
-// availability, questions left empty, votes, after-meeting questions. One row per poll with a chip per item; a chip opens the poll
-// with &todo=<kind>, which runs that item of the poll's own To do strip (TODO_GO). Loaded with Upcoming (ME.todo, a minute).
-const TD_SHOW=6, TD={at:0,busy:null,fail:false,all:false};
+// To do card (home, signed in, above Upcoming): GET /api/me/todo = what's still open for me in polls I'm in or own:
+// availability, questions left empty, votes, after-meeting questions. A checklist, one row per task, grouped by when it's due
+// (tdGroup: today / tomorrow, next 7 days, later, after meetings); a row opens the poll with &todo=<kind>, which runs that item of
+// the poll's own To do strip (TODO_GO). Loaded with Upcoming (ME.todo, a minute).
+// Finished tasks are worked out on this device only (localStorage `tdlog`, per account address, nothing sent): a task that was open
+// at the last load and is gone now (not because its reply-by date passed or the poll was hidden) counts as done; the card keeps
+// today's ticked at the bottom and shows "N of M done this week" (weeks start on Monday).
+const TD_SHOW=6, TD={at:0,busy:null,fail:false,all:false,log:null};
 const TD_TAB={avail:'',questions:'questions',vote:'meetings',after:'questions'};
 function tdLoad(){
   if(ME.todo&&Date.now()-TD.at<60000){ tdDraw(); return; }
   if(TD.busy) return;
-  TD.busy=api('GET','/me/todo').then(r=>{ ME.todo=r; TD.at=Date.now(); TD.fail=false; },()=>{ ME.todo=null; TD.at=0; TD.fail=true; })
+  TD.busy=api('GET','/me/todo').then(r=>{ ME.todo=r; TD.at=Date.now(); TD.fail=false; tdLogUpdate(r); },()=>{ ME.todo=null; TD.at=0; TD.fail=true; })
     .finally(()=>{ TD.busy=null; tdDraw(); if($('hp_ans')) homeDraw('ans'); });
 }
 const tdOf=id=>ME.todo?ME.todo.items.filter(it=>it.poll===id):[];
+const tdKey=it=>[it.poll,it.iid,it.kind,it.mid||'',it.date||''].join('|');
+const tdHidden=id=>[...(ME.polls||[]),...(ME.answered||[])].some(p=>p.id===id&&p.hidden);
+function tdWeekStart(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d.getTime(); }
+function tdLogUpdate(r){
+  const u=String(ME.user&&ME.user.email||'').toLowerCase(); let L=store.get('tdlog',null);
+  if(!L||L.u!==u||typeof L.open!=='object'||!Array.isArray(L.done)) L={u,open:{},done:[]};
+  const cur=new Set(r.items.map(tdKey)), today=isoL(new Date()), at=Date.now(), polls=new Map(r.polls.map(p=>[p.id,p]));
+  for(const [k,v] of Object.entries(L.open)) if(!cur.has(k)&&v&&v.it&&!(v.it.deadline&&v.it.deadline<today)&&!tdHidden(v.it.poll)) L.done.push({k,it:v.it,p:v.p,at});
+  L.open=Object.fromEntries(r.items.map(it=>[tdKey(it),{it,p:polls.get(it.poll)||null}]));
+  const wk=tdWeekStart(); L.done=L.done.filter(x=>x.at>=wk&&!cur.has(x.k)).slice(-100);
+  store.set('tdlog',L); TD.log=L;
+}
+function tdLog(){ const u=String(ME.user&&ME.user.email||'').toLowerCase(); if(!TD.log||TD.log.u!==u){ const L=store.get('tdlog',null); TD.log=L&&L.u===u&&Array.isArray(L.done)?L:{u,open:{},done:[]}; } return TD.log; }
 function tdText(it){
   if(it.kind==='avail') return t('Add your availability');
   if(it.kind==='vote') return it.n===1?t('Vote on the proposed times'):t('Vote in {n} polls for meeting times',{n:it.n});
@@ -4391,27 +4424,63 @@ function tdText(it){
   const q=it.n===1?t('Answer 1 question'):t('Answer {n} questions',{n:it.n});
   return it.req?(it.req===it.n?(it.n===1?t('1 required question'):t('{n} required questions',{n:it.n})):q+' · '+t('{n} required',{n:it.req})):q;
 }
+// Row title (what to do) and second line (poll · details).
+function tdRowText(it,p){
+  let title=tdText(it), sub=[p&&p.title||''];
+  if(it.kind==='questions'){ title=it.n===1?t('Answer 1 question'):t('Answer {n} questions',{n:it.n}); if(it.req) sub.push(it.req===it.n&&it.n>1?t('All required'):t('{n} required',{n:it.req})); }
+  if(it.kind==='after'&&it.date) sub.push(dayLabel(it.date));
+  if((ME.polls||[]).some(x=>x.id===it.poll)) sub.push(t('Your poll'));
+  return {title,sub:sub.filter(Boolean).join(' · ')};
+}
 const TD_ICON={avail:'cal',questions:'ask',vote:'check',after:'star'};
 function tdSoon(dl){ if(!dl) return false; const n=new Date(); n.setDate(n.getDate()+1); return dl<=isoL(n); }
+function tdGroup(it){
+  if(it.kind==='after') return 'after';
+  const dl=it.deadline; if(!dl) return 'later'; if(tdSoon(dl)) return 'soon';
+  const w=new Date(); w.setDate(w.getDate()+7); return dl<=isoL(w)?'week':'later';
+}
+const TD_GROUPS=[['soon','deadline',()=>t('Due today or tomorrow')],['week','cal',()=>t('Next 7 days')],['later','cal',()=>t('Later')],['after','star',()=>t('After meetings')],['done','check',()=>t('Done today')]];
+// Right side: Today / Tomorrow (amber), a weekday within a week, else the date.
+function tdWhen(dl){
+  if(!dl) return '';
+  const n=new Date(), tm=new Date(n); tm.setDate(n.getDate()+1);
+  if(dl<=isoL(n)) return `<span class="td-dl soon">${esc(t('Today'))}</span>`;
+  if(dl===isoL(tm)) return `<span class="td-dl soon">${esc(t('Tomorrow'))}</span>`;
+  const w=new Date(n); w.setDate(n.getDate()+7);
+  return `<span class="td-dl" title="${esc(t('Reply by'))} ${esc(dayLabel(dl))}">${esc(dl<=isoL(w)?parseD(dl).toLocaleDateString(LOC,{weekday:'short'}):dayLabel(dl))}</span>`;
+}
+function tdRow(it,p,done){
+  const {title,sub}=tdRowText(it,p), id=encodeURIComponent(it.poll);
+  return `<a class="td-r${done?' done':''}" href="?p=${esc(id)}${done?'':`&amp;todo=${esc(it.kind)}`}">
+    <span class="td-ck" aria-hidden="true">${done?ICON.check:''}</span>${pollTile(p||{id:it.poll,title:''},'sm')}
+    <span class="td-b"><span class="td-t">${done?`<span class="sr">${t('Done')}: </span>`:''}${esc(title)}</span><span class="td-s">${esc(sub)}</span></span>
+    ${done?`<span class="td-dl">${t('Done')}</span>`:tdWhen(it.deadline)}</a>`;
+}
+function tdDoneToday(){ const d0=new Date(); d0.setHours(0,0,0,0); return tdLog().done.filter(x=>x.at>=d0.getTime()); }
 function tdBody(){
   const u=ME.todo; if(!u) return `<p class="help up-none">${t('Loading…')}</p>`;
-  const polls=new Map(u.polls.map(p=>[p.id,p])), order=[...new Set(u.items.map(it=>it.poll))];
-  const rows=order.map(id=>{ const p=polls.get(id)||{id,title:''}, l=tdOf(id), dl=l.map(x=>x.deadline).find(Boolean), soon=tdSoon(dl);
-    return `<div class="td-row${soon?' soon':''}">${pollTile(p,'sm')}<div class="td-b"><a class="td-t" href="?p=${esc(encodeURIComponent(id))}">${esc(p.title)}</a>
-      <div class="td-cs">${l.map(it=>`<a class="td-c" href="?p=${esc(encodeURIComponent(id))}&amp;todo=${it.kind}">${ICON[TD_ICON[it.kind]]}<span>${esc(tdText(it))}</span></a>`).join('')}</div></div>
-      ${dl?`<span class="td-dl" title="${esc(t('Reply by'))}">${ICON.deadline}${esc(dayLabel(dl))}</span>`:'<span></span>'}</div>`; });
-  const more=rows.length>TD_SHOW?`<button type="button" class="btn sm ghost up-more" data-tdmore>${TD.all?t('Show less'):t('Show all {n}',{n:rows.length})}</button>`:'';
-  return `<div class="td-list">${(TD.all?rows:rows.slice(0,TD_SHOW)).join('')}</div>${more}`;
+  const polls=new Map(u.polls.map(p=>[p.id,p])), by={};
+  for(const it of u.items) (by[tdGroup(it)]=by[tdGroup(it)]||[]).push(tdRow(it,polls.get(it.poll)));
+  by.done=tdDoneToday().slice().reverse().map(x=>tdRow(x.it,polls.get(x.it.poll)||x.p,true));
+  const total=TD_GROUPS.reduce((n,[k])=>n+(by[k]||[]).length,0);
+  let left=TD.all?Infinity:TD_SHOW, html='';
+  for(const [k,ic,label] of TD_GROUPS){ const rows=(by[k]||[]).slice(0,left); if(!rows.length) continue; left-=rows.length;
+    html+=`<div class="td-g ${k}"><div class="td-gh">${ICON[ic]}${esc(label())}</div>${rows.join('')}</div>`; }
+  if(!u.items.length) html=`<p class="td-all">${ICON.check}${t('All done. Nice!')}</p>`+html;
+  const more=total>TD_SHOW?`<button type="button" class="btn sm ghost up-more" data-tdmore>${TD.all?t('Show less'):t('Show all {n}',{n:total})}</button>`:'';
+  return `<div class="td-list">${html}</div>${more}`;
 }
 function tdDraw(){
   const c=$('hp_todo'); if(!c) return;
-  const n=ME.todo?new Set(ME.todo.items.map(it=>it.poll)).size:0;
-  c.hidden=!ME.todo||!n; if(c.hidden) return;
+  const n=ME.todo?ME.todo.items.length:0, dt=ME.todo?tdDoneToday().length:0;
+  c.hidden=!ME.todo||(!n&&!dt); if(c.hidden) return;
   $('hp_td').innerHTML=tdBody();
-  const pl=c.querySelector('.card-h .pill'); if(pl) pl.textContent=n;
+  const pl=c.querySelector('.card-h .pill'); if(pl){ pl.textContent=t('{n} open',{n}); pl.hidden=!n; }
+  const wk=c.querySelector('.td-wk'), dw=tdLog().done.length;
+  if(wk){ wk.hidden=!dw; if(dw){ wk.innerHTML=`<span class="td-bar"><i style="width:${Math.round(dw/(dw+n)*100)}%"></i></span>${esc(t('{d} of {n} done this week',{d:dw,n:dw+n}))}`; } }
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-tdmore]')) return; TD.all=!TD.all; tdDraw(); });
-const todoCard=()=>`<div class="card span" id="hp_todo" hidden><div class="card-h"><h2>${t('To do')}</h2>${tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there.'),'right')}<span class="pill"></span></div>
+const todoCard=()=>`<div class="card span" id="hp_todo" hidden><div class="card-h"><h2>${t('To do')}</h2>${tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).'),'right')}<span class="pill"></span><span class="td-wk" hidden></span></div>
   <div id="hp_td"></div></div>`;
 // Poll card chip: how many things are open for me there.
 function pcTodo(p){ const n=tdOf(p.id).length; return n?`<span class="pc-td" title="${esc(tdOf(p.id).map(tdText).join(' · '))}">${ICON.bell}${t('To do')}${n>1?` ${n}`:''}</span>`:''; }
@@ -7044,14 +7113,32 @@ function todoList(){
 }
 // Deadline today or tomorrow while something's still open: the strip turns amber.
 function todoSoon(){ const dl=inst().deadline; if(!dl||inst().status!=='open') return false; const n=new Date(), tm=new Date(n); tm.setDate(n.getDate()+1); return dl<=isoL(tm); }
+// The strip's steps: every part of this round that applies to me, done or not (todoList = the open ones), in order
+// availability › questions › vote › after-meeting. Done ones are struck through; the first open one is the solid chip.
+function todoSteps(L){
+  const d=P.data, open=editable(), by=new Map(L.map(x=>[x.key,x])), out=[];
+  if(open&&!d.isAdmin) out.push({key:'avail',icon:'cal',label:t('Availability'),x:by.get('avail')});
+  const qs=open?qList().filter(q=>!qAfter(q)&&!q.closed&&qForMe(q)&&qMayFill(q)):[];
+  if(qs.length){ const x=by.get('req'), n=x?qs.filter(q=>!qAnswered(q,myExtra().a)).length:0; out.push({key:'req',icon:'ask',label:n?t('Questions')+' · '+n:t('Questions'),x}); }
+  if(open&&!d.isAdmin&&voteGroups().length) out.push({key:'vote',icon:'check',label:t('Vote on times'),x:by.get('vote'),wait:!P.myResp}); // voting needs the answer first
+  if(by.get('after')) out.push({key:'after',icon:'star',label:by.get('after').text,x:by.get('after')});
+  return out;
+}
 function todoSync(){
   const el=$('todo'); if(!el||!P.data) return; const L=todoList(), tabs=new Set(L.map(x=>x.tab)); P.todo=L;
   document.querySelectorAll('[data-tdot]').forEach(x=>{ x.hidden=!tabs.has(x.dataset.tdot); });
   if(!L.length){ el.innerHTML=''; el.hidden=true; if(TODO_GO&&Date.now()-TODO_GO.at>8000) TODO_GO=null; return; }
-  const dl=inst().deadline, soon=todoSoon();
+  const dl=inst().status==='open'?inst().deadline:null, soon=todoSoon(), S=todoSteps(L), nd=S.filter(x=>!x.x&&!x.wait).length;
   el.hidden=false; el.className='todo'+(soon?' soon':'');
   todoGoCheck();
-  el.innerHTML=`<span class="todo-h">${ICON[soon?'deadline':'bell']}<b>${t('To do')}</b></span>${L.map(x=>`<button type="button" class="todo-c" data-todo="${x.key}">${ICON[x.icon]}<span>${esc(x.text)}</span></button>`).join('')}${dl&&inst().status==='open'?`<span class="todo-dl">${t('by {date}',{date:esc(dayLabel(dl))})}</span>`:''}${tip(t('What’s still open for you in this round. Tap one to go there.'))}`;
+  const n=new Date(), tm=new Date(n); tm.setDate(n.getDate()+1);
+  const dlt=!dl?'':dl<=isoL(n)?t('Reply by today'):dl===isoL(tm)?t('Reply by tomorrow'):t('Reply by {date}',{date:dayLabel(dl)});
+  let first=true;
+  const steps=S.map(x=>{ if(x.wait) return `<span class="todo-s wait" title="${esc(t('Send your availability first'))}">${ICON.lock}<span>${esc(x.label)}</span></span>`;
+    if(!x.x) return `<span class="todo-s done">${ICON.check}<span><span class="sr">${t('Done')}: </span>${esc(x.label)}</span></span>`;
+    const c=`<button type="button" class="todo-c${first?'':' later'}" data-todo="${x.key}" title="${esc(x.x.text)}">${ICON[x.icon]}<span>${esc(x.label)}</span></button>`; first=false; return c; })
+    .join(`<span class="todo-sep" aria-hidden="true">›</span>`);
+  el.innerHTML=`<div class="todo-top"><span class="todo-h">${ICON[soon?'deadline':'bell']}<b>${t('Your part')}</b></span>${S.length>1?`<span class="todo-bar" aria-hidden="true"><i style="width:${Math.round(nd/S.length*100)}%"></i></span><span class="todo-n">${esc(t('{d} of {n} done',{d:nd,n:S.length}))}</span>`:''}<span class="grow"></span>${dlt?`<span class="todo-dl">${esc(dlt)}</span>`:''}${tip(t('What’s still open for you in this round. Tap one to go there.'))}</div><div class="todo-steps">${steps}</div>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-todo]'); if(!b||!P.data) return; e.preventDefault();
   const x=(P.todo||[]).find(y=>y.key===b.dataset.todo); if(x) todoDo(x); });
@@ -11512,7 +11599,22 @@ function germanText(){ return {
   'Reset info popups':'Infofenster zurücksetzen',
   'Show the tour, tips and hints you closed or skipped again':'Tour, Tipps und Hinweise, die du geschlossen oder übersprungen hast, wieder zeigen',
   'Info popups will show again':'Infofenster werden wieder angezeigt',
-  'What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there.':'Was in Umfragen, zu denen du eingeladen bist oder in denen du geantwortet hast, noch offen ist: deine Zeiten, Fragen, Abstimmungen und Termine zum Bewerten. In deinen eigenen Umfragen: Fragen, die für dich gedacht sind. Tippe darauf, um hinzugehen.',
+  'What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).':'Was in Umfragen, zu denen du eingeladen bist oder in denen du geantwortet hast, noch offen ist: deine Zeiten, Fragen, Abstimmungen und Termine zum Bewerten. In deinen eigenen Umfragen: Fragen, die für dich gedacht sind. Tippe darauf, um hinzugehen. Abgehakt ist, was du heute erledigt hast (auf diesem Gerät gezählt).',
+  'Your poll':'Deine Umfrage',
+  'All required':'Alle Pflicht',
+  'Due today or tomorrow':'Fällig heute oder morgen',
+  'Next 7 days':'Nächste 7 Tage',
+  'Later':'Später',
+  'After meetings':'Nach Terminen',
+  'Done today':'Heute erledigt',
+  'All done. Nice!':'Alles erledigt. Super!',
+  '{d} of {n} done this week':'{d} von {n} diese Woche erledigt',
+  'Reply by today':'Antwort bis heute',
+  'Reply by tomorrow':'Antwort bis morgen',
+  'Your part':'Dein Teil',
+  'Vote on times':'Über Zeiten abstimmen',
+  'Send your availability first':'Schick zuerst deine Zeiten',
+  '{d} of {n} done':'{d} von {n} erledigt',
   'Answer 1 question':'1 Frage beantworten',
   'Answer {n} questions':'{n} Fragen beantworten',
   '{n} required':'{n} Pflicht',

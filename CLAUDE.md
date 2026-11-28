@@ -59,7 +59,7 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
   Sort **Latest message** (`chat`, default; unread first).
   **To do** card above Upcoming (`todoCard` / `tdLoad` / `tdBody`, state `TD`, `ME.todo`): `GET /api/me/todo` (`myTodo`, read only) = per poll I'm in
   or own (not hidden; in polls I organise, owner or admin / editor role, only `questions` / `after` meant for me) what's open for me: `avail` (no answer this round), `questions` (`n`, `req`), `vote` (vote groups without my vote),
-  `after` (newest open after-meeting date, also from the round before). Questions use `pendingQuestions` (Worker: may answer, open, empty), the
+  `after` (newest open after-meeting date, also from the round before). The card is a checklist, one row per task (`tdRow`), grouped by when it's due (`tdGroup`: today / tomorrow, next 7 days, later, after meetings); finished tasks are worked out on the device only (localStorage `tdlog` per account address, `tdLogUpdate`: open at the last load and gone now, not expired or hidden), today's stay ticked under Done today and the header shows N of M done this week. Questions use `pendingQuestions` (Worker: may answer, open, empty), the
   same rule as the page's `todoList` (whose `req` item now counts every unanswered question, required ones named). One row per poll with a chip
   per item → `?p=<id>&todo=<kind>`, which runs that To do item once the poll is drawn (`TODO_GO`, `todoGoCheck` → `todoDo`). Poll cards
   in Polls you answered get a To do chip (`pcTodo`). The app icon badge (`appBadge`, `navigator.setAppBadge`) = sum of `unread`, the open poll's live.
@@ -335,7 +335,7 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
   Results (opens the best day), Add people (`pdlg` shown non-modal, `.tour-nm`, so the tour stays on top; Add not pressed) and Chat (types, never sends).
 - **To do** (page only; organisers get only the questions meant for them, `qForMe` via `mine` from `GET .../form`): `todoList()` works out what's still open for me in this round from page state
   (availability not sent, required questions empty `qReqOpen`, vote groups without my vote, after-meeting questions via `qPromptPick(true)`).
-  `todoSync()` draws the `#todo` strip under the header chips (amber when the deadline is today / tomorrow) and the `.tdot` dots on the tabs;
+  `todoSync()` draws the `#todo` strip under the header chips ("Your part": progress bar + steps from `todoSteps`, done ones struck through, voting locked until the availability is sent) (amber when the deadline is today / tomorrow) and the `.tdot` dots on the tabs;
   it runs from `renderBody`, `renderMeetings`, `renderQuestions` and `renderHeader`. Tapping a chip (`data-todo`) opens the tab and flashes the spot.
 - **Swipe to close** (page only, phones): bottom sheets with a grab bar (`dialog.dlg`, the day panel `.dpanel`, the chat drawer) close with a downward
   swipe (`SHEETS` / `SW`, touch listeners; from the header always, from the body only when scrolled to the top; short drags snap back, `.sheet-drag`).
