@@ -58,7 +58,7 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
   (newest message per poll, one window query in `myPolls`) next to `unread`; bold + green count while unread, tap = `?p=<id>&chat=1`, time via `chatWhen`.
   Sort **Latest message** (`chat`, default; unread first).
   **To do** card above Upcoming (`todoCard` / `tdLoad` / `tdBody`, state `TD`, `ME.todo`): `GET /api/me/todo` (`myTodo`, read only) = per poll I'm in
-  (not my own, no role, not hidden) what's open for me: `avail` (no answer this round), `questions` (`n`, `req`), `vote` (vote groups without my vote),
+  or own (not hidden; in polls I organise, owner or admin / editor role, only `questions` / `after` meant for me) what's open for me: `avail` (no answer this round), `questions` (`n`, `req`), `vote` (vote groups without my vote),
   `after` (newest open after-meeting date, also from the round before). Questions use `pendingQuestions` (Worker: may answer, open, empty), the
   same rule as the page's `todoList` (whose `req` item now counts every unanswered question, required ones named). One row per poll with a chip
   per item → `?p=<id>&todo=<kind>`, which runs that To do item once the poll is drawn (`TODO_GO`, `todoGoCheck` → `todoDo`). Poll cards
@@ -333,7 +333,7 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
   Example-data demos: Busy times (`demoBusy`: example calendar events in `BUSY` with `ok: false` so `busySync` never PUTs, an example
   calendar in `CALS`, an example sharer in `P.data.busy`), See the others (`demoOthers`, two example answers when nobody else answered),
   Results (opens the best day), Add people (`pdlg` shown non-modal, `.tour-nm`, so the tour stays on top; Add not pressed) and Chat (types, never sends).
-- **To do** (page only, people answering; not organisers): `todoList()` works out what's still open for me in this round from page state
+- **To do** (page only; organisers get only the questions meant for them, `qForMe` via `mine` from `GET .../form`): `todoList()` works out what's still open for me in this round from page state
   (availability not sent, required questions empty `qReqOpen`, vote groups without my vote, after-meeting questions via `qPromptPick(true)`).
   `todoSync()` draws the `#todo` strip under the header chips (amber when the deadline is today / tomorrow) and the `.tdot` dots on the tabs;
   it runs from `renderBody`, `renderMeetings`, `renderQuestions` and `renderHeader`. Tapping a chip (`data-todo`) opens the tab and flashes the spot.

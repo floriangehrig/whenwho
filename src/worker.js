@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-ItyxkFrjVvfuJsz/GP9W0T43vq1zS9O+/mauYJQB2Nk=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-TuYNSI6wMuTbuMXl7IWdBH01mmBPvQYnI7c8Vq2lO3g=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -2598,18 +2598,20 @@ async function upcoming(request, env, url) {
   const pic = (p) => (p.has_image ? p.image_at || '1' : '');
   return json({ polls: [...used.values()].map((r) => ({ id: r.pid, title: r.title, kind: r.kind, icon: r.icon || '', image: pic(r) })), items: items.slice(0, 600) });
 }
-// GET /api/me/todo — the home page's To do card: across polls I'm in (not my own, no role, not hidden from the overview), what's
+// GET /api/me/todo — the home page's To do card: across polls I'm in or own (not hidden from the overview), what's
 // still open for me in the current round: availability not sent (avail), questions left empty (questions: n, req = required),
 // vote groups without my vote (vote: n), and after-meeting questions open now (after: newest meeting, n), the last also from the
-// round before. Same rules as the poll's own To do strip (todoList on the page). Read only.
+// round before. In polls I organise (owner, admin / editor role) only the questions meant for me (questions, after).
+// Same rules as the poll's own To do strip (todoList on the page). Read only.
 async function myTodo(request, env) {
   const user = requireUser(request);
   const { results: rows } = await env.DB.prepare(
     `SELECT p.id AS pid, p.title, p.icon, p.kind, p.image_at, p.image IS NOT NULL AS has_image, pa.id AS part_id,
+       (p.owner_id = ?1 OR COALESCE(pa.role, '') IN ('admin', 'editor')) AS org,
        i.id AS iid, i.seq, i.start_date, i.end_date, i.status, i.deadline, i.meetings, i.questions,
        (SELECT MAX(seq) FROM instances WHERE poll_id = p.id) AS top
-     FROM participants pa JOIN polls p ON p.id = pa.poll_id JOIN instances i ON i.poll_id = p.id
-     WHERE pa.user_id = ?1 AND (p.owner_id IS NULL OR p.owner_id != ?1) AND COALESCE(pa.role, '') = ''
+     FROM polls p JOIN instances i ON i.poll_id = p.id LEFT JOIN participants pa ON pa.poll_id = p.id AND pa.user_id = ?1
+     WHERE (pa.id IS NOT NULL OR p.owner_id = ?1)
        AND p.id NOT IN (SELECT poll_id FROM poll_hidden WHERE user_id = ?1)
        AND i.seq >= (SELECT MAX(seq) FROM instances WHERE poll_id = p.id) - 1
      ORDER BY p.id, i.seq DESC LIMIT 400`).bind(user.id).all();
@@ -2625,14 +2627,15 @@ async function myTodo(request, env) {
     const latest = row.seq === row.top, open = latest && effStatus(row) === 'open';
     const qs = questionsOf(row), meetings = jsonList(row.meetings), mine = resp.get(row.iid);
     if (!open && !qs.some(isAfter)) continue;
+    if (row.org && !qs.length) continue;
     const responses = qs.some((q) => q.who.mode === 'free')
       ? (await env.DB.prepare('SELECT participant_id, entries FROM responses WHERE instance_id = ?').bind(row.iid).all()).results : [];
-    const part = { id: row.part_id }, dl = open && isDate(row.deadline) ? row.deadline : null;
+    const part = row.part_id ? { id: row.part_id } : null, dl = open && isDate(row.deadline) ? row.deadline : null;
     const add = (it) => { items.push({ poll: row.pid, iid: row.iid, ...(dl ? { deadline: dl } : {}), ...it }); used.set(row.pid, row); };
-    if (open && !mine) add({ kind: 'avail' });
+    if (open && !mine && !row.org) add({ kind: 'avail' });
     const pq = qs.length ? pendingQuestions(qs, part, form.get(row.iid) || {}, meetings, responses, open, at) : { open: [], req: 0, after: [] };
     if (pq.open.length) add({ kind: 'questions', n: pq.open.length, req: pq.req });
-    if (open && mine) {
+    if (open && mine && !row.org) {
       let votes = []; try { votes = JSON.parse(mine.votes || '[]'); } catch {}
       if (!Array.isArray(votes)) votes = [];
       const groups = new Map();
@@ -4900,7 +4903,7 @@ OVERVIEW CHATS. On the home page every poll card shows its chat's newest message
 
 UPCOMING. At the top of the home page (signed in), Upcoming shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place), meetings proposed for a vote (Vote / Voted) and reply-by dates (Reply by for polls you haven't answered yet, Replies close for your own polls). Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.
 CALENDAR. The calendar button in the Upcoming card's header opens a full calendar (Month, Week or List; arrows move by a month or week, Today jumps back). It shows meetings you're in, meetings to vote on, reply-by dates, To do items, the hours you marked free in other polls' open rounds and the events of the calendars linked on your Account page (Google, Outlook or iCal links; read in your browser, never stored). Each poll and each linked calendar has its own colour; the small icon says what kind of item it is. The Filter button turns kinds, polls and calendars on or off and lets you pick a colour per poll (kept on this device) and a colour and emoji per linked calendar (also in Account, Calendars). Polls that are in a poll group are bundled under the group there: one tick shows or hides the whole group, a group folds away with its arrow, and Colour by group gives all its polls the group's colour. Tap a poll item to open the poll; tap a calendar event to see its details.
-TO DO. Above Upcoming (signed in), To do lists what's still open for you in polls you were invited to or answered: add your availability, questions left unanswered (how many are required), proposed times to vote on, and meetings to rate or answer questions about. The reply-by date shows on the right (amber when it's today or tomorrow). Tap a row to go straight there. Poll cards show a To do count too. Polls you organise aren't listed.`;
+TO DO. Above Upcoming (signed in), To do lists what's still open for you in polls you were invited to or answered: add your availability, questions left unanswered (how many are required), proposed times to vote on, and meetings to rate or answer questions about. The reply-by date shows on the right (amber when it's today or tomorrow). Tap a row to go straight there. Poll cards show a To do count too. In polls you organise it lists only the questions meant for you (no availability or votes).`;
 function helpPrompt(page, lang) {
   return [
     'You are the friendly help assistant of when-who. Answer the user\'s question about using when-who, using only the guide below.',
@@ -5473,7 +5476,9 @@ async function getForm(request, env, url, id, iid) {
   const occ = {}; // after-meeting questions: the meeting dates I may answer now
   for (const q of qs) if (isAfter(q) && (admin || canAnswer(q, part, meetings, responses))) occ[q.id] = afterOpen(q, part, meetings, responses, admin).slice(0, 60);
   return json({ id: row ? row.id : null, pid: part ? part.id : null, name: part ? part.name : null, extra: row ? parseExtra(row.extra) : {},
-    can: qs.filter((q) => admin || canAnswer(q, part, meetings, responses)).map((q) => q.id), occ });
+    can: qs.filter((q) => admin || canAnswer(q, part, meetings, responses)).map((q) => q.id), occ,
+    // the questions meant for me without the organiser's rights (their To do)
+    ...(admin ? { mine: qs.filter((q) => canAnswer(q, part, meetings, responses)).map((q) => q.id) } : {}) });
 }
 // PUT /api/polls/:id/instances/:iid/form { fid?, rid?, name?, email?, extra } — save my answers to the questions.
 async function saveForm(request, env, ctx, url, id, iid) {

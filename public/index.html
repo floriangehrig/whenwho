@@ -3908,7 +3908,7 @@ function pollCard(p,answered){
     <a class="pc-title" href="?p=${esc(p.id)}">${esc(p.title)}</a>${p.last?'':unreadBadge(p)}${p.role?roleTag(p.role):''}
     <span class="pc-meta">${p.kind==='series'?t('Recurring'):p.kind==='weekly'?t('Weekly schedule'):t('One-off')}${c&&p.kind!=='weekly'?` · ${esc(dayLabel(c.startDate))} – ${esc(dayLabel(c.endDate))}`:''}</span>
     <span class="pc-foot">${c?`<span class="st ${open?'open':'closed'}">${open?t('Open'):t('Closed')}</span><span class="pc-n" title="${t('Answers')}">${ICON.users}${c.answers}</span>
-      ${open&&c.deadline?`<span class="pc-n" title="${t('Reply by')}">${ICON.deadline}${esc(dayLabel(c.deadline))}</span>`:''}`:''}${as}${answered?pcTodo(p):''}</span>${pcChat(p)}
+      ${open&&c.deadline?`<span class="pc-n" title="${t('Reply by')}">${ICON.deadline}${esc(dayLabel(c.deadline))}</span>`:''}`:''}${as}${pcTodo(p)}</span>${pcChat(p)}
     <details class="dd qmore pc-copy pc-more"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
       <button type="button" data-copy="${esc(shareLink(p.id))}">${ICON.link}<span class="grow">${t('Copy share link')}</span></button>
       <button type="button" data-fdsheet="${esc(p.id)}">${ICON.cal}<span class="grow">${t('Add to poll group…')}</span></button>
@@ -4411,7 +4411,7 @@ function tdDraw(){
   const pl=c.querySelector('.card-h .pill'); if(pl) pl.textContent=n;
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-tdmore]')) return; TD.all=!TD.all; tdDraw(); });
-const todoCard=()=>`<div class="card span" id="hp_todo" hidden><div class="card-h"><h2>${t('To do')}</h2>${tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. Tap one to go there.'),'right')}<span class="pill"></span></div>
+const todoCard=()=>`<div class="card span" id="hp_todo" hidden><div class="card-h"><h2>${t('To do')}</h2>${tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there.'),'right')}<span class="pill"></span></div>
   <div id="hp_td"></div></div>`;
 // Poll card chip: how many things are open for me there.
 function pcTodo(p){ const n=tdOf(p.id).length; return n?`<span class="pc-td" title="${esc(tdOf(p.id).map(tdText).join(' · '))}">${ICON.bell}${t('To do')}${n>1?` ${n}`:''}</span>`:''; }
@@ -6918,7 +6918,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-vote],[da
   if(b.dataset.vren!==undefined){ voteSetting(b.dataset.vren,'name'); return; }
   confirmProposal(b.dataset.mconfirm,b); });
 // ---- questions (instance.questions): a small form per round, answered apart from the availability (…/instances/:iid/form).
-// P.form = { id, key, pid, name, extra: { a, add }, can: Set of question ids I may answer, dirty, saving } (guests keep id + key
+// P.form = { id, key, pid, name, extra: { a, add }, can: Set of question ids I may answer, mine: those meant for me (organisers' To do), dirty, saving } (guests keep id + key
 // in localStorage form:<poll>:<round>). Views: P.qview 'fill' (answer) | 'results'. The organiser edits inline (P.qedit).
 const qList=()=>inst().questions||[];
 const Q_CHOICE=new Set(['radio','check','select']);
@@ -6934,15 +6934,15 @@ async function loadForm(){
   const st=store.get(formKey(),null), q=new URLSearchParams(); if(st&&st.id) q.set('fid',st.id); if(P.myResp) q.set('rid',P.myResp.id);
   if(st&&st.key) P.form.key=st.key;
   try{ const r=await api('GET',`/polls/${P.id}/instances/${inst().id}/form?${q}`,null,fHeaders());
-    Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:r.extra||{},can:new Set(r.can),occ:r.occ||{}}); }
+    Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:r.extra||{},can:new Set(r.can),mine:r.mine?new Set(r.mine):null,occ:r.occ||{}}); }
   catch(e){}
   qSaved(); renderQuestions(); qAfterPrompt();
 }
 // ---- "How was it?": after-meeting questions pop up once a meeting I was in has happened (newest one in the last 14 days).
 // Skipped ones are remembered per poll (localStorage qskip:<poll>). A meeting of the round before opens that round.
 const qSkips=()=>new Set(store.get('qskip:'+P.id,[]));
-function qPromptPick(all){ const a=myExtra().a, skip=all?new Set():qSkips(), since=Date.now()-14*86400e3, out=[];
-  for(const q of qList()) if(qAfter(q)&&!q.closed&&qMayFill(q)) for(const o of qOccs(q)) if(o.open>=since&&qOccOpen(q,o.key)&&qEmpty((a[q.id]||{})[o.key])&&!skip.has(q.id+'|'+o.key)) out.push({q,o});
+function qPromptPick(all,ok=()=>true){ const a=myExtra().a, skip=all?new Set():qSkips(), since=Date.now()-14*86400e3, out=[];
+  for(const q of qList()) if(qAfter(q)&&!q.closed&&ok(q)&&qMayFill(q)) for(const o of qOccs(q)) if(o.open>=since&&qOccOpen(q,o.key)&&qEmpty((a[q.id]||{})[o.key])&&!skip.has(q.id+'|'+o.key)) out.push({q,o});
   if(!out.length) return null; out.sort((x,y)=>y.o.open-x.o.open);
   const top=out[0].o; return {o:top,qs:out.filter(x=>x.o.key===top.key).map(x=>x.q)}; }
 async function qAfterPrompt(force){
@@ -7026,17 +7026,19 @@ const qReqOpen=()=>canManage()?[]:qList().filter(q=>q.req&&qMayFill(q)&&!qPer(q)
 // ---- To do: what the person answering still has to do in this round (strip under the header + dots on the tabs).
 // Worked out from page state only: availability not sent, required questions empty, vote groups without my vote,
 // after-meeting questions waiting. Organisers don't get it (they set the poll up); invite-locked people see the lock notice.
+// Organisers (d.isAdmin) only get the questions meant for them (P.form.mine: who would apply to them without the organiser's rights).
+const qForMe=q=>!P.data.isAdmin||(P.form&&P.form.mine?P.form.mine.has(q.id):q.who.mode==='all');
 function todoList(){
-  const d=P.data, i=d&&inst(); if(!i||d.isAdmin||d.draft||inviteLock()) return [];
-  const out=[], open=editable(), vg=voteGroups();
-  if(open&&!P.myResp) out.push({key:'avail',tab:'answers',icon:'cal',text:vg.length?t('Add your availability to vote'):t('Add your availability')});
+  const d=P.data, i=d&&inst(); if(!i||d.draft||inviteLock()) return [];
+  const out=[], open=editable(), vg=d.isAdmin?[]:voteGroups();
+  if(open&&!P.myResp&&!d.isAdmin) out.push({key:'avail',tab:'answers',icon:'cal',text:vg.length?t('Add your availability to vote'):t('Add your availability')});
   // Questions left empty (required ones first and named); after-meeting ones are the 'after' item.
-  const oq=open&&!canManage()?qList().filter(q=>!qAfter(q)&&qMayFill(q)&&!qAnswered(q,myExtra().a)):[], nr=oq.filter(q=>q.req).length;
+  const oq=open?qList().filter(q=>!qAfter(q)&&!q.closed&&qForMe(q)&&qMayFill(q)&&!qAnswered(q,myExtra().a)):[], nr=oq.filter(q=>q.req).length;
   if(oq.length){ const n=oq.length, qn=n===1?t('Answer 1 question'):t('Answer {n} questions',{n});
     out.push({key:'req',tab:'questions',icon:'ask',text:nr===n?(n===1?t('1 required question'):t('{n} required questions',{n})):nr?qn+' · '+t('{n} required',{n:nr}):qn,q:oq.find(q=>q.req)||oq[0]}); }
-  const nv=open&&P.myResp?vg.filter(g=>!g.opts.some(m=>myVotes().has(m.id))):[];
+  const nv=open&&P.myResp&&!d.isAdmin?vg.filter(g=>!g.opts.some(m=>myVotes().has(m.id))):[];
   if(nv.length) out.push({key:'vote',tab:'meetings',icon:'check',text:nv.length===1?t('Vote on the proposed times'):t('Vote in {n} polls for meeting times',{n:nv.length}),g:nv[0]});
-  const ap=qList().length&&P.form&&P.form.can?qPromptPick(true):null;
+  const ap=qList().length&&P.form&&P.form.can?qPromptPick(true,qForMe):null;
   if(ap) out.push({key:'after',tab:'questions',icon:'star',text:qBefore(ap.qs[0])?t('Answer for {title}',{title:meetTitle(ap.o.m)}):t('Rate {title}',{title:meetTitle(ap.o.m)}),pick:ap});
   return out;
 }
@@ -11510,7 +11512,7 @@ function germanText(){ return {
   'Reset info popups':'Infofenster zurücksetzen',
   'Show the tour, tips and hints you closed or skipped again':'Tour, Tipps und Hinweise, die du geschlossen oder übersprungen hast, wieder zeigen',
   'Info popups will show again':'Infofenster werden wieder angezeigt',
-  'What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. Tap one to go there.':'Was in Umfragen, zu denen du eingeladen bist oder in denen du geantwortet hast, noch offen ist: deine Zeiten, Fragen, Abstimmungen und Termine zum Bewerten. Tippe darauf, um hinzugehen.',
+  'What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there.':'Was in Umfragen, zu denen du eingeladen bist oder in denen du geantwortet hast, noch offen ist: deine Zeiten, Fragen, Abstimmungen und Termine zum Bewerten. In deinen eigenen Umfragen: Fragen, die für dich gedacht sind. Tippe darauf, um hinzugehen.',
   'Answer 1 question':'1 Frage beantworten',
   'Answer {n} questions':'{n} Fragen beantworten',
   '{n} required':'{n} Pflicht',
