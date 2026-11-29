@@ -5387,7 +5387,7 @@ function renderPrivacy(){
       ${legalSec(t('How long we keep it'),`<p>${t('Polls and answers are kept until the poll’s owner deletes the poll, which also deletes all its answers and messages. A poll with no activity for 12 months (no answers, changes or chat messages, and its last day has passed) is deleted automatically with everything in it. Its owner gets an email 14 days before and can keep it by opening it. Calendars are kept until you remove or disconnect them. Your account is kept until you ask us to delete it.')}</p>`)}
       ${legalSec(t('Legal basis'),`<p>${t('We process your data to provide the service you use (Art. 6(1)(b) GDPR) and, for security limits, based on our legitimate interest in preventing abuse (Art. 6(1)(f) GDPR). Connecting a calendar and sharing your busy hours are based on your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time by disconnecting or switching sharing off.')}</p>`)}
       ${legalSec(t('Your rights'),`<p>${t('You can ask to see, correct or delete your data, to get a copy of it, to restrict how it is used, or object to it being used. You also have the right to complain to a data protection authority.')}${dpa?' '+t('The authority responsible for us is: {name}.',{name:dpa}):''}</p>
-        <p>${t('Most of this you can do yourself on your <a href="?account">Account page</a>: download a copy of your data (a JSON file), change your name, email address and answers, and delete your account. Deleting it removes your account, the polls you own with all their answers and chat, and your answers, messages and reactions in other polls, at once. Entries that other organisers made with your email address, and contacts in other people’s address books, belong to them; we remove them on request.')}</p>`)}`);
+        <p>${t('Most of this you can do yourself on your <a href="?account">Account page</a>: download a copy of your data (a JSON file), change your name, email address and answers, and delete your account. Deleting it removes your account, the polls you own with all their answers and chat, and, at once, your answers, messages and reactions in other polls, or, if you choose, keeps those anonymously: without your name, email address or any link to you, shown as “Deleted account”. Entries that other organisers made with your email address, and contacts in other people’s address books, belong to them; we remove them on request.')}</p>`)}`);
 }
 
 // ================= LANDING (signed out) =================
@@ -6589,7 +6589,9 @@ function renderAccount(){
           <button type="button" class="btn sm danger withic" id="del_open" aria-expanded="false" aria-controls="del_f">${ICON.trash}${t('Delete account…')}</button>
         </div>
         <form id="del_f" class="em-f" hidden novalidate>
-          <p class="help m0">${ownN===1?t('Deletes your account, your poll with everyone’s answers and chat, and your answers and messages in other polls. This can’t be undone.'):ownN?t('Deletes your account, your {n} polls with everyone’s answers and chat, and your answers and messages in other polls. This can’t be undone.',{n:ownN}):t('Deletes your account and your answers and messages in all polls. This can’t be undone.')}</p>
+          <p class="help m0">${ownN===1?t('Deletes your account and your poll with everyone’s answers and chat. This can’t be undone.'):ownN?t('Deletes your account and your {n} polls with everyone’s answers and chat. This can’t be undone.',{n:ownN}):t('Deletes your account. This can’t be undone.')}</p>
+          <p class="m0"><b>${t('Your answers and messages in other people’s polls')}</b></p>
+          ${choice('del_keep',[['0',t('Delete them'),t('Your answers, votes, chat messages and reactions are removed.')],['1',t('Keep them anonymously'),t('They stay so the group’s results and chat still make sense, without your name or email. Shown as “Deleted account”.')]],'0')}
           <div class="row"><button type="submit" class="btn sm danger" id="del_send">${t('Send code')}</button></div>
           <div id="del_step2" hidden><label for="del_code">${t('Code from the email')}</label>
             <div class="pf-row"><input type="text" id="del_code" maxlength="7" autocomplete="one-time-code" inputmode="numeric" placeholder="123456">
@@ -6609,13 +6611,15 @@ function renderAccount(){
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
     catch(ex){ toast(ex.message); } btn.disabled=false; };
   const delF=$('del_f'), delErr=$('del_err');
+  delF.addEventListener('change',e=>{ if(e.target.name==='del_keep') delF.querySelectorAll('.choice .ch').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked)); });
   $('del_open').onclick=e=>{ const open=delF.hidden; delF.hidden=!open; e.currentTarget.setAttribute('aria-expanded',String(open)); };
   delF.onsubmit=async e=>{ e.preventDefault(); const btn=$('del_send'); delErr.textContent=''; btn.disabled=true;
     try{ const r=await api('POST','/me/delete',{}); $('del_step2').hidden=false; btn.textContent=t('Send again');
       $('del_help').textContent=t('We sent a code to {email}. It is valid for {n} minutes.',{email:u.email,n:r.minutes||10}); $('del_code').value=''; $('del_code').focus(); }
     catch(ex){ delErr.textContent=ex.message; } btn.disabled=false; };
   const delOk=async()=>{ const btn=$('del_ok'); delErr.textContent=''; btn.disabled=true;
-    try{ await api('POST','/me/delete/verify',{code:$('del_code').value}); store.del('myPolls');
+    const keep=delF.querySelector('[name=del_keep]:checked')?.value==='1'; // keep my answers in other polls, anonymously
+    try{ await api('POST','/me/delete/verify',{code:$('del_code').value,keep}); store.del('myPolls');
       location.replace(location.pathname+'?deleted'); }
     catch(ex){ delErr.textContent=ex.message; btn.disabled=false; } };
   $('del_ok').onclick=delOk;
@@ -13299,15 +13303,12 @@ function germanText(){ return {
 "Invalid question": "Ungültige Frage",
 "Invalid answers to questions": "Ungültige Antworten auf die Fragen",
 "<b>Questions:</b> if an organiser asks questions (for example a place to vote on, dietary needs or a plus-one), your answers and the options you suggest are stored for that round under your name, separately from your availability. The organiser decides per question who may answer and whether everyone who can see the answers sees them or only the organiser, so only share what you want them to know.": "<b>Fragen:</b> Stellt die Organisation Fragen (zum Beispiel eine Abstimmung über den Ort, Essenswünsche oder eine Begleitung), werden deine Antworten und deine Vorschläge für diese Runde unter deinem Namen gespeichert, getrennt von deiner Verfügbarkeit. Die Organisation legt pro Frage fest, wer antworten darf und ob alle, die die Antworten sehen können, sie sehen oder nur sie selbst. Teile also nur, was sie wissen sollen.",
-"Deletes your account, your poll with everyone’s answers and chat, and your answers and messages in other polls. This can’t be undone.": "Löscht dein Konto, deine Umfrage mit allen Antworten und dem Chat sowie deine Antworten und Nachrichten in anderen Umfragen. Das lässt sich nicht rückgängig machen.",
-"Most of this you can do yourself on your <a href=\"?account\">Account page</a>: download a copy of your data (a JSON file), change your name, email address and answers, and delete your account. Deleting it removes your account, the polls you own with all their answers and chat, and your answers, messages and reactions in other polls, at once. Entries that other organisers made with your email address, and contacts in other people’s address books, belong to them; we remove them on request.": "Das meiste davon kannst du selbst auf deiner <a href=\"?account\">Kontoseite</a> erledigen: eine Kopie deiner Daten herunterladen (eine JSON-Datei), deinen Namen, deine E-Mail-Adresse und deine Antworten ändern und dein Konto löschen. Beim Löschen werden dein Konto, deine Umfragen mit allen Antworten und dem Chat sowie deine Antworten, Nachrichten und Reaktionen in anderen Umfragen sofort entfernt. Einträge, die andere Organisatoren mit deiner E-Mail-Adresse angelegt haben, und Kontakte in fremden Adressbüchern gehören diesen Personen; wir entfernen sie auf Anfrage.",
+"Most of this you can do yourself on your <a href=\"?account\">Account page</a>: download a copy of your data (a JSON file), change your name, email address and answers, and delete your account. Deleting it removes your account, the polls you own with all their answers and chat, and, at once, your answers, messages and reactions in other polls, or, if you choose, keeps those anonymously: without your name, email address or any link to you, shown as “Deleted account”. Entries that other organisers made with your email address, and contacts in other people’s address books, belong to them; we remove them on request.": "Das meiste davon kannst du selbst auf deiner <a href=\"?account\">Kontoseite</a> erledigen: eine Kopie deiner Daten herunterladen (eine JSON-Datei), deinen Namen, deine E-Mail-Adresse und deine Antworten ändern und dein Konto löschen. Beim Löschen werden dein Konto, deine Umfragen mit allen Antworten und dem Chat sofort entfernt, ebenso deine Antworten, Nachrichten und Reaktionen in anderen Umfragen; wenn du willst, bleiben diese stattdessen anonym erhalten: ohne deinen Namen, deine E-Mail-Adresse oder eine Verbindung zu dir, angezeigt als „Gelöschtes Konto“. Einträge, die andere Organisatoren mit deiner E-Mail-Adresse angelegt haben, und Kontakte in fremden Adressbüchern gehören diesen Personen; wir entfernen sie auf Anfrage.",
 "Your data": "Deine Daten",
 "Get a copy of everything when-who stores about your account, or delete the account. You can change your name, email and answers right here. <a href=\"?privacy\">Privacy policy</a>": "Lade eine Kopie von allem herunter, was when-who zu deinem Konto speichert, oder lösche das Konto. Namen, E-Mail-Adresse und Antworten kannst du direkt hier ändern. <a href=\"?privacy\">Datenschutzerklärung</a>",
 "Download my data": "Meine Daten herunterladen",
 "Contact about my data": "Anfrage zu meinen Daten",
 "Delete account…": "Konto löschen…",
-"Deletes your account, your {n} polls with everyone’s answers and chat, and your answers and messages in other polls. This can’t be undone.": "Löscht dein Konto, deine {n} Umfragen mit allen Antworten und dem Chat sowie deine Antworten und Nachrichten in anderen Umfragen. Das lässt sich nicht rückgängig machen.",
-"Deletes your account and your answers and messages in all polls. This can’t be undone.": "Löscht dein Konto und deine Antworten und Nachrichten in allen Umfragen. Das lässt sich nicht rückgängig machen.",
 "Delete for good": "Endgültig löschen",
 "Your account and its data were deleted.": "Dein Konto und seine Daten wurden gelöscht.",
 "Something went wrong": "Etwas ist schiefgelaufen",
@@ -14344,6 +14345,14 @@ function germanText(){ return {
 "Signed in: identified by their account, not by name": "Angemeldet: erkannt am Konto, nicht am Namen",
 "Small tool, no fuss": "Kleines Tool, kein Aufwand",
 "Someone": "Jemand",
+"Deletes your account and your poll with everyone’s answers and chat. This can’t be undone.": "Löscht dein Konto und deine Umfrage mit allen Antworten und dem Chat. Das lässt sich nicht rückgängig machen.",
+"Deletes your account and your {n} polls with everyone’s answers and chat. This can’t be undone.": "Löscht dein Konto und deine {n} Umfragen mit allen Antworten und dem Chat. Das lässt sich nicht rückgängig machen.",
+"Deletes your account. This can’t be undone.": "Löscht dein Konto. Das lässt sich nicht rückgängig machen.",
+"Your answers and messages in other people’s polls": "Deine Antworten und Nachrichten in Umfragen anderer",
+"Delete them": "Löschen",
+"Your answers, votes, chat messages and reactions are removed.": "Deine Antworten, Stimmen, Chatnachrichten und Reaktionen werden entfernt.",
+"Keep them anonymously": "Anonym behalten",
+"They stay so the group’s results and chat still make sense, without your name or email. Shown as “Deleted account”.": "Sie bleiben, damit Ergebnisse und Chat der Gruppe verständlich bleiben, ohne deinen Namen und deine E-Mail-Adresse. Angezeigt als „Gelöschtes Konto“.",
 "Something went wrong on the server.": "Auf dem Server ist etwas schiefgelaufen.",
 "Sorry, I have a thing": "Sorry, ich hab da was",
 "Sound off": "Ton aus",

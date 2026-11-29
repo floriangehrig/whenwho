@@ -24,3 +24,5 @@ The per-poll group chat, threads, reactions, tags and the drawer.
   unread messages that tag me (the dock's `@` badge). Hold (touch), right-click or ⌄ opens the message menu (react, reply, copy, delete);
   swipe right replies. Search and filters (tagged me, meetings, replies to me, person; everything / messages / events) run on the page
   over the loaded messages (`CHAT_KEEP`).
+  Messages, reactions and tags of a deleted account that chose "Keep them anonymously" use the id `deleted` (`ANON_UID`, see
+  [data-rights](data-rights.md)): `people.deleted` = "Deleted account" in the reader's language, never in `members`.

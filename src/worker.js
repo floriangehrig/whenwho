@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-OJlHOt3v/zKATGeZXsWVp2PI4nGOrJfwywKl1bzXgHc=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-QOqrYCukHcdvR3BHHZgbpmb0B9sL3iqUDvYHnrcUzHo=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1107,20 +1107,39 @@ async function sendDeleteCode(request, env, url) {
   return json({ ok: true, minutes: CODE_MINUTES });
 }
 // My reactions on messages that stay (in other people's polls): reactions = { emoji: [user ids] }.
-async function dropReactions(env, uid) {
-  const { results } = await env.DB.prepare("SELECT id, reactions FROM messages WHERE user_id != ? AND reactions LIKE '%' || ? || '%'").bind(uid, uid).all();
+// keep: they move to ANON_UID (still counted), else they go.
+async function dropReactions(env, uid, keep) {
+  const { results } = await env.DB.prepare(`SELECT id, reactions FROM messages WHERE ${keep ? '' : 'user_id != ?1 AND '}reactions LIKE '%' || ?1 || '%'`).bind(uid).all();
   return results.map((m) => {
     let r = {}; try { r = JSON.parse(m.reactions || '{}'); } catch {}
-    for (const e of Object.keys(r)) { r[e] = (r[e] || []).filter((x) => x !== uid); if (!r[e].length) delete r[e]; }
+    for (const e of Object.keys(r)) { r[e] = (r[e] || []).map((x) => (x === uid && keep ? ANON_UID : x)).filter((x) => x !== uid); if (!r[e].length) delete r[e]; }
     return env.DB.prepare('UPDATE messages SET reactions = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(r), now(), m.id);
   });
 }
+// Deleted accounts that kept their answers: one shared id for their chat messages, reactions and tags (account ids are
+// 'u_' + 16 characters, so none can be this), shown under this name.
+const ANON_UID = 'deleted';
+const anonName = (lang) => (lang === 'de' ? 'Gelöschtes Konto' : 'Deleted account');
+// Tags of the account in messages that stay point to ANON_UID (both modes: the id shouldn't linger).
+const retagStmt = (env, uid) => env.DB.prepare("UPDATE messages SET body = REPLACE(body, '<@' || ?1 || '>', '<@" + ANON_UID + ">') WHERE instr(body, '<@' || ?1 || '>') > 0").bind(uid);
+// "Keep anonymously": runs before the USER_DATA deletes. My rows in other people's polls are unlinked and stripped of name, email
+// and every way to edit them, so those deletes (which go by user id / MINE) no longer reach them. Shared busy hours still go.
+const NOT_OWNED = `poll_id NOT IN (${OWNED})`;
+const anonymizeStmts = (env, uid) => [
+  byUser(env, `DELETE FROM shared_busy WHERE participant_id IN (${MINE})`, uid),
+  byUser(env, `UPDATE responses SET name = '', email = '', edit_hash = '' WHERE participant_id IN (${MINE}) AND ${NOT_OWNED}`, uid),
+  byUser(env, `UPDATE form_answers SET edit_hash = NULL WHERE participant_id IN (${MINE}) AND ${NOT_OWNED}`, uid),
+  byUser(env, `UPDATE messages SET user_id = '${ANON_UID}' WHERE user_id = ? AND ${NOT_OWNED}`, uid),
+  byUser(env, `UPDATE participants SET user_id = NULL, name = '', name_key = char(2) || id, email = '', role = '', group_id = NULL,
+    share_busy = 0, link_ver = link_ver + 1 WHERE user_id = ? AND ${NOT_OWNED}`, uid),
+];
 async function deleteAccount(request, env, url) {
   const user = requireUser(request);
   await checkThrottle(env, request, 'code');
   const b = await body(request);
   const code = typeof b.code === 'string' ? b.code.replace(/\s+/g, '') : '';
   if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code from the email');
+  const keep = b.keep === true; // keep my answers and messages in other polls, anonymously
   await takeCode(env, request, 'delete:' + user.id, code);
   const owned = await env.DB.prepare('SELECT COUNT(*) AS n FROM polls WHERE owner_id = ?').bind(user.id).first('n');
   // Best effort: tell Google to forget calendar grants (Microsoft has no revoke endpoint).
@@ -1132,19 +1151,21 @@ async function deleteAccount(request, env, url) {
     } catch (e) { console.error('revoke', e); }
   }
   await env.DB.batch([
-    ...(await dropReactions(env, user.id)),
+    ...(await dropReactions(env, user.id, keep)),
+    retagStmt(env, user.id),
+    ...(keep ? anonymizeStmts(env, user.id) : []),
     ...Object.values(USER_DATA).filter((d) => d.del).map((d) => byUser(env, d.del, user.id)),
   ]);
   if (emailEnabled(env)) {
     const de = reqLang(request) === 'de';
-    const text = de ? `Dein when-who-Konto (${user.email}) wurde gelöscht${owned ? `, zusammen mit ${owned} Umfrage${owned === 1 ? '' : 'n'}` : ''}. Deine Antworten und Nachrichten in anderen Umfragen sind ebenfalls gelöscht.`
-      : `Your when-who account (${user.email}) has been deleted${owned ? `, along with ${owned} poll${owned === 1 ? '' : 's'}` : ''}. Your answers and messages in other polls were deleted too.`;
+    const text = de ? `Dein when-who-Konto (${user.email}) wurde gelöscht${owned ? `, zusammen mit ${owned} Umfrage${owned === 1 ? '' : 'n'}` : ''}. ${keep ? 'Deine Antworten und Nachrichten in anderen Umfragen bleiben anonym erhalten (ohne Name und E-Mail-Adresse).' : 'Deine Antworten und Nachrichten in anderen Umfragen sind ebenfalls gelöscht.'}`
+      : `Your when-who account (${user.email}) has been deleted${owned ? `, along with ${owned} poll${owned === 1 ? '' : 's'}` : ''}. ${keep ? 'Your answers and messages in other polls stay, anonymously (without your name or email address).' : 'Your answers and messages in other polls were deleted too.'}`;
     await sendEmail(env, { fromName: 'when-who', to: [user.email], replyTo: env.CONTACT_EMAIL || undefined,
       subject: de ? 'Dein Konto wurde gelöscht' : 'Your account was deleted', text,
       html: emailHtml(mailBlocks({ title: de ? 'Dein Konto wurde gelöscht' : 'Your account was deleted', intro: text }),
         { site: siteUrl(env, url.origin), lang: de ? 'de' : 'en' }) }).catch(() => {});
   }
-  return json({ ok: true, polls: owned }, 200, { 'set-cookie': sessionCookie(url, '', 0) });
+  return json({ ok: true, polls: owned, kept: keep }, 200, { 'set-cookie': sessionCookie(url, '', 0) });
 }
 // ---------- friends ----------
 // A request goes to an email address and is accepted by that person (friends.status 'pending' -> 'ok').
@@ -1830,6 +1851,7 @@ async function listChat(request, env, url, id) {
       const { results: rr } = await env.DB.prepare("SELECT user_id, role FROM participants WHERE poll_id = ? AND user_id IS NOT NULL AND role != ''").bind(id).all();
       out.roles = Object.fromEntries(rr.filter((r) => POLL_ROLES.includes(r.role)).map((r) => [r.user_id, r.role]));
       out.people = await chatGuestNames(env, id, [...ids]);
+      if (ids.has(ANON_UID)) out.people[ANON_UID] = { name: anonName(reqLang(request)) };
     }
     return json(out);
   }
@@ -1838,7 +1860,7 @@ async function listChat(request, env, url, id) {
   if (!after) {
     // Members: account participants, accounts invited by email that haven't answered yet, and everyone who opened or wrote in the chat.
     const { results: mem } = await env.DB.prepare(CHAT_MEMBERS_SQL).bind(id).all();
-    out.members = [...new Set([...(poll.owner_id ? [poll.owner_id] : []), ...mem.map((r) => r.user_id)])];
+    out.members = [...new Set([...(poll.owner_id ? [poll.owner_id] : []), ...mem.map((r) => r.user_id)])].filter((u) => u !== ANON_UID); // nobody tags a deleted account
     const { results: rr } = await env.DB.prepare("SELECT user_id, role FROM participants WHERE poll_id = ? AND user_id IS NOT NULL AND role != ''").bind(id).all();
     out.roles = Object.fromEntries(rr.filter((r) => POLL_ROLES.includes(r.role)).map((r) => [r.user_id, r.role])); // tag next to names
     const ids = [...new Set([user.id, ...out.members, ...msgs.map((m) => m.user_id), ...msgs.map((m) => m.q_uid).filter(Boolean)])];
@@ -1848,6 +1870,7 @@ async function listChat(request, env, url, id) {
       const { results: us } = await env.DB.prepare(`SELECT id, email, name, avatar, avatar_img FROM users WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all();
       for (const u of us) { const p = personOut(u); delete p.email; delete p.uid; out.people[u.id] = p; }
     }
+    if (ids.includes(ANON_UID)) out.people[ANON_UID] = { name: anonName(reqLang(request)), avatar: '', avatarImg: '' };
   }
   if (!after || msgs.some((m) => m.user_id !== user.id && m.created_at >= after)) await markChatRead(env, id, user.id);
   return json(out);
@@ -1994,13 +2017,14 @@ async function pushSend(env, subs, payload, topic) {
   return sent;
 }
 // A new chat message → notifyEvent (kind chat): members who want chat pushes ('all', or 'mentions' when tagged).
-async function chatPlain(env, bodies, max) {
+async function chatPlain(env, bodies, max, lang) {
   const tagged = [...new Set(bodies.flatMap((b) => [...String(b).matchAll(/<@([A-Za-z0-9_]{4,40})>/g)].map((x) => x[1])))].slice(0, 90);
   const names = {};
   if (tagged.length) {
     const { results } = await env.DB.prepare(`SELECT id, email, name FROM users WHERE id IN (${tagged.map(() => '?').join(',')})`).bind(...tagged).all();
     for (const u of results) names[u.id] = personOut({ ...u, avatar: '', avatar_img: '' }).name;
   }
+  names[ANON_UID] = anonName(lang);
   // Tags as @name, attached meetings as ★.
   return bodies.map((b) => {
     const text = String(b).replace(/<@([A-Za-z0-9_]{4,40})>/g, (_, id) => '@' + (names[id] || '?')).replace(/<#m:[A-Za-z0-9_-]{1,24}>/g, '★').replace(/\s+/g, ' ').trim();
@@ -2530,8 +2554,8 @@ async function myPolls(request, env) {
        WHERE m.poll_id IN (SELECT id FROM polls WHERE owner_id = ?1 UNION SELECT poll_id FROM participants WHERE user_id = ?1)
          AND m.poll_id IN (SELECT id FROM polls WHERE allow_comments = 1))
      WHERE rn = 1`).bind(user.id).all();
-  const lmText = await chatPlain(env, lm.map((l) => l.body), 90);
-  const lastMsg = Object.fromEntries(lm.map((l, i) => [l.poll_id, { name: l.name || (l.email || '').split('@')[0] || l.pname || '?',
+  const lang = reqLang(request), lmText = await chatPlain(env, lm.map((l) => l.body), 90, lang);
+  const lastMsg = Object.fromEntries(lm.map((l, i) => [l.poll_id, { name: l.user_id === ANON_UID ? anonName(lang) : l.name || (l.email || '').split('@')[0] || l.pname || '?',
     avatar: l.avatar || '', avatarImg: l.av_img ? `/api/users/${l.user_id}/avatar?v=${l.av_img}` : '', body: lmText[i], at: l.created_at, mine: l.user_id === user.id }]));
   const lastOf = (p) => (lastMsg[p.id] ? { last: lastMsg[p.id] } : {});
   const { results: hid } = await env.DB.prepare('SELECT poll_id FROM poll_hidden WHERE user_id = ?').bind(user.id).all();
@@ -2951,24 +2975,24 @@ async function getPoll(request, env, ctx, url, id) {
     if (can && nt && nt.prefs.chat.p === 'off') out.chat.muted = true;
     if (out.chat.unread) out.chat.mentions = (await chatUnread(env, id, user.id, true)) || 0; // unread messages that tag me
     out.chat.read = can;
-    if (can) Object.assign(out.chat, await chatPeekInfo(env, id, user));
+    if (can) Object.assign(out.chat, await chatPeekInfo(env, id, user, reqLang(request)));
   } else { // guests read along (invited-only polls: through their personal link); writing needs an account
     const read = await chatReadable(request, env, poll);
     out.chat = { can: false, read, off: !poll.allow_comments };
-    if (read) Object.assign(out.chat, await chatPeekInfo(env, id, null));
+    if (read) Object.assign(out.chat, await chatPeekInfo(env, id, null, reqLang(request)));
   }
   return json(out);
 }
 
 // Header peek (newest message) and message counts per day / meeting thread. user = null for guests: no email-based name.
-async function chatPeekInfo(env, id, user) {
+async function chatPeekInfo(env, id, user, lang) {
   const [last, refs] = await env.DB.batch([
     env.DB.prepare(`SELECT m.body, m.created_at, m.user_id, u.name, u.email, (SELECT p.name FROM participants p WHERE p.poll_id = m.poll_id AND p.user_id = m.user_id LIMIT 1) AS pname
       FROM messages m LEFT JOIN users u ON u.id = m.user_id WHERE m.poll_id = ? ORDER BY m.created_at DESC LIMIT 1`).bind(id),
     env.DB.prepare('SELECT ref, COUNT(*) AS n FROM messages WHERE poll_id = ? AND ref IS NOT NULL GROUP BY ref').bind(id),
   ]);
   const out = { refs: Object.fromEntries(refs.results.map((r) => [r.ref, r.n])) }, l = last.results[0];
-  if (l) out.last = { name: l.name || (user ? (l.email || '').split('@')[0] : l.pname) || '?', body: l.body.slice(0, 120), at: l.created_at, mine: !!user && l.user_id === user.id };
+  if (l) out.last = { name: l.user_id === ANON_UID ? anonName(lang) : l.name || (user ? (l.email || '').split('@')[0] : l.pname) || '?', body: l.body.slice(0, 120), at: l.created_at, mine: !!user && l.user_id === user.id };
   return out;
 }
 

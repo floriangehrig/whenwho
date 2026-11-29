@@ -6,7 +6,8 @@ import { MAIL_PORT } from './serve-ports.mjs';
 /** Signs `context` in as a new account named `name` via the emailed code. Returns { email }. */
 export async function signIn(context, baseURL, name = 'Owner') {
   const email = `${randomBytes(5).toString('hex')}@example.com`;
-  const headers = { origin: baseURL };
+  // Each sign-in comes from its own made-up address, so the suite stays under the per-IP sign-in email limit (CODE_SENDS_IP).
+  const headers = { origin: baseURL, 'cf-connecting-ip': `10.0.${randomBytes(1)[0]}.${randomBytes(1)[0]}` };
   const sent = await context.request.post('/api/auth/code', { headers, data: { email } });
   if (!sent.ok()) throw new Error(`code: ${sent.status()} ${await sent.text()}`);
   const mail = await (await fetch(`http://localhost:${MAIL_PORT}/last?to=${encodeURIComponent(email)}`)).json();
