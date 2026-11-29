@@ -1,0 +1,18 @@
+# Presets
+
+Saved starting points for new polls and question presets.
+
+- **Presets** (`poll_presets`, 0025): saved starting points for new polls, per account (max 50): `data` = the New poll body without
+  dates or password (`days` = length of a one-off range) plus `questions` (links reset by `presetQuestions`: meetings → whole poll,
+  after-meeting ones kept, `people` → everyone). `GET|POST /api/me/presets` (POST with a name you already use replaces it),
+  `PATCH|DELETE /api/me/presets/:id` (PATCH `{ folder }` moves one to another group). `POST /api/polls` takes `questions` for the first round.
+  Built-in presets: `builtinPresets()` (about 20, each with fitting questions; built with the `QB` helpers), grouped by `PRESET_CATS`;
+  my own are grouped by `data.folder` (empty = My presets). The New poll page shows a **Start from** field that opens the picker
+  (`prsOpen`, dialog `#psdlg`, classes `ps-*`: search, group chips, collapsible groups in localStorage `prsc`, tap a row to preview its
+  questions, Use / double-click / Enter; ⋯ Rename / Move to group / Delete on mine) and **Save as preset** (name + group); Settings has a
+  Save as preset row (`presetFromPoll`).
+  The Save dialog has an **Include questions** switch (off = settings only); the picker's **Without questions** uses a preset's settings only.
+  **Question presets**: same table, `data = { scope: 'questions', questions, icon?, folder? }` (no settings; `presetData` validates only
+  the questions). Saved from a questionnaire's or question's ⋯ menu or Ask ▾ → Save all as preset (`qPresetData`); Ask ▾ → From a preset
+  opens the picker with `ctx.mode = 'questions'` (every preset with questions, built-in too) and `qPresetAdd` adds them with fresh ids
+  (`qFromPreset`). In poll mode the picker hides question presets.

@@ -1,0 +1,23 @@
+# Meetings planner
+
+Answers in a meeting, place search, Quick Suggest and Suggest with AI.
+
+- **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's (✎ on a card, also holds the location; ＋ Add place opens it) and
+  Plan new → Details' (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) **From the answers** (`incPicker` / `incRead(box)`) picks
+  `{ who, comments, qs: [{ id, each }] }` (who's coming at its time, answer comments, questions as summary or per person; not after-meeting ones).
+  The Worker renders it live (`meetingAnswerText`, data from `answerData`, `meetingAnswerTexts` for several rounds) into the .ics DESCRIPTION,
+  the invite / Email all emails and `answersText` on meetings in `GET /api/polls/:id` (card block, `descOf` for copy/share, MCP `from_answers`).
+  Shown to everyone who gets the meeting, even when answers are hidden (the editor warns).
+- **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
+  (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
+  Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`
+  fails (Photon refuses the Worker from some Cloudflare locations, e.g. a phone on a VPN served in Helsinki) the page asks Photon directly.
+- **Quick Suggest** (⚡ in the Meetings planner): settings `sugopt` in localStorage. Days are picked **By weekday** or as
+  **Pick dates** (chips for the round's dates, `sugMode()` / `P.sugDates`, in memory per poll, part of the planner undo; Suggest with AI fills them).
+  Off by default, **Options** (`step`, hours apart) turns it
+  from "best time per day" into every start time in the picked hours (e.g. 2 h meetings every hour, overlapping) as separate drafts,
+  capped by How many and the 100-meeting limit, with Let people vote switched on so they're proposed for a vote.
+- **Suggest with AI** (✨ in the Meetings planner, organiser only): `POST /api/polls/:id/instances/:iid/suggest-text` `{ text, people }`
+  turns "2 evening meetings a week, not Fridays" into the planner's Suggest settings (`{ s, wd, hs, he, dates }`); the page runs the
+  normal Suggest with them (Undo restores settings and drafts). Only the text and the number of selected people are sent, no answers.
+  Shares the `AI_PER_DAY` cap with Fill with AI.

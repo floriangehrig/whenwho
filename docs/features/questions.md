@@ -1,0 +1,75 @@
+# Questions and questionnaires
+
+Per-round forms, AI generation, reminders, after-meeting questions, questions in meetings and in every round.
+
+- **Questions** (0022, 0023): a small form per round. `instances.questions` = the organiser's questions (`validateQuestions`, order = list order):
+  `type` `radio` | `check` | `select` | `rating` (`rating.max/lo/hi`) | `short` | `long` | `yesno` (`count`); choice types have `options`,
+  `place` (place search, map links, **Use as place** sets the linked meetings' location), `add` (people suggest options); `req`, `vis`
+  (`all` | `owner`), `closed`, `repeat` (series: copy into new rounds, default on). `link` = `{ to: 'poll' }` or `{ to: 'meetings', ids, each? }`
+  (meetings incl. proposed options; `each` = per date of a repeating meeting, answers `{ "YYYY-MM-DD": value }`). `who` = `{ mode: all |
+  people (pids) | meeting (invited to the linked meetings) | free (marked y / if needed at their time) }`, enforced by `canAnswer`.
+  Answers live in `form_answers` (0023; one row per person per round, `extra = { a, add }`, guests have their own `edit_hash`), apart from the
+  availability: `GET|PUT|DELETE /api/polls/:id/instances/:iid/form` (`fid` + `x-form-key`, or `rid` of their availability answer; accounts by
+  session). `GET /api/polls/:id` sends `form = { added, rows }` (rows filtered by `extraFor`, same visibility as answers). Old 0022 shapes are
+  normalised by `normQ`; `responses.extra` is no longer used.
+  Page: the **Questions** tab only (`renderQuestions`): **Fill in** (own Send bar, guests give a name) and **Results** (bars, rating averages,
+  text lists, compact view), organiser editor inline (`qEditor`, popup fields `qDd` for type / applies to / who; `qeRead` then `qeRerender`),
+  ⋯ menu and drag (`data-qgrip`) to reorder.
+  **Questionnaires**: items `{ type: 'group', label, icon, help, link, who }` in the same list; a question joins one with `grp` and takes its
+  `link` / `who` (resolved in `questionsOf`) unless `own: true`. `GET` sends `instance.groups`; the page saves `[...groups, ...questions]`
+  (`saveQuestions(list, gs)`), shows them as collapsible cards (`qGroupCard`, collapsed ones in `qgc:<poll>`), drag or ⋯ Move to between them.
+  **Generate with AI** (✨ in the Ask ▾ menu / empty state, organiser only): `POST /api/polls/:id/instances/:iid/questions-text` `{ text }`
+  sends the text and the poll title to Workers AI and returns draft questions in the page's shape (`{ group: {label, icon} | null, questions }`,
+  no ids, nothing stored). The page (`qAiPanel`) lists them to pick, optionally as a new questionnaire, and saves with `saveQuestions` (Undo).
+  Shares the `AI_PER_DAY` cap.
+  **Remind** (one button for everything open: ringing bell `data-remind` in the poll header next to 🔔 and Remind in the People tab toolbar,
+  `remindOpen`, dialog `#rmdlg`, manage only, `remindOk`): `GET|POST /api/polls/:id/instances/:iid/remind { kinds, message? }` (`remindRound`;
+  `roundTodos` = per person (no owner / admin / editor) `avail` / `questions` / `vote` (`openVoteGroups`, shared with `myTodo`) / `after`, same rules
+  as To do). GET = counts + names per kind for the dialog's checkboxes. POST groups people by their open items: accounts get a `todo_remind` event
+  (type `questions`, `tagged`, ref `{ k, n }`, push URL tab = first item), guests with an address `todoMail` with their personal link. Shares the
+  `qremind` 10-min throttle. The People tab's old "Email N who haven't answered" (`invite { remind:true }`, API kept) is only the mail-app fallback now.
+  **Remind one question** (⋯ Remind who hasn't answered on a question, `qRemindOpen(q)`):
+  `POST /api/polls/:id/instances/:iid/questions/remind { qid?, message? }` (`remindQuestions` → `sendQuestionReminders`; one per poll per 10 min,
+  `login_attempts` kind `qremind`): people (no admin / editor role) with `pendingQuestions`; accounts (also guest rows whose address has one) get a
+  `question_remind` event (type `questions`, `tagged` = them, `TAGGED_KINDS`), guests with an address `questionsMail` with their personal link
+  (`&tab=questions`, mail quota). 0040: `polls.remind_questions` (Settings → Email → Questions too, needs Reminder) sends the same on the
+  reminder day from the cron (`remindQuestionsDue`, once per round via `instances.q_reminded`, reset with the reply-by date).
+  **After-meeting questions**: `link = { to: 'after', ids?, last?, when?, days? }` (no ids = every confirmed meeting of the round) are asked once per
+  meeting (each date of a repeating one) in its window (`occWindow` / page `qOccWin`): after (default) = opens `days` (0–30) after it ends and stays
+  open; `when: 'before'` = opens `days` before it starts (0 = on the day) and closes when it starts (editor: Before / After each meeting + days);
+  answers `{ "<meeting id>:<YYYY-MM-DD>": value }`. The hourly cron's `notifyQuestionOpens` logs a `question_open` event (type `questions`)
+  when one opens, to the accounts that may answer (`tagged`; empty = everyone; deduped by `poll_events`, meeting times read as UTC). `last` = only the newest one
+  can be answered (older ones close). The Worker doesn't know the time zone, so `afterOccs` allows 14 h either way (`TZ_SLACK`) and the page
+  shows the exact ones (`qOccs`); `GET .../form` sends `occ` (the dates I may answer, checked per meeting by `canAnswerAt`). They stay
+  answerable in a closed round (`saveForm` `onlyAfter`); series copies keep them as after-questions. On open, `qAfterPrompt` asks the newest
+  unanswered one of the last 14 days in a sheet (Skip = localStorage `qskip:<poll>`); `GET /api/polls/:id` sends `prevAfter` (the round
+  before) so a meeting there opens that round. Ended meetings get a Rate chip; rating results show the average per meeting.
+  Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
+  **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
+  `[data-mqx]`): each question folds to one line by tapping its head (`data-mqopen`, choice kept in `P.mqfold` for the page's life); untouched
+  ones start folded, except in the card of the focus meeting (`mFocusId`: next one that hasn't ended, else the last one). People answer there with the counts showing (`qBody(q, true, px, live)`,
+  `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
+  The organiser's **Ask ▾** on a card (`qMeetAsk`: place vote, choice, yes/no, text, rating, from a preset linked to it via `qPresetAdd(pr, mid)`)
+  and ✎ open the editor inside the card (`qOpenEditor(q, mid)` → `P.qedit.inMeet`). `renderQuestions` draws the tab (`renderQuestionsTab`,
+  without the editor when it's in a card) and then `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
+  **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 5 templates (questions without
+  link / who, with a stable id, `meetQuestionTpls` in the Worker, sent as `meetQuestions`, editors only; also in presets). Edited with one small engine
+  (`mqtBox` / `mqtDraw`, live list `MQT[pre]`, `data-mqt*`) in Settings / New poll → Meetings (`meetDefRows`) and Plan new → Details
+  (`#dm_qs`, `P.dmeta.qs`, pre-filled from the poll). `saveDrafts` checks the 30-per-round limit first, then adds one question per template
+  for each new meeting, or one linked to all of them with **One question for all** (`dm.qOne`) (`mqtQuestions`).
+  **Apply to all meetings** (0039 `polls.meet_apply`, `meetApply`, switch in `meetDefRows`): the Worker (`applyMeetDefaults`, stored by
+  `storeMeetDefaults` / `syncMeetDefaults` for open rounds) gives every meeting the defaults: empty location / description or the old default →
+  the new one; one copy per meeting per template (`mtpl` = template id, `mh` = `mqSig` of the template copied; within 30 per round).
+  Unedited copies (signature = `mh`) follow template changes (option ids kept by label); copies of removed templates / deleted meetings go unless
+  edited or answered. Runs on settings changes (`updatePoll`), `resyncAutoMeetings`, `insertInstance` and `updateInstance` meeting saves.
+  Then the planner starts without the templates (`dmQs`) so they aren't added twice.
+  **Questions in every round** (series): a question with `repeat !== false` is copied into the next round (`insertInstance`; editor switch
+  `qe_rep` at the top, ⋯ Ask in every round / Only this round, 🔁 Every round tag `qEvery`). 0035 `polls.round_questions` = up to 10 templates
+  with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions and New poll → Questions
+  (Recurring) with the same mqt engine (prefix `r` / `nr`, `roundQsRows`). Every new round gets fresh copies marked `tpl` = template id
+  (`roundQuestionCopies`, skips ones the round has by `tpl` or same label); `tpl` copies aren't repeat-copied, so changing or deleting one
+  round's copy doesn't change later rounds. Saving the list adds new templates to the current open round too (`addNewRoundQuestions`).
+  ⋯ Add to every-round list (`qToRoundList`) moves a question into the list. **Placeholders** `{month}` / `{dates}` (also `{monat}` /
+  `{zeitraum}`) in a question's label / help are stored raw and filled in per round: page `qTokData` in `api()` keeps `_raw` and shows
+  `qTx(...)`; `qRawOf` puts the raw text back before saving / editing / presets. Worker `roundText` (event names, meeting descriptions).
+  Editor chips ＋ Month / ＋ Dates (`qTokChips`, `data-qtok`, inserted into the last focused field of `[data-qtokscope]`) with a preview.
