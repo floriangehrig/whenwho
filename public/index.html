@@ -2316,7 +2316,7 @@
   .mmdlg textarea{min-height:72px;margin:0} .mmdlg input{margin:0}
   .mm-foot{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:0;padding-top:12px} .mmd-acts{display:flex;gap:8px;margin-left:auto}
   .mm-app{color:var(--muted)}
-  .me-help{margin:8px 0 0}.me-help.sent{color:var(--yes-dark)}.me-help.sent .btn{margin:6px 0 0;display:inline-flex}.me-help.sent svg{margin-right:3px}.me-help svg{width:14px;height:14px;vertical-align:-2px}.me-help .btn{color:var(--ink)}
+  .me-help{margin:8px 0 0}.me-help.sent{color:var(--yes-dark)}.me-help.sent .btn{margin:6px 0 0;display:inline-flex}.me-help.sent svg{margin-right:3px}.me-help svg{width:14px;height:14px;vertical-align:-2px}.me-help .btn{color:var(--ink)}.me-help .btn.danger{color:var(--no)}.me-help .g-keep{display:flex;align-items:center}
   .me-f{position:relative;display:block;margin:0;min-width:0}
   .me-f input{width:100%;margin:0;padding-left:38px;height:42px;border-radius:12px}
   .me-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:inline-flex;color:var(--muted);pointer-events:none}
@@ -3557,7 +3557,7 @@ function tourKey(){
 function tourButton(){
   const tour=!!tourKey(), help=!!CONFIG.help;
   return `<details class="dd helpdd"><summary class="tourb" title="${t('Help')}" aria-label="${t('Help')}">${ICON.ask}</summary>
-    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchCan()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a></div></details>`; }
+    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchCan()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a>${ME.user?'':`<a href="#" data-forgetme title="${t('Remove what this browser remembers about your answers')}">${ICON.trash}${t('Forget this browser')}</a>`}</div></details>`; }
 // ? menu → Reset info popups: forget which tours, nudges, hint bars and prompts were seen / dismissed on this device.
 function tipReset(){
   store.del('tour'); store.del('pushAsk'); store.del('pitch'); PITCH.tried=false;
@@ -4325,6 +4325,39 @@ async function claimLocalPolls(){
   }
   store.set('myPolls',keep);
 }
+// Answers given in this browser without an account (keys resp:<poll>:<round> = {id, editKey}, form:<poll>:<round> = {id, key}).
+// Signed in, the edit keys prove they're mine: POST /me/claim-guest moves them into the account, then the keys go.
+const LS_KEYS=()=>{ try{ return Object.keys(localStorage); }catch(e){ return []; } };
+function guestItems(){
+  const out=[];
+  for(const k of LS_KEYS()){ const m=/^(resp|form):([\w-]+):[\w-]+$/.exec(k); if(!m) continue; const v=store.get(k,null);
+    if(m[1]==='resp'&&v&&v.id&&v.editKey) out.push({poll:m[2],rid:v.id,key:v.editKey,ls:k});
+    else if(m[1]==='form'&&v&&v.id&&v.key) out.push({poll:m[2],fid:v.id,key:v.key,ls:k}); }
+  return out;
+}
+async function claimGuestData(){
+  const items=guestItems(); let n=0;
+  for(let i=0;i<items.length&&i<60;i+=6){ const part=items.slice(i,i+6);
+    try{ const r=await api('POST','/me/claim-guest',{items:part.map(({ls,...x})=>x)}); n+=r.claimed.length; }
+    catch(e){ if(!e.status||e.status>=500) return; } // network / server trouble: try again next time
+    part.forEach(x=>store.del(x.ls)); }
+  store.del('guestPolls');
+  if(n) toast(n===1?t('Your answer from this browser is now in your account'):t('Your answers from this browser are now in your account'));
+}
+// Polls answered in this browser without an account, for the signed-out home page: [{id, title, at}], newest first.
+function guestPollAdd(){ if(ME.user||!P.data||!P.data.poll) return;
+  const list=store.get('guestPolls',[]).filter(x=>x&&x.id!==P.id); list.unshift({id:P.id,title:P.data.poll.title||t('Poll'),at:Date.now()}); store.set('guestPolls',list.slice(0,30)); }
+// ? menu → Forget this browser (guests): drops the keys of answers, personal links, the remembered name and the poll list.
+function forgetBrowser(){
+  if(!confirm(t('Forget your answers’ keys, your name and your poll list on this device? Your answers stay in the polls, but you can’t change them from here any more.'))) return;
+  LS_KEYS().filter(k=>/^(resp|form|plink):/.test(k)).forEach(k=>store.del(k)); ['guestPolls','myName','myEmail'].forEach(k=>store.del(k));
+  try{ sessionStorage.removeItem('unsent'); }catch(e){}
+  toast(t('This browser forgot you')); setTimeout(()=>location.reload(),600);
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-gforget]'); if(!b) return;
+  store.set('guestPolls',store.get('guestPolls',[]).filter(x=>x&&x.id!==b.dataset.gforget)); renderHome(); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-forgetme]'); if(!b) return;
+  e.preventDefault(); const m=b.closest('details'); if(m) m.open=false; forgetBrowser(); });
 // Turnstile ("I'm human" check) is loaded only when someone opens the sign-in box.
 const TS={ids:{},tok:{},loading:null};
 function loadTurnstile(){
@@ -4366,7 +4399,7 @@ document.addEventListener('submit',async e=>{
       SI_FORM=cf; cf.hidden=true; const v=f.parentNode.querySelector('.verifyf'); v.hidden=false; v.querySelector('.si_to').textContent=SI_EMAIL; v.code.value=''; v.code.focus();
     } else {
       const r=await api('POST','/auth/verify',{email:SI_EMAIL,code:vf.code.value,...(SI_NAME?{name:SI_NAME}:{})});
-      ME.user=r.user; await claimLocalPolls();
+      ME.user=r.user; await claimLocalPolls(); await claimGuestData();
       // Land on the overview, except when signing in on a poll page (e.g. to answer it): stay there.
       const qs=new URLSearchParams(location.search);
       if(qs.has('p')){ unsentKeep(); location.reload(); } else if((qs.has('new')&&pendingPoll())||qs.has('connect')) location.reload(); else location.href=origin;
@@ -5427,6 +5460,7 @@ function renderPrivacy(){
         t('<b>To-dos:</b> in a to-do list (“who brings what”), which items you took, which an organiser gave you and which you ticked done, stored with your answers to that round’s questions. When an organiser gives you a to-do, you get a notification, or, without an account, an email with your personal link.'),
         t('<b>Personal links:</b> invitation emails to people without an account contain a link made just for them. Opening it answers as that person, so anyone they forward it to can answer in their name. Nothing extra is stored for it; the organiser can replace the link, and the old one then stops working.'),
         t('<b>Security:</b> your IP address, to limit failed sign-in attempts and AI fills (deleted after 24 hours), and a log of who sent invitation emails, to enforce a daily limit (deleted after 2 days).'),
+        t('<b>Answering without an account:</b> the name and, if you give one, the email address you enter, your answers and answers to questions, stored with the poll. Your browser keeps a secret key for each answer so you can change it. If you later create an account or sign in in that browser, those answers move into your account. You can delete your data in a poll from your answer there, and everything entered under your email address without an account on the Account page (we email you a code first); “Forget this browser” in the ? menu removes the keys from your device.'),
         t('<b>In your browser:</b> your language, your name for answering without an account, the keys of polls you answered and which guided tours you’ve seen. This stays on your device.'),
       ]))}
       ${legalSec(t('Google and Outlook calendars'),`<p>${t('If you connect a Google or Microsoft account, when-who asks only for read access to your calendars and your email address. It uses this only to show your busy hours to you while you answer a poll, to show your events to you in the calendar on your home page, and, only if you switch on sharing for a poll, to show that poll’s people which hours you’re busy (no event details). Calendar data is not sold, not used for ads and not used to train AI models.')}</p>
@@ -5458,6 +5492,7 @@ function renderPrivacy(){
 const DEMO_START=9; // date number of the Monday
 const DEMO_PEOPLE=[['Ana','y.myy.i'],['Ben','myyy..y'],['Chloé','yyiym..'],['Dev','.yyyym.'],['Eli','y.yyy.m']];
 function renderLanding(localOnly){
+  const guestPolls=store.get('guestPolls',[]).filter(p=>p&&p.id);
   const cta = `<a class="btn primary lg withic" href="?new">${ICON.plus}${t('Create a poll')}</a>`;
   const who = DEMO_PEOPLE.map(([n],i)=>`<span class="demo-p" data-r="${i}">${tile({text:n},'avatar')}<span>${esc(n)}</span></span>`).join('');
   const feats=[
@@ -5487,6 +5522,10 @@ function renderLanding(localOnly){
     </div>
   </div></section>
   <main class="wrap landing">
+    ${guestPolls.length?`<div class="card"><div class="card-h"><h2>${t('Your polls in this browser')}</h2>${tip(t('Polls you answered here without an account. Create a free account to keep them, with your answers, on every device.'),'right')}</div>
+      <div class="acct-list"><ul class="list polls">${guestPolls.map(p=>`<li><span class="grow"><a href="?p=${esc(p.id)}">${esc(p.title)}</a></span>
+        <span class="acts"><button class="btn sm ghost" data-gforget="${esc(p.id)}" title="${t("Remove from this list (doesn't delete the poll)")}" aria-label="${t('Remove from this list')}">✕</button></span></li>`).join('')}</ul></div>
+      <div class="row mt-3"><button type="button" class="btn primary" data-opensignin="signup">${t('Keep them: create free account')}</button></div></div>`:''}
     ${localOnly.length?`<div class="card"><div class="card-h"><h2>${t('Polls created in this browser')}</h2></div>
       <p class="help mt-0">${t('These polls were created with an admin link. Sign in to move them into your account; only the account that owns a poll can manage it.')}</p>
       <ul class="list polls">${localOnly.map(p=>`<li><span class="grow"><a href="?p=${esc(p.id)}">${esc(p.title)}</a></span>
@@ -6583,13 +6622,50 @@ function bioEdit(){ const w=$('bio_w'); if(!w) return;
   i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); end(true); } else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); end(false); } });
   i.addEventListener('blur',()=>end(true)); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-bioedit]')) bioEdit(); });
+// Signed out: download or delete what was entered without an account under an email address (POST /auth/guest-data, then
+// /auth/guest-data/export | delete with the emailed code). Nothing is created; the code can't sign in.
+function guestDataCard(){
+  return `<div class="card" id="gd"><div class="card-h"><h2>${t('Answered without an account?')}</h2>${tip(t('Get a copy of, or delete, every answer and entry in polls that has your email address and no account. We email you a code first.'),'right')}</div>
+    <form id="gd_f" class="codef-g"><label for="gd_email">${t('Email')}</label><input type="email" id="gd_email" autocomplete="email" required>
+      <div class="ts" id="gd_ts" ${CONFIG.turnstileSiteKey?'':'hidden'}></div>
+      <div class="err" id="gd_err"></div><div class="row mt-3"><button class="btn" type="submit">${t('Email me a code')}</button></div></form>
+    <form id="gd_v" hidden><p class="help mt-0">${t('We sent a code to <b class="si_to"></b>. It’s valid for 10 minutes.')}</p>
+      <label for="gd_code">${t('Code')}</label><input type="text" id="gd_code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required>
+      <div class="err" id="gd_verr"></div>
+      <div class="row mt-3"><button class="btn withic" type="submit" value="export">${ICON.download}<span>${t('Download my data')}</span></button>
+        <button class="btn danger withic" type="submit" value="delete">${ICON.trash}<span>${t('Delete my data')}</span></button></div></form></div>`;
+}
+function guestDataWire(){
+  const f=$('gd_f'), v=$('gd_v'); if(!f) return; let mail='';
+  f.addEventListener('focusin',()=>showTurnstile('gd_ts'),{once:true});
+  f.addEventListener('submit',async e=>{ e.preventDefault(); const err=$('gd_err'), btn=f.querySelector('button'); err.textContent='';
+    if(CONFIG.turnstileSiteKey&&!TS.tok.gd_ts){ err.textContent=t('Please complete the “I’m human” check first.'); return; }
+    btn.disabled=true; mail=$('gd_email').value.trim();
+    try{ await api('POST','/auth/guest-data',{email:mail,turnstileToken:TS.tok.gd_ts||''}); f.hidden=true; v.hidden=false; v.querySelector('.si_to').textContent=mail; $('gd_code').focus(); }
+    catch(ex){ err.textContent=ex.message; }
+    finally{ btn.disabled=false; if(window.turnstile&&TS.ids.gd_ts!==undefined){ try{ turnstile.reset(TS.ids.gd_ts); }catch(x){} TS.tok.gd_ts=''; } } });
+  v.addEventListener('submit',async e=>{ e.preventDefault(); const act=e.submitter&&e.submitter.value==='delete'?'delete':'export', err=$('gd_verr'); err.textContent='';
+    if(act==='delete'&&!confirm(t('Delete every answer and entry made without an account with {email}? This can’t be undone.',{email:mail}))) return;
+    const code=$('gd_code').value;
+    try{
+      if(act==='export'){ const r=await fetch('/api/auth/guest-data/export',{method:'POST',headers:{'content-type':'application/json','x-lang':LANG},body:JSON.stringify({email:mail,code})});
+        if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(tErr(j.error||'Something went wrong')); }
+        const a=document.createElement('a'); a.href=URL.createObjectURL(await r.blob()); a.download=`when-who-guest-data-${new Date().toISOString().slice(0,10)}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+        $('gd_err').textContent=t('Downloaded. To delete it too, ask for a new code.'); }
+      else { const r=await api('POST','/auth/guest-data/delete',{email:mail,code});
+        $('gd').innerHTML=`<div class="card-h"><h2>${t('Answered without an account?')}</h2></div><p class="help mt-0">${ICON.check} ${r.people?t('Deleted: {n} entries in polls, {a} answers.',{n:r.people,a:r.answers}):t('Nothing was stored under this address without an account.')}</p>`; }
+      v.hidden=true; f.hidden=false; $('gd_code').value='';
+    }catch(ex){ err.textContent=ex.message; } });
+}
 function renderAccount(){
   document.title=t('Account')+' · when-who';
   if(!ME.user){
     $app.innerHTML=`${appbar()}<section class="band"><div class="wrap"><div class="eyebrow">${t('Account')}</div><h1>${t('Your account')}</h1>
       <p class="lead">${t('Sign in with your email to see your profile and polls.')}</p></div></section>
       <main class="wrap"><div class="card"><div class="empty"><p class="help mt-0">${t('No password needed: we email you a 6-digit code.')}</p>
-      <button type="button" class="btn primary" data-opensignin>${t('Sign in')}</button></div></div></main>${siteFoot()}`; return;
+      <button type="button" class="btn primary" data-opensignin>${t('Sign in')}</button></div></div>
+      ${guestDataCard()}</main>${siteFoot()}`; guestDataWire(); return;
   }
   const u=ME.user, polls=ME.polls||[], ownN=polls.length, open=polls.filter(x=>x.current&&x.current.status==='open').length;
   const answers=polls.reduce((n,x)=>n+(x.current?x.current.answers:0),0);
@@ -7154,7 +7230,7 @@ async function save(retried){
     else { const r=await api('POST',`/polls/${P.id}/instances/${inst().id}/responses`,body,headers());
       if(ME.user) P.myResp={id:r.id,account:true}; else { P.myResp={id:r.id,editKey:r.editKey,name:r.name}; store.set(key,P.myResp); }
       if(!ME.user&&r.name&&r.name!==body.name.trim()){ P.mine.name=r.name; const ni=$('name'); if(ni) ni.value=r.name; savedAs=r.name; } nameHint(); }
-    if(!ME.user){ store.set('myName',P.mine.name); if(body.email) store.set('myEmail',body.email); }
+    if(!ME.user){ store.set('myName',P.mine.name); if(body.email) store.set('myEmail',body.email); guestPollAdd(); }
     ok=true; msg = em&&!body.email ? 'Saved, but that email doesn’t look right' : 'Saved ✓';
     toast(savedAs?t('Answer sent as {name} (the name this email has in the poll)',{name:savedAs}):had?t('Answer updated'):t('Answer sent')); refreshResults();
   }catch(e){
@@ -7179,7 +7255,9 @@ document.addEventListener('click',async e=>{ if(!e.target.closest('[data-copyedi
 function ansHelp(){ return ansHelp1(); } // the how-to for painting is the ⓘ in the Days / Hours row
 function ansHelp1(){
   if(ME.user) return `${t('Signed in as {email}: your answer follows you to every device.',{email:esc(ME.user.email)})} ${P.myResp?t('Change it any time, then press <b>Update</b>.'):t('Mark your availability, then press <b>Send</b>.')}`;
-  return P.myResp?`${ICON.check} ${t('Sent. Come back any time in this browser to change it. On another device, use your personal edit link.')}${P.myResp.editKey?` <button type="button" class="btn sm withic" data-copyedit>${ICON.copy}<span>${t('Copy edit link')}</span></button>`:''}`
+  return P.myResp?`${ICON.check} ${t('Sent. Come back any time in this browser to change it. On another device, use your personal edit link.')}${P.myResp.editKey?` <button type="button" class="btn sm withic" data-copyedit>${ICON.copy}<span>${t('Copy edit link')}</span></button>`:''}
+      <span class="row mt-2 g-keep"><button type="button" class="btn sm primary" data-opensignin="signup" data-prefill>${t('Keep it on all your devices')}</button>${tip(t('Create a free account: this answer moves into it, and you see your polls on every device.'),'right')}
+      ${P.myResp.editKey||plinkOf()?`<span class="grow"></span>${ib('trash',t('Delete my data in this poll'),'data-guestdel','sm ghost danger')}`:''}</span>`
     :t('Mark your days, then press <b>Send</b>. No account needed.');
 }
 // "Is that you?": shown when the typed name already belongs to someone in this poll.
@@ -7210,9 +7288,19 @@ function refreshResults(){ clearTimeout(refT); refT=setTimeout(async()=>{ try{ c
 function wireDel(){
   const dm=$('delMine');
   if(dm) dm.onclick=async e=>{ e.preventDefault(); if(!confirm(t('Remove your answer from this poll?'))) return;
-    try{ await api('DELETE',`/polls/${P.id}/responses/${P.myResp.id}`,null,headers()); }catch(err){}
+    try{ await api('DELETE',`/polls/${P.id}/responses/${P.myResp.id}`,null,headers()); }
+    catch(err){ if(err.status!==404){ toast(err.status===403?t('Open your edit link or sign in to remove this answer.'):err.message); return; } }
     store.del(respKey()); P.myResp=null; qfReset(); P.mine={name:P.mine.name,email:P.mine.email,comment:'',entries:{}}; P.mineFor=null; await loadPoll(false); };
 }
+
+// Guests: delete my place in this poll with every round's answer and my answers to questions (DELETE /polls/:id/me).
+document.addEventListener('click',async e=>{ if(!e.target.closest('[data-guestdel]')||ME.user||!P.data) return;
+  if(!confirm(t('Delete your name and all your answers in this poll, in every round? This can’t be undone.'))) return;
+  const q=P.myResp&&P.myResp.editKey?`?rid=${encodeURIComponent(P.myResp.id)}`:'';
+  try{ await api('DELETE',`/polls/${P.id}/me${q}`,null,headers()); }catch(err){ toast(err.message); return; }
+  LS_KEYS().filter(k=>k.startsWith(`resp:${P.id}:`)||k.startsWith(`form:${P.id}:`)).forEach(k=>store.del(k)); store.del('plink:'+P.id);
+  store.set('guestPolls',store.get('guestPolls',[]).filter(x=>x&&x.id!==P.id));
+  P.myResp=null; qfReset(); P.mine={name:'',email:'',comment:'',entries:{}}; P.mineFor=null; toast(t('Your data in this poll was deleted')); await loadPoll(false); });
 
 // ---- render ----
 function render(){
@@ -12680,6 +12768,7 @@ window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.for
   if(ME.user){
     pushResync(); pbLegacy();
     if(store.get('myPolls',[]).some(p=>p.adminKey)) await claimLocalPolls();
+    if(guestItems().length) await claimGuestData();
     try{ Object.assign(ME, await api('GET','/me/polls')); appBadge(); }catch(e){}
   }
   if(pid){
@@ -15206,6 +15295,31 @@ function germanText(){ return {
 "Your marks are back. Press Send to save them.": "Deine Markierungen sind wieder da. Drück auf Senden, um sie zu speichern.",
 "Sent. Come back any time in this browser to change it. On another device, use your personal edit link.": "Gesendet. Du kannst deine Antwort in diesem Browser jederzeit ändern. Auf einem anderen Gerät nutzt du deinen persönlichen Bearbeitungslink.",
 "Copy edit link": "Bearbeitungslink kopieren",
+"Remove what this browser remembers about your answers": "Entfernt, was dieser Browser über deine Antworten speichert",
+"Forget this browser": "Diesen Browser vergessen lassen",
+"Your answer from this browser is now in your account": "Deine Antwort aus diesem Browser ist jetzt in deinem Konto",
+"Your answers from this browser are now in your account": "Deine Antworten aus diesem Browser sind jetzt in deinem Konto",
+"Forget your answers’ keys, your name and your poll list on this device? Your answers stay in the polls, but you can’t change them from here any more.": "Schlüssel deiner Antworten, deinen Namen und deine Umfrageliste auf diesem Gerät vergessen? Deine Antworten bleiben in den Umfragen, du kannst sie von hier aus aber nicht mehr ändern.",
+"This browser forgot you": "Dieser Browser hat dich vergessen",
+"<b>Answering without an account:</b> the name and, if you give one, the email address you enter, your answers and answers to questions, stored with the poll. Your browser keeps a secret key for each answer so you can change it. If you later create an account or sign in in that browser, those answers move into your account. You can delete your data in a poll from your answer there, and everything entered under your email address without an account on the Account page (we email you a code first); “Forget this browser” in the ? menu removes the keys from your device.": "<b>Antworten ohne Konto:</b> der Name und, falls du eine angibst, die E-Mail-Adresse, die du eingibst, deine Antworten und Antworten auf Fragen, gespeichert bei der Umfrage. Dein Browser behält für jede Antwort einen geheimen Schlüssel, damit du sie ändern kannst. Erstellst du später ein Konto oder meldest dich in diesem Browser an, wandern diese Antworten in dein Konto. Deine Daten in einer Umfrage kannst du dort bei deiner Antwort löschen, und alles, was ohne Konto unter deiner E-Mail-Adresse eingetragen ist, auf der Konto-Seite (wir schicken dir zuerst einen Code); „Diesen Browser vergessen lassen“ im ?-Menü entfernt die Schlüssel von deinem Gerät.",
+"Your polls in this browser": "Deine Umfragen in diesem Browser",
+"Polls you answered here without an account. Create a free account to keep them, with your answers, on every device.": "Umfragen, die du hier ohne Konto beantwortet hast. Mit einem kostenlosen Konto hast du sie samt Antworten auf jedem Gerät.",
+"Keep them: create free account": "Behalten: kostenloses Konto erstellen",
+"Answered without an account?": "Ohne Konto geantwortet?",
+"Get a copy of, or delete, every answer and entry in polls that has your email address and no account. We email you a code first.": "Lade alle Antworten und Einträge in Umfragen mit deiner E-Mail-Adresse und ohne Konto herunter oder lösche sie. Wir schicken dir zuerst einen Code.",
+"Email me a code": "Code per E-Mail schicken",
+"Delete my data": "Meine Daten löschen",
+"Delete every answer and entry made without an account with {email}? This can’t be undone.": "Alle Antworten und Einträge ohne Konto mit {email} löschen? Das lässt sich nicht rückgängig machen.",
+"Downloaded. To delete it too, ask for a new code.": "Heruntergeladen. Um sie auch zu löschen, fordere einen neuen Code an.",
+"Deleted: {n} entries in polls, {a} answers.": "Gelöscht: {n} Einträge in Umfragen, {a} Antworten.",
+"Nothing was stored under this address without an account.": "Unter dieser Adresse war ohne Konto nichts gespeichert.",
+"Keep it on all your devices": "Auf allen Geräten behalten",
+"Create a free account: this answer moves into it, and you see your polls on every device.": "Erstelle ein kostenloses Konto: Diese Antwort wandert hinein, und du siehst deine Umfragen auf jedem Gerät.",
+"Delete my data in this poll": "Meine Daten in dieser Umfrage löschen",
+"Open your edit link or sign in to remove this answer.": "Öffne deinen Bearbeitungslink oder melde dich an, um diese Antwort zu entfernen.",
+"Delete your name and all your answers in this poll, in every round? This can’t be undone.": "Deinen Namen und alle deine Antworten in dieser Umfrage löschen, in allen Runden? Das lässt sich nicht rückgängig machen.",
+"Your data in this poll was deleted": "Deine Daten in dieser Umfrage wurden gelöscht",
+"You are signed in: leave the poll from your home page instead": "Du bist angemeldet: Verlasse die Umfrage stattdessen über deine Startseite",
 "Mark your days, then press <b>Send</b>. No account needed.": "Markiere deine Tage und drück dann auf <b>Senden</b>. Kein Konto nötig.",
 "Edit link copied. Keep it private: anyone with it can change your answer.": "Bearbeitungslink kopiert. Behalte ihn für dich: Wer ihn hat, kann deine Antwort ändern.",
 "Your edit link": "Dein Bearbeitungslink",

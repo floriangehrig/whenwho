@@ -26,3 +26,4 @@ Export, account deletion and deleting stale polls.
   and @tags of the person in remaining messages become `<@deleted>`.
 - Nobody can edit an anonymized answer afterwards (no account, edit key, name or personal link matches it).
 - The confirmation email says which of the two happened.
+- **Without an account**: guests delete their data per poll or everything under their email, and get a copy, without signing up (guest-mode.md).

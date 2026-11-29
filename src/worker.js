@@ -69,7 +69,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-0XtYQUxnlX40SdYHqiCNfgL/9ck5oY9Jaexb5WCCFdc=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-xU/afYrNvAysMJc7pkUcE3hOh7naK/m5KihDsnli4hM=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -149,6 +149,9 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'code' && m === 'POST') return sendLoginCode(request, env, url);
     if (parts[2] === 'verify' && m === 'POST') return verifyLoginCode(request, env, url);
     if (parts[2] === 'logout' && m === 'POST') return logout(request, env, cookies, url);
+    if (parts[2] === 'guest-data' && !parts[3] && m === 'POST') return sendGuestDataCode(request, env, url);
+    if (parts[2] === 'guest-data' && (parts[3] === 'export' || parts[3] === 'delete') && !parts[4] && m === 'POST')
+      return guestData(request, env, url, parts[3]);
     throw new HttpError(404, 'Not found');
   }
   if (parts[1] === 'connect' && parts[2] && !parts[3]) { // consent screen for an AI assistant (MCP)
@@ -169,6 +172,7 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'todo' && !parts[3] && m === 'GET') return myTodo(request, env);
     if (parts[2] === 'badge' && !parts[3] && m === 'GET') return myBadge(request, env);
     if (parts[2] === 'export' && !parts[3] && m === 'GET') return exportMe(request, env);
+    if (parts[2] === 'claim-guest' && !parts[3] && m === 'POST') return claimGuest(request, env);
     if (parts[2] === 'delete' && !parts[3] && m === 'POST') return sendDeleteCode(request, env, url);
     if (parts[2] === 'delete' && parts[3] === 'verify' && !parts[4] && m === 'POST') return deleteAccount(request, env, url);
     if (parts[2] === 'calendar' && m === 'POST') return fetchCalendar(request, env);
@@ -245,6 +249,7 @@ async function route(request, env, ctx, url) {
   if (a === 'invite' && m === 'POST') return invitePoll(request, env, url, id);
   if (a === 'claim' && m === 'POST') return claimPoll(request, env, id);
   if (a === 'watch' && !b && m === 'PUT') return setWatch(request, env, id);
+  if (a === 'me' && !b && m === 'DELETE') return deleteGuestInPoll(request, env, url, id);
   if (a === 'notify' && !b && m === 'PUT') return setPollNotify(request, env, id);
   if (a === 'meetings' && b === 'send' && !c && m === 'POST') return sendAllMeetings(request, env, url, id);
   if (a === 'chat') {
@@ -4701,6 +4706,124 @@ async function claimGuestRows(env, user) {
      WHERE ${GUEST_MATCH} ORDER BY pa.created_at LIMIT 5`).bind(user.id, mail).all();
   for (const g of results) await mergeInto(env, g, { id: g.dst_id, name: g.dst_name });
 }
+// POST /api/me/claim-guest { items: [{ poll, rid | fid, key }] }: after sign-up / sign-in the page sends the edit keys its
+// browser holds for answers (rid) and question answers (fid) given without an account. Each proven one makes that guest
+// person the account's in its poll, or merges it into the account's row there, so the poll shows up in the account and
+// nobody appears twice. Only the secret key counts as proof (never the name). A few per call (Free plan: 50 queries per
+// request); the page sends the rest when `more` is set.
+const CLAIM_MAX = 6;
+async function claimGuest(request, env) {
+  const user = requireUser(request);
+  await checkThrottle(env, request, 'claim');
+  const b = await body(request);
+  const all = Array.isArray(b.items) ? b.items : [];
+  const done = new Set();
+  let bad = 0;
+  for (const it of all.slice(0, CLAIM_MAX)) {
+    const part = it && typeof it === 'object' && ID_RE.test(it.poll || '') ? await guestByKey(env, it) : null;
+    if (!part) { bad++; continue; }
+    const mine = await accountParticipant(env, it.poll, user.id);
+    if (mine) await mergeInto(env, part, mine);
+    else await toAccountRow(env, part.id, user).run();
+    done.add(it.poll);
+  }
+  if (bad) await recordFail(env, request, 'claim'); // one per call: stale keys (already claimed, deleted) are normal
+  return json({ ok: true, claimed: [...done], more: all.length > CLAIM_MAX });
+}
+// The guest participant behind an answer (rid) or question answer (fid), if `key` is its edit key.
+async function guestByKey(env, { poll, rid, fid, key }) {
+  const table = fid ? 'form_answers' : rid ? 'responses' : null, id = fid || rid;
+  if (!table || !ID_RE.test(id) || typeof key !== 'string' || !key || key.length > 100) return null;
+  const row = await env.DB.prepare(`SELECT participant_id, edit_hash FROM ${table} WHERE id = ? AND poll_id = ?`).bind(id, poll).first();
+  if (!row || !row.participant_id || !row.edit_hash || !safeEqual(await sha256('edit:' + key), row.edit_hash)) return null;
+  return env.DB.prepare('SELECT * FROM participants WHERE id = ? AND poll_id = ? AND user_id IS NULL').bind(row.participant_id, poll).first();
+}
+// ---------- guest data (no account) ----------
+// DELETE /api/polls/:id/me?rid= | ?fid=: a guest deletes everything they gave in this poll: their place in it, every round's
+// answer, answers to questions and shared busy hours. Proof: the edit key of one of their answers (x-edit-key + rid) or
+// question answers (x-form-key + fid), or their personal link (x-person-key); never the name. Accounts use Leave poll.
+async function deleteGuestInPoll(request, env, url, id) {
+  if (userOf(request)) throw new HttpError(400, 'You are signed in: leave the poll from your home page instead');
+  await loadPoll(env, id);
+  await checkThrottle(env, request, 'name');
+  const rid = url.searchParams.get('rid'), fid = url.searchParams.get('fid');
+  const part = (await personByKey(request, env, id))
+    || (rid && await guestByKey(env, { poll: id, rid, key: request.headers.get('x-edit-key') || '' }))
+    || (fid && await guestByKey(env, { poll: id, fid, key: request.headers.get('x-form-key') || '' }));
+  if (!part) { await recordFail(env, request, 'name'); throw new HttpError(403, 'Not allowed'); }
+  await env.DB.batch(removeParticipantStmts(env, part.id, true));
+  return json({ ok: true });
+}
+// Everything entered without an account under one email address, everywhere: guest rows (user_id IS NULL) with that address,
+// on the row or on one of its answers, plus answers with that address that no longer belong to anyone.
+// POST /api/auth/guest-data { email, turnstileToken } emails a code (login_codes key "guest,<address>": a comma is never in an email, so it can't sign
+// anyone in); POST /api/auth/guest-data/export | delete { email, code } then returns a JSON copy or deletes it all.
+const GUEST_OF = GUEST_MATCH.replaceAll('?2', '?1');
+async function sendGuestDataCode(request, env, url) {
+  const b = await body(request);
+  const mail = email(b.email);
+  if (!mail) throw new HttpError(400, 'Enter your email address');
+  const addr = mail.toLowerCase(), ekey = 'e:' + (await sha256('mail:' + addr));
+  const tooMany = `Too many emails. Try again in ${FAIL_WINDOW_MIN} minutes.`;
+  await checkThrottle(env, request, 'code-send', { max: CODE_SENDS_IP, msg: tooMany });
+  await checkThrottle(env, request, 'code-send', { key: ekey, max: CODE_SENDS_EMAIL, msg: tooMany });
+  await verifyTurnstile(env, request, b.turnstileToken);
+  await recordFail(env, request, 'code-send');
+  await recordFail(env, request, 'code-send', ekey);
+  const de = reqLang(request) === 'de', mins = CODE_MINUTES;
+  // Always answers the same, so nobody learns whether an address answered polls here.
+  await mailCode(env, url, 'guest,' + addr, addr, de, {
+    title: de ? 'Deine Daten ohne Konto' : 'Your data without an account',
+    intro: de ? `Gib diesen Code auf when-who ein, um die Antworten herunterzuladen oder zu löschen, die du ohne Konto mit dieser Adresse gegeben hast. Er ist ${mins} Minuten gültig.`
+      : `Enter this code on when-who to download or delete the answers you gave without an account using this address. It is valid for ${mins} minutes.`,
+    ignore: de ? 'Falls du das nicht warst, ignoriere diese E-Mail: Ohne den Code passiert nichts.'
+      : "If this wasn't you, ignore this email: nothing happens without the code.",
+  });
+  return json({ ok: true, minutes: mins });
+}
+async function guestData(request, env, url, action) {
+  await checkThrottle(env, request, 'code');
+  const b = await body(request);
+  const mail = email(b.email), code = typeof b.code === 'string' ? b.code.replace(/\s+/g, '') : '';
+  if (!mail) throw new HttpError(400, 'Enter your email address');
+  if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code from the email');
+  const addr = mail.toLowerCase();
+  await takeCode(env, request, 'guest,' + addr, code);
+  const { results: rows } = await env.DB.prepare(`SELECT pa.* FROM participants pa WHERE ${GUEST_OF}`).bind(addr).all();
+  const ids = JSON.stringify(rows.map((r) => r.id));
+  const IN_IDS = 'participant_id IN (SELECT value FROM json_each(?1))';
+  const LOOSE = "participant_id IS NULL AND LOWER(TRIM(email)) = ?1"; // answers kept after their person was removed
+  if (action === 'export') {
+    const resp = (await env.DB.prepare(`SELECT * FROM responses WHERE ${IN_IDS}`).bind(ids).all()).results
+      .concat((await env.DB.prepare(`SELECT * FROM responses WHERE ${LOOSE}`).bind(addr).all()).results);
+    const forms = (await env.DB.prepare(`SELECT * FROM form_answers WHERE ${IN_IDS}`).bind(ids).all()).results;
+    const pollIds = JSON.stringify([...new Set([...rows, ...resp].map((r) => r.poll_id))]);
+    const polls = (await env.DB.prepare('SELECT id, title FROM polls WHERE id IN (SELECT value FROM json_each(?))').bind(pollIds).all()).results;
+    const out = { exported_at: now(), site: 'when-who', email: addr,
+      note: 'Everything when-who stores that was entered without an account with this email address, one list per database table.',
+      polls, participants: rows.map(cleanRow), responses: resp.map(cleanRow), form_answers: forms.map(cleanRow) };
+    return new Response(JSON.stringify(out, null, 2), { headers: {
+      'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
+      'content-disposition': `attachment; filename="when-who-guest-data-${now().slice(0, 10)}.json"` } });
+  }
+  const res = await env.DB.batch([
+    env.DB.prepare(`DELETE FROM shared_busy WHERE ${IN_IDS}`).bind(ids),
+    env.DB.prepare(`DELETE FROM form_answers WHERE ${IN_IDS}`).bind(ids),
+    env.DB.prepare(`DELETE FROM responses WHERE ${IN_IDS}`).bind(ids),
+    env.DB.prepare(`DELETE FROM responses WHERE ${LOOSE}`).bind(addr),
+    env.DB.prepare('DELETE FROM participants WHERE id IN (SELECT value FROM json_each(?1))').bind(ids),
+  ]);
+  const answers = (res[2].meta.changes || 0) + (res[3].meta.changes || 0);
+  if (emailEnabled(env)) {
+    const de = reqLang(request) === 'de';
+    const text = de ? `Alles, was ohne Konto mit ${addr} bei when-who eingetragen war, wurde gelöscht (${rows.length} Einträge in Umfragen, ${answers} Antworten).`
+      : `Everything entered on when-who without an account using ${addr} has been deleted (${rows.length} entries in polls, ${answers} answers).`;
+    const title = de ? 'Deine Daten wurden gelöscht' : 'Your data was deleted';
+    await sendEmail(env, { fromName: 'when-who', to: [addr], replyTo: env.CONTACT_EMAIL || undefined, subject: title, text,
+      html: emailHtml(mailBlocks({ title, intro: text }), { site: siteUrl(env, url.origin), lang: de ? 'de' : 'en' }) }).catch(() => {});
+  }
+  return json({ ok: true, people: rows.length, answers });
+}
 // Name a signed-in person answers under: the profile name, else the typed one, else the name they already have in
 // this poll (e.g. the one the organiser gave them), else the start of their email. Accounts made before sign-up asked
 // for a name have none, so it's never required here.
@@ -5372,8 +5495,9 @@ async function loadResponse(env, id, rid) {
   return r;
 }
 // The person may edit while signed in to the account that gave the answer, with the secret edit key from their
-// browser, or (guests only) by giving the response's name (x-edit-name).
-async function canEditResponse(request, env, r) {
+// browser, or (guests only) by giving the response's name (x-edit-name). The name is weak proof (anyone who knows it can
+// use it), so deleting passes { byName: false } and needs the key, the personal link or the account.
+async function canEditResponse(request, env, r, { byName = true } = {}) {
   const user = userOf(request);
   if (user && r.participant_id) {
     const owner = await env.DB.prepare('SELECT user_id FROM participants WHERE id = ?').bind(r.participant_id).first('user_id');
@@ -5383,7 +5507,7 @@ async function canEditResponse(request, env, r) {
   if (key && safeEqual(await sha256('edit:' + key), r.edit_hash)) return true;
   const person = r.participant_id ? await personByKey(request, env, r.poll_id) : null;
   if (person && person.id === r.participant_id) return true;
-  const raw = request.headers.get('x-edit-name');
+  const raw = byName && request.headers.get('x-edit-name');
   if (!raw || !r.participant_id) return false;
   await checkThrottle(env, request, 'name');
   let given; try { given = nameKey(decodeURIComponent(raw)); } catch { return false; }
@@ -5768,7 +5892,7 @@ function extraFor(raw, qs, added, full) {
 }
 // The caller's form row and participant: signed in = their account in this poll; guests by the row's key (x-form-key),
 // or by their availability answer (rid + the usual x-edit-key / x-edit-name).
-async function formIdentity(request, env, id, iid, { fid, rid }) {
+async function formIdentity(request, env, id, iid, { fid, rid, byName = true }) {
   const user = userOf(request);
   if (user) {
     const part = await accountRow(env, id, user);
@@ -5785,7 +5909,7 @@ async function formIdentity(request, env, id, iid, { fid, rid }) {
   }
   if (rid && ID_RE.test(rid)) {
     const r = await env.DB.prepare('SELECT * FROM responses WHERE id = ? AND instance_id = ?').bind(rid, iid).first();
-    if (r && r.participant_id && await canEditResponse(request, env, r)) {
+    if (r && r.participant_id && await canEditResponse(request, env, r, { byName })) {
       const part = await env.DB.prepare('SELECT * FROM participants WHERE id = ?').bind(r.participant_id).first();
       const row = await env.DB.prepare('SELECT * FROM form_answers WHERE instance_id = ? AND participant_id = ?').bind(iid, r.participant_id).first();
       return { part, row };
@@ -5857,7 +5981,7 @@ async function formPerson(request, env, poll, id, iid, user, b, admin) {
 async function deleteForm(request, env, url, id, iid) {
   const poll = await loadPoll(env, id);
   const admin = await isAdmin(request, env, poll, 'manage');
-  let { row } = await formIdentity(request, env, id, iid, { fid: url.searchParams.get('fid'), rid: url.searchParams.get('rid') });
+  let { row } = await formIdentity(request, env, id, iid, { fid: url.searchParams.get('fid'), rid: url.searchParams.get('rid'), byName: false });
   if (!row && admin && ID_RE.test(url.searchParams.get('fid') || '')) row = await env.DB.prepare('SELECT id FROM form_answers WHERE id = ? AND poll_id = ?').bind(url.searchParams.get('fid'), id).first();
   if (!row) throw new HttpError(404, 'Answers not found');
   await env.DB.prepare('DELETE FROM form_answers WHERE id = ?').bind(row.id).run();
@@ -5933,7 +6057,7 @@ async function updateResponse(request, env, ctx, id, rid) {
 async function deleteResponse(request, env, id, rid) {
   const poll = await loadPoll(env, id);
   const r = await loadResponse(env, id, rid);
-  if (!(await isAdmin(request, env, poll, 'manage')) && !(await canEditResponse(request, env, r))) throw new HttpError(403, 'Not allowed');
+  if (!(await isAdmin(request, env, poll, 'manage')) && !(await canEditResponse(request, env, r, { byName: false }))) throw new HttpError(403, 'Not allowed');
   await env.DB.prepare('DELETE FROM responses WHERE id = ?').bind(rid).run();
   return json({ ok: true });
 }
