@@ -34,6 +34,13 @@ name = "RL_PLACES"
 namespace_id = "1002"
 simple = { limit = 60, period = 60 }
 
+# File uploads in the Docs tab (built, switched OFF). To turn on: create the bucket (`npx wrangler r2 bucket create whenwho-files`),
+# uncomment both blocks below and redeploy. R2's free tier is 10 GB storage + 1M writes / 10M reads a month; the Worker caps
+# files at 5 MB each, 25 MB per poll and 8 GB in total (src/notes.js). Without the binding or the switch, uploads stay off.
+# [[r2_buckets]]
+# binding = "FILES"
+# bucket_name = "whenwho-files"
+
 # Runs every hour: opens new polls in a series on time and sends notification/reminder emails.
 [triggers]
 crons = ["17 * * * *"]
@@ -59,4 +66,5 @@ AI_PER_DAY = "20"                           # text fills per account (or IP) per
 # Chat notifications (Web Push): run `node scripts/vapid-keys.mjs`, put the public key here and the private one in
 # `npx wrangler secret put VAPID_PRIVATE_KEY`. Without both, notifications are hidden.
 VAPID_PUBLIC_KEY = "BFd7oI4OZcBWdkM8q67hr9jIpSP2nOYBxnSdezp7pfs_DigMX_neO4_Wm87H5t-39ZNyUoqAedSRM_pApG_wDJI"
+# UPLOADS = "on"                          # Docs tab file uploads (also needs the FILES bucket above)
 # RETAIN_MONTHS = "12"                     # delete polls with no activity for this long (default 12, "0" = never)

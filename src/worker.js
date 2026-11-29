@@ -5,6 +5,7 @@
 //   ASSETS    (optional) static assets binding serving /public; the single-file build inlines the page instead
 //   RESEND_API_KEY (optional secret) Resend API key (sending access). With MAIL_FROM, turns on server-sent emails
 //   MAIL_FROM (optional) sender address on a domain verified in Resend, e.g. noreply@example.com
+//   FILES + UPLOADS="on" (optional) R2 bucket for Docs file uploads (src/notes.js); off unless both are set
 //   MAIL_PER_DAY (optional) recipients of invites per account (or per poll without one) per day, default 50
 //   SITE_URL  (optional) public address of the site, e.g. https://polls.example.workers.dev (used in emails sent by the cron job)
 //   TURNSTILE_SITE_KEY (optional var) + TURNSTILE_SECRET (secret): bot check before a sign-in code is emailed.
@@ -18,6 +19,8 @@
 // Only signed-in users can create polls, and only the account that owns a poll can manage it.
 // Without RESEND_API_KEY + MAIL_FROM, codes are written to the log (local development only).
 // Answers given while signed in belong to the account (its email), so names don't have to be unique for them.
+
+import { notesRoute, uploadsConfig, dropFileObjects } from './notes.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -65,7 +68,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-QOqrYCukHcdvR3BHHZgbpmb0B9sL3iqUDvYHnrcUzHo=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-j0SsEQL6F1G1UWYvPk4gsWhbbtF6XcA3k62KyU18bys=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -134,7 +137,7 @@ async function route(request, env, ctx, url) {
   if (parts[1] === 'places' && m === 'GET') return placeSearch(url, ctx); // before the session lookup: it runs on every keystroke
   if (parts[1] === 'feeds' && parts[2] && !parts[3] && (m === 'GET' || m === 'HEAD')) return folderFeed(request, env, url, parts[2]); // calendar apps: no cookies
   if (!INTERNAL.has(request)) USERS.set(request, await getUser(env, cookies)); // MCP tool calls come with their user set (callApi)
-  if (parts[1] === 'config' && m === 'GET') return json({ emailEnabled: emailEnabled(env), turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || '' : '', calProviders: calProviders(env), aiFill: !!env.AI, help: !!env.AI, personalLinks: !!env.LINK_KEY, push: pushOn(env) ? env.VAPID_PUBLIC_KEY : null, operator: env.OPERATOR_NAME || '', contact: env.CONTACT_EMAIL || '', address: env.OPERATOR_ADDRESS || '', phone: env.OPERATOR_PHONE || '', dpa: env.DPA_NAME || '' });
+  if (parts[1] === 'config' && m === 'GET') return json({ emailEnabled: emailEnabled(env), turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || '' : '', calProviders: calProviders(env), aiFill: !!env.AI, help: !!env.AI, personalLinks: !!env.LINK_KEY, push: pushOn(env) ? env.VAPID_PUBLIC_KEY : null, operator: env.OPERATOR_NAME || '', contact: env.CONTACT_EMAIL || '', address: env.OPERATOR_ADDRESS || '', phone: env.OPERATOR_PHONE || '', dpa: env.DPA_NAME || '', uploads: uploadsConfig(env) });
   if (parts[1] === 'help' && !parts[2]) { if (m === 'POST') return helpAsk(request, env); throw new HttpError(405, 'Method not allowed'); }
   if (parts[1] === 'oauth' && OAUTH[parts[2]] && m === 'GET') {
     if (parts[3] === 'start') return oauthStart(request, env, url, parts[2]);
@@ -250,6 +253,7 @@ async function route(request, env, ctx, url) {
     if (b && !c && m === 'DELETE') return deleteChat(request, env, id, b);
     if (b && c === 'react' && !d && m === 'POST') return reactChat(request, env, id, b);
   }
+  if (a === 'notes' || a === 'files') return notesRoute(request, env, url, id, a, b, c, NOTE_HELPERS); // Docs tab (src/notes.js)
   if (a === 'participants') {
     if (!b && m === 'GET') return listParticipants(request, env, id);
     if (!b && m === 'POST') return addParticipants(request, env, id);
@@ -1017,7 +1021,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0043';
+const USER_DATA_REVIEWED = '0044';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1041,6 +1045,10 @@ const USER_DATA = {
     del: `DELETE FROM poll_events WHERE actor_id = ? OR poll_id IN (${OWNED})` }, // 3-day log of what happened, for notifications
   instances: { rows: `SELECT * FROM instances WHERE poll_id IN (${OWNED})`,
     del: `DELETE FROM instances WHERE poll_id IN (${OWNED})` },
+  poll_notes: { rows: `SELECT * FROM poll_notes WHERE created_by = ? OR updated_by = ? OR poll_id IN (${OWNED})`,
+    del: `DELETE FROM poll_notes WHERE poll_id IN (${OWNED})` }, // Docs tab; notes in others' polls stay, unlinked (noteUnlinkStmts)
+  poll_files: { rows: `SELECT id, poll_id, note_id, user_id, name, type, size, created_at FROM poll_files WHERE user_id = ? OR poll_id IN (${OWNED})`,
+    del: `DELETE FROM poll_files WHERE user_id = ? OR poll_id IN (${OWNED})` }, // uploads (off by default); R2 objects dropped first
   poll_hidden: { rows: 'SELECT * FROM poll_hidden WHERE user_id = ?',
     del: `DELETE FROM poll_hidden WHERE user_id = ? OR poll_id IN (${OWNED})` }, // polls I hid from my overview
   polls: { rows: `SELECT * FROM polls WHERE owner_id = ? OR id IN (SELECT poll_id FROM participants WHERE user_id = ?)`,
@@ -1119,6 +1127,11 @@ async function dropReactions(env, uid, keep) {
 // Deleted accounts that kept their answers: one shared id for their chat messages, reactions and tags (account ids are
 // 'u_' + 16 characters, so none can be this), shown under this name.
 const ANON_UID = 'deleted';
+// Notes I wrote in other people's polls belong to the poll: they stay, without my account id (both deletion modes).
+const noteUnlinkStmts = (env, uid) => [
+  env.DB.prepare('UPDATE poll_notes SET created_by = NULL WHERE created_by = ?').bind(uid),
+  env.DB.prepare('UPDATE poll_notes SET updated_by = NULL WHERE updated_by = ?').bind(uid),
+];
 const anonName = (lang) => (lang === 'de' ? 'Gelöschtes Konto' : 'Deleted account');
 // Tags of the account in messages that stay point to ANON_UID (both modes: the id shouldn't linger).
 const retagStmt = (env, uid) => env.DB.prepare("UPDATE messages SET body = REPLACE(body, '<@' || ?1 || '>', '<@" + ANON_UID + ">') WHERE instr(body, '<@' || ?1 || '>') > 0").bind(uid);
@@ -1150,10 +1163,12 @@ async function deleteAccount(request, env, url) {
       await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: tok }), signal: AbortSignal.timeout(5000) });
     } catch (e) { console.error('revoke', e); }
   }
+  await dropFileObjects(env, `user_id = ?1 OR poll_id IN (SELECT id FROM polls WHERE owner_id = ?1)`, user.id);
   await env.DB.batch([
     ...(await dropReactions(env, user.id, keep)),
     retagStmt(env, user.id),
     ...(keep ? anonymizeStmts(env, user.id) : []),
+    ...noteUnlinkStmts(env, user.id),
     ...Object.values(USER_DATA).filter((d) => d.del).map((d) => byUser(env, d.del, user.id)),
   ]);
   if (emailEnabled(env)) {
@@ -2981,6 +2996,7 @@ async function getPoll(request, env, ctx, url, id) {
     out.chat = { can: false, read, off: !poll.allow_comments };
     if (read) Object.assign(out.chat, await chatPeekInfo(env, id, null, reqLang(request)));
   }
+  out.notes = { n: (await env.DB.prepare('SELECT COUNT(*) AS n FROM poll_notes WHERE poll_id = ?').bind(id).first('n')) || 0, can: caps.edit }; // Docs tab
   return json(out);
 }
 
@@ -3047,11 +3063,13 @@ async function pollImage(request, env, url, id) {
 async function deletePoll(request, env, id) {
   const poll = await loadPoll(env, id);
   await requireAdmin(request, env, poll, 'own');
+  await dropFileObjects(env, 'poll_id = ?', id);
   await env.DB.batch(pollDeleteStmts(env, id));
   return json({ ok: true });
 }
-// Everything stored for one poll (answers, people, rounds, chat, shared busy hours), poll row last.
-const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden']
+// Everything stored for one poll (answers, people, rounds, chat, shared busy hours, notes, files), poll row last.
+// Call dropFileObjects(env, 'poll_id = ?', id) first so the files' R2 objects go too.
+const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden', 'poll_notes', 'poll_files']
   .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE poll_id = ?`).bind(id))
   .concat(env.DB.prepare('DELETE FROM polls WHERE id = ?').bind(id));
 
@@ -3084,6 +3102,7 @@ async function deleteStalePolls(env, at = new Date()) {
        AND p.retention_warned_at IS NOT NULL AND p.retention_warned_at <= ?3 AND p.retention_warned_at >= ?4 LIMIT ?5`)
     .bind(delCut, delCut.slice(0, 10), warnedBy, warnCut, RETAIN_BATCH).all();
   for (const { id } of gone) {
+    await dropFileObjects(env, 'poll_id = ?', id);
     await env.DB.batch(pollDeleteStmts(env, id));
     console.log('retention: deleted poll', id);
   }
@@ -5134,6 +5153,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
+DOCS. The Docs tab of a poll holds notes in Markdown for everyone in the poll (agenda, minutes, directions). The owner, admins and editors write them with New note (Write / Preview, a toolbar for bold, lists, checklists, links), reorder them with the arrows and delete them; everyone who can open the poll reads them. If two people edit the same note, the second save asks whether to reload or save anyway.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 
 NOTIFICATIONS. Push notifications on phones and computers (on iPhone only from the Home Screen app: Share → Add to Home Screen). "Show me how" buttons (Account → Notifications, the poll's 🔔, the chat) play a short animation of where to tap or click, for iPhone, Android, Chrome / Edge and Safari on a Mac; blocked notifications on a computer: it shows how to allow them again and optional email digests. Defaults in Account → Notifications; per poll with the 🔔 button in the poll header. After the first tour (and the first start of the Home Screen app) when-who offers to add it to the Home Screen and turn on notifications. Tapping a notification opens the poll's chat (or the tab it is about); the sender's name and picture show on Android and computers, and the installed app's icon shows the number of unread messages.
@@ -6578,3 +6598,6 @@ const MCP_TOOLS = [
       return { ok: true, link: pollLink(call, id) + '&chat=1' };
     } },
 ];
+
+// Worker helpers handed to src/notes.js (Docs tab), so that module needs no imports from here.
+const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAdmin, requireAdmin, requireUser, userOf, checkPassword };

@@ -26,6 +26,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [meetings](docs/features/meetings.md): answers in a meeting, place search, Quick Suggest, Suggest with AI
 - [ai](docs/features/ai.md): Fill with AI, Generate a poll, Help assistant (`HELP_DOC`)
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets
+- [notes](docs/features/notes.md): Docs tab: Markdown notes per poll (`src/notes.js`), file uploads to R2 (built, off)
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
 - [page-ux](docs/features/page-ux.md): guest pitch on invites, guided tour + demos, To do strip, swipe to close, undo / redo
 - Also: [design](docs/design.md) (UI conventions), [constitution](docs/constitution.md) (non-negotiables) and [testing](docs/testing.md) (how to write tests).

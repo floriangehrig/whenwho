@@ -13,6 +13,7 @@ export default defineConfig(async () => {
 
         miniflare: {
           // Test-only values: no real email, no bot check, a fixed personal-link key.
+          r2Buckets: ['FILES'], // Docs uploads: bound, but off without UPLOADS = 'on' (test/notes.test.js turns it on per call)
           bindings: {
             TEST_MIGRATIONS: migrations,
             TURNSTILE_SECRET: '',

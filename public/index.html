@@ -800,6 +800,49 @@
   .ws{padding-top:14px}
   .ws-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
   .ws-h>h2{flex:1;min-width:0}
+  /* Docs tab: notes list, editor, rendered Markdown */
+  .dws .ws-h .tip.right .tipb{right:0} /* the tip sits at the card's edge for readers: keep it inside 375 px */
+  .docs-list{display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s4)}
+  .doc{border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+  .doc.on{border-color:var(--line-strong)}
+  .doc-h{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3)}
+  .doc-tt{flex:1;min-width:0;display:flex;align-items:center;gap:var(--s3);background:none;border:0;padding:var(--s1) 0;text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+  .doc-tt>svg{width:20px;height:20px;flex:none;color:var(--accent)}
+  .doc-tt b{display:block;overflow-wrap:anywhere}
+  .doc-meta{display:block;font-size:12.5px;color:var(--muted)}
+  .doc-act{display:flex;gap:var(--s1);flex:none;padding-right:var(--s2);border-right:1px solid var(--line)}
+  .doc-h .qb{width:30px;height:30px} .doc-h .qb svg{width:15px;height:15px}
+  .doc-h .doc-chev{flex:none;color:var(--muted)} .doc-chev svg{transition:transform .15s} .doc.on .doc-chev svg{transform:rotate(180deg)}
+  .doc>.md{padding:0 var(--s4) var(--s4);border-top:1px solid var(--line);padding-top:var(--s3)}
+  .doc>.doc-ed{padding:var(--s3)}
+  .doc-empty{margin:var(--s4) 0 0}
+  .dws>#docs>.doc-ed{margin-top:var(--s4)}
+  .doc-ed{display:flex;flex-direction:column;gap:var(--s3)}
+  .doc-ed #doc_t{font-weight:600}
+  .doc-ed textarea{width:100%;min-height:240px;resize:vertical;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .doc-tb{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap}
+  .doc-tbb{display:flex;align-items:center;gap:var(--s1);flex-wrap:wrap}
+  .doc-tbb .qb{width:32px;height:32px} .doc-tbb .qb svg{width:16px;height:16px}
+  .doc-pv{min-height:120px;padding:var(--s3);border:1px dashed var(--line-strong);border-radius:var(--r-sm)}
+  .doc-ed .savebar{margin:0;padding:0;border:0}
+  .md{overflow-wrap:anywhere;line-height:1.55}
+  .md>*:first-child{margin-top:0} .md>*:last-child{margin-bottom:0}
+  .md p,.md ul,.md ol,.md blockquote,.md pre,.md .md-tbl{margin:0 0 var(--s3)}
+  .md h3,.md h4,.md h5,.md h6{margin:var(--s4) 0 var(--s2);line-height:1.3}
+  .md h3{font-size:18px} .md h4{font-size:16px} .md h5,.md h6{font-size:14.5px}
+  .md ul,.md ol{padding-left:var(--s5)}
+  .md li.md-task{list-style:none;margin-left:calc(-1 * var(--s5) + 2px);display:flex;gap:var(--s2);align-items:baseline}
+  .md li.md-task input{margin:0;accent-color:var(--accent)}
+  .md blockquote{padding-left:var(--s3);border-left:3px solid var(--line-strong);color:var(--ink-2)}
+  .md code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--sunken);padding:1px 5px;border-radius:var(--r-sm)}
+  .md pre{background:var(--sunken);padding:var(--s3);border-radius:var(--r-sm);overflow-x:auto}
+  .md pre code{background:none;padding:0}
+  .md hr{border:0;border-top:1px solid var(--line);margin:var(--s4) 0}
+  .md a{color:var(--accent);text-decoration:underline}
+  .md .md-tbl{overflow-x:auto} .md table{border-collapse:collapse;font-size:13.5px}
+  .md th,.md td{border:1px solid var(--line);padding:var(--s1) var(--s2);text-align:left}
+  .md th{background:var(--sunken)}
+  .md .md-img{max-width:100%;border-radius:var(--r-sm)}
   .ws-views button{padding:7px 16px;font-size:13.5px}
   .ws-views button:disabled{opacity:.4;cursor:default}
   .msub .count{margin-left:6px}
@@ -3597,6 +3640,8 @@ function tourSteps(key){
     S('#pane-questions',t('Questions'),t('A short form from the organiser. Fill it in, then see everyone’s results.'),{go:tgTab('questions'),when:()=>!edit&&qList().length>0}),
     S('.qaskdd',t('Ask questions'),t('Add questions or whole questionnaires, or start from a preset. Questions can be about the poll, about meetings, or asked after a meeting.'),{go:tgTab('questions'),when:()=>edit}),
     S('[data-qai]',t('Generate with AI'),t('Describe what you want to know and get draft questions to pick from.')+' <span class="muted">'+t('Just an example: nothing is sent or saved.')+'</span>',{go:tgQaiDemo,demo:demoQAi,when:()=>edit}),
+    // Docs
+    S('#pane-docs',t('Docs'),t('Notes for everyone in this poll, written in Markdown: agenda, minutes, directions.'),{go:tgTab('docs'),when:()=>pollTabList().some(x=>x[0]==='docs')}),
     // People
     S('#pane-people',t('People'),t('Who is in this poll and who has answered.'),{go:tgTab('people'),when:()=>!man&&!!d.people}),
     S('[data-paddopen]',t('Add people'),t('Add people by email, from your contacts or a group. Then invite them and send reminders to those who haven’t answered.'),{go:tgPeopleDemo,demo:demoAddPeople,when:()=>man}),
@@ -5355,6 +5400,8 @@ function renderPrivacy(){
         t('<b>Polls and answers:</b> what you enter in a poll: title, dates, the names and email addresses of people you add, availability answers, comments and chat messages.'),
         t('<b>Questions:</b> if an organiser asks questions (for example a place to vote on, dietary needs or a plus-one), your answers and the options you suggest are stored for that round under your name, separately from your availability. The organiser decides per question who may answer and whether everyone who can see the answers sees them or only the organiser, so only share what you want them to know.'),
         t('<b>Answers in meetings:</b> an organiser can add parts of the answers (who’s coming, comments, answers to questions, with names) to a meeting’s description. Everyone who sees that meeting or gets its invite email or calendar file then sees them, also when the poll’s answers are otherwise hidden.'),
+        t('<b>Docs:</b> notes that a poll’s organisers and editors write in its Docs tab, with who created and last changed each one. Everyone who can open the poll can read them. They are deleted with the poll; if you delete your account, notes you wrote in other people’s polls stay with the poll without your name.'),
+        ...(CONFIG.uploads&&CONFIG.uploads.on?[t('<b>Files:</b> files that organisers and editors attach to a poll’s notes (up to 5 MB each, 25 MB per poll), with who uploaded them. Everyone who can open the poll can download them. They are deleted with the poll, or when you delete them or your account.')]:[]),
         t('<b>Chat:</b> messages, reactions and replies in a poll’s chat, and when you last read it (for unread counts). Messages, with the writer’s name, are visible to everyone who can open the poll (on invite-only polls: the organiser and the invited people); only signed-in people can write.'),
         t('<b>Contacts:</b> the contacts you save (name, email address and an optional private note that only you see), which name to use for them in your polls, the groups you make, and which of your groups are linked to your polls (their people then follow changes to the group). In polls you manage, a saved contact can be shown to you under your name for them. Contacts you import from your phone, a .vcf file or a Google or Microsoft account are kept only in your browser and are not stored by when-who unless you save them or add them to a poll or group; their email addresses are checked once against when-who accounts to show those people’s avatars.'),
         t('<b>Presets (only if you save one):</b> the name, icon, settings and questions of a poll, or a set of questions, you save as a starting point. They contain no dates, people, answers or passwords, and you can delete them in the preset picker.'),
@@ -7185,7 +7232,7 @@ function render(){
   const sb=$('saveBtn'); if(sb) sb.onclick=()=>save();
   [nm,em].forEach(x=>{ if(x) x.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); save(); } }); });
   if(d.isAdmin) wireAdmin();
-  renderBody();
+  renderBody(); docsMount();
   chatSync(); pitchAuto(); tourAuto(); chatPeekAuto();
 }
 // "You" strip at the top of the Mine view: the name (and, for guests, email) that go with the answer.
@@ -11453,18 +11500,173 @@ document.addEventListener('click',e=>{
 // A series' rounds are managed under Settings → Rounds; a single or weekly poll's one round under Settings → Dates.
 // Everyone else gets the same row without Settings (they switch rounds with the header's round chip),
 // People only when the poll shows answers (the Worker then sends `people`).
+// ================= DOCS (Markdown notes per poll; docs/features/notes.md) =================
+// P.docs = { poll, list, can, files, open: Set of note ids, edit: { id ('' = new), title, body, base, view, dirty, conflict } }.
+// Safe Markdown: everything is escaped first, then a small set of block and inline rules adds the tags. No HTML gets through.
+const MD_URL=/^(https?:\/\/|mailto:|\/api\/polls\/)/i;
+function mdInline(s){ // s is already escaped
+  const code=[]; s=s.replace(/`([^`\n]+)`/g,(_,c)=>{ code.push(c); return '\u0000'+(code.length-1)+'\u0000'; });
+  s=s.replace(/!\[([^\]\n]*)\]\((\/api\/polls\/[^)\s]+)\)/g,(_,a,u)=>`<img class="md-img" src="${u}" alt="${a}" loading="lazy">`)
+   .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g,(m,txt,u)=>MD_URL.test(u)?`<a href="${u}" target="_blank" rel="noopener noreferrer">${txt}</a>`:m)
+   .replace(/(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,(_,pre,u)=>`${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)
+   .replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/__([^_\n]+)__/g,'<b>$1</b>')
+   .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g,'$1<i>$2</i>').replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g,'$1<i>$2</i>')
+   .replace(/~~([^~\n]+)~~/g,'<s>$1</s>');
+  return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>`<code>${code[i]}</code>`);
+}
+function mdRender(src){
+  const L=esc(String(src||'')).split('\n'), out=[]; let i=0;
+  const isList=l=>/^\s*([-*+]|\d+[.)])\s+/.test(l), isTblSep=l=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const cells=l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>mdInline(c.trim()));
+  while(i<L.length){ const l=L[i];
+    if(/^\s*```/.test(l)){ const buf=[]; i++; while(i<L.length&&!/^\s*```/.test(L[i])) buf.push(L[i++]); i++; out.push(`<pre><code>${buf.join('\n')}</code></pre>`); continue; }
+    if(!l.trim()){ i++; continue; }
+    let m=l.match(/^(#{1,6})\s+(.*)$/); if(m){ out.push(`<h${Math.min(m[1].length+2,6)}>${mdInline(m[2])}</h${Math.min(m[1].length+2,6)}>`); i++; continue; }
+    if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){ out.push('<hr>'); i++; continue; }
+    if(/^\s*&gt;/.test(l)){ const buf=[]; while(i<L.length&&/^\s*&gt;/.test(L[i])) buf.push(L[i++].replace(/^\s*&gt;\s?/,'')); out.push(`<blockquote>${mdRender.inner(buf)}</blockquote>`); continue; }
+    if(l.includes('|')&&i+1<L.length&&isTblSep(L[i+1])){ const head=cells(l); i+=2; const rows=[]; while(i<L.length&&L[i].includes('|')&&L[i].trim()) rows.push(cells(L[i++]));
+      out.push(`<div class="md-tbl"><table><thead><tr>${head.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); continue; }
+    if(isList(l)){ const ol=/^\s*\d/.test(l), items=[]; while(i<L.length&&isList(L[i])){ let tx=L[i++].replace(/^\s*([-*+]|\d+[.)])\s+/,'');
+        while(i<L.length&&L[i].trim()&&!isList(L[i])&&/^\s{2,}/.test(L[i])) tx+='<br>'+L[i++].trim();
+        const tk=tx.match(/^\[([ xX])\]\s+(.*)$/); items.push(tk?`<li class="md-task"><input type="checkbox" disabled${tk[1]===' '?'':' checked'} aria-hidden="true"><span>${mdInline(tk[2])}</span></li>`:`<li>${mdInline(tx)}</li>`); }
+      out.push(ol?`<ol>${items.join('')}</ol>`:`<ul>${items.join('')}</ul>`); continue; }
+    const buf=[]; while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*```|\s*&gt;)/.test(L[i])&&!isList(L[i])) buf.push(mdInline(L[i++]));
+    out.push(`<p>${buf.join('<br>')}</p>`);
+  }
+  return out.join('');
+}
+mdRender.inner=lines=>mdRender(lines.join('\n').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'"));
+const docsCan=()=>!!(P.docs&&P.docs.can);
+const docsFor=()=>{ if(!P.docs||P.docs.poll!==P.id) P.docs={poll:P.id,list:null,can:!!(P.data&&P.data.notes&&P.data.notes.can),files:null,open:new Set(),edit:null}; return P.docs; };
+async function docsLoad(){
+  const D=docsFor(), id=P.id;
+  try{ const r=await api('GET','/polls/'+id+'/notes',null,headers()); if(P.id!==id) return;
+    D.list=r.notes; D.can=!!r.can; D.files=r.files||null; if(D.list.length===1&&!D.open.size) D.open.add(D.list[0].id); }
+  catch(e){ if(P.id!==id) return; D.list=D.list||[]; D.err=e.message; }
+  docsCount(); docsDraw();
+}
+function docsCount(){ const D=docsFor(); if(!D.list) return; if(P.data&&P.data.notes) P.data.notes.n=D.list.length;
+  const c=$('dtabn'); if(c){ c.textContent=D.list.length; c.hidden=!D.list.length; } }
+function docsMount(){ if(!$('docs')) return; const D=docsFor(); if(P.atab==='docs'&&!D.list) docsLoad(); else docsDraw(); }
+const DOC_TB=[['b',t('Bold'),'<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7zM7 11.5h7a4 4 0 0 1 0 8H7z"/>'],['i',t('Italic'),'<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>'],
+  ['h',t('Heading'),'<path d="M6 4.5v15M18 4.5v15M6 12h12"/>'],['ul',t('List'),'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1" fill="currentColor"/>'],
+  ['task',t('Checklist'),'<rect x="3.5" y="4.5" width="6" height="6" rx="1.5"/><path d="m4.8 16.5 1.6 1.6 3-3.2M13 7.5h7.5M13 16.5h7.5"/>'],
+  ['link',t('Insert link'),'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'],['code',t('Code'),'<path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5"/>']];
+const docsUp=()=>!!(CONFIG.uploads&&CONFIG.uploads.on);
+const mb=n=>(n/1048576).toLocaleString(LOC,{maximumFractionDigits:1});
+function docsEditor(E){
+  const D=docsFor(), f=D.files, pv=E.view==='preview';
+  return `<div class="doc-ed" id="doc_ed">
+    <input type="text" id="doc_t" maxlength="120" value="${esc(E.title)}" placeholder="${t('Title')}" aria-label="${t('Title')}">
+    <div class="doc-tb"><div class="seg" role="tablist" aria-label="${t('View')}"><button type="button" role="tab" data-docview="write" class="${pv?'':'on'}" aria-selected="${!pv}">${t('Write')}</button><button type="button" role="tab" data-docview="preview" class="${pv?'on':''}" aria-selected="${pv}">${t('Preview')}</button></div>
+      <span class="doc-tbb"${pv?' hidden':''}>${DOC_TB.map(([k,l,d])=>`<button type="button" class="qb" data-mdins="${k}" title="${esc(l)}" aria-label="${esc(l)}">${svgI(d)}</button>`).join('')}
+      ${docsUp()?`<label class="qb" title="${t('Attach a file')}" aria-label="${t('Attach a file')}">${ICON.clip}<input type="file" id="doc_file" hidden accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain,text/markdown,text/csv"></label>${f?`<span class="muted small">${t('{used} of {max} MB',{used:mb(f.used),max:mb(f.max)})}</span>`:''}`:''}</span>
+      ${tip(t('Write in Markdown: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list</code>, <code>- [ ] to do</code>, <code>[text](https://…)</code>, <code>`code`</code>, <code>&gt; quote</code>, <code>---</code> for a line. Ctrl / ⌘ + S saves.'),'right')}</div>
+    ${pv?`<div class="md doc-pv">${mdRender(E.body)||`<p class="muted">${t('Nothing to preview yet.')}</p>`}</div>`:`<textarea id="doc_b" rows="14" placeholder="${t('Agenda, minutes, directions… in Markdown')}" aria-label="${t('Text')}">${esc(E.body)}</textarea>`}
+    ${E.conflict?`<div class="notice warn withic">${ICON.info}<span class="grow minw">${E.conflict.by?t('{name} changed this note meanwhile.',{name:esc(E.conflict.by)}):t('Someone else changed this note meanwhile.')}</span><button type="button" class="btn sm" data-docreload>${t('Reload')}</button><button type="button" class="btn sm danger" data-docforce>${t('Save anyway')}</button></div>`:''}
+    <div class="err" id="doc_err">${esc(E.err||'')}</div>
+    <div class="savebar"><span class="grow"></span><button type="button" class="btn ghost" data-doccancel>${t('Cancel')}</button><button type="button" class="btn primary withic" data-docsave${E.busy?' disabled':''}>${ICON.check}<span>${t('Save')}</span></button></div></div>`;
+}
+function docsDraw(){
+  const el=$('docs'); if(!el) return; const D=docsFor(), can=docsCan(), E=D.edit;
+  const head=`<div class="ws-h"><h2>${t('Docs')}</h2>${tip(t('Notes for everyone in this poll: agenda, minutes, directions. Organisers and editors write them; everyone who can open the poll reads them.'),'right')}${can&&!E?ib('plus',t('New note'),'data-docnew','sm primary',t('New')):''}</div>`;
+  if(!D.list){ el.innerHTML=head+`<p class="muted doc-empty">${t('Loading…')}</p>`; return; }
+  if(E&&!E.id){ el.innerHTML=head+docsEditor(E); docsFocus(); return; }
+  const rows=D.list.map((n,k)=>{ if(E&&E.id===n.id) return `<article class="doc on">${docsEditor(E)}</article>`;
+    const open=D.open.has(n.id);
+    return `<article class="doc${open?' on':''}"><div class="doc-h"><button type="button" class="doc-tt" data-doctog="${esc(n.id)}" aria-expanded="${open}">${ICON.note}<span class="minw"><b>${esc(n.title)}</b><span class="doc-meta">${n.by?esc(n.by)+' · ':''}${esc(chatWhen(n.at))}</span></span></button>
+      ${can?`<span class="doc-act">${k?`<button type="button" class="qb" data-docmove="${esc(n.id)}" data-dir="-1" title="${t('Move up')}" aria-label="${t('Move up')}">${svgI('<path d="M12 19V5M6 11l6-6 6 6"/>')}</button>`:''}${k<D.list.length-1?`<button type="button" class="qb" data-docmove="${esc(n.id)}" data-dir="1" title="${t('Move down')}" aria-label="${t('Move down')}">${svgI('<path d="M12 5v14M6 13l6 6 6-6"/>')}</button>`:''}<button type="button" class="qb" data-docedit="${esc(n.id)}" title="${t('Edit')}" aria-label="${t('Edit')}">${ICON.edit}</button><button type="button" class="qb" data-docdel="${esc(n.id)}" title="${t('Delete')}" aria-label="${t('Delete')}">${ICON.trash}</button></span>`:''}<button type="button" class="qb doc-chev" data-doctog="${esc(n.id)}" aria-expanded="${open}" title="${open?t('Hide note'):t('Show note')}" aria-label="${open?t('Hide note'):t('Show note')}">${ICON.chevd}</button></div>
+      ${open?`<div class="md">${mdRender(n.body)||`<p class="muted">${t('No text yet.')}</p>`}</div>`:''}</article>`; }).join('');
+  el.innerHTML=head+(D.err?`<div class="err">${esc(D.err)}</div>`:'')+(D.list.length?`<div class="docs-list">${rows}</div>`:`<p class="muted doc-empty">${can?t('No notes yet. Add the agenda, minutes or directions for everyone in this poll.'):t('No notes yet.')}</p>`);
+  docsFocus();
+}
+function docsFocus(){ const E=P.docs&&P.docs.edit; if(!E||E.focused) return; E.focused=true; const f=E.title?$('doc_b'):$('doc_t'); if(f&&!isPhone()) f.focus(); }
+function docsSync(){ const E=P.docs&&P.docs.edit; if(!E) return; const tt=$('doc_t'), b=$('doc_b'); if(tt) E.title=tt.value; if(b) E.body=b.value; }
+function docsInsert(k){
+  const ta=$('doc_b'); if(!ta) return; const a=ta.selectionStart, z=ta.selectionEnd, v=ta.value, sel=v.slice(a,z);
+  const ls=v.lastIndexOf('\n',a-1)+1; let ins, c0, c1;
+  const wrap=(l,r,ph)=>{ const s=sel||ph; ins=l+s+r; ta.setRangeText(ins,a,z); c0=a+l.length; c1=c0+s.length; };
+  const line=p=>{ const block=v.slice(ls,z); const nb=block.split('\n').map(x=>x.startsWith(p)?x:p+x).join('\n'); ta.setRangeText(nb,ls,z); c0=c1=ls+nb.length; };
+  if(k==='b') wrap('**','**',t('bold text')); else if(k==='i') wrap('*','*',t('italic text'));
+  else if(k==='code') sel.includes('\n')?wrap('```\n','\n```',''):wrap('`','`','code');
+  else if(k==='link'){ const s=sel||t('link text'); ins=`[${s}](https://)`; ta.setRangeText(ins,a,z); c0=a+s.length+3; c1=c0+8; }
+  else line(k==='h'?'## ':k==='ul'?'- ':'- [ ] ');
+  ta.focus(); ta.setSelectionRange(c0,c1); docsDirty();
+}
+function docsDirty(){ const E=P.docs&&P.docs.edit; if(E){ docsSync(); E.dirty=true; } }
+function docsStart(n){ const D=docsFor(); D.edit=n?{id:n.id,title:n.title,body:n.body,base:n.at,view:'write'}:{id:'',title:'',body:'',view:'write'}; docsDraw(); }
+function docsCancel(){ const E=P.docs&&P.docs.edit; if(!E) return true; docsSync(); if(E.dirty&&!confirm(t('Discard your changes to this note?'))) return false; P.docs.edit=null; docsDraw(); return true; }
+async function docsSave(force){
+  const D=docsFor(), E=D.edit; if(!E||E.busy) return; docsSync(); E.err='';
+  if(!E.title.trim()){ E.err=t('Give the note a title.'); docsDraw(); $('doc_t')?.focus(); return; }
+  E.busy=true; const id=P.id;
+  try{
+    const b={title:E.title,body:E.body};
+    const r=E.id?await api('PUT','/polls/'+id+'/notes/'+E.id,{...b,base:E.base,...(force?{force:true}:{})}):await api('POST','/polls/'+id+'/notes',b);
+    if(P.id!==id) return;
+    const k=D.list.findIndex(x=>x.id===r.note.id); if(k>=0) D.list[k]=r.note; else D.list.push(r.note);
+    D.open.add(r.note.id); D.edit=null; docsCount(); toast(t('Note saved'));
+  }catch(e){ E.busy=false; if(e.status===409){ E.conflict={by:e.data&&e.data.by||'',at:e.data&&e.data.at}; } else E.err=e.message; docsDraw(); return; }
+  docsDraw();
+}
+async function docsReload(){ const D=docsFor(), E=D.edit; if(!E) return; await docsLoad(); const n=D.list.find(x=>x.id===E.id);
+  if(n) D.edit={id:n.id,title:n.title,body:n.body,base:n.at,view:'write'}; else D.edit=null; docsDraw(); }
+async function docsDelete(nid){
+  const D=docsFor(), n=D.list.find(x=>x.id===nid); if(!n||!confirm(t('Delete the note “{n}”?',{n:n.title}))) return;
+  try{ await api('DELETE','/polls/'+P.id+'/notes/'+nid); D.list=D.list.filter(x=>x.id!==nid); docsCount(); docsDraw(); toast(t('Note deleted')); }
+  catch(e){ toast(e.message); }
+}
+async function docsMove(nid,dir){
+  const D=docsFor(), k=D.list.findIndex(x=>x.id===nid), j=k+dir; if(k<0||j<0||j>=D.list.length) return;
+  [D.list[k],D.list[j]]=[D.list[j],D.list[k]]; docsDraw();
+  try{ await api('PUT','/polls/'+P.id+'/notes/order',{ids:D.list.map(x=>x.id)}); }catch(e){ toast(e.message); docsLoad(); }
+}
+async function docsUpload(file){
+  const D=docsFor(), E=D.edit, up=CONFIG.uploads||{}; if(!E||!file) return;
+  if(file.size>up.perFile){ E.err=t('Files can be at most {n} MB.',{n:mb(up.perFile)}); docsDraw(); return; }
+  docsSync();
+  try{
+    const res=await fetch('/api/polls/'+P.id+'/files'+(E.id?'?note='+encodeURIComponent(E.id):''),{method:'POST',headers:{...headers(),'content-type':file.type||'application/octet-stream','x-file-name':encodeURIComponent(file.name),'x-lang':LANG},body:file});
+    const r=await res.json().catch(()=>({})); if(!res.ok) throw new Error(tErr(r.error||('Request failed ('+res.status+')')));
+    const md=(r.file.type.startsWith('image/')?'!':'')+`[${r.file.name.replace(/[\[\]]/g,'')}](${r.file.url})`;
+    E.body=(E.body&&!E.body.endsWith('\n')?E.body+'\n':E.body)+md+'\n'; E.dirty=true;
+    if(D.files){ D.files.used+=r.file.size; D.files.list.push(r.file); }
+  }catch(e){ E.err=e.message; }
+  docsDraw();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-docnew],[data-doctog],[data-docedit],[data-docdel],[data-docmove],[data-docview],[data-mdins],[data-docsave],[data-doccancel],[data-docreload],[data-docforce]');
+  if(!b||!b.closest('#docs')) return; e.preventDefault(); const D=docsFor(), ds=b.dataset;
+  if(ds.docnew!==undefined) docsStart(null);
+  else if(ds.doctog){ D.open.has(ds.doctog)?D.open.delete(ds.doctog):D.open.add(ds.doctog); docsDraw(); }
+  else if(ds.docedit){ if(D.edit&&!docsCancel()) return; docsStart(D.list.find(x=>x.id===ds.docedit)); }
+  else if(ds.docdel) docsDelete(ds.docdel);
+  else if(ds.docmove) docsMove(ds.docmove,+ds.dir);
+  else if(ds.docview){ docsSync(); D.edit.view=ds.docview; docsDraw(); if(ds.docview==='write') $('doc_b')?.focus(); }
+  else if(ds.mdins) docsInsert(ds.mdins);
+  else if(ds.docsave!==undefined) docsSave(false);
+  else if(ds.docforce!==undefined) docsSave(true);
+  else if(ds.docreload!==undefined) docsReload();
+  else if(ds.doccancel!==undefined) docsCancel();
+});
+document.addEventListener('input',e=>{ if(e.target.id==='doc_t'||e.target.id==='doc_b') docsDirty(); });
+document.addEventListener('change',e=>{ if(e.target.id==='doc_file'){ docsUpload(e.target.files[0]); e.target.value=''; } });
+document.addEventListener('keydown',e=>{ if(!e.target.closest||!e.target.closest('#doc_ed')) return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){ e.preventDefault(); docsSave(false); }
+  else if(e.key==='Escape'){ e.preventDefault(); docsCancel(); } });
 const pollTabList = () => { const d=P.data;
   const qs=d.isAdmin||qList().length?[['questions',t('Questions')]]:[];
-  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,['people',t('People')],['settings',t('Settings')]];
+  const dc=d.notes&&(d.notes.can||d.notes.n)?[['docs',t('Docs')]]:[]; // Docs: editors always, others once there is a note
+  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,...dc,['people',t('People')],['settings',t('Settings')]];
   // Meetings shows up for others once there is one (in any round): before that it would only say "none yet".
   const mt=(inst().meetings||[]).length||(d.instances||[]).some(x=>(x.meetings||[]).length)?[['meetings',t('Meetings')]]:[];
-  return [['answers',t('Availability')],...mt,...qs,...(d.people?[['people',t('People')]]:[])]; };
-const TAB_ICON = {answers:'cal',meetings:'star',questions:'ask',chat:'chat',people:'users',settings:'gear'};
+  return [['answers',t('Availability')],...mt,...qs,...dc,...(d.people?[['people',t('People')]]:[])]; };
+const TAB_ICON = {answers:'cal',meetings:'star',questions:'ask',docs:'note',chat:'chat',people:'users',settings:'gear'};
 function pollTabs(){
   if(P.atab==='participants'||P.atab==='share') P.atab='people'; // remembered tabs from before they were combined
   if(P.atab==='rounds'){ P.atab=P.data.isAdmin?'settings':'answers'; if(P.data.isAdmin) (P.setOpen||(P.setOpen={details:true})).rounds=true; } // the old Rounds tab
   if(!pollTabList().some(x=>x[0]===P.atab)) P.atab='answers';
-  return `<nav class="card tabs atabs" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${pollTabList().map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden title="${t('Something to do here')}"></span>${k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:''}${k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(P.data.isAdmin?qList().length:qOpenN()):''}</button>`).join('')}</nav>`;
+  return `<nav class="card tabs atabs" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${pollTabList().map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden title="${t('Something to do here')}"></span>${k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:''}${k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(P.data.isAdmin?qList().length:qOpenN()):''}${k==='docs'?(n=>`<span class="count" id="dtabn"${n?'':' hidden'}>${n}</span>`)(P.data.notes.n):''}</button>`).join('')}</nav>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-msub]'); if(!b||!P.data) return; e.preventDefault(); if(b.dataset.msub!==P.msub) setMsub(b.dataset.msub); });
 // Meetings tab sub-view: 'list' (scheduled meetings) or 'plan' (the scheduler). Remembered per poll;
@@ -11483,6 +11685,7 @@ function setPollTab(k){
   document.querySelectorAll('.atabs [data-atab]').forEach(x=>x.classList.toggle('on',x.dataset.atab===k));
   ['answers',...pollTabList().map(x=>x[0])].forEach(tb=>{ const el=$('pane-'+tb); if(el) el.classList.toggle('hide',tb!==k); });
   if(k==='people') loadParts();
+  if(k==='docs') docsMount();
   if((was==='meetings')!==(k==='meetings')) renderBody(); // the planner and the Group view share ids: render only the visible one
   syncDSheet(); chatSync();
 }
@@ -11495,6 +11698,7 @@ function adminPanes(){
       <button type="button" role="tab" data-msub="plan" class="${ms==='plan'?'on':''}" aria-selected="${ms==='plan'}"><span class="segic">${ICON.cal}</span>${t('Plan new')}<span class="count" id="msubd"${P.drafts&&P.drafts.length?'':' hidden'}>${P.drafts?P.drafts.length:0}</span></button></div></div>
     <div id="meetings" class="${ms==='list'?'':'hide'}"></div><div class="${ms==='plan'?'':'hide'}" id="mplan"></div></div></div>
   <div id="pane-questions" class="${hid('questions')}"><div class="card ws mws qws"><div id="questions"></div></div></div>
+  <div id="pane-docs" class="${hid('docs')}"><div class="card ws dws"><div id="docs"></div></div></div>
   <div id="pane-people" class="${hid('people')}"><div class="card ppl"><div class="card-h"><h2 class="grow">${t('People')}</h2>${tip((series?t('The link always shows the newest open round, so you can share it once for every round.')+' ':'')+(p.invitedOnly?t(CONFIG.personalLinks?'Only people you added in the <b>People</b> tab can answer. They open the personal link from their invitation email, or sign in with the email address you added (a 6-digit code is emailed to them).':'Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.'):t('Anyone with the link can answer, no account needed.')),'right')}</div>
     ${peoplePanel(p.id,{title:p.title,series,deadline:info.deadline,info})}</div></div>
   <div id="pane-settings" class="${hid('settings')}"><form id="sf" class="card sform"><div class="card-h"><h2>${t('Settings')}</h2></div>
@@ -11530,6 +11734,7 @@ function viewerPanes(){
   const d=P.data, tabs=pollTabList().map(x=>x[0]), hid=k=>P.atab===k?'':'hide';
   return `<div id="pane-meetings" class="${hid('meetings')}"><div class="card ws mws"><div class="ws-h"><h2>${t('Meetings')}</h2></div><div id="meetings"></div></div></div>
   ${tabs.includes('questions')?`<div id="pane-questions" class="${hid('questions')}"><div class="card ws mws qws"><div id="questions"></div></div></div>`:''}
+  ${tabs.includes('docs')?`<div id="pane-docs" class="${hid('docs')}"><div class="card ws dws"><div id="docs"></div></div></div>`:''}
   ${tabs.includes('people')?`<div id="pane-people" class="${hid('people')}"><div class="card ppl">${viewerPeople()}</div></div>`:''}`;
 }
 // Read-only People: names from `people` (GET /api/polls/:id) and whether they answered this round.
@@ -12375,7 +12580,7 @@ window.addEventListener('popstate',e=>{ const s=e.state;
   if($('hv_inbox')&&hk.every(k=>k==='view')){ NAV_AT=location.search; HOME.view=homeViewQs(); homeShowView(); return; }
   if(location.search!==NAV_AT) location.reload();
 });
-window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.form.dirty)){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.form.dirty)||(P.docs&&P.docs.edit&&P.docs.edit.dirty)){ e.preventDefault(); e.returnValue=''; } });
 
 // ---- boot ----
 (async()=>{
@@ -12424,6 +12629,52 @@ document.addEventListener('click',async e=>{
     await copy(r.url); }catch(err){ toast(err.message); }
 });
 function germanText(){ return {
+"Hide note": "Notiz ausblenden",
+"Show note": "Notiz anzeigen",
+"Someone else changed this note meanwhile": "Jemand anderes hat diese Notiz inzwischen geändert",
+"Note not found": "Notiz nicht gefunden",
+"A poll can have at most 50 notes": "Eine Umfrage kann höchstens 50 Notizen haben",
+"Files can be at most 5 MB": "Dateien dürfen höchstens 5 MB groß sein",
+"A poll can hold at most 25 MB of files": "Eine Umfrage kann höchstens 25 MB an Dateien enthalten",
+"This kind of file can’t be uploaded": "Diese Art von Datei kann nicht hochgeladen werden",
+"The file is empty": "Die Datei ist leer",
+"File storage is full right now": "Der Dateispeicher ist gerade voll",
+"File uploads are off": "Datei-Uploads sind ausgeschaltet",
+"File not found": "Datei nicht gefunden",
+"Invalid order": "Ungültige Reihenfolge",
+"Text must be text": "Der Text muss Text sein",
+"Docs": "Dokumente",
+"Notes for everyone in this poll, written in Markdown: agenda, minutes, directions.": "Notizen für alle in dieser Umfrage, in Markdown geschrieben: Tagesordnung, Protokoll, Wegbeschreibung.",
+"<b>Docs:</b> notes that a poll’s organisers and editors write in its Docs tab, with who created and last changed each one. Everyone who can open the poll can read them. They are deleted with the poll; if you delete your account, notes you wrote in other people’s polls stay with the poll without your name.": "<b>Dokumente:</b> Notizen, die Organisator*innen und Bearbeiter*innen einer Umfrage im Tab Dokumente schreiben, mit der Angabe, wer sie angelegt und zuletzt geändert hat. Alle, die die Umfrage öffnen können, können sie lesen. Sie werden mit der Umfrage gelöscht; wenn du dein Konto löschst, bleiben Notizen, die du in Umfragen anderer geschrieben hast, ohne deinen Namen bei der Umfrage.",
+"<b>Files:</b> files that organisers and editors attach to a poll’s notes (up to 5 MB each, 25 MB per poll), with who uploaded them. Everyone who can open the poll can download them. They are deleted with the poll, or when you delete them or your account.": "<b>Dateien:</b> Dateien, die Organisator*innen und Bearbeiter*innen an die Notizen einer Umfrage anhängen (bis 5 MB pro Datei, 25 MB pro Umfrage), mit der Angabe, wer sie hochgeladen hat. Alle, die die Umfrage öffnen können, können sie herunterladen. Sie werden mit der Umfrage gelöscht, oder wenn du sie oder dein Konto löschst.",
+"Bold": "Fett",
+"Italic": "Kursiv",
+"Heading": "Überschrift",
+"Checklist": "Checkliste",
+"Insert link": "Link einfügen",
+"Write": "Schreiben",
+"Attach a file": "Datei anhängen",
+"{used} of {max} MB": "{used} von {max} MB",
+"Write in Markdown: <code># Heading</code>, <code>**bold**</code>, <code>*italic*</code>, <code>- list</code>, <code>- [ ] to do</code>, <code>[text](https://…)</code>, <code>`code`</code>, <code>&gt; quote</code>, <code>---</code> for a line. Ctrl / ⌘ + S saves.": "Schreib in Markdown: <code># Überschrift</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Liste</code>, <code>- [ ] Aufgabe</code>, <code>[Text](https://…)</code>, <code>`Code`</code>, <code>&gt; Zitat</code>, <code>---</code> für eine Linie. Strg / ⌘ + S speichert.",
+"Nothing to preview yet.": "Noch nichts für die Vorschau.",
+"Agenda, minutes, directions… in Markdown": "Tagesordnung, Protokoll, Wegbeschreibung… in Markdown",
+"{name} changed this note meanwhile.": "{name} hat diese Notiz inzwischen geändert.",
+"Someone else changed this note meanwhile.": "Jemand anderes hat diese Notiz inzwischen geändert.",
+"Save anyway": "Trotzdem speichern",
+"Notes for everyone in this poll: agenda, minutes, directions. Organisers and editors write them; everyone who can open the poll reads them.": "Notizen für alle in dieser Umfrage: Tagesordnung, Protokoll, Wegbeschreibung. Organisator*innen und Bearbeiter*innen schreiben sie; alle, die die Umfrage öffnen können, lesen sie.",
+"New note": "Neue Notiz",
+"No text yet.": "Noch kein Text.",
+"No notes yet. Add the agenda, minutes or directions for everyone in this poll.": "Noch keine Notizen. Füge Tagesordnung, Protokoll oder Wegbeschreibung für alle in dieser Umfrage hinzu.",
+"No notes yet.": "Noch keine Notizen.",
+"bold text": "fetter Text",
+"italic text": "kursiver Text",
+"link text": "Linktext",
+"Discard your changes to this note?": "Deine Änderungen an dieser Notiz verwerfen?",
+"Give the note a title.": "Gib der Notiz einen Titel.",
+"Note saved": "Notiz gespeichert",
+"Delete the note “{n}”?": "Die Notiz „{n}“ löschen?",
+"Note deleted": "Notiz gelöscht",
+"Files can be at most {n} MB.": "Dateien dürfen höchstens {n} MB groß sein.",
 "What is when-who?": "Was ist when-who?",
 "1 person so far": "Bisher 1 Person",
 "{n} people so far": "Bisher {n} Personen",
