@@ -31,6 +31,7 @@ Built and tested, off unless both an R2 bucket binding `FILES` and the variable 
   `DELETE …/notes/:nid`. `PUT …/notes/order { ids }`.
 - `POST /api/polls/:id/files` (raw body; `content-type`, `x-file-name`) → `{ file: { id, name, type, size, url } }`; `GET …/files/:fid`; `DELETE …/files/:fid`.
   All 404 "File uploads are off" while off.
+- `POST /api/polls { notes: [{ title, body }] }` (from a preset, up to 10) creates the first notes; see [presets](presets.md).
 - `GET /api/polls/:id` adds `notes: { n, can }`. `GET /api/config` adds `uploads: { on, perFile, perPoll }`.
 - Code: `src/notes.js` (`notesRoute`), wired in `route()` of `src/worker.js`.
 

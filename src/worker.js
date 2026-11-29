@@ -20,7 +20,7 @@
 // Without RESEND_API_KEY + MAIL_FROM, codes are written to the log (local development only).
 // Answers given while signed in belong to the account (its email), so names don't have to be unique for them.
 
-import { notesRoute, uploadsConfig, dropFileObjects } from './notes.js';
+import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertStmts } from './notes.js';
 import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
 
 const MAX_RANGE_DAYS = 365;
@@ -69,7 +69,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-POdVB88+PXSImLA6EDGqs8wstgPQMzXOSUI1duswESQ=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-2Phk7pTHbPVkScwtpHOFeSPjt4gccPT1VeUWDOfvpu0=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1475,7 +1475,7 @@ function groupInput(b, partial, user) {
 }
 // ---------- poll presets (an account's saved starting points for new polls) ----------
 const MAX_PRESETS = 50, PRESET_KEYS = ['title', 'description', 'kind', 'unit', 'every', 'openDays', 'deadlineDays', 'answerMode', 'hourStart', 'hourEnd',
-  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply'];
+  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'notes'];
 // Questions without this round's meetings or people: links go to the whole poll (after-meeting ones to all meetings), "people" becomes everyone.
 function presetQuestions(list) {
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1619,6 +1619,7 @@ function presetData(d) {
   if (out.days !== undefined) out.days = int(out.days, 1, MAX_RANGE_DAYS, 'Days');
   if (out.folder !== undefined) { out.folder = str(out.folder, 40, 'Group').trim(); if (!out.folder) delete out.folder; } // the picker's group for my presets
   if (out.questions !== undefined) out.questions = presetQuestions(out.questions);
+  if (out.notes !== undefined) { out.notes = noteTemplates(out.notes, NOTE_HELPERS); if (!out.notes.length) delete out.notes; } // Docs tab notes for the new poll
   if (out.meetQuestions !== undefined) { out.meetQuestions = meetQuestionTpls(out.meetQuestions); if (!out.meetQuestions.length) delete out.meetQuestions; }
   if (out.roundQuestions !== undefined) { out.roundQuestions = out.kind === 'series' ? roundQuestionTpls(out.roundQuestions) : []; if (!out.roundQuestions.length) delete out.roundQuestions; }
   const s = JSON.stringify(out);
@@ -2885,6 +2886,7 @@ async function createPoll(request, env) {
   p.password_hash = b.password ? await sha256(id + ':pw:' + str(b.password, 100, 'Password')) : null;
   p.created_at = t; p.updated_at = t;
   const qs = b.questions !== undefined ? presetQuestions(b.questions).map((q) => ({ ...q, at: t })) : []; // from a preset
+  const notes = noteTemplates(b.notes, NOTE_HELPERS); // from a preset: the Docs tab's first notes
   let first;
   if (p.kind === 'single') {
     checkRange(b.startDate, b.endDate);
@@ -2900,6 +2902,7 @@ async function createPoll(request, env) {
   // The first poll of a series opens right away (it's the period currently due, or the first one if that's later).
   const seq = p.kind === 'series' ? currentSeq(p) : 0;
   await insertInstance(env, p, seq, { ...(first || seriesFields(p, seq)), ...(qs.length ? { questions: JSON.stringify(qs) } : {}) }, true);
+  if (notes.length) await env.DB.batch(noteInsertStmts(env, id, user.id, notes, t, NOTE_HELPERS));
   return json({ id }, 201);
 }
 
@@ -5284,7 +5287,7 @@ const HELP_SCHEMA = {
 };
 const HELP_DOC = `when-who is a free website for availability polls ("when is everyone free?") and for planning the meetings that follow.
 
-POLLS. New poll (button on the home page). Which days and times: a list of rules that add up (e.g. weekdays 17–22 and weekends 10–22); Add puts a new empty rule in the list, click a rule to select it and change it (click again to unselect), the eye switches a rule off without deleting it. After Create poll, the browser's Back button goes back to the form to change the poll (same link). Kinds: One-off (one date range, e.g. a trip), Recurring (a new round every week or month, e.g. a monthly club night; earlier answers and the chat are kept together; rounds are listed in Settings → Rounds, others switch rounds with the round chip in the header) and Weekly schedule (a typical week, to find a regular weekly slot). People answer by whole days, by hours, or both. Start from: pick a ready-made preset (about 20 kinds, with fitting questions) or one of your own; "Describe it" lets AI fill the form from a sentence. Save as preset keeps settings for next time. Optional: reply-by date (deadline), poll password, Only invited people can answer, Hide answers from respondents, Chat on/off, an emoji or picture icon. You need to sign in to create and manage polls; answering works without an account.
+POLLS. New poll (button on the home page). Which days and times: a list of rules that add up (e.g. weekdays 17–22 and weekends 10–22); Add puts a new empty rule in the list, click a rule to select it and change it (click again to unselect), the eye switches a rule off without deleting it. After Create poll, the browser's Back button goes back to the form to change the poll (same link). Kinds: One-off (one date range, e.g. a trip), Recurring (a new round every week or month, e.g. a monthly club night; earlier answers and the chat are kept together; rounds are listed in Settings → Rounds, others switch rounds with the round chip in the header) and Weekly schedule (a typical week, to find a regular weekly slot). People answer by whole days, by hours, or both. Start from: pick a ready-made preset (about 20 kinds, with fitting questions, to-do lists and notes for the Docs tab such as an agenda or a packing list) or one of your own; "Describe it" lets AI fill the form from a sentence. Save as preset keeps settings, questions and notes for next time. Optional: reply-by date (deadline), poll password, Only invited people can answer, Hide answers from respondents, Chat on/off, an emoji or picture icon. You need to sign in to create and manage polls; answering works without an account.
 
 SIGNING IN. Type your email, you get a 6-digit code by email (valid 10 minutes). There is no password.
 

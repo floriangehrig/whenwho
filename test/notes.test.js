@@ -186,3 +186,33 @@ describe('file uploads', () => {
     expect((await callOn(file.url, { method: 'DELETE', as: owner })).status).toBe(200);
   });
 });
+
+// Presets carry note templates (docs/features/presets.md): saved with the preset, created with the poll.
+describe('note templates in presets', () => {
+  const notes = [{ title: 'Agenda', body: '## Topics\n1. News' }, { title: 'Packing list', body: '- [ ] Tent' }];
+  it('creates the notes with the poll, in order', async () => {
+    const owner = await signIn(undefined, 'Olga');
+    const p = await makePoll(owner, { notes });
+    expect(p.notes).toEqual({ n: 2, can: true });
+    const l = await api(`/api/polls/${p.id}/notes`, { as: owner });
+    expect(l.data.notes.map((n) => [n.title, n.body, n.by])).toEqual([['Agenda', '## Topics\n1. News', 'Olga'], ['Packing list', '- [ ] Tent', 'Olga']]);
+  });
+  it('checks them on create: no poll is made from bad notes', async () => {
+    const owner = await signIn();
+    const bad = async (n) => (await api('/api/polls', { method: 'POST', as: owner, body: { title: 'x', kind: 'single', startDate: '2030-01-01', endDate: '2030-01-02', notes: n } })).status;
+    expect(await bad([{ title: '', body: 'x' }])).toBe(400);
+    expect(await bad('nope')).toBe(400);
+    expect(await bad(Array.from({ length: 11 }, (_, i) => ({ title: 'N' + i })))).toBe(400);
+    expect((await api('/api/me/polls', { as: owner })).data.polls).toHaveLength(0);
+  });
+  it('keeps them in a saved preset, with a to-do list', async () => {
+    const owner = await signIn();
+    const questions = [{ type: 'signup', label: 'Who brings what?', add: true, options: [{ label: 'Tent', slots: 2 }, { label: 'Stove' }] }];
+    const s = await api('/api/me/presets', { method: 'POST', as: owner, body: { name: 'Camp', data: { title: 'Camp', kind: 'single', days: 3, questions, notes } } });
+    expect(s.status).toBe(201);
+    const pr = (await api('/api/me/presets', { as: owner })).data.presets.find((x) => x.name === 'Camp');
+    expect(pr.data.notes).toEqual(notes);
+    expect(pr.data.questions[0]).toMatchObject({ type: 'signup', options: [{ label: 'Tent', slots: 2 }, { label: 'Stove' }] });
+    expect((await api('/api/me/presets', { method: 'POST', as: owner, body: { name: 'Bad', data: { title: 'x', notes: [{ title: 'x'.repeat(121) }] } } })).status).toBe(400);
+  });
+});

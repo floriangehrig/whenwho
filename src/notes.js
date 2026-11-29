@@ -35,6 +35,17 @@ function noteFields(b, h) {
   if (text.length > NOTE_BODY_MAX) throw new h.HttpError(400, `Text is too long (max ${NOTE_BODY_MAX} characters)`);
   return { title, body: text };
 }
+// Note templates in a poll preset (and POST /api/polls { notes }): [{ title, body }], created as the new poll's first notes.
+export const PRESET_NOTES_MAX = 10;
+export function noteTemplates(list, h) {
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) throw new h.HttpError(400, 'Invalid notes');
+  if (list.length > PRESET_NOTES_MAX) throw new h.HttpError(400, `Up to ${PRESET_NOTES_MAX} notes in a preset`);
+  return list.map((n) => noteFields(n && typeof n === 'object' ? n : {}, h));
+}
+export const noteInsertStmts = (env, pollId, userId, list, at, h) => list.map((n, i) =>
+  env.DB.prepare('INSERT INTO poll_notes (id, poll_id, title, body, pos, created_by, updated_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(h.randomId(12), pollId, n.title, n.body, i, userId, userId, at, at));
 // Note changes count as poll activity (retention).
 const touchPoll = (env, id, at) => env.DB.prepare('UPDATE polls SET updated_at = ? WHERE id = ?').bind(at, id);
 
