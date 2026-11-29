@@ -5,8 +5,11 @@ Creating polls still needs an account (`createPoll` → 401); the New poll draft
 
 - **Answering**: name + optional email (`createResponse`); the edit key is kept in localStorage `resp:<poll>:<round>`
   (`{id, editKey, name}`), question answers in `form:<poll>:<round>` (`{id, key}`), personal links in `plink:<poll>` (personal-links.md).
-  The sent line (`ansHelp1`) offers Copy edit link, **Keep it on all your devices** (sign-up, name / email pre-filled via `data-prefill`)
+  The sent line (`ansHelp1`) shows the warning below (sign-up pre-filled via `data-prefill`, Copy edit link)
   and **Delete my data in this poll** (when there is an edit key or personal link).
+- **Only-on-this-device warning** (`guestWarn`, `.notice.warn.gw`, spans only so it fits inside the help `<p>`): "Only saved on this
+  device", why (clearing browser data or another device loses access), the three account perks from the guest pitch and
+  Create free account (+ Copy edit link on a poll). Shown to guests under their sent answer and in the home card; not before a first answer.
 - **Guest home**: each sent answer adds `{id, title, at}` to localStorage `guestPolls` (`guestPollAdd`, max 30); the signed-out landing
   page (`renderLanding`) shows **Your polls in this browser** with ✕ (`data-gforget`, list only) and a sign-up button.
 - **Claim on sign-up / sign-in**: `claimGuestData()` runs after `/auth/verify` and on load when signed in and keys exist. It sends

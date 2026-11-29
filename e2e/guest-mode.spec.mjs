@@ -20,7 +20,8 @@ async function answerAsGuest(page, id, name) {
   await page.locator('#name').fill(name);
   await page.locator('#dgrid .day[data-day]').first().click();
   await page.locator('#saveBtn').click();
-  await expect(page.getByRole('button', { name: 'Keep it on all your devices' })).toBeVisible();
+  await expect(page.getByText('Only saved on this device')).toBeVisible();
+  await expect(page.locator('.gw').getByRole('button', { name: 'Create free account' })).toBeVisible();
 }
 
 test('guest answer shows on the home page and moves into a new account', async ({ browser, baseURL }) => {
@@ -34,6 +35,7 @@ test('guest answer shows on the home page and moves into a new account', async (
   await page.goto('/');
   const card = page.locator('.card', { hasText: 'Your polls in this browser' });
   await expect(card.getByRole('link', { name: 'E2E guest picnic' })).toBeVisible();
+  await expect(card.getByText('Only saved on this device')).toBeVisible();
 
   // Sign up in the same browser (the code flow, outside the page), then load the page: the answer is claimed.
   await signIn(ctx, baseURL, 'Hugo');

@@ -2317,6 +2317,11 @@
   .mm-foot{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;border-bottom:0;padding-top:12px} .mmd-acts{display:flex;gap:8px;margin-left:auto}
   .mm-app{color:var(--muted)}
   .me-help{margin:8px 0 0}.me-help.sent{color:var(--yes-dark)}.me-help.sent .btn{margin:6px 0 0;display:inline-flex}.me-help.sent svg{margin-right:3px}.me-help svg{width:14px;height:14px;vertical-align:-2px}.me-help .btn{color:var(--ink)}.me-help .btn.danger{color:var(--no)}.me-help .g-keep{display:flex;align-items:center}
+  .gw{display:block;color:var(--ink);text-align:left} .gw-h{display:flex;align-items:center;gap:var(--s2)} .gw-h svg{width:16px;height:16px;flex:none;color:var(--maybe)}
+  .gw-t{display:block;margin-top:var(--s1);color:var(--ink-2)}
+  .gw-perks{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s3);margin-top:var(--s2)} .gw-perks>span{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+  .gw-perks svg{width:14px;height:14px;flex:none;color:var(--accent)} .gw-act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+  .me-help .gw .btn{margin:0} .me-help .gw .btn.primary{color:var(--on-brand)}
   .me-f{position:relative;display:block;margin:0;min-width:0}
   .me-f input{width:100%;margin:0;padding-left:38px;height:42px;border-radius:12px}
   .me-ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:inline-flex;color:var(--muted);pointer-events:none}
@@ -5522,10 +5527,10 @@ function renderLanding(localOnly){
     </div>
   </div></section>
   <main class="wrap landing">
-    ${guestPolls.length?`<div class="card"><div class="card-h"><h2>${t('Your polls in this browser')}</h2>${tip(t('Polls you answered here without an account. Create a free account to keep them, with your answers, on every device.'),'right')}</div>
+    ${guestPolls.length?`<div class="card"><div class="card-h"><h2>${t('Your polls in this browser')}</h2></div>
+      ${guestWarn(false)}
       <div class="acct-list"><ul class="list polls">${guestPolls.map(p=>`<li><span class="grow"><a href="?p=${esc(p.id)}">${esc(p.title)}</a></span>
-        <span class="acts"><button class="btn sm ghost" data-gforget="${esc(p.id)}" title="${t("Remove from this list (doesn't delete the poll)")}" aria-label="${t('Remove from this list')}">✕</button></span></li>`).join('')}</ul></div>
-      <div class="row mt-3"><button type="button" class="btn primary" data-opensignin="signup">${t('Keep them: create free account')}</button></div></div>`:''}
+        <span class="acts"><button class="btn sm ghost" data-gforget="${esc(p.id)}" title="${t("Remove from this list (doesn't delete the poll)")}" aria-label="${t('Remove from this list')}">✕</button></span></li>`).join('')}</ul></div></div>`:''}
     ${localOnly.length?`<div class="card"><div class="card-h"><h2>${t('Polls created in this browser')}</h2></div>
       <p class="help mt-0">${t('These polls were created with an admin link. Sign in to move them into your account; only the account that owns a poll can manage it.')}</p>
       <ul class="list polls">${localOnly.map(p=>`<li><span class="grow"><a href="?p=${esc(p.id)}">${esc(p.title)}</a></span>
@@ -7253,11 +7258,19 @@ document.addEventListener('click',async e=>{ if(!e.target.closest('[data-copyedi
   const u=`${origin}?p=${encodeURIComponent(P.id)}#e=${inst().id}.${P.myResp.id}.${P.myResp.editKey}`;
   try{ await navigator.clipboard.writeText(u); toast(t('Edit link copied. Keep it private: anyone with it can change your answer.')); }catch(x){ prompt(t('Your edit link'),u); } });
 function ansHelp(){ return ansHelp1(); } // the how-to for painting is the ⓘ in the Days / Hours row
+// Guests: what they did here lives only in this browser (edit keys in localStorage). A warning plus what an account adds.
+// Spans only: it also sits inside the <p> help line under My answer. copy = show Copy edit link (poll page, with a key).
+function guestWarn(copy){
+  const perk=(ic,s)=>`<span>${ICON[ic]}${t(s)}</span>`;
+  return `<span class="notice warn gw"><span class="gw-h">${ICON.info}<b>${t('Only saved on this device')}</b></span>
+    <span class="gw-t">${t('Your answers are linked to this browser. If you clear its data or switch devices, you can’t change them any more.')}</span>
+    <span class="gw-perks">${perk('check','Your polls and answers on every device')}${perk('bell','Reminders, and a ping when the time is set')}${perk('chat','Chat with the group')}</span>
+    <span class="gw-act"><button type="button" class="btn sm primary" data-opensignin="signup" data-prefill>${t('Create free account')}</button>${copy?`<button type="button" class="btn sm withic" data-copyedit>${ICON.copy}<span>${t('Copy edit link')}</span></button>`:''}</span></span>`;
+}
 function ansHelp1(){
   if(ME.user) return `${t('Signed in as {email}: your answer follows you to every device.',{email:esc(ME.user.email)})} ${P.myResp?t('Change it any time, then press <b>Update</b>.'):t('Mark your availability, then press <b>Send</b>.')}`;
-  return P.myResp?`${ICON.check} ${t('Sent. Come back any time in this browser to change it. On another device, use your personal edit link.')}${P.myResp.editKey?` <button type="button" class="btn sm withic" data-copyedit>${ICON.copy}<span>${t('Copy edit link')}</span></button>`:''}
-      <span class="row mt-2 g-keep"><button type="button" class="btn sm primary" data-opensignin="signup" data-prefill>${t('Keep it on all your devices')}</button>${tip(t('Create a free account: this answer moves into it, and you see your polls on every device.'),'right')}
-      ${P.myResp.editKey||plinkOf()?`<span class="grow"></span>${ib('trash',t('Delete my data in this poll'),'data-guestdel','sm ghost danger')}`:''}</span>`
+  return P.myResp?`${ICON.check} ${t('Answer sent.')}${guestWarn(!!P.myResp.editKey)}
+      ${P.myResp.editKey||plinkOf()?`<span class="row mt-2 g-keep"><span class="grow"></span>${ib('trash',t('Delete my data in this poll'),'data-guestdel','sm ghost danger')}</span>`:''}`
     :t('Mark your days, then press <b>Send</b>. No account needed.');
 }
 // "Is that you?": shown when the typed name already belongs to someone in this poll.
@@ -15316,6 +15329,9 @@ function germanText(){ return {
 "Keep it on all your devices": "Auf allen Geräten behalten",
 "Create a free account: this answer moves into it, and you see your polls on every device.": "Erstelle ein kostenloses Konto: Diese Antwort wandert hinein, und du siehst deine Umfragen auf jedem Gerät.",
 "Delete my data in this poll": "Meine Daten in dieser Umfrage löschen",
+"Only saved on this device": "Nur auf diesem Gerät gespeichert",
+"Your answers are linked to this browser. If you clear its data or switch devices, you can’t change them any more.": "Deine Antworten hängen an diesem Browser. Löschst du seine Daten oder wechselst das Gerät, kannst du sie nicht mehr ändern.",
+"Answer sent.": "Antwort gesendet.",
 "Open your edit link or sign in to remove this answer.": "Öffne deinen Bearbeitungslink oder melde dich an, um diese Antwort zu entfernen.",
 "Delete your name and all your answers in this poll, in every round? This can’t be undone.": "Deinen Namen und alle deine Antworten in dieser Umfrage löschen, in allen Runden? Das lässt sich nicht rückgängig machen.",
 "Your data in this poll was deleted": "Deine Daten in dieser Umfrage wurden gelöscht",
