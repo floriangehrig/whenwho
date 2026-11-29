@@ -27,7 +27,7 @@ for (const lang of ['en', 'de']) {
     await op.locator('#qe_label').fill('Who brings what?');
     await op.locator('#qeForm [data-qeo]').first().fill('Salad');
     await op.locator('#qeForm [data-qeos]').first().fill('1');
-    await op.locator('#qeForm [data-qeoadd]').click();
+    await op.locator('#qeForm [data-qeoadd=""]').click();
     await op.locator('#qeForm [data-qeo]').nth(1).fill('Drinks');
     await op.locator('#qeForm .primary').click();
     await expect(op.locator('.qopt.tk', { hasText: 'Drinks' })).toBeVisible();
@@ -61,7 +61,7 @@ for (const lang of ['en', 'de']) {
     // Assign while editing: a new item, given to Gus in the editor, is his once the list is saved.
     await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('[data-qedit]').first().click();
     await expect(op.locator('#qeForm [data-qeas]').nth(1)).toHaveClass(/has/); // Drinks: Gus already
-    await op.locator('#qeForm [data-qeoadd]').click();
+    await op.locator('#qeForm [data-qeoadd=""]').click();
     await op.locator('#qeForm [data-qeo]').nth(2).fill('Ice');
     await op.locator('#qeForm [data-qeas]').nth(2).click();
     await dlg.locator('[data-tkp]', { hasText: 'Gus' }).click();

@@ -5,8 +5,10 @@ People take items themselves, anyone who may answer can add their own item, and 
 Internal names avoid the existing To do card / strip (`todo*`, `td*`): the type is `signup`, events and mail are `task_*`, and the endpoint is `/tasks`.
 
 ## Data (no migration)
-- **Question** (`instances.questions`, `validateQuestions`): `{ type: 'signup', options: [{ id, label, slots? }], add, …usual fields }`.
+- **Question** (`instances.questions`, `validateQuestions`): `{ type: 'signup', options: [{ id, label, slots?, section? }], add, …usual fields }`.
   - `slots` is 1–99. Empty means any number of people.
+  - `section` (optional text, up to 60 characters) is the named section the item sits under ("Food", "Drinks"). Items of one section
+    are listed together, in the order of their first item. People's own items have none.
   - `add` (people add their own items) is on unless the organiser turns it off.
   - `link`, `who`, `req`, `vis`, `closed` and `repeat` work as for other questions. `req` means "take at least one".
 - **Answers** live in the claimant's own `form_answers.extra` row:
@@ -51,11 +53,19 @@ Mockup: `docs/mockups/questions-and-todos.html`.
 
   The **+** opens the person picker (`tkPickOpen`, dialog `#tkpdlg`: a bottom sheet on phones, search from 7 people, multi-select up to
   the slots, `P.qparts`). Done assigns the newly ticked people and takes off the unticked ones (`tkSetPeople` → `assign` / `unassign`).
-  "Add a to-do" (with a slots stepper) sits at the bottom. Every tap calls `/tasks` right away (`qTaskAct`). A 409 shows a toast and redraws.
-- **Editor:** the type **To-dos** has per item: text, People needed (slots) and, for organisers outside the New poll page, an assign
+  "Add a to-do" (with a slots stepper) sits at the bottom.
+
+  **Sections:** when any item has a `section`, the list shows a small **All · Still open · Mine** bar (`.tk-flt`, `P.tkf[qid]`, not saved)
+  and each section under a foldable header (`.tk-sh`, `[data-tksec]`) with "2 of 4" (items anyone took). Items without a section
+  (also people's own) go last under **Other**. Folded sections are saved per poll in localStorage `tkfold:<poll>` as `qid:section`.
+  Still open = items that still need people (`tkNeeds`). A section with nothing left after the filter is hidden. Every tap calls `/tasks` right away (`qTaskAct`). A 409 shows a toast and redraws.
+- **Editor:** "＋ Section" next to "＋ To-do" adds a section header row (`[data-qesec]`); the items under a header belong to it. While the
+  editor is open the headers are rows in `P.qedit.options` (`{ sec: 1, label }`, `tkx` = expanded, `tkRowsOf`); Save turns them back
+  into each item's `section` (`tkItemsOf`). Removing a header moves its items to the one above. The type **To-dos** has per item: text, People needed (slots) and, for organisers outside the New poll page, an assign
   slot (`[data-qeas]`, avatars of who has it) that opens the same picker. Picks wait in `P.qedit.asg = { oid: [pid] }` and are applied
   after the list is saved (`qeAsgSave`, also for new lists and new items). Plus the "People can add their own" switch. Items / options
   sit in one box of 48px rows; on phones the switches are a one-column list. Tile icon ✅ "To-dos". `qSummary` shows "3 of 6 taken".
+- **Group by Person** on the Questions tab (`qByPerson`) shows the item's section next to the list's name in each row's sub-line.
 - **Your part:** `todoList` / `todoSteps` key `tasks` ("To-dos · n") jumps to the first list with an open item. The home To do card handles the kind `tasks`.
 
 - **Phones (≤ 560px):** the item's text takes the whole first line; my Done goes under it, then the people line (36px touch targets).
@@ -64,8 +74,10 @@ Mockup: `docs/mockups/questions-and-todos.html`.
 
 ## Templates
 Questions for every new meeting (`meet_questions`) and for every round (`round_questions`) can be To-dos lists (Settings → Questions, mqt engine).
-`tplOpt` in the Worker keeps each item's `slots` in the templates and in every copy (`roundQuestionCopies`, `applyMeetDefaults`); `mqSig` counts
-slots only when set, so older signatures stay the same and unedited copies follow slot changes. Test: `test/template-todos.test.js`.
+`tplOpt` in the Worker keeps each item's `slots` and `section` in the templates and in every copy (`roundQuestionCopies`, `applyMeetDefaults`); `mqSig` counts
+slots and sections only when set, so older signatures stay the same and unedited copies follow slot / section changes. The page keeps `section`
+in presets (`qFromPreset`, `qDraftSet`), duplicates and the Settings → Questions editor (`mqtOpt`; sections are edited in the list's own
+editor only). Tests: `test/template-todos.test.js`, `test/todo-sections.test.js`.
 
 ## Acceptance criteria
 1. An owner saves a `signup` question with slots. Slots of 0 or 100 give 400.
@@ -81,3 +93,8 @@ slots only when set, so older signatures stay the same and unedited copies follo
 11. A To-dos template with slots in Settings → Questions is copied with its slots into new meetings (Apply on) and new rounds; slots 0 / 100 give 400.
 12. At 375px wide, a to-do list doesn't scroll sideways and each item's text has the full row.
 13. In the editor, the owner adds an item and gives it to a guest with the assign slot; after Save the guest has it, marked as assigned.
+14. An owner saves items with a `section`; a section over 60 characters (or not text) gives 400. Sections survive meeting / round templates,
+   their unedited copies (moving an item to another section in the template moves it in the copy) and question presets.
+15. At 375px, the owner adds two sections with "＋ Section" in the editor; reopening the editor shows the headers again. A guest sees the
+   headers with "0 of 2", items without a section under Other last; taking an item makes it "1 of 2". Folding a section hides its items and
+   stays folded after a reload; Mine shows only the guest's items; Still open hides items that have enough people. No sideways scrolling.

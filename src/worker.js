@@ -71,7 +71,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-rR2nuqMsJ+wQMWNlozZhPpp4/1hNRTtm4Y6dmXicOPQ=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-ErqeNH92sbPk6VnV8fbCixSG1OMCGYLLu7PsAlq8DQo=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1494,8 +1494,8 @@ function presetQuestions(list) {
 // Questions for every round of a series (poll setting round_questions): templates with a stable id; each new round gets a copy
 // (tpl = the template's id) linked to the whole poll, for everyone. People's own options live in their answers, so they start fresh.
 const MAX_ROUND_QS = 10;
-// A template's option: its label, plus slots (people needed) for a to-do list.
-const tplOpt = (o) => ({ label: o.label, ...(o.slots ? { slots: o.slots } : {}) });
+// A template's option: its label, plus slots (people needed) and section (heading) for a to-do list.
+const tplOpt = (o) => ({ label: o.label, ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}) });
 function roundQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1538,7 +1538,7 @@ function meetQuestionTpls(list) {
 // so answers survive. An edited copy keeps mtpl (so its meeting gets no second one) but loses mh: it stops following.
 // Copies of removed templates go unless edited or answered.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
-  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label)), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '')), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 function applyMeetDefaults(poll, old, inst, answered = new Set()) {
   const meetings = jsonList(inst.meetings), items = itemsOf(inst), tpls = jsonList(poll.meet_questions).filter((x) => x && x.id);
   const oLoc = (old || poll).meet_location || '', oNote = (old || poll).meet_note || '', loc = poll.meet_location || '', note = poll.meet_note || '';
@@ -5758,7 +5758,8 @@ function validateQuestions(list, meetings, old = [], pids = new Set()) {
         const oid = QID_RE.test(o?.id || '') && !os.has(o.id) ? o.id : randomId(8);
         os.add(oid);
         const slots = o?.slots == null || o.slots === '' ? undefined : int(o.slots, 1, SLOTS_MAX, 'People needed');
-        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(slots ? { slots } : {}) };
+        const section = str(o?.section, 60, 'Section'); // optional heading the item sits under ("Food", "Drinks")
+        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(slots ? { slots } : {}), ...(section ? { section } : {}) };
       });
       out.add = q.add === false ? false : true;
       if (!out.options.length && !out.add) throw new HttpError(400, 'Add an option, or let people add their own');
