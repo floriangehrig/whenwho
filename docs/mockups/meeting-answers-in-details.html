@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Meeting editor: "Aus den Antworten" in Details (mockup)</title>
+<!-- Mockup only. Tokens copied from public/index.html (:root + dark). Two options for moving "From the answers" into the Details tab. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-hover:#1849D6; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+  --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-hover:#6A93FF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-bg:#123526; --maybe:#E8A317; --maybe-bg:#3A2E12; --maybe-ink:#E8C36A;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);background:var(--brand);color:#fff}
+.top h1{font-size:15px;margin:0;flex:1}
+.top button{font:inherit;font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s5)}
+.col{width:375px;display:flex;flex-direction:column;gap:var(--s3)}
+.col h2{margin:0;font-size:15px} .col h2 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.pros{font-size:12.5px;color:var(--ink-2);margin:0;padding-left:18px} .pros li{margin:2px 0}
+
+/* app pieces */
+svg{width:16px;height:16px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:var(--s3)}
+.mh{display:flex;align-items:center;gap:var(--s2);font-weight:650}
+.mh .dt{display:flex;flex-direction:column;align-items:center;justify-content:center;width:42px;height:42px;border-radius:10px;background:var(--accent-weak);color:var(--accent-ink);font-size:11px;line-height:1.1}
+.mh .dt b{font-size:16px}
+.mh .sub{font-weight:500;color:var(--muted);font-size:12.5px}
+.mdesc{margin-top:var(--s3);padding:12px;border-radius:10px;background:var(--sunken);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;gap:2px;background:var(--empty);border:1px solid var(--line);padding:3px;border-radius:10px}
+.seg button{flex:1;font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:6px 8px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.seg.sm{display:inline-flex;padding:2px} .seg.sm button{flex:none;font-size:12px;padding:3px 8px}
+.count{font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.ifld{display:flex;align-items:center;gap:8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);padding:0 10px}
+.ifld svg{color:var(--muted)}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;width:100%}
+.ifld input{border:0;padding:9px 0;background:transparent}
+textarea{min-height:64px;resize:vertical}
+label.l{font-size:13px;font-weight:600;color:var(--ink-2)} .opt{font-weight:500;color:var(--muted);font-size:12px}
+.btn{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);min-height:34px;padding:6px 14px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.foot{display:flex;justify-content:flex-end;gap:8px}
+.tip{display:inline-flex;width:16px;height:16px;border-radius:50%;border:1px solid var(--line-strong);color:var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help}
+
+/* Option B: dropdown section */
+.ans{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ans>summary{display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-weight:600;font-size:14px;list-style:none}
+.ans>summary::-webkit-details-marker{display:none}
+.ans>summary>svg:first-child{color:var(--accent)}
+.ans .cv{margin-left:auto;color:var(--muted);transition:transform .15s}
+.ans[open] .cv{transform:rotate(180deg)}
+.ans .live{font-size:11px;font-weight:650;color:var(--yes);background:var(--yes-bg);border-radius:6px;padding:1px 6px}
+.ans .on-sum{display:flex;flex-wrap:wrap;gap:4px;padding:0 12px 10px;margin-top:-4px}
+.ans[open] .on-sum{display:none}
+.mini{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:550;color:var(--accent-ink);background:var(--accent-weak);border-radius:999px;padding:2px 8px}
+.mini svg{width:12px;height:12px}
+.ans-b{padding:0 12px 12px;display:flex;flex-direction:column;gap:var(--s3);border-top:1px solid var(--line)}
+.grp{display:flex;flex-direction:column;gap:2px}
+.grp-h{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:var(--s3) 0 2px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.row label{flex:1 1 170px;display:flex;align-items:center;gap:8px;padding:4px 0;font-size:14px;cursor:pointer;min-width:0}
+.row input{width:16px;height:16px;margin:0;flex:none}
+.row .ic{width:20px;text-align:center;color:var(--accent);display:inline-flex;justify-content:center}
+.row .ic svg{width:15px;height:15px}
+.row .seg.sm{margin-left:auto}
+.row:has(input:not(:checked)) .seg.sm{display:none}
+.row .hint{flex-basis:100%;padding-left:52px;font-size:12px;color:var(--muted);margin-top:-4px}
+.prev{border:1px dashed var(--line-strong);border-radius:8px;padding:8px 10px;font-size:12.5px;color:var(--ink-2);background:var(--sunken);white-space:pre-line}
+.prev-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.prev a{color:var(--accent)}
+.warn{font-size:12.5px;background:var(--maybe-bg);color:var(--maybe-ink);border-radius:8px;padding:6px 10px}
+
+/* Option A: chips + inline live block */
+.addrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.addrow .lbl{font-size:12px;font-weight:600;color:var(--muted);margin-right:2px;display:inline-flex;align-items:center;gap:4px}
+.ch{font:inherit;display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:550;padding:4px 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink-2);cursor:pointer}
+.ch svg{width:14px;height:14px}
+.ch.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--accent-ink)}
+.ch .x{opacity:.6}
+.livebox{border-left:3px solid var(--accent);background:var(--card);border-radius:0 8px 8px 0;padding:8px 10px;font-size:12.5px;color:var(--ink-2)}
+.livebox .h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.livebox .part{display:flex;gap:6px;align-items:flex-start;padding:3px 0}
+.livebox .part svg{width:14px;height:14px;color:var(--accent);margin-top:2px}
+.livebox .part .tx{flex:1;min-width:0}
+.livebox .part .edit{font-size:11.5px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.livebox a{color:var(--accent)}
+.menu{position:relative}
+.pop{position:absolute;z-index:3;top:calc(100% + 4px);left:0;width:250px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-pop);padding:6px;display:none}
+.menu.open .pop{display:block}
+.pop .g{font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:6px 8px 2px}
+.pop button{font:inherit;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:6px 8px;border-radius:6px;font-size:13.5px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.pop button:hover{background:var(--sunken)}
+.pop button.on::after{content:'✓';margin-left:auto;color:var(--accent);font-weight:700}
+.note{font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="top"><h1>Meeting bearbeiten · „Aus den Antworten“ unter Details</h1><button id="theme">Hell / Dunkel</button></div>
+
+<div class="cols">
+
+<!-- ===================== OPTION A (Claude) ===================== -->
+<section class="col">
+  <h2>A · Chips + Live-Vorschau <small>Claudes Vorschlag: immer sichtbar, was angehängt wird</small></h2>
+  <div class="card">
+    <div class="mh"><span class="dt">Do<b>4</b></span><div>Teamessen<div class="sub">4. Dez · 19:00–21:30</div></div></div>
+    <div class="mdesc">
+      <div class="seg"><button class="on">✎ Details</button><button>? Fragen <span class="count">2</span></button></div>
+      <div class="ifld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><input type="text" value="Trattoria Roma, Lindenstr. 4"></div>
+      <label class="l">Beschreibung</label>
+      <textarea>Bitte bis Montag Bescheid geben, wer vegetarisch isst.</textarea>
+
+      <div class="addrow" id="aChips">
+        <span class="lbl">+ Anhängen <span class="tip" title="Kommt live unter die Beschreibung, in die Einladung und in die Kalenderdatei.">i</span></span>
+        <button class="ch on" data-k="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Link zur Umfrage</button>
+        <button class="ch on" data-k="who">👥 Wer kommt</button>
+        <button class="ch" data-k="com">💬 Kommentare</button>
+        <span class="menu" id="aMenu"><button class="ch" id="aQ">? Antworten ▾</button>
+          <div class="pop">
+            <div class="g">Dieses Treffen</div>
+            <button data-q="bring" class="on">🧺 Was bringst du mit?</button>
+            <div class="g">Ganze Runde</div>
+            <button data-q="food">🍝 Essenswünsche</button>
+            <button data-q="car">🚗 Fahrgemeinschaft</button>
+          </div></span>
+      </div>
+
+      <div class="livebox" id="aLive"></div>
+
+      <details><summary class="opt" style="cursor:pointer">Extra-Beschreibung <span class="opt">nur dieses Treffen</span></summary>
+        <textarea placeholder="Was nur für diesen Termin gilt" style="margin-top:6px"></textarea></details>
+      <div class="foot"><button class="btn">Abbrechen</button><button class="btn primary">Speichern</button></div>
+    </div>
+  </div>
+  <ul class="pros">
+    <li>Kein Aufklappen nötig: die Chips zeigen in einer Zeile, was dran ist; die Vorschau zeigt, wie es aussieht.</li>
+    <li>Pro Teil „Zusammenfassung / Pro Person“ über „ändern“ in der Vorschau.</li>
+    <li>Fragen hinter einem Menü (weniger Platz, aber einen Tipp weiter weg).</li>
+  </ul>
+</section>
+
+<!-- ===================== OPTION B (user's idea) ===================== -->
+<section class="col">
+  <h2>B · Aufklappbarer Bereich unter Details <small>Deine Idee: „Aus den Antworten“ als Dropdown, gegliedert, Link an</small></h2>
+  <div class="card">
+    <div class="mh"><span class="dt">Do<b>4</b></span><div>Teamessen<div class="sub">4. Dez · 19:00–21:30</div></div></div>
+    <div class="mdesc">
+      <div class="seg"><button class="on">✎ Details</button><button>? Fragen <span class="count">2</span></button></div>
+      <div class="ifld"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><input type="text" value="Trattoria Roma, Lindenstr. 4"></div>
+      <label class="l">Beschreibung</label>
+      <textarea>Bitte bis Montag Bescheid geben, wer vegetarisch isst.</textarea>
+      <label class="l">Extra-Beschreibung <span class="opt">nur dieses Treffen, darunter</span></label>
+      <textarea placeholder="Was nur für diesen Termin gilt" style="min-height:44px"></textarea>
+
+      <details class="ans" id="bAns" open>
+        <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg>Aus den Antworten <span class="live">live</span><span class="count" id="bCount">3</span><span class="tip" title="Hängt an Beschreibung, Einladungs-E-Mail und Kalenderdatei an. Bleibt aktuell, wenn neue Antworten kommen.">i</span><svg class="cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="on-sum" id="bSum"></div>
+        <div class="ans-b" id="bBody">
+          <div class="grp"><div class="grp-h">Links</div>
+            <div class="row"><label><input type="checkbox" data-k="link" checked><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></span>Link zu dieser Umfrage</label>
+              <span class="hint">Standardmäßig an · Gäste mit persönlichem Link bekommen ihren eigenen</span></div>
+          </div>
+          <div class="grp"><div class="grp-h">Teilnehmende</div>
+            <div class="row"><label><input type="checkbox" data-k="who" checked><span class="ic">👥</span>Wer zu dieser Zeit kommt</label>
+              <span class="seg sm"><button class="on">Namen</button><button>Anzahl</button></span></div>
+            <div class="row"><label><input type="checkbox" data-k="com"><span class="ic">💬</span>Kommentare</label></div>
+          </div>
+          <div class="grp"><div class="grp-h">Fragen · dieses Treffen</div>
+            <div class="row"><label><input type="checkbox" data-k="bring" checked><span class="ic">🧺</span>Was bringst du mit?</label>
+              <span class="seg sm"><button>Zusammenfassung</button><button class="on">Pro Person</button></span></div>
+          </div>
+          <div class="grp"><div class="grp-h">Fragen · ganze Runde</div>
+            <div class="row"><label><input type="checkbox" data-k="food"><span class="ic">🍝</span>Essenswünsche</label>
+              <span class="seg sm"><button class="on">Zusammenfassung</button><button>Pro Person</button></span></div>
+            <div class="row"><label><input type="checkbox" data-k="car"><span class="ic">🚗</span>Fahrgemeinschaft <span class="opt">nur du siehst die Antworten</span></label>
+              <span class="seg sm"><button class="on">Zusammenfassung</button><button>Pro Person</button></span></div>
+          </div>
+          <div class="warn" id="bWarn" hidden>Einige dieser Antworten sind sonst verborgen. Alle, die dieses Treffen bekommen, sehen sie.</div>
+          <div class="prev" id="bPrev"></div>
+        </div>
+      </details>
+      <div class="foot"><button class="btn">Abbrechen</button><button class="btn primary">Speichern</button></div>
+    </div>
+  </div>
+  <ul class="pros">
+    <li>Nah an heute (gleiche Häkchen-Liste), nur eine Ebene tiefer; Tab „Aus den Antworten“ fällt weg.</li>
+    <li>Gegliedert: Links · Teilnehmende · Fragen (Treffen / Runde); Vorschau ganz unten.</li>
+    <li>Zugeklappt zeigen Mini-Chips, was angehängt ist.</li>
+  </ul>
+</section>
+</div>
+<p class="note">Mockup · Häkchen, Chips und Menü sind klickbar · Breite 375 px</p>
+
+<script>
+const T={link:'🔗 Link zur Umfrage',who:'👥 Wer kommt',com:'💬 Kommentare',bring:'🧺 Was bringst du mit?',food:'🍝 Essenswünsche',car:'🚗 Fahrgemeinschaft'};
+const P={link:'Antworten & Chat: <a>whenwho.app/p/k7x2…</a>',who:'Kommen (6): Anna, Ben, Chris, Dana, Emre, Fiona',com:'Ben: „Komme 15 Min später“',
+  bring:'Anna: Salat · Ben: Getränke · Dana: Nachtisch',food:'Vegetarisch 3 · Egal 3',car:'Fahre: Emre (3 Plätze) · Brauche: Chris'};
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';};
+// Option A
+const aOn=new Set(['link','who','bring']);
+function drawA(){
+  document.querySelectorAll('#aChips .ch[data-k]').forEach(c=>c.classList.toggle('on',aOn.has(c.dataset.k)));
+  document.querySelectorAll('#aMenu .pop button').forEach(b=>b.classList.toggle('on',aOn.has(b.dataset.q)));
+  const qn=['bring','food','car'].filter(k=>aOn.has(k)).length; document.getElementById('aQ').classList.toggle('on',qn>0);
+  document.getElementById('aQ').textContent=qn?`? ${qn} Antwort${qn>1?'en':''} ▾`:'? Antworten ▾';
+  const ks=['link','who','com','bring','food','car'].filter(k=>aOn.has(k)), box=document.getElementById('aLive');
+  box.hidden=!ks.length;
+  box.innerHTML=`<div class="h">● Live in der Einladung</div>`+ks.map(k=>`<div class="part"><span>${T[k].split(' ')[0]}</span><span class="tx">${P[k]}</span>${['who','bring','food','car'].includes(k)?'<span class="edit">ändern</span>':''}</div>`).join('');
+}
+document.getElementById('aChips').addEventListener('click',e=>{
+  const c=e.target.closest('.ch[data-k]'); if(c){ aOn.has(c.dataset.k)?aOn.delete(c.dataset.k):aOn.add(c.dataset.k); drawA(); return; }
+  if(e.target.closest('#aQ')){ document.getElementById('aMenu').classList.toggle('open'); return; }
+  const q=e.target.closest('[data-q]'); if(q){ aOn.has(q.dataset.q)?aOn.delete(q.dataset.q):aOn.add(q.dataset.q); drawA(); }
+});
+document.addEventListener('click',e=>{ if(!e.target.closest('#aMenu')) document.getElementById('aMenu').classList.remove('open'); });
+drawA();
+// Option B
+function drawB(){
+  const ks=[...document.querySelectorAll('#bBody input:checked')].map(i=>i.dataset.k);
+  const c=document.getElementById('bCount'); c.textContent=ks.length; c.hidden=!ks.length;
+  document.getElementById('bSum').innerHTML=ks.map(k=>`<span class="mini">${T[k]}</span>`).join('');
+  document.getElementById('bWarn').hidden=!ks.includes('car');
+  const p=document.getElementById('bPrev'); p.hidden=!ks.length;
+  p.innerHTML=`<div class="prev-h">So steht es in der Einladung</div>`+ks.map(k=>P[k]).join('\n');
+}
+document.getElementById('bBody').addEventListener('change',drawB);
+document.querySelectorAll('.seg.sm').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));}));
+drawB();
+</script>
+</body>
+</html>
