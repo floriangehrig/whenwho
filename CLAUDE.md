@@ -15,7 +15,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [data-model](docs/features/data-model.md): `polls`, `instances`, `participants`, `users`, `responses`, sessions, mail log
 - [accounts-and-roles](docs/features/accounts-and-roles.md): sign-in by code, email change, roles / caps (`see` ‹ `edit` ‹ `manage` ‹ `own`), tabs, invited-only
 - [calendars-and-busy](docs/features/calendars-and-busy.md): linked calendars (iCal / OAuth), shared busy hours, busy from other polls
-- [home-tabs](docs/features/home-tabs.md): home page tabs Inbox · Polls · Calendar, spotlight, Chats card, poll-group chips
+- [home-tabs](docs/features/home-tabs.md): home page tabs Inbox · Polls · Calendar, spotlight, Chats card, app icon badge (`/api/me/badge`)
 - [overview](docs/features/overview.md): home page (Your polls, filters), Next up, calendar, To do card, chat line on cards
 - [poll-groups](docs/features/poll-groups.md): `poll_folders`, live .ics feeds (full + busy-only)
 - [people-and-contacts](docs/features/people-and-contacts.md): friends, one email = one person, merging, Contacts, contact groups
@@ -27,7 +27,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [ai](docs/features/ai.md): Fill with AI, Generate a poll, Help assistant (`HELP_DOC`)
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
-- [page-ux](docs/features/page-ux.md): guided tour + demos, To do strip, swipe to close, undo / redo
+- [page-ux](docs/features/page-ux.md): guest pitch on invites, guided tour + demos, To do strip, swipe to close, undo / redo
 - Also: [design](docs/design.md) (UI conventions), [constitution](docs/constitution.md) (non-negotiables) and [testing](docs/testing.md) (how to write tests).
 
 ## Way of working

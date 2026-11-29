@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-Mtzwkyn19PcLoMItXttMjPj0noeBD1f26xtKMhHM/is=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-lzWR3ybBKwrazhSbwNP+16r6i9xxY+8nR0qglyO01Pw=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -163,6 +163,7 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'poll-busy' && !parts[3] && m === 'GET') return pollBusy(request, env, url);
     if (parts[2] === 'upcoming' && !parts[3] && m === 'GET') return upcoming(request, env, url);
     if (parts[2] === 'todo' && !parts[3] && m === 'GET') return myTodo(request, env);
+    if (parts[2] === 'badge' && !parts[3] && m === 'GET') return myBadge(request, env);
     if (parts[2] === 'export' && !parts[3] && m === 'GET') return exportMe(request, env);
     if (parts[2] === 'delete' && !parts[3] && m === 'POST') return sendDeleteCode(request, env, url);
     if (parts[2] === 'delete' && parts[3] === 'verify' && !parts[4] && m === 'POST') return deleteAccount(request, env, url);
@@ -2615,6 +2616,14 @@ function openVoteGroups(meetings, votesJson) {
 // vote groups without my vote (vote: n), and after-meeting questions open now (after: newest meeting, n), the last also from the
 // round before. In polls I organise (owner, admin / editor role) only the questions meant for me (questions, after).
 // Same rules as the poll's own To do strip (todoList on the page). Read only.
+// GET /api/me/badge — the app icon badge: unread chat messages + open to-dos (same rules as the Chats card and GET /api/me/todo).
+// The service worker asks after every push, so the number also follows answers, votes, new questions and rounds.
+async function myBadge(request, env) {
+  const user = requireUser(request);
+  const chat = (await unreadTotals(env, [user.id]))[user.id] || 0;
+  const todo = ((await (await myTodo(request, env)).json()).items || []).length;
+  return json({ n: chat + todo, chat, todo });
+}
 async function myTodo(request, env) {
   const user = requireUser(request);
   const { results: rows } = await env.DB.prepare(
@@ -2867,6 +2876,8 @@ async function getPoll(request, env, ctx, url, id) {
     instances: listed.map((i) => publicInstance(i, admin ? { responses: counts[i.id] || 0 } : {})),
     instance: publicInstance(sel), dates: datesOf(sel, poll),
   };
+  // Signed-out visitors: the owner's name for the invite intro ("Olga invited you"); invite emails already show it as the sender.
+  if (!userOf(request)) { const o = await ownerOf(env, poll); if (o && o.name) out.ownerName = o.name; }
   // Answers the organiser put into a meeting's description (live; shown to everyone who sees the meeting, like the emails and .ics).
   await withAnswerTexts(env, poll, sel, out.instance);
   if (admin && poll.kind === 'series') {
@@ -5110,7 +5121,7 @@ ACCOUNT page: name, avatar, email change, calendars, contacts (save people, ✎ 
 OTHER: Guided tour = the ? button → Take the tour. Language and light/dark theme are in the top bar. when-who is free; there is no store app, but you can add it to the Home Screen on a phone or install it from Chrome / Edge (install icon in the address bar) or Safari on a Mac (File → Add to Dock); the account menu's Add to Home Screen / Install app shows how. Signed-in people now and then get a small card suggesting this or turning on notifications.
 
 LEAVING A POLL. Invited to a poll you don't want to be part of (signed in)? On the overview, the poll card's ⋯ menu → Leave poll, or in the poll the bell (Notifications for this poll) → Leave poll. You're taken off its people, your role (if any) ends and its notifications stop; you choose whether your answers are deleted or kept without your name. The organiser can invite you again. Owners delete their poll instead.
-OVERVIEW (home page, signed in). Under the greeting are three tabs, each with its own address so Back works: INBOX (what needs you: a highlighted card for the one thing due today or tomorrow, with Remind me later; Next up = meetings you're in and times to vote on for two weeks; To do = what's open for you, plus "Replies close on your poll" with a Remind button; Chats = new messages from your polls' chats, tap one to read the last messages and reply right there, To do / Chats switch on phones), POLLS (all your polls: badge Mine or Invited / your role, poll-group chips at the top, search, sort, Cards / List, and the filter button with Mine / Invited, Open / Closed, kind, poll group, something to do, unread, reply-by this week, Show hidden polls) and CALENDAR (Month, Week, 3 days on phones, List; filter panel, colours, linked calendars). Tap a section's header to fold it (a folded one shows a one-line summary).
+OVERVIEW (home page, signed in). Under the greeting are three tabs, each with its own address so Back works: INBOX (what needs you: a highlighted card for the one thing due today or tomorrow, with Remind me later; Next up = meetings you're in and times to vote on for two weeks; To do = what's open for you, plus "Replies close on your poll" with a Remind button; Chats = new messages from your polls' chats, tap one to read the last messages and reply right there, To do / Chats switch on phones), POLLS (all your polls: badge Mine or Invited / your role, search, sort, Cards / List on computers, and the filter button with Mine / Invited, Open / Closed, kind, poll group, something to do, unread, reply-by this week, Show hidden polls) and CALENDAR (Month, Week, 3 days on phones, List; filter panel, colours, linked calendars). Tap a section's header to fold it (a folded one shows a one-line summary). APP ICON BADGE: on an iPhone / iPad Home Screen app (with notifications on) or an installed desktop app, the when-who icon shows a red number = unread chat messages + open to-dos; it updates when you open the app and with every notification. Android shows a dot on the icon while a notification is unread instead.
 OVERVIEW CHATS. On the home page every poll card shows its chat's newest message (who wrote it, the start of it and when), in bold with a green count while unread; tap it to open the chat. Sort → Latest message puts polls with new messages first (the default).
 
 NEXT UP. In the Inbox tab (signed in), Next up shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place) and meetings proposed for a vote (Vote / Voted). Reply-by dates are not here: yours are in To do, all of them in the Calendar tab. Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.

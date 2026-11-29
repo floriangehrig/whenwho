@@ -30,6 +30,15 @@ test('home tabs: inbox first, own addresses, back button, chats, polls, calendar
   await expect(page.locator('#hp_polls')).toContainText('E2E offsite');
   await page.locator('[data-hpview="list"]').click();
   await expect(page.locator('#hp_polls.list')).toBeVisible();
+  // Sort: the newest poll ("Zulu picnic") comes first by default; Title A–Z puts "E2E offsite" first, and stays after a reload.
+  expect((await ctx.request.post('/api/polls', { headers, data: { title: 'Zulu picnic', kind: 'single', startDate: day(1), endDate: day(3) } })).status()).toBe(201);
+  await page.reload();
+  await expect(page.locator('#hp_polls .pc-title').first()).toHaveText('Zulu picnic');
+  await page.locator('.hp-tools .hp-dd > summary').click();
+  await page.locator('[data-hpsort][data-v="az"]').click();
+  await expect(page.locator('#hp_polls .pc-title').first()).toHaveText('E2E offsite');
+  await page.reload();
+  await expect(page.locator('#hp_polls .pc-title').first()).toHaveText('E2E offsite');
   await page.goBack();
   await expect(tabs.getByRole('link', { name: /Inbox/ })).toHaveAttribute('aria-current', 'page');
 

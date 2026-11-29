@@ -1,7 +1,18 @@
 # Page-only UX
 
-Guided tour and demos, To do strip, swipe to close, undo / redo.
+Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo.
 
+- **Guest pitch** (first visit to an invite while signed out): a short animated intro in `dialog#pitchdlg.dlg.pitch` (`pitchOpen`, `pitchGo`,
+  `pitchHtml`, classes `pt-*`). Three slides: **this poll** (`ownerName` "invited you", tile, title, description, chips for dates / reply-by /
+  people / answer mode, the first 7 days popping in) · **how it works** (an example week: `pitchDemo` taps days with a fake finger, bars rise,
+  Thursday lights up; loops while open) · **keep it** (a phone with the app icon dropping in, perks, Create free account → `openSignin('signup')`,
+  Add to Home Screen / Install app when `hsCan()` / `hsDeskInstall()`, Go to the poll). Skip, Esc, the backdrop, a swipe down or Go to the poll
+  land on the poll; swipe left / right or ← → change slides. `pitchAuto()` runs from `render()` before `tourAuto()` and opens it only when signed
+  out, not a draft, not already answered (`P.myResp`), not in `myPolls`, and no To do / chat deep link is pending. **Once per device**:
+  localStorage `pitch` (cleared by Reset info popups). Closing it starts the guest tour without its Welcome step (`PITCH.after`, step `welcome:1`);
+  Create account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`) shows it again for signed-out guests.
+  The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only. Reduced motion: no slide
+  animations, the demo shows its end state. Tests: `e2e/pitch.spec.mjs` (`quiet()` sets `pitch` so other specs skip it).
 - **Guided tour** (page only): spotlight walkthrough (`tourStart` / `tourShow` / `tourSteps(key)`, classes `tour-*`). Tours by page and role:
   `home`, `new`, `account`, and on a poll `answer` (people answering, viewers) ‹ `edit` (+ planner, questions editor, dates) ‹ `manage`
   (+ share, People, roles for the owner, Settings). Steps are `{ sel, title, body, go, when }`: `go()` opens the tab first, steps whose

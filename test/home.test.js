@@ -32,3 +32,20 @@ describe('GET /api/me/upcoming reply-by dates', () => {
     expect(r.data.items).toContainEqual(expect.objectContaining({ poll: p.id, kind: 'deadline', own: true, date: day(2) }));
   });
 });
+
+describe('GET /api/me/badge', () => {
+  it('counts unread chat messages plus open to-dos, for the app icon badge', async () => {
+    const owner = await signIn(), other = await signIn();
+    const p = await makePoll(owner);
+    await env.DB.prepare('INSERT INTO participants (id, poll_id, name, name_key, email, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind('pt_badge1', p.id, 'Other', '\u0001' + other.id, other.email, new Date().toISOString(), other.id).run();
+    await api(`/api/polls/${p.id}/chat`, { method: 'POST', as: owner, body: { body: 'One' } });
+    await api(`/api/polls/${p.id}/chat`, { method: 'POST', as: owner, body: { body: 'Two' } });
+    const todo = (await api('/api/me/todo', { as: other })).data.items.length;
+    expect(todo).toBeGreaterThan(0); // their availability is still open
+    const r = await api('/api/me/badge', { as: other });
+    expect(r.status).toBe(200);
+    expect(r.data).toEqual({ n: 2 + todo, chat: 2, todo });
+    expect((await api('/api/me/badge')).status).toBe(401);
+  });
+});

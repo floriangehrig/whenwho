@@ -1,18 +1,26 @@
 // Service worker: only for notifications (Web Push): chat messages and what happens in polls (answers, votes, meetings, questions, rounds). No caching, no offline mode.
 // A push carries { kind, title, name, body, url, tag, poll, at, av?, icon?, badge? }, encrypted by the Worker (notifyEvent):
-// av = the sender's emoji avatar, icon = signed link to their picture, badge = my unread chat messages (app icon badge).
+// av = the sender's emoji avatar, icon = signed link to their picture, badge = my unread chat messages (fallback for the app icon badge, see setBadge).
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 const pollOf = (u) => { try { return new URL(u).searchParams.get('p'); } catch (e) { return null; } };
 
+// App icon badge (iPhone / iPad Home Screen apps, installed desktop apps): unread chat messages + open to-dos, asked from
+// GET /api/me/badge after every push (the session cookie goes along); the number in the push (unread chat only) is the fallback.
+async function setBadge(fallback) {
+  if (!self.navigator.setAppBadge) return;
+  let n = typeof fallback === 'number' ? fallback : null;
+  try { const r = await fetch('/api/me/badge', { credentials: 'include' }); if (r.ok) n = (await r.json()).n; } catch (x) {}
+  if (n == null) return;
+  try { await (n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge()); } catch (x) {}
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'when-who', body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
-    if (typeof d.badge === 'number' && self.navigator.setAppBadge) {
-      try { await (d.badge ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()); } catch (x) {}
-    }
+    await setBadge(d.badge);
     if (d.poll && d.kind !== 'test') {
       const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const here = wins.filter((w) => pollOf(w.url) === d.poll);

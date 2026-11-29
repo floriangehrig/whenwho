@@ -1673,14 +1673,6 @@
   .ch-f{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
   .ch-q{margin:8px 0 0;font-size:13px;color:var(--muted)}
   /* Polls tab */
-  .hp-rail{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
-  .hp-rail::-webkit-scrollbar{display:none}
-  .hp-rc{flex:none;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-weight:600;font-size:13.5px;color:var(--ink-2);cursor:pointer;box-shadow:var(--shadow-sm)}
-  .hp-rc i{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}
-  .hp-rc:hover{border-color:var(--line-strong)}
-  .hp-rc.on{background:var(--ink);border-color:var(--ink);color:var(--card)} .hp-rc.on i{color:color-mix(in srgb,var(--card) 70%,transparent)}
-  .hp-rc.add{border-style:dashed;color:var(--muted);box-shadow:none} .hp-rc.add svg{width:15px;height:15px}
-  .hp-re{font-size:15px;line-height:1}
   #hp_pollc{margin-top:0}
   .hp-vseg button{display:grid;place-items:center;padding:5px 9px} .hp-vseg svg{width:15px;height:15px}
   #hp_polls.list .pcards{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -1695,6 +1687,15 @@
   .card.cvtab{display:flex;flex-direction:column;padding:0;margin-top:0;overflow:hidden;position:relative;height:calc(100dvh - 250px);min-height:560px}
   @media (max-width:640px){
     .hero-me>.hb-row{flex-wrap:nowrap} .hero-me>.hb-row>.grow{display:none}
+    .hero-me.home-hero{grid-template-columns:minmax(0,1fr)} .hero-me.home-hero>.tile.avatar{display:none}
+    .home-hero h1{font-size:23px;line-height:1.2;margin-top:0} .home-hero .lead{font-size:14px;margin-top:4px}
+    .home-hero>.hb-row{margin-top:var(--s3)}
+    .acct-tools .seg.hp-vseg{display:none}
+    .hp-tools{row-gap:8px} .hp-tools .pd-q{flex:1 1 100%}
+    .hp-tools .hp-dd>summary.btn{height:36px;padding:0 8px 0 10px} .hp-tools .hp-dd>summary.btn>span{display:none}
+    .hp-tools .hp-dd .ddp{left:0;right:auto}
+    .td-r .td-t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+    .td-s{flex-wrap:wrap;row-gap:2px} .td-act{height:28px;padding:0 9px;font-size:12.5px}
     .htabs{flex:1;min-width:0} .htabs a{flex:1;justify-content:center;padding:0 6px;gap:6px;font-size:13.5px;min-width:0}
     .htabs a .hbadge:not(.g){display:none}
     .htabs a svg{display:none}
@@ -1711,6 +1712,19 @@
     .hp-vseg{display:none}
     .card.cvtab{height:calc(100dvh - 210px);min-height:480px}
   }
+
+
+  /* Poll cards in row view (phones, and List on wide screens): the chat is one line under the row: avatar, "Name: message", time, count. */
+  .pcrow .pcard>.pc-chat.pc-chat,#hp_polls.pcrow .pcard>.pc-chat.pc-chat{grid-column:1/-1;flex-direction:row;margin:10px -52px -12px -14px;padding:8px 14px 9px;border-top:1px solid var(--line);border-radius:0 0 var(--r-lg) var(--r-lg)}
+  .pcrow .pcc-h{display:none}
+  .pcrow .pcc-m{flex:1;align-items:center;gap:8px}
+  .pcrow .pcc-m .tile.avatar{width:20px;height:20px} .pcrow .pcc-m .tile.avatar .tile-i{font-size:9.5px} .pcrow .pcc-m .tile.avatar .tile-e{font-size:12px}
+  .pcrow .pcc-b{flex:1;flex-direction:row;align-items:baseline;gap:5px;padding:0;border:0;border-radius:0;background:none;font-size:13px;line-height:1.35;color:var(--muted)}
+  .pcrow .pc-chat.mine .pcc-m{justify-content:flex-start} .pcrow .pc-chat.mine .pcc-b{background:none;color:var(--muted);border-radius:0}
+  .pcrow .pcc-w,.pcrow .pc-chat.mine .pcc-w{display:inline;flex:none;max-width:45%;font-size:13px;color:var(--ink-2)} .pcrow .pcc-w::after{content:":"} .pcrow .pcc-wt{display:none}
+  .pcrow .pcc-t{flex:1;min-width:0}
+  .pcrow .pcc-tr{display:inline;flex:none;font-size:12px;color:var(--muted)} .pcrow .pc-chat.un .pcc-tr{color:var(--yes-dark);font-weight:600}
+  .pcrow .pcc-n.sm{display:inline-flex;align-self:center}
 
   /* ---------- account ---------- */
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -1960,6 +1974,7 @@
   .pcc-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pc-chat.un .pcc-t{font-weight:600;color:var(--ink)}
   .pc-chat.mine .pcc-m{justify-content:flex-end} .pc-chat.mine .pcc-b{border-color:transparent;background:var(--accent-weak);color:var(--accent-ink);border-radius:13px 13px 4px 13px}
   .pc-chat.mine .pcc-w{display:none}
+  .pcc-tr{display:none}
 
   /* ---------- new poll page ---------- */
   .btn.withic svg{width:16px;height:16px;flex:none}
@@ -2141,7 +2156,7 @@
     .pcard{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;row-gap:1px;align-items:center;min-height:0;padding:12px 52px 12px 14px}
     .pcard>.tile{grid-row:1/4;margin:0;align-self:center}
     .pcard>:not(.tile):not(.pc-copy){grid-column:2}
-    .pcard>.pc-chat.pc-chat{grid-column:1/-1;margin:10px -52px -12px -14px;padding:8px 12px 10px} .pcc-h{display:none} .pcc-wt{display:inline} .pcc-n.sm{display:inline-flex} .pcc-b{flex:1} .pc-chat.mine .pcc-w{display:block}
+    .pcard>.pc-chat.pc-chat{grid-column:1/-1;margin:10px -52px -12px -14px}
     .pc-foot{margin-top:4px;padding-top:0}
     .pc-copy{top:0;bottom:0;margin:auto 0;height:40px;right:8px} .pc-more>summary.qb{width:40px;height:40px}
     .pcard.new{display:grid;grid-template-columns:44px minmax(0,1fr);text-align:left;justify-items:start}
@@ -2567,6 +2582,68 @@
   @media (prefers-reduced-motion:reduce){ .tour-ptr{transition:none} .tour-ptr.tap::after{animation:none} }
   .tour-b.center{top:50%!important;left:50%!important;transform:translate(-50%,-50%)}
   @media (max-width:560px){ .tour-b:not(.center){left:12px!important;right:12px;width:auto;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom))} }
+  /* Guest pitch (pitchOpen): three slides for signed-out people opening an invite. Blocks slide + fade in one after another (--d). */
+  .dlg.pitch{width:min(440px,calc(100vw - 32px));max-height:min(720px,calc(100dvh - 32px))}
+  .pt-h{padding-bottom:0} .pt-brand{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;color:var(--ink)}
+  .pt-brand svg{width:26px;height:18px;padding:3px 4px;border-radius:var(--r-sm);background:var(--brand);box-sizing:content-box}
+  .pt-body{flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:var(--s3) var(--s5) var(--s4)}
+  .pt-s{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s3)} .pt-s[hidden]{display:none}
+  .pt-s.in>*{animation:ptIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0)*90ms)}
+  .pt-s.in.back>*{animation-name:ptBack}
+  @keyframes ptIn{from{opacity:0;transform:translate(28px,8px)}} @keyframes ptBack{from{opacity:0;transform:translate(-28px,8px)}}
+  @keyframes ptPop{from{transform:scale(.3) rotate(-14deg);opacity:0}}
+  @keyframes ptGlow{50%{transform:scale(1.18);opacity:.55}}
+  .pt-hero{position:relative;padding:var(--s3)}
+  .pt-hero::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 32%,transparent),transparent);animation:ptGlow 2.8s ease-in-out infinite}
+  .pt-hero .tile{position:relative} .pt-s.in .pt-hero .tile{animation:ptPop .65s .15s cubic-bezier(.3,1.6,.5,1) both}
+  .pt-eye{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+  .pt-t{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .pt-desc{margin:0;color:var(--ink-2);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .pt-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s1) var(--s2)}
+  .pt-chips .chip{font-size:12.5px;padding:3px 10px;background:var(--sunken);color:var(--ink-2);border-color:var(--line)} .pt-chips .chip svg{color:var(--accent);opacity:1}
+  .pt-days{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s1)}
+  .pt-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:40px;min-height:46px;padding:var(--s1);border-radius:var(--r-sm);background:var(--sunken);border:1px solid var(--line);font-size:11px;color:var(--muted)}
+  .pt-d span{font-size:15px;font-weight:700;color:var(--ink)} .pt-d.more span{font-size:13px;color:var(--muted)}
+  .pt-s.in .pt-d{animation:ptCell .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(450ms + var(--d,0)*70ms)}
+  @keyframes ptCell{from{transform:translateY(12px) scale(.6);opacity:0}}
+  .pt-lead{margin:0;color:var(--ink-2);font-size:14px}
+  .pt-demo{position:relative;width:100%;padding:var(--s3);border-radius:var(--r-lg);background:var(--sunken);border:1px solid var(--line)}
+  .pt-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s1)}
+  .pt-c{position:relative;height:76px;border-radius:var(--r-sm);background:var(--card);border:1px solid var(--line);overflow:hidden;transition:border-color .3s,background .3s}
+  .pt-c b{position:relative;display:block;padding-top:var(--s1);font-size:11px;font-weight:650;color:var(--muted)}
+  .pt-c i{position:absolute;left:0;right:0;bottom:0;height:calc(var(--h,0)*100%);background:color-mix(in srgb,var(--yes) 40%,transparent);transition:height .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d,0)*70ms)}
+  .pt-c.y{border-color:var(--yes);background:var(--yes-bg)} .pt-c.y b{color:var(--yes-dark)}
+  .pt-c.y::after{content:"✓";position:absolute;left:0;right:0;bottom:var(--s2);font-weight:800;color:var(--yes-dark);animation:ptPop .4s cubic-bezier(.3,1.6,.5,1)}
+  .pt-demo.best .pt-c[data-c="3"]{animation:demoGlow 1.4s ease-in-out infinite}
+  .pt-best{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:var(--s3);padding:6px;border-radius:var(--r);font-weight:650;font-size:13.5px;color:var(--yes-dark);background:var(--yes-bg);opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+  .pt-best svg{width:15px;height:15px} .pt-demo.best .pt-best{opacity:1;transform:none}
+  .pt-ptr{position:absolute;left:10%;top:40%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;pointer-events:none;background:color-mix(in srgb,var(--card) 55%,transparent);border:2.5px solid var(--accent);box-shadow:var(--shadow);opacity:0;transition:left .4s ease,top .4s ease,opacity .25s}
+  .pt-ptr.on{opacity:1} .pt-ptr.tap::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--accent);animation:tourtap .45s ease-out forwards}
+  .pt-how,.pt-perks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--s2);width:100%;text-align:left}
+  .pt-how li,.pt-perks li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r);background:var(--sunken);font-size:14px;color:var(--ink-2)}
+  .pt-how svg,.pt-perks svg{flex:none;width:18px;height:18px;color:var(--accent)}
+  .pt-how li{opacity:.45;transition:opacity .3s,background .3s,color .3s} .pt-how li.on{opacity:1;color:var(--ink);background:var(--accent-weak)}
+  .pt-s.in .pt-perks li{animation:ptIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(600ms + var(--d,0)*120ms)}
+  .pt-phone{position:relative;width:150px;height:150px;padding:var(--s3);box-sizing:border-box;border-radius:28px;background:linear-gradient(160deg,var(--accent),var(--brand));box-shadow:var(--shadow-pop)}
+  .pt-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
+  .pt-apps i,.pt-app{aspect-ratio:1;border-radius:8px;background:color-mix(in srgb,var(--on-brand) 30%,transparent)}
+  .pt-app{position:relative;display:grid;place-items:center;background:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--on-brand) 70%,transparent)}
+  .pt-app svg{width:78%;height:auto}
+  .pt-s.in .pt-app{animation:ptDrop .75s .45s cubic-bezier(.3,1.5,.5,1) both}
+  @keyframes ptDrop{from{transform:translateY(-110px) scale(1.7);opacity:0}}
+  .pt-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;font-size:10px;line-height:16px;font-weight:700;color:var(--on-brand);background:var(--no)}
+  .pt-s.in .pt-badge{animation:ptPop .4s 1.25s cubic-bezier(.3,1.6,.5,1) both}
+  .pt-note{position:absolute;left:var(--s2);right:var(--s2);bottom:var(--s3);display:flex;align-items:center;gap:6px;padding:6px var(--s2);border-radius:var(--r);background:var(--card);color:var(--ink);font-size:11px;font-weight:600;text-align:left;box-shadow:var(--shadow)}
+  .pt-note svg{flex:none;width:14px;height:14px;color:var(--accent)}
+  .pt-s.in .pt-note{animation:ptIn .5s 1.65s cubic-bezier(.2,.8,.2,1) both}
+  .pt-end{display:flex;flex-direction:column;gap:var(--s2);padding:0 var(--s5) var(--s3)} .pt-end[hidden]{display:none} .pt-end .btn{justify-content:center}
+  .pt-f{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  .pt-f .btn[hidden],.pt-skip[hidden]{display:none}
+  .pt-dots{display:flex;gap:6px} .pt-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line-strong);cursor:pointer;transition:width .25s,background .25s}
+  .pt-dots button.on{width:22px;background:var(--accent)}
+  @media (max-width:560px){ .dlg.pitch{width:100vw;height:min(760px,94dvh);max-height:94dvh} .pt-body{display:flex;flex-direction:column;padding:var(--s2) var(--s4) var(--s3)} .pt-s{margin-block:auto} .pt-end{padding:0 var(--s4) var(--s3)} .pt-c{height:64px} }
+  @media (prefers-reduced-motion:reduce){ .pitch *,.pitch *::before,.pitch *::after{animation:none!important;transition:none!important}
+    .pitch .pt-s.in{animation:hsoff .2s reverse both!important} }
   /* Add to Home Screen walkthrough (hsOpen): a drawn phone, light inside in both themes */
   @media (min-width:561px){ .hsdlg{width:400px} }
   .hs-b{align-items:center;gap:10px;border-bottom:0}
@@ -3384,10 +3461,10 @@ function tourKey(){
 function tourButton(){
   const tour=!!tourKey(), help=!!CONFIG.help;
   return `<details class="dd helpdd"><summary class="tourb" title="${t('Help')}" aria-label="${t('Help')}">${ICON.ask}</summary>
-    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a></div></details>`; }
+    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchCan()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a></div></details>`; }
 // ? menu → Reset info popups: forget which tours, nudges, hint bars and prompts were seen / dismissed on this device.
 function tipReset(){
-  store.del('tour'); store.del('pushAsk');
+  store.del('tour'); store.del('pushAsk'); store.del('pitch'); PITCH.tried=false;
   const n=store.get('nudge',null); if(n&&typeof n==='object'){ delete n.home; delete n.push; delete n.onb; delete n.at; store.set('nudge',n); }
   try{ Object.keys(localStorage).filter(k=>/^(subbar|qskip|pmergeNo):/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   try{ Object.keys(sessionStorage).filter(k=>k.startsWith('peek:')).forEach(k=>sessionStorage.removeItem(k)); }catch(e){}
@@ -3416,7 +3493,7 @@ function tourSteps(key){
     S('#hp_todo',t('To do'),t('What’s still open for you in your polls, and reply-by dates of your own polls. Tap one to go there.'),{when:()=>!$('hp_todo')?.hidden}),
     S('#hp_chat',t('Chats'),t('New messages from your polls’ chats. Tap one to read the last messages and reply right here.')),
     S('#hp_upc .hsc-chev',t('Fold sections'),t('Tap a section’s header to fold it. A folded section shows a one-line summary, and stays folded next time.')),
-    S('#hp_rail',t('Your polls'),t('All your polls: Mine are the ones you made, Invited the ones you were invited to or answered. Tap a poll group to see only its polls.'),{go:()=>homeGo('polls')}),
+    S('#hp_pollc',t('Your polls'),t('All your polls in one list: Mine are the ones you made, Invited the ones you were invited to or answered. Open polls come first, closed ones wait folded below.'),{go:()=>homeGo('polls')}),
     S('[data-hfopen]',t('Filter'),t('Show only what you need: mine or invited, open or closed, a kind, a poll group, polls with something to do for you or unread messages. Hide old polls with ⋯ on a card; Show hidden polls brings them back.'),{go:()=>homeGo('polls')}),
     S('#calvtab',t('Calendar'),t('See everything in a calendar: meetings, votes, reply-by dates, To do items, the hours you marked free and your linked calendars, each poll and calendar in its own colour. Filter what shows and pick colours and icons.'),{go:()=>homeGo('calendar')}),
     S('.pc-chat',t('Chats'),t('Each poll has a group chat. The newest message shows on its card, in bold with a green count while unread. Tap it to open the chat.')),
@@ -3444,7 +3521,7 @@ function tourSteps(key){
   const d=P.data, edit=key!=='answer', man=key==='manage', guest=!ME.user, role=d.role&&d.role!=='owner'?d.role:'';
   const series=d.poll.kind==='series', chatOn=d.poll.allowComments!==false;
   return [
-    S(null,t('Welcome to when-who'),edit?t('A quick look at everything you can do in this poll, from answering to planning meetings.'):t('Three quick steps to answer this poll.'),{go:tgView(editable()?'mine':'group'),basic:1}),
+    S(null,t('Welcome to when-who'),edit?t('A quick look at everything you can do in this poll, from answering to planning meetings.'):t('Three quick steps to answer this poll.'),{go:tgView(editable()?'mine':'group'),basic:1,welcome:1}),
     S('#hdr .meta',t('This poll'),(series?t('The dates of this round, the deadline and how many people answered. Tap the date to switch between rounds.'):t('The dates, the deadline and how many people answered.'))+(role?' '+t('Your role: {role}.',{role:esc(roleName(role))})+' '+esc(roleHelp(role)):'')),
     S('#todo',t('Your to-dos'),t('What’s still open for you in this round: your availability, required questions, votes on meeting times or rating a meeting. Tap one to go there; the tab gets a dot too.')),
     S('.pshare',t('Share the link'),t('Send this link to everyone who should answer: copy it or share it straight to WhatsApp or email.'),{when:()=>edit}),
@@ -3735,7 +3812,7 @@ function tourStart(key,auto){
   key=key||tourKey(); if(!key||TOUR.on) return;
   // Started by itself for someone answering: only the few steps needed to answer (the ? button shows the whole tour).
   let steps=tourSteps(key).filter(s=>!s.when||s.when());
-  if(auto&&key==='answer') steps=steps.filter(s=>s.basic);
+  if(auto&&key==='answer') steps=steps.filter(s=>s.basic&&!(PITCH.after&&s.welcome)); // the guest pitch already said hello
   if(!steps.length) return;
   const seen=store.get('tour',{}); (TOUR_LV[key]||[key]).forEach(k=>seen[k]=1); store.set('tour',seen);
   Object.assign(TOUR,{on:true,steps,i:0,key,dir:1,auto:!!auto,back:P.data&&!P.data.draft?{atab:P.atab,tab:P.tab,msub:P.msub}:null});
@@ -3832,6 +3909,129 @@ document.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('resize',()=>tourPlace());
 window.addEventListener('scroll',()=>tourPlace(),{passive:true});
+// ---------- Guest pitch: a short animated intro for signed-out people opening an invite ----------
+// Three slides: this poll (who invited you, dates, deadline) · what when-who does (animated example) · keep it (account,
+// Home Screen). Once per device (localStorage `pitch`), before the guest tour; Skip, Esc, a swipe down or Go to the poll
+// land on the poll, and the tour then starts without its own Welcome card. ? menu → What is when-who? shows it again.
+const PITCH={i:0,tm:[],tried:false,after:false,auto:false,next:null};
+const PITCH_N=3;
+const pitchCan=()=>{ const d=P.data; return !ME.user&&new URLSearchParams(location.search).has('p')&&!!(d&&!d.draft&&d.poll); };
+function pitchAuto(){
+  if(PITCH.tried||store.get('pitch')||!pitchCan()) return;
+  // Not for the poll's own creator (admin-link polls in this browser), someone who already answered, or a deep link.
+  if(P.myResp||P.data.isAdmin||store.get('myPolls',[]).some(x=>x.id===P.id)) return;
+  if(TODO_GO||chatState().open||document.querySelector('dialog[open],.pigeon-ov')) return;
+  PITCH.tried=true; pitchOpen(true);
+}
+function pitchHtml(){
+  const d=P.data, p=d.poll, i=inst(), all=d.dates||[], ds=all.slice(0,7), wk=isWeekly();
+  const own=d.ownerName||((d.people||[]).find(x=>x.role==='owner'&&x.name)||{}).name;
+  const n=d.responses?d.responses.length:0, pc=Math.max(n,d.participantCount||0);
+  const when=wk?t('Weekly schedule'):all.length>1?rangeLabel('day',all[0],all[all.length-1]):all.length?dayLabel(all[0]):'';
+  const ANS={days:t('Whole days'),slots:t('Time slots'),both:t('Days and time slots')};
+  const chip=(ic,s)=>`<span class="chip">${ICON[ic]}<span>${s}</span></span>`;
+  const chips=[when&&chip('cal',esc(when)), i.deadline&&chip('deadline',t('Reply by {date}',{date:esc(dayLabel(i.deadline))})),
+    pc?chip('users',pc===1?t('1 person so far'):t('{n} people so far',{n:pc})):'', chip(ansMode()==='days'?'day':'clock',ANS[ansMode()]||ANS.days)].filter(Boolean).join('');
+  const day=k=>`<div class="pt-d"><b>${esc(wk?WD[wdOf(k)]:parseD(k).toLocaleDateString(LOC,{weekday:'short'}))}</b>${wk?'':`<span>${parseD(k).getDate()}</span>`}</div>`;
+  const home=hsCan()||hsDeskInstall();
+  return `<div class="dlg-h pt-h"><span class="pt-brand">${ICON.logo}<span>when-who</span></span><span class="grow"></span><button type="button" class="btn sm ghost pt-skip" data-ptskip>${t('Skip')}</button></div>
+  <div class="pt-body">
+    <section class="pt-s" aria-label="${esc(t('This poll'))}">
+      <div class="pt-hero">${pollTile(p,'lg')}</div>
+      <div class="pt-eye">${own?t('{name} invited you',{name:esc(own)}):t('You’re invited')}</div>
+      <h2 class="pt-t">${esc(p.title)}</h2>
+      ${p.description?`<p class="pt-desc">${esc(p.description)}</p>`:''}
+      <div class="pt-chips">${chips}</div>
+      ${ds.length?`<div class="pt-days">${ds.map(day).join('')}${all.length>7?`<div class="pt-d more"><span>+${all.length-7}</span></div>`:''}</div>`:''}
+      <p class="pt-lead">${t('Say when you’re free. It takes about 20 seconds, no account needed.')}</p>
+    </section>
+    <section class="pt-s" hidden aria-label="${esc(t('How it works'))}">
+      <h2 class="pt-t">${t('Finding a time, without the back-and-forth')}</h2>
+      <div class="pt-demo" role="img" aria-label="${esc(t('Example: you tap the days you’re free, everyone’s answers add up, and Thursday works for everyone'))}">
+        <div class="pt-week">${WD.map((w,j)=>`<div class="pt-c" data-c="${j}"><i></i><b>${w}</b></div>`).join('')}</div>
+        <div class="pt-best">${ICON.star}<span>${t('Thursday works for everyone')}</span></div><div class="pt-ptr" aria-hidden="true"></div></div>
+      <ol class="pt-how"><li>${ICON.tap}<span>${t('Tap the days you’re free')}</span></li><li>${ICON.users}<span>${t('Everyone’s answers add up')}</span></li><li>${ICON.star}<span>${t('The best time shows at a glance')}</span></li></ol>
+    </section>
+    <section class="pt-s" hidden aria-label="${esc(t('Keep it'))}">
+      <div class="pt-phone" aria-hidden="true"><div class="pt-apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="pt-app">${ICON.logo}<b class="pt-badge">1</b></span></div>
+        <div class="pt-note">${ICON.bell}<span>${t('Meeting set: Thursday')}</span></div></div>
+      <h2 class="pt-t">${t('Keep all your polls in one place')}</h2>
+      <ul class="pt-perks"><li>${ICON.check}<span>${t('Your polls and answers on every device')}</span></li><li>${ICON.bell}<span>${t('Reminders, and a ping when the time is set')}</span></li><li>${ICON.chat}<span>${t('Chat with the group')}</span></li></ul>
+      <p class="pt-lead">${t('Free. All you need is your email: we send you a code, no password.')}</p>
+    </section>
+  </div>
+  <div class="pt-end" hidden><button type="button" class="btn primary withic" data-ptsignup>${ICON.userplus}<span>${t('Create free account')}</span></button>
+    ${home?`<button type="button" class="btn withic" data-pthome>${ICON.download}<span>${hsCan()?t('Add to Home Screen'):t('Install app')}</span></button>`:''}</div>
+  <div class="pt-f"><div class="pt-dots">${Array.from({length:PITCH_N},(_,k)=>`<button type="button" data-ptgo="${k}" aria-label="${esc(t('Step {n}',{n:k+1}))}"></button>`).join('')}</div><span class="grow"></span>
+    <button type="button" class="btn ghost" data-ptgo="p">${t('Back')}</button><button type="button" class="btn primary" data-ptgo="n">${t('Next')}</button>
+    <button type="button" class="btn ghost" data-ptskip data-ptlast>${t('Go to the poll')}</button></div>`;
+}
+function pitchOpen(auto){
+  let d=$('pitchdlg');
+  if(!d){ d=document.createElement('dialog'); d.id='pitchdlg'; d.className='dlg pitch'; d.setAttribute('aria-label',t('Welcome to when-who')); document.body.appendChild(d);
+    d.addEventListener('click',pitchClick); d.addEventListener('close',pitchClosed);
+    d.addEventListener('keydown',e=>{ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ e.preventDefault(); pitchGo(PITCH.i+(e.key==='ArrowRight'?1:-1)); } });
+    // Swipe left / right between slides (a swipe down closes it, like every bottom sheet).
+    let sx=null, sy=0;
+    d.addEventListener('touchstart',e=>{ sx=e.touches.length===1?e.touches[0].clientX:null; sy=sx==null?0:e.touches[0].clientY; },{passive:true});
+    d.addEventListener('touchend',e=>{ if(sx==null) return; const c=e.changedTouches[0], dx=c.clientX-sx, dy=c.clientY-sy; sx=null;
+      if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) pitchGo(PITCH.i+(dx<0?1:-1)); },{passive:true}); }
+  Object.assign(PITCH,{auto:!!auto,i:0,next:null});
+  d.innerHTML=pitchHtml();
+  // Stagger: each block of a slide, each day and each list line comes in a beat after the one before.
+  d.querySelectorAll('.pt-s').forEach(s=>[...s.children].forEach((c,k)=>c.style.setProperty('--d',k)));
+  d.querySelectorAll('.pt-days,.pt-week,.pt-how,.pt-perks').forEach(g=>[...g.children].forEach((c,k)=>c.style.setProperty('--d',k)));
+  if(!d.open) d.showModal();
+  pitchGo(0); const nb=d.querySelector('[data-ptgo="n"]'); if(nb) nb.focus({preventScroll:true});
+}
+function pitchStop(){ PITCH.tm.forEach(clearTimeout); PITCH.tm=[]; }
+function pitchGo(i){
+  const d=$('pitchdlg'); if(!d) return; i=Math.max(0,Math.min(PITCH_N-1,i));
+  const back=i<PITCH.i, last=i===PITCH_N-1; PITCH.i=i; pitchStop();
+  d.querySelectorAll('.pt-s').forEach((s,k)=>{ s.hidden=k!==i; s.classList.remove('in','back'); if(k===i){ void s.offsetWidth; s.classList.add('in'); s.classList.toggle('back',back); } });
+  d.querySelectorAll('.pt-dots button').forEach((b,k)=>{ b.classList.toggle('on',k===i); b.setAttribute('aria-current',k===i?'step':'false'); });
+  d.querySelector('[data-ptgo="p"]').hidden=i===0; d.querySelector('[data-ptgo="n"]').hidden=last;
+  d.querySelector('[data-ptlast]').hidden=!last; d.querySelector('.pt-skip').hidden=last; d.querySelector('.pt-end').hidden=!last;
+  const b=d.querySelector('.pt-body'); if(b) b.scrollTop=0;
+  if(i===1) pitchDemo(d);
+}
+// Slide 2: a finger taps Mon, Thu and Fri, then everyone's answers rise as bars and Thursday lights up. Loops while open.
+function pitchDemo(d){
+  const st=d.querySelector('.pt-demo'); if(!st) return;
+  const ptr=st.querySelector('.pt-ptr'), cs=[...st.querySelectorAll('.pt-c')], how=[...d.querySelectorAll('.pt-how li')];
+  const H=[.4,.2,.6,1,.8,.2,.4]; // share of the group free, Mon–Sun: Thursday is everyone
+  st.classList.remove('sum','best'); cs.forEach(c=>{ c.classList.remove('y'); c.style.removeProperty('--h'); }); how.forEach(l=>l.classList.remove('on')); ptr.classList.remove('on','tap');
+  const done=()=>{ [0,3,4].forEach(j=>cs[j].classList.add('y')); cs.forEach((c,j)=>c.style.setProperty('--h',H[j])); st.classList.add('sum','best'); how.forEach(l=>l.classList.add('on')); };
+  if(tourRM()){ done(); return; }
+  const at=(ms,f)=>PITCH.tm.push(setTimeout(f,ms));
+  const aim=c=>{ const a=st.getBoundingClientRect(), r=c.getBoundingClientRect(); ptr.style.left=Math.round(r.left-a.left+r.width/2)+'px'; ptr.style.top=Math.round(r.top-a.top+r.height*.62)+'px'; };
+  at(350,()=>{ how[0].classList.add('on'); aim(cs[0]); });
+  at(500,()=>ptr.classList.add('on'));
+  [0,3,4].forEach((j,k)=>{ if(k) at(600+k*650,()=>aim(cs[j]));
+    at(1000+k*650,()=>{ ptr.classList.remove('tap'); void ptr.offsetWidth; ptr.classList.add('tap'); cs[j].classList.add('y'); }); });
+  at(2900,()=>{ ptr.classList.remove('on'); how[1].classList.add('on'); st.classList.add('sum'); cs.forEach((c,j)=>c.style.setProperty('--h',H[j])); });
+  at(4100,()=>{ how[2].classList.add('on'); st.classList.add('best'); });
+  at(8500,()=>pitchDemo(d));
+}
+function pitchClick(e){
+  const d=$('pitchdlg'); if(!d) return;
+  if(e.target===d||e.target.closest('[data-ptskip]')){ d.close(); return; }   // backdrop or Skip
+  const g=e.target.closest('[data-ptgo]'); if(g){ const v=g.dataset.ptgo; pitchGo(v==='n'?PITCH.i+1:v==='p'?PITCH.i-1:+v); return; }
+  if(e.target.closest('[data-ptsignup]')){ PITCH.next='signup'; d.close(); return; }
+  const h=e.target.closest('[data-pthome]');
+  if(h){ if(HS.bip){ const p=HS.bip; HS.bip=null; h.hidden=true; p.prompt(); p.userChoice.catch(()=>{}); } else hsOpen('home'); }
+}
+function pitchClosed(){
+  pitchStop(); store.set('pitch',1);
+  const nx=PITCH.next, auto=PITCH.auto; PITCH.next=null; PITCH.auto=false;
+  // Create account: open the sign-up box in the app bar (signing in reloads this poll); no tour on top of it.
+  if(nx==='signup'){ TOUR.autoTried=true; setTimeout(()=>openSignin('signup'),60); return; }
+  if(auto){ PITCH.after=true; tourAuto(); }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-pitch]'); if(!b) return;
+  e.preventDefault(); const m=b.closest('details'); if(m) m.open=false; pitchOpen(false);
+});
 // ---------- profile, avatars, poll icons ----------
 const displayName = u => (u&&(u.name||(u.email||'').split('@')[0]))||'';
 const TINTS=['#1F5EFF','#0E9F8E','#7C4DFF','#E2683C','#D23F7E','#2F8FD8','#5B6CFF','#1E7B4E'];
@@ -4112,7 +4312,7 @@ function pcChat(p){
   const n=p.unread||0, nn=n>99?'99+':n, when=`<time datetime="${esc(l.at)}" title="${esc(new Date(l.at).toLocaleString(LOC))}">${esc(chatWhen(l.at))}</time>`;
   return `<a class="pc-chat${n?' un':''}${l.mine?' mine':''}" href="?p=${esc(p.id)}&amp;chat=1" title="${esc(n?t('{n} unread messages',{n}):t('Open the chat'))}">
     <span class="pcc-h">${ICON.chat}<b>${t('Chat')}</b>${n?`<span class="pcc-n">${t('{n} new',{n:nn})}</span>`:''}${when}</span>
-    <span class="pcc-m">${l.mine?'':tile({img:l.avatarImg,emoji:l.avatar,text:l.name,seed:l.name},'avatar')}<span class="pcc-b"><span class="pcc-w">${l.mine?t('You'):esc(l.name)}<span class="pcc-wt"> · ${esc(chatWhen(l.at))}</span></span><span class="pcc-t">${esc(l.body||'')}</span></span>${n?`<span class="pcc-n sm">${nn}</span>`:''}</span></a>`;
+    <span class="pcc-m">${l.mine?'':tile({img:l.avatarImg,emoji:l.avatar,text:l.name,seed:l.name},'avatar')}<span class="pcc-b"><span class="pcc-w">${l.mine?t('You'):esc(l.name)}<span class="pcc-wt"> · ${esc(chatWhen(l.at))}</span></span><span class="pcc-t">${esc(l.body||'')}</span></span><time class="pcc-tr" datetime="${esc(l.at)}">${esc(chatWhen(l.at))}</time>${n?`<span class="pcc-n sm">${nn}</span>`:''}</span></a>`;
 }
 const unreadBadge=p=>p.unread?` <span class="ubadge" title="${esc(t('{n} unread messages',{n:p.unread}))}">${ICON.chat}${p.unread}</span>`:'';
 // Leave a poll I'm in but don't own (POST /api/me/polls/:id/leave): asks first, and whether my answers go too. true = left.
@@ -4241,12 +4441,15 @@ function homeSummary(){
   const all=homeAll().filter(p=>!p.hidden), mine=homeMineIds(), open=all.filter(homeOpen).length, m=all.filter(p=>mine.has(p.id)).length, un=all.filter(p=>p.unread).length;
   return [t('{n} open',{n:open}),t('{m} mine, {i} invited',{m,i:all.length-m}),un?t('{n} unread',{n:un}):''].filter(Boolean).join(' · ');
 }
+// Phones show poll cards as rows (CSS at max-width 560px); `pcrow` styles the chat line for that row view.
+const PC_ROWS=matchMedia('(max-width:560px)');
+PC_ROWS.addEventListener('change',()=>{ const b=$('hp_polls'); if(b) b.classList.toggle('pcrow',HOME.list||PC_ROWS.matches); });
 // Redraw the list: its cards, and the toolbar unless only the search text changed (keeps focus in the field).
 function homeDraw(tools=true){
   const box=$('hp_polls'); if(!box) return;
   if(tools){ const tb=$('hp_polls_tools'); if(tb) tb.outerHTML=homeTools(); }
-  box.innerHTML=homePage(); box.classList.toggle('list',HOME.list);
-  railDraw(); chDraw();
+  box.innerHTML=homePage(); box.classList.toggle('list',HOME.list); box.classList.toggle('pcrow',HOME.list||PC_ROWS.matches);
+  chDraw();
   const c=$('hp_pollc'); if(c){ const pl=c.querySelector('.hsc-h .pill'), n=homeAll().filter(p=>!p.hidden).length; if(pl){ pl.textContent=n; pl.hidden=!n; } const s=c.querySelector('.hsc-sum'); if(s) s.textContent=homeSummary(); }
   if(HP.pop) hfDraw();
 }
@@ -4310,7 +4513,7 @@ document.addEventListener('click',async e=>{
   if('hpcs' in ds){ HP.closedShut=!HP.closedShut; store.set('hpcs',HP.closedShut); homeDraw(false); return; }
   if(ds.hfs){ const a=HF[ds.hfs], i=a.indexOf(ds.v); if(i<0) a.push(ds.v); else a.splice(i,1); }
   else if(ds.hft) HF[ds.hft]=!HF[ds.hft];
-  else if(ds.hpsort) HF.sort=ds.v;
+  else if('hpsort' in ds) HF.sort=ds.v; // the menu items carry an empty data-hpsort plus data-v (pickItem)
   else if('hpclear' in ds){ Object.assign(HF,HF0()); HF.q=''; }
   HOME_PG.open=HOME_PG.closed=0; homeSave(); homeDraw();
 });
@@ -4720,7 +4923,7 @@ function tdLoad(){
   if(ME.todo&&Date.now()-TD.at<60000){ tdDraw(); return; }
   if(TD.busy) return;
   TD.busy=api('GET','/me/todo').then(r=>{ ME.todo=r; TD.at=Date.now(); TD.fail=false; tdLogUpdate(r); },()=>{ ME.todo=null; TD.at=0; TD.fail=true; })
-    .finally(()=>{ TD.busy=null; tdDraw(); if($('hp_polls')) homeDraw(); });
+    .finally(()=>{ TD.busy=null; tdDraw(); if($('hp_polls')) homeDraw(); appBadge(); });
 }
 const tdOf=id=>ME.todo?ME.todo.items.filter(it=>it.poll===id):[];
 const tdKey=it=>[it.poll,it.iid,it.kind,it.mid||'',it.date||''].join('|');
@@ -4995,16 +5198,6 @@ document.addEventListener('submit',async e=>{ const f=e.target.closest('[data-ch
     chDraw(); const inp2=document.querySelector(`[data-chreply="${CSS.escape(id)}"] input`); inp2?.focus({preventScroll:true}); }
   catch(ex){ toast(ex.message); delete f.dataset.busy; } });
 
-// Polls tab: a row of poll-group chips (All · each group · + New group) that sets the filter's Poll groups to one group.
-function railDraw(){
-  const box=$('hp_rail'); if(!box) return;
-  const vis=homeAll().filter(p=>!p.hidden), ids=new Set(vis.map(p=>p.id)), gs=homeGroups(), cur=HF.grp.length===1?HF.grp[0]:'';
-  box.innerHTML=`<button type="button" class="hp-rc${HF.grp.length?'':' on'}" data-hprail="" aria-pressed="${!HF.grp.length}">${t('All polls')} <i>${vis.length}</i></button>`
-    +gs.map(g=>`<button type="button" class="hp-rc${cur===g.id?' on':''}" data-hprail="${esc(g.id)}" aria-pressed="${cur===g.id}">${g.icon?`<span class="hp-re">${esc(g.icon)}</span>`:''}${esc(g.name)} <i>${g.polls.filter(id=>ids.has(id)).length}</i></button>`).join('')
-    +`<button type="button" class="hp-rc add" data-fdopen="">${ICON.plus}${t('New group')}</button>`;
-}
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-hprail]'); if(!b) return;
-  HF.grp=b.dataset.hprail?[b.dataset.hprail]:[]; HOME_PG.open=HOME_PG.closed=0; homeSave(); homeDraw(); });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-hpview]'); if(!b) return;
   HOME.list=b.dataset.hpview==='list'; store.set('hpview',HOME.list?'list':'cards'); homeDraw(); });
 
@@ -5027,7 +5220,7 @@ function renderHome(){
   $app.innerHTML = `
     ${appbar()}
     <section class="band"><div class="wrap">
-      <div class="hero-me">${avatarOf(ME.user,'xl')}<div><h1>${esc(homeHello())}</h1><p class="lead" id="hb_lead">${esc(homeLead())}</p></div>
+      <div class="hero-me home-hero">${avatarOf(ME.user,'xl')}<div><h1>${esc(homeHello())}</h1><p class="lead" id="hb_lead">${esc(homeLead())}</p></div>
         <div class="row hb-row">${homeTabsHtml()}<span class="grow"></span><button type="button" class="btn hsc-all" id="sec_all"></button><a class="btn primary withic hb-new" href="?new" title="${t('New poll')}">${ICON.plus}<span>${t('New poll')}</span></a></div></div>
     </div></section>
     <main class="wrap">
@@ -5038,13 +5231,12 @@ function renderHome(){
         <div class="ib-cols" data-pane="${esc(HOME.pane)}">${todoCard()}${chatsCard()}</div>
       </div>
       <div class="hv" data-hv="polls" id="hv_polls" hidden>
-        <div class="hp-rail" id="hp_rail"></div>
-        <div class="card span" id="hp_pollc">${homeAll().length?homeTools():''}<div id="hp_polls"${HOME.list?' class="list"':''}>${homePage()}</div></div>
+        <div class="card span" id="hp_pollc">${homeAll().length?homeTools():''}<div id="hp_polls" class="${HOME.list?'list ':''}${HOME.list||PC_ROWS.matches?'pcrow':''}">${homePage()}</div></div>
       </div>
       <div class="hv" data-hv="calendar" id="hv_calendar" hidden><div class="card cvtab" id="calvtab"></div></div>
     </main>${siteFoot()}`;
-  homeShowView(); railDraw(); chDraw(); homeBadges();
-  fdLoad().then(()=>{ railDraw(); if(HF.grp.length) homeDraw(); },()=>{});
+  homeShowView(); chDraw(); homeBadges();
+  fdLoad().then(()=>{ if(HF.grp.length) homeDraw(); },()=>{});
   tdLoad(); upLoad(); hsAllBtn();
 }
 
@@ -6936,7 +7128,7 @@ function render(){
   [nm,em].forEach(x=>{ if(x) x.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); save(); } }); });
   if(d.isAdmin) wireAdmin();
   renderBody();
-  chatSync(); tourAuto(); chatPeekAuto();
+  chatSync(); pitchAuto(); tourAuto(); chatPeekAuto();
 }
 // "You" strip at the top of the Mine view: the name (and, for guests, email) that go with the answer.
 // Guests get a small card: name, email and an optional "Create account" (opens sign-up with both filled in).
@@ -10245,6 +10437,7 @@ function appBadge(){
   if(!navigator.setAppBadge||!ME.user) return;
   const ch=P.data&&!P.data.draft&&P.data.chat, ids=new Set(); let n=0;
   [...(ME.polls||[]),...(ME.answered||[])].forEach(p=>{ if(ids.has(p.id)) return; ids.add(p.id); if(ch&&p.id===P.id) p.unread=ch.unread||0; n+=p.unread||0; });
+  n+=ME.todo?ME.todo.items.length:0; // + open to-dos, like GET /api/me/badge (the service worker's number after a push)
   (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
 }
 function chatSetOpen(on,ref){
@@ -12173,6 +12366,26 @@ document.addEventListener('click',async e=>{
     await copy(r.url); }catch(err){ toast(err.message); }
 });
 function germanText(){ return {
+"What is when-who?": "Was ist when-who?",
+"1 person so far": "Bisher 1 Person",
+"{n} people so far": "Bisher {n} Personen",
+"{name} invited you": "{name} hat dich eingeladen",
+"You’re invited": "Du bist eingeladen",
+"Say when you’re free. It takes about 20 seconds, no account needed.": "Sag, wann du Zeit hast. Das dauert etwa 20 Sekunden, ohne Konto.",
+"Finding a time, without the back-and-forth": "Einen Termin finden, ohne Hin und Her",
+"Example: you tap the days you’re free, everyone’s answers add up, and Thursday works for everyone": "Beispiel: Du tippst die Tage an, an denen du Zeit hast, alle Antworten werden zusammengezählt, und Donnerstag passt allen",
+"Tap the days you’re free": "Tippe die Tage an, an denen du Zeit hast",
+"Everyone’s answers add up": "Alle Antworten werden zusammengezählt",
+"The best time shows at a glance": "Der beste Termin ist auf einen Blick zu sehen",
+"Keep it": "Behalte es",
+"Meeting set: Thursday": "Termin steht: Donnerstag",
+"Keep all your polls in one place": "Alle deine Umfragen an einem Ort",
+"Your polls and answers on every device": "Deine Umfragen und Antworten auf jedem Gerät",
+"Reminders, and a ping when the time is set": "Erinnerungen und eine Nachricht, sobald der Termin steht",
+"Chat with the group": "Mit der Gruppe chatten",
+"Free. All you need is your email: we send you a code, no password.": "Kostenlos. Du brauchst nur deine E-Mail-Adresse: Wir schicken dir einen Code, kein Passwort.",
+"Create free account": "Kostenloses Konto erstellen",
+"Go to the poll": "Zur Umfrage",
 "All your polls: Mine are the ones you made, Invited the ones you were invited to or answered. Tap a poll group to see only its polls.": "Alle deine Umfragen: Meine hast du erstellt, Eingeladen sind die, zu denen du eingeladen wurdest oder die du beantwortet hast. Tippe auf eine Umfragegruppe, um nur ihre Umfragen zu sehen.",
 "Inbox shows what needs you, Polls all your polls, Calendar everything with a date. Each tab has its own address, so Back works.": "Eingang zeigt, was dich braucht, Umfragen alle deine Umfragen, Kalender alles mit Datum. Jeder Tab hat seine eigene Adresse, Zurück funktioniert also.",
 "Meetings you’re in and times to vote on for the next two weeks. Tap a day to see only that day.": "Termine, bei denen du dabei bist, und Zeiten zum Abstimmen für die nächsten zwei Wochen. Tippe auf einen Tag, um nur diesen zu sehen.",

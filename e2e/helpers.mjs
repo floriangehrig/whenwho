@@ -17,12 +17,13 @@ export async function signIn(context, baseURL, name = 'Owner') {
   return { email };
 }
 
-/** Marks the first-visit tours and onboarding guides as seen (as the page does), so they don't cover the page. */
+/** Marks the first-visit tours, the guest pitch and onboarding guides as seen (as the page does), so they don't cover the page. */
 export const quiet = (context) => context.addInitScript(() => {
   try {
     const at = new Date().toISOString();
     localStorage.setItem('tour', JSON.stringify({ home: 1, new: 1, account: 1, answer: 1, edit: 1, manage: 1 }));
     localStorage.setItem('nudge', JSON.stringify({ at, onb: { home: at, push: at } }));
+    localStorage.setItem('pitch', '1');
   } catch { /* storage blocked */ }
 });
 

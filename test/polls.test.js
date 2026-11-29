@@ -35,6 +35,14 @@ describe('answering', () => {
     expect(seen.data.responses.map((x) => x.name)).toEqual(['Bea']);
   });
 
+  it('tells signed-out visitors who invited them (ownerName), not signed-in ones', async () => {
+    const owner = await signIn();
+    await api('/api/me', { method: 'PATCH', as: owner, body: { name: 'Olga' } });
+    const p = await makePoll(owner);
+    expect((await api(`/api/polls/${p.id}`)).data.ownerName).toBe('Olga');
+    expect((await api(`/api/polls/${p.id}`, { as: await signIn() })).data.ownerName).toBeUndefined();
+  });
+
   it('refuses a second guest answer under the same name', async () => {
     const p = await makePoll(await signIn());
     expect((await answerAsGuest(p, 'Cem', allDays(p))).status).toBe(201);
