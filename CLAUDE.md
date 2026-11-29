@@ -27,7 +27,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
 - [page-ux](docs/features/page-ux.md): guided tour + demos, To do strip, swipe to close, undo / redo
-- Also: [design](docs/design.md) (UI conventions) and [constitution](docs/constitution.md) (non-negotiables).
+- Also: [design](docs/design.md) (UI conventions), [constitution](docs/constitution.md) (non-negotiables) and [testing](docs/testing.md) (how to write tests).
 
 ## Way of working
 General practices (check before done, feature specs, two-option proposals, no push) come from the `ai-practices` plugin
@@ -36,6 +36,8 @@ General practices (check before done, feature specs, two-option proposals, no pu
 ## Commands
 - `npm install` once.
 - `npm run db:migrate:local` then `npm run dev`: local site at http://localhost:8787 with a local database.
+- `npm test`: Worker tests (Vitest in the real Workers runtime, local D1, ~2 s). Runs before every turn ends via the Stop hook.
+- `npm run e2e`: browser tests (Playwright with the installed Brave, own local server + mail catcher, ~30 s).
 - `npm run db:migrate:remote`: apply new migrations to the production database.
 - Deploys happen automatically when `main` is pushed to GitHub (Cloudflare Workers Builds).
   Other branches get a preview URL. `npx wrangler deploy` deploys by hand.
@@ -71,5 +73,6 @@ General practices (check before done, feature specs, two-option proposals, no pu
   The page sends `x-lang`; the Worker stores it as `polls.lang` when the owner creates, edits or invites, and writes that poll's emails in it.
 - Secrets in requests: respondent edit key in `x-edit-key`, poll password in `x-poll-password` (`?pw=` for calendar and image URLs).
   `x-admin-key` is only accepted by `POST /api/polls/:id/claim` (moving an old admin-link poll into an account).
-- Before committing, test the changed flow locally with `npm run dev` (create a poll, answer it in a private window, check the group overview).
+- Before committing: `npm test` passes (the Stop hook runs it), and for page changes `npm run e2e` too. New behaviour gets a test
+  (see [testing](docs/testing.md)); a fixed bug gets a test that failed before the fix.
 - Commit messages: short imperative summary ("Add reminder emails"), with a body if it isn't obvious.
