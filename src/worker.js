@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-s0OBIm5ir++Vw6+IoEFCt54oeUxVdRvcx+9lUA/rzX4=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-0Cq381DRKaoVG491o2HmSpt/+gL71xBAN6u/RdHohhM=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -4861,6 +4861,19 @@ function suggestPrompt(poll, dates, tot, lang) {
     `The text may be in ${lang === 'de' ? 'German or English' : 'English or German'}. Answer only with the JSON object.`,
   ].join('\n');
 }
+// Quick Suggest's current settings (the page's shape, as suggestFromText returns them) → the model's shape, for Change it.
+function suggestDraft(d, poll, dates) {
+  const n = (v, lo, hi, def) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def; };
+  const s = d.s && typeof d.s === 'object' ? d.s : {}, inDates = new Set(dates);
+  const wd = Array.isArray(d.wd) ? [...new Set(d.wd.map((x) => n(x, 0, 6, -1)).filter((x) => x >= 0))].sort() : [];
+  return {
+    count: n(s.n, 0, 99, 0), per: s.per === 'week' || s.per === 'month' ? s.per : 'total', hours: n(s.len, 0, 24, 0),
+    min_people: n(s.min, 0, 999, 0), gap_days: n(s.gap, 0, 60, 0), count_if_needed: s.ifn !== false, count_maybe: s.maybe === true,
+    days: !wd.length || wd.length === 7 ? ['all'] : wd.map((i) => FILL_WD[i]),
+    dates: Array.isArray(d.dates) ? d.dates.slice(0, 400).map((x) => String(x)).filter((x) => inDates.has(x)) : [],
+    from: n(d.hs, poll.hour_start, poll.hour_end - 1, poll.hour_start), to: n(d.he, poll.hour_start + 1, poll.hour_end, poll.hour_end),
+  };
+}
 async function suggestFromText(request, env, id, iid) {
   if (!env.AI) throw new HttpError(503, 'Filling from text isn’t available here');
   const poll = await loadPoll(env, id);
@@ -4868,10 +4881,10 @@ async function suggestFromText(request, env, id, iid) {
   const inst = await loadInstance(env, id, iid);
   const b = await body(request);
   const text = str(b.text, 500, 'Text', true);
-  const tot = int(b.people ?? 1, 1, 999, 'People');
+  const tot = int(b.people ?? 1, 1, 999, 'People'), draft = aiDraftIn(b);
   await aiQuota(request, env, userOf(request));
   const dates = datesOf(inst, poll), slots = poll.answer_mode !== 'days';
-  const r = await aiJson(env, suggestPrompt(poll, dates, tot, reqLang(request)), text, SUGGEST_SCHEMA);
+  const r = await aiJson(env, suggestPrompt(poll, dates, tot, reqLang(request)), draft ? aiChange(suggestDraft(draft, poll, dates), text) : text, SUGGEST_SCHEMA);
   if (!r) throw new HttpError(502, 'Couldn’t understand that. Try saying it differently.');
   const num = (v, lo, hi, d = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
   const span = Math.max(1, poll.hour_end - poll.hour_start);
@@ -4939,6 +4952,37 @@ function qgenPrompt(poll, lang) {
     `Write everything in the language of the text (it may be ${lang === 'de' ? 'German or English' : 'English or German'}). Answer only with the JSON object.`,
   ].join('\n');
 }
+// ---------- Change it: refine an AI result with a follow-up prompt ----------
+// The page sends the current state (the New poll form, the drafted questions, the Quick Suggest settings) as `draft`.
+// It goes to the model in the same JSON shape the model answers in, together with the change asked for; the answer is
+// checked like a first answer. The draft is the person's own content (no names or answers) and is never stored.
+const AI_DRAFT_MAX = 12000;
+function aiDraftIn(b) {
+  if (b.draft === undefined || b.draft === null) return null;
+  if (typeof b.draft !== 'object' || Array.isArray(b.draft)) throw new HttpError(400, 'Invalid draft');
+  if (JSON.stringify(b.draft).length > AI_DRAFT_MAX) throw new HttpError(413, 'This draft is too large to change with AI');
+  return b.draft;
+}
+// The user turn for a change: the current draft (already in the answer's shape) + what to change.
+const aiChange = (draft, text) => [
+  'Here is the current draft (JSON):', JSON.stringify(draft), '',
+  'Change it as asked below and answer with the whole changed draft in the same JSON shape.',
+  'Keep everything the request doesn\'t mention exactly as it is (same wording, same questions in the same order).',
+  'Request: ' + text,
+].join('\n');
+// Questions in the page's shape → the model's question shape (QGEN_SCHEMA items), for a draft.
+function qgenOf(list) {
+  const line = aiLine, types = QGEN_SCHEMA.properties.questions.items.properties.type.enum;
+  return (Array.isArray(list) ? list : []).filter((q) => q && typeof q === 'object' && types.includes(q.type)).slice(0, QGEN_MAX).map((q) => ({
+    type: q.type, label: line(q.label, 200), help: line(q.help, 500),
+    options: Array.isArray(q.options) ? q.options.slice(0, MAX_Q_OPTIONS).map((o) => line(typeof o === 'string' ? o : o && o.label, 120)).filter(Boolean) : [],
+    required: !!q.req, private: q.vis === 'owner', place: !!q.place, add: !!q.add,
+    rating_max: q.rating && Number.isFinite(Number(q.rating.max)) ? Number(q.rating.max) : 5,
+    low: line(q.rating && q.rating.lo, 40), high: line(q.rating && q.rating.hi, 40),
+    count_label: line(q.count && q.count.label, 60),
+    after: q.link && q.link.to === 'after' ? (q.link.last ? 'last' : 'each') : 'no',
+  }));
+}
 // Shared by Generate questions and Generate a poll: model output → questions in the page's shape (options as plain labels).
 const aiLine = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
 const AI_PLACEHOLDER = /^(option|choice|auswahl|möglichkeit|wahl|game|spiel|place|ort)\s*[a-z]?\d*$/i; // "Option 1": made up, not from the text
@@ -4974,9 +5018,10 @@ async function questionsFromText(request, env, id, iid) {
   await requireAdmin(request, env, poll, 'edit');
   await loadInstance(env, id, iid);
   const b = await body(request);
-  const text = str(b.text, 500, 'Text', true);
+  const text = str(b.text, 500, 'Text', true), draft = aiDraftIn(b);
   await aiQuota(request, env, userOf(request));
-  const r = await aiJson(env, qgenPrompt(poll, reqLang(request)), text, QGEN_SCHEMA, 2000, 0.3);
+  const msg = draft ? aiChange({ title: aiLine(draft.title, 120), icon: aiLine(draft.icon, 16), questions: qgenOf(draft.questions) }, text) : text;
+  const r = await aiJson(env, qgenPrompt(poll, reqLang(request)), msg, QGEN_SCHEMA, 2000, draft ? 0.1 : 0.3);
   const out = aiQuestions(r && r.questions);
   if (!out.length) throw new HttpError(502, 'Couldn’t understand that. Try saying it differently.');
   const title = aiLine(r.title, 120);
@@ -5095,12 +5140,29 @@ async function helpAsk(request, env) {
   return json({ answer, show: HELP_SHOW.includes(r.show) && r.show !== 'none' ? r.show : null });
 }
 
+// The New poll form as it is now (the page's formData, a preset's shape) → the model's shape (POLLGEN_SCHEMA), for Change it.
+function pollGenDraft(d, startDate) {
+  const n = (v, lo, hi, def) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def; };
+  const kind = ['single', 'series', 'weekly'].includes(d.kind) ? d.kind : 'single';
+  const wd = d.dayPattern && Array.isArray(d.dayPattern.wd) ? [...new Set(d.dayPattern.wd.map((x) => n(x, 0, 6, -1)).filter((x) => x >= 0))].sort() : [];
+  const qs = Array.isArray(d.questions) ? d.questions : [], grp = qs.find((q) => q && q.type === 'group');
+  return {
+    title: aiLine(d.title, 120), icon: aiLine(d.icon, 16), description: aiLine(d.description, 1000), kind,
+    unit: d.unit === 'week' ? 'week' : 'month', every: n(d.every, 1, 12, 1),
+    start_date: kind === 'single' && isDate(String(startDate || '')) ? String(startDate) : '', days: kind === 'single' ? n(d.days, 1, MAX_RANGE_DAYS, 14) : 0,
+    answer_mode: ['days', 'slots', 'both'].includes(d.answerMode) ? d.answerMode : 'days',
+    weekdays: !wd.length || wd.length === 7 ? ['all'] : wd.map((i) => FILL_WD[i]),
+    from: n(d.hourStart, 0, 23, 8), to: n(d.hourEnd, 1, 24, 24), location: aiLine(d.meetLocation, 200),
+    questionnaire_title: grp ? aiLine(grp.label, 120) : '', questions: qgenOf(qs),
+  };
+}
 async function pollFromText(request, env) {
   if (!env.AI) throw new HttpError(503, 'Filling from text isn’t available here');
   const b = await body(request);
-  const text = str(b.text, 500, 'Text', true);
+  const text = str(b.text, 500, 'Text', true), draft = aiDraftIn(b);
   await aiQuota(request, env, userOf(request));
-  const r = await aiJson(env, pollGenPrompt(reqLang(request)), text, POLLGEN_SCHEMA, 2500, 0.3);
+  const msg = draft ? aiChange(pollGenDraft(draft, b.startDate), text) : text;
+  const r = await aiJson(env, pollGenPrompt(reqLang(request)), msg, POLLGEN_SCHEMA, 2500, draft ? 0.1 : 0.3);
   if (!r) throw new HttpError(502, 'Couldn’t understand that. Try saying it differently.');
   const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
   const kind = ['single', 'series', 'weekly'].includes(r.kind) ? r.kind : 'single';

@@ -22,6 +22,7 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   sends the text and the poll title to Workers AI and returns draft questions in the page's shape (`{ group: {label, icon} | null, questions }`,
   no ids, nothing stored). The page (`qAiPanel`) lists them to pick, optionally as a new questionnaire, and saves with `saveQuestions` (Undo).
   Shares the `AI_PER_DAY` cap.
+  Under the drafted list, **Change it** ("drop the rating, add one about diet") sends the ticked questions as `draft` and replaces the list (Undo = the list before).
   **Remind** (one button for everything open: ringing bell `data-remind` in the poll header next to 🔔 and Remind in the People tab toolbar,
   `remindOpen`, dialog `#rmdlg`, manage only, `remindOk`): `GET|POST /api/polls/:id/instances/:iid/remind { kinds, message? }` (`remindRound`;
   `roundTodos` = per person (no owner / admin / editor) `avail` / `questions` / `vote` (`openVoteGroups`, shared with `myTodo`) / `after`, same rules

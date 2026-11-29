@@ -18,6 +18,7 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   from "best time per day" into every start time in the picked hours (e.g. 2 h meetings every hour, overlapping) as separate drafts,
   capped by How many and the 100-meeting limit, with Let people vote switched on so they're proposed for a vote.
 - **Suggest with AI** (✨ in the Meetings planner, organiser only): `POST /api/polls/:id/instances/:iid/suggest-text` `{ text, people }`
+  After a result, **Change it** ("not on Mondays") sends Quick Suggest's current settings as `draft` (`suggestDraft` in the Worker); Undo steps back one result at a time.
   turns "2 evening meetings a week, not Fridays" into the planner's Suggest settings (`{ s, wd, hs, he, dates }`); the page runs the
   normal Suggest with them (Undo restores settings and drafts). Only the text and the number of selected people are sent, no answers.
   Shares the `AI_PER_DAY` cap with Fill with AI.
