@@ -2,9 +2,16 @@
 
 Answers in a meeting, place search, Quick Suggest and Suggest with AI.
 
-- **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's (✎ on a card, also holds the location; ＋ Add place opens it) and
-  Plan new → Details' (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) **From the answers** (`incPicker` / `incRead(box)`) picks
-  `{ who, comments, qs: [{ id, each }] }` (who's coming at its time, answer comments, questions as summary or per person; not after-meeting ones).
+- **Meeting card** (`card()` in `renderMeetings`): header icons chat · ✎ · ⋯ (email invite, share, .ics, delete) for organisers. A long
+  description (+ this date only) is clamped with **Show more** (`mNotes`, `P.mmore`); **From the answers · live** folds under its own header
+  (key `<meeting>:ans` in `mqf:<poll>`); questions fold under **Questions · n** (questions.md). One ✎ opens the **meeting editor** in the card
+  (`descEditor`, `P.mdesc`), tabs (`P.mtab`, switched in place so typed text stays): **Details** (place, description, this date only; ＋ Add place
+  opens it) · **Questions** (`qMeetManage`) · **From the answers**. Save / Cancel save Details and From the answers; hidden while a question is edited.
+- **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's From the answers tab and
+  Plan new → Details' (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) **From the answers** (`incPicker(inc, mid)` / `incRead(box)`) picks
+  `{ who, comments, qs: [{ id, each }] }` (who's coming at its time, answer comments, questions as Summary | Per person).
+  It offers only questions that belong there (`incQs`): this meeting's own (grouped "This meeting") and whole-round ones (`link.to === 'poll'`),
+  not other meetings' or after-meeting ones; Plan new only whole-round ones.
   The Worker renders it live (`meetingAnswerText`, data from `answerData`, `meetingAnswerTexts` for several rounds) into the .ics DESCRIPTION,
   the invite / Email all emails and `answersText` on meetings in `GET /api/polls/:id` (card block, `descOf` for copy/share, MCP `from_answers`).
   Shown to everyone who gets the meeting, even when answers are hidden (the editor warns).

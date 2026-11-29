@@ -49,13 +49,16 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   before) so a meeting there opens that round. Ended meetings get a Rate chip; rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
-  `[data-mqx]`): each question folds to one line by tapping its head (`data-mqopen`, choice kept in `P.mqfold` for the page's life); untouched
+  `[data-mqx]`). On a card they sit under one **Questions · n** header (badge "n to answer") that folds them all (key `<meeting>:*`);
+  each question also folds to one line by tapping its head (`data-mqopen`, choices kept in `mqf:<poll>`); untouched
   ones start folded, except in the card of the focus meeting (`mFocusId`: next one that hasn't ended, else the last one). People answer there with the counts showing (`qBody(q, true, px, live)`,
   `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
   Meeting invitation emails and copy / share texts list a meeting's open linked and before-meeting questions with an Answer link (meetings.md).
-  The organiser's **Ask ▾** on a card (`qMeetAsk`: place vote, choice, yes/no, text, rating, from a preset linked to it via `qPresetAdd(pr, mid)`)
-  and ✎ open the editor inside the card (`qOpenEditor(q, mid)` → `P.qedit.inMeet`). `renderQuestions` draws the tab (`renderQuestionsTab`,
-  without the editor when it's in a card) and then `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
+  On a meeting card the organiser edits them in the card's editor (one ✎, see meetings.md), **Questions** tab (`qMeetManage`, `[data-mqx][data-v=e]`):
+  ✎ / ⋯ per question and **+ Ask something** (`qMeetAsk(m, true)`: place vote, choice, yes/no, text, rating, from a preset via `qPresetAdd(pr, mid)`).
+  Vote option rows keep Ask ▾ and ✎ in the row. Both open the editor in place (`qOpenEditor(q, mid)` → `P.qedit.inMeet`; for a card it also opens
+  the card's editor on that tab). `renderQuestions` draws the tab (`renderQuestionsTab`, without the editor when it's in a card) and then
+  `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
   **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 5 templates (questions without
   link / who, with a stable id, `meetQuestionTpls` in the Worker, sent as `meetQuestions`, editors only; also in presets). Edited with one small engine
   (`mqtBox` / `mqtDraw`, live list `MQT[pre]`, `data-mqt*`) in Settings / New poll → **Questions** (`meetQsRows`, shown for every poll; Meetings keeps

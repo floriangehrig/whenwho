@@ -1137,6 +1137,20 @@
   .mqx-s{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap} .mqx-s svg{width:13px;height:13px;color:var(--accent)}
   .mqx .macts{margin-left:auto} .mqx-h+.macts{margin-left:0} .mqx .qopt{min-height:38px} .mqx .qedit{margin:0}
   .mqx-go{align-self:flex-start}
+  /* meeting card: questions fold under one header; the editor's Questions tab lists them (.mqm) */
+  .mqx-sec{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink-2);text-align:left}
+  .mqx-sec>svg{width:16px;height:16px;flex:none;color:var(--accent)} .mqx-sec .mqx-cv{margin-left:auto}
+  .mqx-todo{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;background:color-mix(in srgb,var(--maybe) 18%,var(--card));color:var(--ink)}
+  .mqx-sl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mqx.mqm{margin-top:0;padding-top:0;border-top:0;gap:var(--s2)}
+  .mqm-r{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 0 6px 4px;border-bottom:1px solid var(--line)} .mqm-r .mqx-t{flex:1 1 auto} .mqm-r .mqx-s{margin-left:0}
+  .mqask.big{align-self:flex-start} .mqask.big>summary{list-style:none} .mqask.big>summary::-webkit-details-marker{display:none}
+  @media (max-width:560px){ .mqm-r .mqx-s{display:none} }
+  .mmore{align-self:flex-start;padding:0;margin:-2px 0 0 2px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+  .mnotes.clamp .mnotes-b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-height:7.5em}
+  .mans{border-top:1px dashed var(--line);padding-top:4px} .mans .mqx-sec>svg{color:var(--accent)}
+  .mans-b{font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-2);padding:2px 0 6px 24px}
+  .macts .menu a{display:flex;align-items:center;gap:10px} .macts .menu a svg{width:17px;height:17px;color:var(--muted)}
   .mqx-send{display:flex;align-items:center;gap:10px;justify-content:flex-end} .mqx-send .sstat{margin-right:auto}
   .qchip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--sunken);color:var(--ink);font-size:12.5px;font-weight:500}
   .qchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .qchip svg{width:13px;height:13px;flex:none;color:var(--accent)} .qchip:hover{border-color:var(--line-strong)}
@@ -1950,6 +1964,18 @@
   .dfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
   .dfoot .btn svg{width:16px;height:16px}
   .mdesc{display:flex;flex-direction:column;gap:6px;margin-top:8px} .mdesc textarea{min-height:70px}
+  .mtabs{display:flex;flex-wrap:nowrap} .mtabs button{flex:1 1 0;min-width:0;justify-content:center;gap:6px;padding:6px 8px}
+  .mtabs button svg{width:15px;height:15px;flex:none} .mtabs button>span:not(.count){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mtabs .count[hidden]{display:none}
+  .mtp{display:flex;flex-direction:column;gap:10px} .mtp[hidden]{display:none} .mtp>.inc{padding-top:0;border-top:0}
+  .mdesc:has(#qeForm)>.mdesc-f{display:none}
+  .mt-s{display:none}
+  @media (max-width:420px){ .mtabs button svg,.mtabs .count{display:none} .mtabs button{padding:6px 4px;font-size:12.5px} .mt-l{display:none} .mt-s{display:inline} }
+  .inc-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0} .inc-row>.inc-r{flex:1 1 170px}
+  .inc-row>.inc-m{margin-left:auto} .inc-ic svg{width:15px;height:15px;color:var(--accent);vertical-align:-2px}
+  .inc-row:has(input:not(:checked))>.inc-m{display:none}
+  .seg.sm{padding:2px;flex:none} .seg.sm button{padding:3px 9px;font-size:12px}
+  .inc-g{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:var(--s2) 0 0}
   .inc{display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--line)}
   .inc-h{display:flex;align-items:center;gap:6px;font-weight:650;font-size:13.5px;margin-bottom:2px}
   .mdesc label.inc-r,.dinc label.inc-r{display:flex;align-items:center;gap:8px;margin:0;padding:4px 0;font-weight:500;font-size:14px;cursor:pointer;min-width:0}
@@ -7914,6 +7940,19 @@ function shareAllMeetings(how){
   location.href=`mailto:?${to.length?'bcc='+encodeURIComponent(to.join(','))+'&':''}subject=${encodeURIComponent(t('Meetings: {title}',{title:P.data.poll.title}))}&body=${encodeURIComponent(allInviteText(ms))}`;
 }
 function invited(m){ const rs=P.data.responses||[]; return m.participants==='all' ? rs : rs.filter(r=>m.participants.some(p=>p.id===r.id)); }
+// A meeting card's description (+ this date only) clamped to a few lines with Show more (P.mmore = expanded ids),
+// and "From the answers · live" folded under its own header (mqf key "<meeting>:ans").
+function mNotes(m){
+  const long=String(m.note||'').length+String(m.extra||'').length>160||String((m.note||'')+'\n'+(m.extra||'')).split('\n').length>4, more=long&&P.mmore&&P.mmore.has(m.id);
+  const txt=m.note||m.extra?`<div class="mnotes${long&&!more?' clamp':''}">${ICON.note}<div class="mnotes-b">${m.note?`<div class="mnote">${linkText(m.note)}</div>`:''}${m.extra?`<div class="mnote mextra"><span class="mx-l">${t('Only for this meeting')}</span>${linkText(m.extra)}</div>`:''}</div></div>${long?`<button type="button" class="mmore" data-mmore="${m.id}" aria-expanded="${!!more}">${more?t('Show less'):t('Show more')}</button>`:''}`:'';
+  if(!m.answersText) return txt;
+  const key=m.id+':ans', open=!!mqMap().get(key);
+  return `${txt}<div class="mans"><button type="button" class="mqx-sec mqx-tog" data-mansopen="${key}" aria-expanded="${open}">${ICON.users}<span class="mqx-sl">${t('From the answers')} · ${t('live')}</span>${tip(t('Updated from the current answers each time the invite email, calendar file or this page is shown.'))}<span class="mqx-cv" aria-hidden="true">${ICON.chevd}</span></button>${open?`<div class="mans-b">${linkText(m.answersText)}</div>`:''}</div>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mmore],[data-mansopen]'); if(!b||e.target.closest('.tip')) return;
+  if(b.dataset.mmore){ const id=b.dataset.mmore; P.mmore=P.mmore||new Set(); P.mmore.has(id)?P.mmore.delete(id):P.mmore.add(id); }
+  else mqSet(b.dataset.mansopen,b.getAttribute('aria-expanded')!=='true');
+  renderMeetings(); });
 // Calendar-style date tile for a meeting card; weekly meetings show their weekday.
 function dateTile(m){
   if(m.repeat||isWeekly()){ const ev=m.repeat?m.repeat.every:1;
@@ -7953,8 +7992,13 @@ function renderMeetings(listOnly){
     const sendB=canSend?qb('data-sendinvite',m.id,'send',m.sentAt?t('Email this invite again to the people invited'):t('Email this invite to the people invited, with the calendar file')):'';
     const sentL=canSend&&m.sentAt?`<span class="msent" title="${t('Invite emailed {when}',{when:new Date(m.sentAt).toLocaleString(LOC,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})})}">${ICON.check}<span>${t('Emailed {when}',{when:new Date(m.sentAt).toLocaleDateString(LOC,{day:'numeric',month:'short'})})}</span></span>`:'';
     // Icon buttons, top right; the same order everywhere: chat, edit, ask, send, delete, then share and download (like the Scheduled header).
-    const acts=full=>sel?'':`<span class="macts">${chatRefBtn('m:'+m.id)}${d.isAdmin&&full&&!edit?qb('data-mdesc',m.id,'edit',m.note||m.extra||m.inc||m.location?t('Edit details: place, description, answers'):t('Add details: place, description, answers'))+qMeetAsk(m):''}${
-      full?sendB:''}${d.isAdmin?qb('data-delmeet',m.id,'trash',t('Delete meeting'),' danger'):''}${shareB}${calB}</span>`;
+    // Organisers: chat, ✎ (one editor for everything) and ⋯ (send, share, calendar file, delete), so the row fits a phone.
+    const mi=(attr,ic,l,cls='')=>`<button type="button"${cls?` class="${cls}"`:''} ${attr}="${m.id}">${ICON[ic]}<span class="grow">${l}</span></button>`;
+    const more=full=>`<details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
+      ${full&&canSend?mi('data-sendinvite','send',m.sentAt?t('Email invite again'):t('Email invite')):''}${mi('data-copyinvite',shareIc,shareL)}<a href="${esc(icsUrl(m.id,true))}">${ICON.download}<span class="grow">${t('Download calendar file (.ics)')}</span></a>
+      <div class="menu-sep"></div>${mi('data-delmeet','trash',t('Delete meeting'),'danger')}</div></details>`;
+    const acts=full=>sel?'':d.isAdmin?`<span class="macts">${chatRefBtn('m:'+m.id)}${full&&!edit?qb('data-mdesc',m.id,'edit',t('Edit: place, description, questions, answers')):''}${more(full)}</span>`
+      :`<span class="macts">${chatRefBtn('m:'+m.id)}${full?sendB:''}${shareB}${calB}</span>`;
     const tm=`<span class="tm">${ICON.clock}<span>${m.allDay?allDayText(m):`${hh(m.start)}–${hh(m.end)}`}</span></span>`;
     // Compact: date, time and place plus the icon buttons; no title or description.
     if(fold) return `<div class="meet${m.proposed?' prop':''}${on?' sel':''}${chc}" data-mtg="${m.id}"${sel?` data-mpick="${m.id}" role="checkbox" aria-checked="${!!on}" tabindex="0"`:''}>${sel?`<input type="checkbox" class="mchk" tabindex="-1" aria-hidden="true"${on?' checked':''}>`:''}${dateTile(m)}<div class="mbody"><div class="mhead"><div class="mmeta">${tm}${where}</div>${acts(false)}</div></div></div>`;
@@ -7963,7 +8007,7 @@ function renderMeetings(listOnly){
       <div class="mbody"><div class="mhead"><div class="mtitle">${esc(m.title||d.poll.title)}</div>${acts(true)}</div>
         <div class="mmeta">${tm}${where||(d.isAdmin&&!sel&&!edit?`<button type="button" class="mlocadd" data-mdesc="${m.id}" data-mfocus="loc">${ICON.pin}<span>${t('Add place')}</span></button>`:'')}<span>${ICON.users}<span>${esc(whoText(m))}</span></span>${sel?'':sentL}</div>
         ${range?`<div class="mrep">${esc(range[0].toUpperCase()+range.slice(1))}</div>`:''}${bad?`<div class="mwarn">${t('Would run past midnight')}</div>`:''}
-        ${edit?descEditor(m.id,m.note||'','',m.extra||'',m.inc,m.location):m.note||m.extra||m.answersText?`<div class="mnotes">${ICON.note}<div class="mnotes-b">${m.note?`<div class="mnote">${linkText(m.note)}</div>`:''}${m.extra?`<div class="mnote mextra"><span class="mx-l">${t('Only for this meeting')}</span>${linkText(m.extra)}</div>`:''}${m.answersText?`<div class="mnote mextra mans"><span class="mx-l">${t('From the answers')} · ${t('live')}${tip(t('Updated from the current answers each time the invite email, calendar file or this page is shown.'))}</span>${linkText(m.answersText)}</div>`:''}</div></div>`:''}${sel?'':qMeetBlock(m)}</div></div>`; };
+        ${edit?descEditor(m.id,m.note||'','',m.extra||'',m.inc,m.location):mNotes(m)+(sel?'':qMeetBlock(m))}</div></div>`; };
   const sb=(attr,v,ic,label)=>`<button type="button" ${attr}="${v}" title="${label}" aria-label="${label}">${ICON[ic]}</button>`;
   const sa=(href,ic,label,tl=label)=>`<a href="${esc(href)}" title="${tl}" aria-label="${label}">${ICON[ic]}</a>`;
   // Calendar & sharing icons, for everyone. Emailing (from when-who or the own email app) is only in the managers' Email all popup.
@@ -8322,7 +8366,7 @@ function todoDo(x){
   // A required question about a meeting: answer it on the meeting's card.
   const qm=x.key==='req'&&!qAfter(x.q)&&qMeets(x.q)[0];
   if(qm){ setMsub('list',false); setPollTab('meetings'); if(P.mfold){ P.mfold=false; store.set('mfold:'+P.id,false); } renderBody();
-    mqSet(qm.id+':'+x.q.id,true); qMeetRefresh(); flash($(`mq${qm.id}_q_${x.q.id}`)); return; }
+    mqSet(qm.id+':*',true); mqSet(qm.id+':'+x.q.id,true); qMeetRefresh(); flash($(`mq${qm.id}_q_${x.q.id}`)); return; }
   setPollTab(x.tab);
   if(x.key==='tasks'){ if(P.qfold) P.qopen=x.q.id; renderQuestions(); flash($('tk_'+x.q.id+'_'+x.o.id)||$('q_'+x.q.id)); return; }
   if(x.key==='avail'){ if(P.tab!=='mine'){ P.tab='mine'; store.set('view:'+P.id,'mine'); } renderBody(); flash($('wsme')||$('pane-answers')); return; }
@@ -8642,7 +8686,7 @@ function mqFoldAnswered(){ const a=myExtra().a;
   document.querySelectorAll('[data-mqx] .mqx-tog[aria-expanded="true"]').forEach(b=>{ const key=b.dataset.mqopen, q=qList().find(x=>x.id===key.split(':')[1]);
     if(q&&qMayFill(q)&&!qEmpty(qGet(q,a))) mqSet(key,false); }); }
 function qMeetBlock(m,vote){
-  const d=P.data, adm=d.isAdmin, E=P.qedit&&P.qedit.inMeet===m.id?P.qedit:null, px='mq'+m.id+'_';
+  const d=P.data, adm=d.isAdmin&&vote, E=vote&&P.qedit&&P.qedit.inMeet===m.id?P.qedit:null, px='mq'+m.id+'_';
   const wrap=h=>`<div class="mqx${vote?' v':''}" data-mqx="${m.id}"${vote?' data-v="1"':''}>${h}</div>`;
   if(!d||!P.form) return wrap(qAfterChips(m));
   const noId=!ME.user&&!P.form.pid&&!P.myResp, focus=vote?'':mFocusId();
@@ -8668,18 +8712,38 @@ function qMeetBlock(m,vote){
   const newEd=E&&E.isNew?qEditor():'';
   const fillable=!noId&&qs.some(qMayFill);
   const send=fillable&&(P.form.dirty||P.form.saving)?`<div class="mqx-send"><span class="sstat dirty"><i class="sdot"></i><span>${P.form.saving?t('Sending…'):P.form.id?t('Unsent changes'):t('Not sent')}</span></span><button type="button" class="btn sm primary withic" data-qsend${P.form.saving?' disabled':''}>${ICON.send}<span>${P.form.id?t('Update'):t('Send')}</span></button></div>`:'';
-  return wrap(`${qAfterChips(m)}${rows}${newEd}${send}`);
+  if(vote||!qs.length) return wrap(`${qAfterChips(m)}${rows}${newEd}${send}`);
+  // Meeting card: "Questions · n" folds them all (key "<meeting>:*"; open by default on the focus meeting).
+  const key=m.id+':*', open=mqIsOpen(key,m,false,focus), todo=noId?0:qs.filter(q=>qMayFill(q)&&!q.closed&&qEmpty(qGet(q,myExtra().a))).length;
+  const head=`<button type="button" class="mqx-sec mqx-tog" data-mqopen="${key}" aria-expanded="${open}">${ICON.ask}<span class="mqx-sl">${t('Questions')} · ${qs.length}</span>${todo?`<span class="mqx-todo">${t('{n} to answer',{n:todo})}</span>`:''}<span class="mqx-cv" aria-hidden="true">${ICON.chevd}</span></button>`;
+  return wrap(`${qAfterChips(m)}${head}${open?rows:''}${send}`);
+}
+// The organiser's list of a meeting's questions in its editor (Questions tab): edit (inline editor), ⋯ (open in Questions,
+// close answers, delete) and + Ask. A data-mqx block (data-v="e") so qMeetRefresh redraws it while the rest of the editor stays.
+function qMeetManage(m){
+  const d=P.data, E=P.qedit&&P.qedit.inMeet===m.id?P.qedit:null, qs=qLinked(m.id);
+  const rows=qs.map(q=>{ if(E&&!E.isNew&&E.id===q.id) return qEditor();
+    const ic=q.icon?`<span class="qemo-s">${esc(q.icon)}</span>`:ICON[q.place?'pin':(Q_KIND[q.type]||Q_KIND.radio)[0]];
+    return `<div class="mqm-r"><span class="mqx-t">${ic}<b>${esc(q.label||t('Untitled question'))}</b>${q.closed?` <span class="tag x">${t('closed')}</span>`:''}</span><span class="mqx-s">${qSummary(q)}</span>
+      <span class="macts"><button type="button" class="qb" data-mqedit="${q.id}" data-m="${m.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button><details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
+      <button type="button" data-qgo="${q.id}">${ICON.ask}<span class="grow">${t('Open in Questions')}</span></button>${d.draft?'':`<button type="button" data-qclose="${q.id}">${ICON[q.closed?'unlock':'lock']}<span class="grow">${q.closed?t('Reopen answers'):t('Close answers')}</span></button>`}
+      <div class="menu-sep"></div><button type="button" class="danger" data-qrm="${q.id}">${ICON.trash}<span class="grow">${t('Delete')}</span></button></div></details></span></div>`; }).join('');
+  const none=!qs.length&&!E?`<div class="muted small">${t('No questions about this meeting yet.')}</div>`:'';
+  return `<div class="mqx mqm" data-mqx="${m.id}" data-v="e">${rows}${E&&E.isNew?qEditor():''}${none}${E?'':qMeetAsk(m,true)}</div>`;
 }
 // The organiser's Ask ▾ on a meeting card / vote option: a question about this meeting, edited right in the card.
-function qMeetAsk(m){ if(!P.data.isAdmin||P.data.draft) return '';
+function qMeetAsk(m,big){ if(!P.data.isAdmin||P.data.draft) return '';
   const it=(k,ic,l)=>`<button type="button" data-mqnew="${k}" data-m="${m.id}">${ICON[ic]}<span class="grow">${l}</span></button>`;
-  return `<details class="dd qmore mqask"><summary class="qb" title="${t('Ask people something about this meeting, e.g. vote on the place')}" aria-label="${t('Ask about this meeting')}">${ICON.ask}</summary><div class="ddp right menu pickm">
+  const sum=big?`<summary class="btn sm ghost withic" title="${t('Ask people something about this meeting, e.g. vote on the place')}">${ICON.plus}<span>${t('Ask something')}</span></summary>`
+    :`<summary class="qb" title="${t('Ask people something about this meeting, e.g. vote on the place')}" aria-label="${t('Ask about this meeting')}">${ICON.ask}</summary>`;
+  return `<details class="dd qmore mqask${big?' big':''}">${sum}<div class="ddp${big?'':' right'} menu pickm">
     <div class="qm-h">${t('Ask about this meeting')}</div>${it('place','pin',t('Vote on the place'))}${it('radio','radio',t('Multiple choice'))}${it('yesno','users',t('Yes / no'))}${it('long','note',t('Text'))}${it('rating','star',t('Rating'))}
     <div class="menu-sep"></div><button type="button" data-qprsadd data-m="${m.id}">${ICON.copy}<span class="grow">${t('From a preset…')}</span></button></div></details>`; }
 // Redraw only the embedded question blocks of the meeting cards (keeps the rest of the cards, e.g. an open details editor).
 function qMeetRefresh(){ const root=$('meetings'); if(!root||!P.data||!root.querySelector('[data-mqx]')) return;
   const back=keepFocus(root), ms=inst().meetings||[];
-  root.querySelectorAll('[data-mqx]').forEach(el=>{ const m=ms.find(x=>x.id===el.dataset.mqx); el.outerHTML=m?qMeetBlock(m,el.dataset.v==='1'):''; });
+  root.querySelectorAll('[data-mqx]').forEach(el=>{ const m=ms.find(x=>x.id===el.dataset.mqx); el.outerHTML=m?el.dataset.v==='e'?qMeetManage(m):qMeetBlock(m,el.dataset.v==='1'):''; });
+  root.querySelectorAll('.mdesc [data-mtabb="q"] .count').forEach(c=>{ const id=c.closest('[data-mtg]')?.dataset.mtg, n=id?qLinked(id).length:0; c.textContent=n; c.hidden=!n; });
   qWire(root); back(); }
 // Remember the focused field (by id) and put focus, text and caret back after a redraw.
 function keepFocus(root){ const fa=document.activeElement; if(!fa||!fa.id||!root.contains(fa)) return ()=>{};
@@ -8852,7 +8916,9 @@ document.addEventListener('keydown',e=>{ if((e.target.id==='qAiText'||e.target.i
 function qOpenEditor(q,inMeet){ P.qai=null; P.qedit=JSON.parse(JSON.stringify({type:'radio',vis:'all',options:[],link:{to:'poll'},who:{mode:'all'},...(qRawOf(q)||{}),...(q&&q.id?{}:{id:qNewId(),isNew:true})})); P.qdd=null;
   if(P.qedit.grp&&qgcSet().has(P.qedit.grp)){ const c=qgcSet(); c.delete(P.qedit.grp); store.set('qgc:'+P.id,[...c]); }
   if(!P.qedit.link) P.qedit.link={to:'poll'}; if(!P.qedit.who) P.qedit.who={mode:'all'};
-  if(inMeet){ P.qedit.inMeet=inMeet; if(P.mfold){ P.mfold=false; store.set('mfold:'+P.id,false); renderMeetings(); } if(P.qedit.id) mqSet(inMeet+':'+P.qedit.id,true); }
+  if(inMeet){ P.qedit.inMeet=inMeet; const mm=(inst().meetings||[]).find(x=>x.id===inMeet), card=mm&&!mm.proposed;
+    if(card){ P.mtab='q'; if(P.mdesc!==inMeet){ P.mdesc=inMeet; P.msel=null; if(P.mfold){ P.mfold=false; store.set('mfold:'+P.id,false); } renderMeetings(); } }
+    else { if(P.mfold){ P.mfold=false; store.set('mfold:'+P.id,false); renderMeetings(); } if(P.qedit.id) mqSet(inMeet+':'+P.qedit.id,true); } }
   else if(P.atab!=='questions') setPollTab('questions');
   renderQuestions(true);
   requestAnimationFrame(()=>{ const f=$('qeForm'); if(f){ f.scrollIntoView({block:'center',behavior:'smooth'}); const l=$('qe_label'); if(l&&!l.value) l.focus({preventScroll:true}); } }); }
@@ -9267,33 +9333,51 @@ function batchPreview(ms=120){ clearTimeout(batchTimer); batchTimer=setTimeout((
 const growTa=ta=>{ ta.style.height='auto'; const h=ta.scrollHeight+2; ta.style.height=Math.min(h,160)+'px'; ta.style.overflowY=h>160?'auto':'hidden'; };
 document.addEventListener('input',e=>{ const f={mb_loc:'loc',mb_desc:'desc',mb_n:'n'}[e.target.id]; if(f){ (P.mbatch||(P.mbatch={}))[f]=e.target.value; if(f==='desc') growTa(e.target); batchPreview(); }
   const g={mm_extra:'extra',mm_msg:'msg'}[e.target.id]; if(g&&P.mmail) P.mmail[g]=e.target.value; });
-// Inline editor for a meeting's description; id '*' = every scheduled meeting of this round.
-// For one meeting it also has the extra description, shown below the shared one.
+// Inline editor for a meeting (✎ on its card): tabs Details (place, description, this date only) · Questions (this meeting's
+// questions, edited in place, + Ask) · From the answers. id '*' = every scheduled meeting of this round (description only).
 // "From the answers": which parts of the answers go into this meeting's description (m.inc; the Worker renders them live).
-function incPicker(inc){
-  inc=inc||{}; const picked=new Map((inc.qs||[]).map(q=>[q.id,q])), qs=qList().filter(q=>!qAfter(q));
-  const row=(attr,on,ic,label,extra='')=>`<label class="inc-r"><input type="checkbox" ${attr}${on?' checked':''}><span class="inc-ic" aria-hidden="true">${ic}</span><span class="inc-l">${label}</span>${extra}</label>`;
-  const qrow=q=>{ const pk=picked.get(q.id), ow=q.vis==='owner';
-    return row(`data-incq="${q.id}"${ow?' data-incown':''}`,!!pk,esc(q.icon||'❓'),esc(q.label)+(ow?` <span class="opt">${t('only you see the answers')}</span>`:''),
-      `<select data-incmode="${q.id}" aria-label="${t('How to show the answers')}"><option value="">${t('Summary')}</option><option value="each"${pk&&pk.each?' selected':''}>${t('Per person')}</option></select>`); };
-  return `<div class="inc"><div class="inc-h">${t('From the answers')}${tip(t('Adds what people answered to this meeting’s description, invite email and calendar file. It stays up to date as answers come in.'))}</div>
-    ${row('data-incwho',inc.who,'👥',t('Who’s coming at this time'))}${row('data-inccom',inc.comments,'💬',t('Comments'))}${qs.map(qrow).join('')}
+// Only questions that belong here: this meeting's own (mid) and the whole round's; Plan new (no mid) only the round's.
+const incQs=mid=>({own:mid?qLinked(mid):[],round:qList().filter(q=>!qAfter(q)&&(!q.link||q.link.to==='poll'))});
+function incPicker(inc,mid,inTab){
+  inc=inc||{}; const picked=new Map((inc.qs||[]).map(q=>[q.id,q])), {own,round}=incQs(mid);
+  const row=(attr,on,ic,label,extra='')=>`<div class="inc-row"><label class="inc-r"><input type="checkbox" ${attr}${on?' checked':''}><span class="inc-ic" aria-hidden="true">${ic}</span><span class="inc-l">${label}</span></label>${extra}</div>`;
+  const qrow=q=>{ const pk=picked.get(q.id), ow=q.vis==='owner', each=!!(pk&&pk.each);
+    return row(`data-incq="${q.id}"${ow?' data-incown':''}`,!!pk,q.icon?esc(q.icon):ICON[q.place?'pin':(Q_KIND[q.type]||Q_KIND.radio)[0]],esc(q.label)+(ow?` <span class="opt">${t('only you see the answers')}</span>`:''),
+      `<span class="seg sm inc-m" data-incmode="${q.id}" role="group" aria-label="${t('How to show the answers')}"><button type="button" data-incv=""${each?'':' class="on"'} aria-pressed="${!each}">${t('Summary')}</button><button type="button" data-incv="each"${each?' class="on"':''} aria-pressed="${each}">${t('Per person')}</button></span>`); };
+  const grp=(l,qs)=>qs.length?`<div class="inc-g">${l}</div>${qs.map(qrow).join('')}`:'';
+  return `<div class="inc"><div class="inc-h">${inTab?t('Add to the invite · live'):t('From the answers')}${tip(t('Adds what people answered to this meeting’s description, invite email and calendar file. It stays up to date as answers come in.'))}</div>
+    ${row('data-incwho',inc.who,'👥',t('Who’s coming at this time'))}${row('data-inccom',inc.comments,'💬',t('Comments'))}${mid?grp(t('This meeting'),own):''}${grp(mid?t('Whole round'):t('Questions'),round)}
     <div class="notice warn inc-warn" hidden>${t('Some of these answers are otherwise hidden. They will be shown to everyone who gets this meeting.')}</div></div>`;
 }
 function incRead(box=document.querySelector('.mdesc .inc')){ if(!box) return undefined;
-  const qs=[...box.querySelectorAll('[data-incq]')].filter(x=>x.checked).map(x=>{ const md=box.querySelector(`[data-incmode="${x.dataset.incq}"]`); return {id:x.dataset.incq,...(md&&md.value==='each'?{each:true}:{})}; });
+  const qs=[...box.querySelectorAll('[data-incq]')].filter(x=>x.checked).map(x=>{ const on=box.querySelector(`[data-incmode="${x.dataset.incq}"] button.on`); return {id:x.dataset.incq,...(on&&on.dataset.incv==='each'?{each:true}:{})}; });
   const who=box.querySelector('[data-incwho]').checked, com=box.querySelector('[data-inccom]').checked;
   return who||com||qs.length?{...(who?{who:true}:{}),...(com?{comments:true}:{}),...(qs.length?{qs}:{})}:undefined; }
+const incCount=inc=>inc?(inc.who?1:0)+(inc.comments?1:0)+(inc.qs||[]).length:0;
 function incWarn(box=document.querySelector('.mdesc .inc')){ if(!box) return; const w=box.querySelector('.inc-warn'), any=box.querySelector('input:checked');
-  if(w) w.hidden=!(any&&(P.data.poll.hideResults||box.querySelector('[data-incown]:checked'))); }
+  if(w) w.hidden=!(any&&(P.data.poll.hideResults||box.querySelector('[data-incown]:checked')));
+  const n=$('mtabn_i'); if(n&&box.closest('.mdesc')){ const c=incCount(incRead(box)); n.textContent=c; n.hidden=!c; } }
 document.addEventListener('change',e=>{ const b=e.target.closest&&e.target.closest('.inc'); if(b) incWarn(b); });
+// Summary | Per person: a change event so Plan new's picker (box.onchange) picks it up too.
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-incv]'); if(!b) return; const g=b.parentNode;
+  g.querySelectorAll('button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); });
+  g.dispatchEvent(new Event('change',{bubbles:true})); });
+// Editor tabs switch in place (no redraw, so typed text stays); P.mtab remembers the last one.
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mtabb]'); if(!b) return; const ed=b.closest('.mdesc'); P.mtab=b.dataset.mtabb;
+  ed.querySelectorAll('[data-mtabb]').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); });
+  ed.querySelectorAll('[data-mtp]').forEach(x=>{ x.hidden=x.dataset.mtp!==P.mtab; }); });
 function descEditor(id,val,help,extra,inc,loc){
-  return `<div class="mdesc">${id==='*'?'':`<div class="ifld locbox">${ICON.pin}<input type="text" id="mdesc_loc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mdesc_loc_sug" value="${esc(loc||'')}"><div class="locsug" id="mdesc_loc_sug" role="listbox" hidden></div></div>`}<label for="mdesc_t">${id==='*'?t('Description for all meetings'):t('Description')}</label>
+  const one=id!=='*', tab=one&&['d','q','i'].includes(P.mtab)?P.mtab:'d', m=one&&(inst().meetings||[]).find(x=>x.id===id);
+  const nq=m?qLinked(m.id).length:0, ni=incCount(inc);
+  const tb=(k,ic,l,n,nid)=>`<button type="button" role="tab" data-mtabb="${k}" aria-selected="${tab===k}"${tab===k?' class="on"':''}>${ICON[ic]}<span>${l}</span><span class="count"${nid?` id="${nid}"`:''}${n?'':' hidden'}>${n}</span></button>`;
+  const det=`${one?`<div class="ifld locbox">${ICON.pin}<input type="text" id="mdesc_loc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mdesc_loc_sug" value="${esc(loc||'')}"><div class="locsug" id="mdesc_loc_sug" role="listbox" hidden></div></div>`:''}<label for="mdesc_t">${one?t('Description'):t('Description for all meetings')}</label>
     <textarea id="mdesc_t" maxlength="1000" rows="${Math.min(10,Math.max(3,String(val||'').split('\n').length+1))}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(val)}</textarea>
-    ${id==='*'?'':`<label for="mdesc_x">${t('Extra description <span class="opt">this meeting only, shown below</span>')}</label>
-    <textarea id="mdesc_x" maxlength="1000" placeholder="${t('Anything that applies just to this date')}">${esc(extra||'')}</textarea>${incPicker(inc)}`}
+    ${one?`<label for="mdesc_x">${t('Extra description <span class="opt">this meeting only, shown below</span>')}</label>
+    <textarea id="mdesc_x" maxlength="1000" placeholder="${t('Anything that applies just to this date')}">${esc(extra||'')}</textarea>`:''}`;
+  return `<div class="mdesc">${one?`<div class="seg mtabs" role="tablist">${tb('d','note',t('Details'))}${tb('q','ask',t('Questions'),nq)}${tb('i','users',`<span class="mt-l">${t('From the answers')}</span><span class="mt-s">${t('Answers')}</span>`,ni,'mtabn_i')}</div>
+    <div class="mtp" data-mtp="d"${tab==='d'?'':' hidden'}>${det}</div><div class="mtp" data-mtp="q"${tab==='q'?'':' hidden'}>${m?qMeetManage(m):''}</div><div class="mtp" data-mtp="i"${tab==='i'?'':' hidden'}>${incPicker(inc,id,true)}</div>`:det}
     ${help?`<div class="help">${esc(help)}</div>`:''}
-    <div class="row"><button class="btn sm primary" data-mdescsave="${id}">${t('Save')}</button><button class="btn sm" data-mdesccancel>${t('Cancel')}</button></div></div>`;
+    <div class="row mdesc-f"><button class="btn sm primary" data-mdescsave="${id}">${t('Save')}</button><button class="btn sm" data-mdesccancel>${t('Cancel')}</button></div></div>`;
 }
 async function saveMeetings(list){
   // A meeting made from the poll's times (auto) whose time is changed by hand becomes a normal one, so Settings changes leave it alone.
@@ -12856,10 +12940,10 @@ document.addEventListener('click',async e=>{
   if(ds.schedule){ scheduleDay(ds.schedule); return; }
   if(ds.ov){ P.ovDay=P.ovDay===ds.ov?null:ds.ov; if(P.ovDay) showMonth(P.ovDay); renderBody(); return; }
   if(ds.clearrange!==undefined){ P.range=null; renderBody(); return; }
-  if(ds.mdesc){ P.mdesc=ds.mdesc; renderMeetings(); incWarn(); const ta=ds.mfocus==='loc'?$('mdesc_loc'):$('mdesc_t'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } return; }
-  if(ds.mdesccancel!==undefined){ P.mdesc=null; renderMeetings(); return; }
+  if(ds.mdesc){ if(P.qedit&&P.qedit.inMeet&&P.qedit.inMeet!==ds.mdesc) P.qedit=null; P.mdesc=ds.mdesc; P.mtab='d'; renderMeetings(); incWarn(); const ta=ds.mfocus==='loc'?$('mdesc_loc'):$('mdesc_t'); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } return; }
+  if(ds.mdesccancel!==undefined){ if(P.qedit&&P.qedit.inMeet===P.mdesc) P.qedit=null; P.mdesc=null; renderMeetings(); return; }
   if(ds.mdescsave){ const id=ds.mdescsave, v=$('mdesc_t').value.trim(), all=id==='*', xe=$('mdesc_x'), xv=xe?xe.value.trim():null, inc=all?null:incRead(), le=$('mdesc_loc'), lv=le?le.value.trim().slice(0,200):null;
-    tg.disabled=true; P.mdesc=null;
+    tg.disabled=true; if(P.qedit&&P.qedit.inMeet===id) P.qedit=null; P.mdesc=null;
     if(await saveMeetings(inst().meetings.map(m=>all?{...m,note:v}:m.id===id?{...m,note:v,extra:xv||undefined,inc,...(lv!=null?{location:lv}:{})}:m))) toast(all?t('Description saved on all meetings'):t('Saved'));
     else { P.mdesc=id; tg.disabled=false; } return; }
   if(ds.mail||ds.copyinvite||ds.delmeet||ds.sendinvite){
@@ -13705,6 +13789,15 @@ function germanText(){ return {
 "This question is for other people": "Diese Frage ist für andere",
 "What’s still open for you in this round: your availability, required questions, votes on meeting times or rating a meeting. Tap one to go there; the tab gets a dot too.": "Was in dieser Runde noch für dich offen ist: deine Verfügbarkeit, Pflichtfragen, Abstimmungen über Termine oder die Bewertung eines Treffens. Tippe darauf, um dorthin zu springen; der Tab bekommt auch einen Punkt.",
 "From the answers": "Aus den Antworten",
+"Show more": "Mehr zeigen",
+"Email invite again": "Einladung erneut mailen",
+"Edit: place, description, questions, answers": "Bearbeiten: Ort, Beschreibung, Fragen, Antworten",
+"{n} to answer": "{n} offen",
+"Untitled question": "Frage ohne Titel",
+"No questions about this meeting yet.": "Noch keine Fragen zu diesem Termin.",
+"This meeting": "Dieser Termin",
+"Whole round": "Ganze Runde",
+"Add to the invite · live": "In die Einladung · live",
 "Participants": "Teilnehmende",
 "live": "live",
 "Updated from the current answers each time the invite email, calendar file or this page is shown.": "Wird bei jeder Einladungs-E-Mail, Kalenderdatei und jedem Öffnen dieser Seite aus den aktuellen Antworten neu erstellt.",
