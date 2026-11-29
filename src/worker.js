@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-btm1azTy0zFSJh57oRntwKI8xOwcnXSV8qvhRBl7fRY=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-Jym1TqOXZzUX704thT4LrNZqFDmWX8yt05p4EbyPTQw=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -159,6 +159,7 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'email' && parts[3] === 'verify' && !parts[4] && m === 'POST') return verifyEmailChange(request, env, url);
     if (parts[2] === 'polls' && !parts[3] && m === 'GET') return myPolls(request, env);
     if (parts[2] === 'polls' && parts[3] && parts[4] === 'hidden' && !parts[5] && m === 'PUT') return setPollHidden(request, env, parts[3]);
+    if (parts[2] === 'polls' && parts[3] && parts[4] === 'leave' && !parts[5] && m === 'POST') return leavePoll(request, env, parts[3]);
     if (parts[2] === 'poll-busy' && !parts[3] && m === 'GET') return pollBusy(request, env, url);
     if (parts[2] === 'upcoming' && !parts[3] && m === 'GET') return upcoming(request, env, url);
     if (parts[2] === 'todo' && !parts[3] && m === 'GET') return myTodo(request, env);
@@ -271,6 +272,7 @@ async function route(request, env, ctx, url) {
     if (b && c === 'suggest-text' && !d && m === 'POST') return suggestFromText(request, env, id, b);
     if (b && c === 'questions-text' && !d && m === 'POST') return questionsFromText(request, env, id, b);
     if (b && c === 'questions' && d === 'remind' && m === 'POST') return remindQuestions(request, env, url, id, b);
+    if (b && c === 'remind' && !d && (m === 'GET' || m === 'POST')) return remindRound(request, env, url, id, b, m === 'GET');
     if (b && c === 'recall' && !d && m === 'POST') return recall(request, env, id, b);
     if (b && c === 'busy' && !d && m === 'PUT') return shareBusy(request, env, id, b);
     if (b && c === 'form' && !d && m === 'GET') return getForm(request, env, url, id, b);
@@ -2598,6 +2600,14 @@ async function upcoming(request, env, url) {
   const pic = (p) => (p.has_image ? p.image_at || '1' : '');
   return json({ polls: [...used.values()].map((r) => ({ id: r.pid, title: r.title, kind: r.kind, icon: r.icon || '', image: pic(r) })), items: items.slice(0, 600) });
 }
+// Vote groups of proposed meetings without a vote in `votesJson` (a response's votes column).
+function openVoteGroups(meetings, votesJson) {
+  let votes = []; try { votes = JSON.parse(votesJson || '[]'); } catch {}
+  if (!Array.isArray(votes)) votes = [];
+  const groups = new Map();
+  for (const m of meetings) if (m.proposed) { const g = m.vote || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m.id); }
+  return [...groups.values()].filter((ids) => !ids.some((x) => votes.includes(x))).length;
+}
 // GET /api/me/todo — the home page's To do card: across polls I'm in or own (not hidden from the overview), what's
 // still open for me in the current round: availability not sent (avail), questions left empty (questions: n, req = required),
 // vote groups without my vote (vote: n), and after-meeting questions open now (after: newest meeting, n), the last also from the
@@ -2636,11 +2646,7 @@ async function myTodo(request, env) {
     const pq = qs.length ? pendingQuestions(qs, part, form.get(row.iid) || {}, meetings, responses, open, at) : { open: [], req: 0, after: [] };
     if (pq.open.length) add({ kind: 'questions', n: pq.open.length, req: pq.req });
     if (open && mine && !row.org) {
-      let votes = []; try { votes = JSON.parse(mine.votes || '[]'); } catch {}
-      if (!Array.isArray(votes)) votes = [];
-      const groups = new Map();
-      for (const m of meetings) if (m.proposed) { const g = m.vote || ''; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m.id); }
-      const n = [...groups.values()].filter((ids) => !ids.some((x) => votes.includes(x))).length;
+      const n = openVoteGroups(meetings, mine.votes);
       if (n) add({ kind: 'vote', n });
     }
     if (pq.after.length && !items.some((x) => x.poll === row.pid && x.kind === 'after')) {
@@ -2698,6 +2704,30 @@ async function setPollHidden(request, env, id) {
   if (b.hidden) await env.DB.prepare('INSERT OR REPLACE INTO poll_hidden (user_id, poll_id, at) VALUES (?, ?, ?)').bind(user.id, id, new Date().toISOString()).run();
   else await env.DB.prepare('DELETE FROM poll_hidden WHERE user_id = ? AND poll_id = ?').bind(user.id, id).run();
   return json({ ok: true, hidden: !!b.hidden });
+}
+// Body: { answers }. Leave a poll I was invited to (or answered): my person row goes (and with it any role, answers to
+// questions, shared busy hours), my availability answers too with answers: true (else they stay, no longer linked to a name),
+// plus my chat read mark and hidden mark. Notifications for the poll are switched off (an all-off override), since writing in
+// its chat could otherwise keep me in its audience (until I'm back in the poll). The owner can't leave their own poll.
+async function leavePoll(request, env, id) {
+  const user = requireUser(request);
+  const b = await body(request);
+  const poll = await env.DB.prepare('SELECT id, owner_id FROM polls WHERE id = ?').bind(id).first();
+  if (!poll) throw new HttpError(404, 'Poll not found');
+  if (poll.owner_id === user.id) throw new HttpError(400, 'You own this poll: delete it instead');
+  const { results: rows } = await env.DB.prepare(
+    'SELECT id FROM participants WHERE poll_id = ?1 AND (user_id = ?2 OR (user_id IS NULL AND email IS NOT NULL AND LOWER(email) = ?3))')
+    .bind(id, user.id, user.email.toLowerCase()).all();
+  // left: 1 marks these as leavePoll's (newParticipant removes them when the account is back in the poll).
+  const off = { ...cleanPrefs({ chat: { p: 'off', e: 'off' }, ...Object.fromEntries(NT_TYPES.filter((k) => k !== 'chat').map((k) => [k, { p: 0, e: 0 }])) }, ntBuiltin(false)), left: 1 };
+  await env.DB.batch([
+    ...rows.flatMap((r) => removeParticipantStmts(env, r.id, !!b.answers)),
+    env.DB.prepare('DELETE FROM chat_reads WHERE poll_id = ? AND user_id = ?').bind(id, user.id),
+    env.DB.prepare('DELETE FROM poll_hidden WHERE poll_id = ? AND user_id = ?').bind(id, user.id),
+    env.DB.prepare(`INSERT INTO answer_watch (poll_id, user_id, prefs, sent_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (poll_id, user_id) DO UPDATE SET prefs = excluded.prefs`).bind(id, user.id, JSON.stringify(off), now()),
+  ]);
+  return json({ ok: true, left: rows.length });
 }
 // Move a poll that was only reachable by its (old) admin link into the signed-in account.
 async function claimPoll(request, env, id) {
@@ -3954,6 +3984,131 @@ async function remindQuestions(request, env, url, id, iid) {
   if (r.notified || r.emailed) await recordFail(env, request, 'qremind', key);
   return json({ ok: true, ...r });
 }
+// ---- one Remind for everything open (poll header / People tab → Remind) ----
+// Per person in the round (not the owner, admins or editors) what's still open: availability (round open, no answer),
+// questions (n), votes (vote groups without their vote, once they answered) and after-meeting questions (n) — the rules of myTodo.
+// Returns [{ p, open: { avail?, questions?, vote?, after? } }] for people with something open, and where each one is reached.
+const TODO_KINDS = ['avail', 'questions', 'vote', 'after'];
+const TODO_TAB = { avail: 'answers', questions: 'questions', vote: 'meetings', after: 'questions' };
+async function roundTodos(env, poll, inst) {
+  const qs = questionsOf(inst), meetings = jsonList(inst.meetings), roundOpen = effStatus(inst) === 'open';
+  const rows = (await participantRows(env, poll.id, inst.id)).filter((p) => !['admin', 'editor'].includes(p.role) && !(p.user_id && p.user_id === poll.owner_id));
+  const { results: rs } = await env.DB.prepare('SELECT participant_id, entries, votes FROM responses WHERE instance_id = ?').bind(inst.id).all();
+  const resp = new Map(rs.map((r) => [r.participant_id, r]));
+  const { results: fa } = qs.length ? await env.DB.prepare('SELECT participant_id, extra FROM form_answers WHERE instance_id = ?').bind(inst.id).all() : { results: [] };
+  const answers = new Map(fa.map((r) => [r.participant_id, parseExtra(r.extra).a || {}]));
+  const out = [];
+  for (const p of rows) {
+    const open = {}, mine = resp.get(p.id);
+    if (roundOpen && !mine) open.avail = 1;
+    if (qs.length) {
+      const pq = pendingQuestions(qs, p, answers.get(p.id) || {}, meetings, rs, roundOpen);
+      if (pq.open.length) open.questions = pq.open.length;
+      if (pq.after.length) open.after = pq.after.length;
+    }
+    if (roundOpen && mine) { const n = openVoteGroups(meetings, mine.votes); if (n) open.vote = n; }
+    if (Object.keys(open).length) out.push({ p, open });
+  }
+  // Guest rows whose address belongs to an account: that account is the person.
+  const guestMails = [...new Set(out.filter((x) => !x.p.user_id && EMAIL_RE.test(x.p.mail_to)).map((x) => x.p.mail_to.toLowerCase()))];
+  const acct = new Map();
+  if (guestMails.length) {
+    const { results } = await env.DB.prepare('SELECT id, email FROM users WHERE email IN (SELECT value FROM json_each(?))').bind(JSON.stringify(guestMails)).all();
+    for (const u of results) acct.set(u.email.toLowerCase(), u.id);
+  }
+  for (const x of out) x.uid = x.p.user_id || acct.get((x.p.mail_to || '').toLowerCase()) || null;
+  return out;
+}
+// The items as short phrases ("mark when you're free", "answer 2 questions", …) in the poll's / device's language.
+function todoWords(kinds, n, lang) {
+  const de = langOf(lang) === 'de', c = (k) => n[k] || 1;
+  return kinds.map((k) => (k === 'avail' ? (de ? 'eintragen, wann du Zeit hast' : "mark when you're free")
+    : k === 'questions' ? (de ? (c(k) === 1 ? '1 Frage beantworten' : `${c(k)} Fragen beantworten`) : (c(k) === 1 ? 'answer 1 question' : `answer ${c(k)} questions`))
+    : k === 'vote' ? (de ? 'über die Terminvorschläge abstimmen' : 'vote on the proposed times')
+    : k === 'after' ? (de ? 'Fragen zum Termin beantworten' : 'answer the questions about the meeting') : '')).filter(Boolean);
+}
+// GET  /api/polls/:id/instances/:iid/remind — preview: { kinds: { avail: { n, names }, … }, missing } (who can't be reached).
+// POST /api/polls/:id/instances/:iid/remind { kinds?, message? } — reminds everyone with one of `kinds` open about what's open
+// for them: accounts by a todo_remind event (their notification settings, type questions), guests with an address by email
+// with their personal link. Shares the 10-minute throttle with the question reminder.
+async function remindRound(request, env, url, id, iid, preview) {
+  const poll = await loadPoll(env, id);
+  await requireAdmin(request, env, poll, 'manage');
+  const inst = await loadInstance(env, id, iid);
+  const all = await roundTodos(env, poll, inst);
+  const reach = (x) => !!(x.uid || (EMAIL_RE.test(x.p.mail_to) && emailEnabled(env)));
+  if (preview) {
+    const kinds = {};
+    for (const k of TODO_KINDS) { const ps = all.filter((x) => x.open[k]); if (ps.length) kinds[k] = { n: ps.length, names: ps.slice(0, 50).map((x) => x.p.name) }; }
+    return json({ kinds, people: all.length, missing: all.filter((x) => !reach(x)).map((x) => x.p.name).slice(0, 50) });
+  }
+  await adoptLang(request, env, poll);
+  const b = await body(request);
+  const message = str(b.message, 1000, 'Message');
+  const want = Array.isArray(b.kinds) ? TODO_KINDS.filter((k) => b.kinds.includes(k)) : TODO_KINDS;
+  if (!want.length) throw new HttpError(400, 'Pick what to remind about');
+  const targets = all.map((x) => ({ ...x, kinds: want.filter((k) => x.open[k]) })).filter((x) => x.kinds.length);
+  if (!targets.length) throw new HttpError(400, 'Everyone is done');
+  const key = 'q:' + id;
+  if (await env.DB.prepare("SELECT 1 FROM login_attempts WHERE ip = ? AND kind = 'qremind' AND at > ? LIMIT 1").bind(key, new Date(Date.now() - QREMIND_GAP).toISOString()).first())
+    throw new HttpError(429, 'A reminder was just sent. Try again in a few minutes.');
+  const user = userOf(request) || {}, base = siteUrl(env, url.origin);
+  const out = { notified: 0, emailed: 0, missing: [] };
+  // One text per set of open items (question counts included), so people are grouped by it.
+  const sig = (x) => x.kinds.map((k) => k + (k === 'questions' || k === 'after' ? x.open[k] : '')).join(',');
+  const accts = new Map(), guests = new Map(), seen = new Set();
+  for (const x of targets) {
+    if (x.uid) { if (x.uid === user.id || seen.has(x.uid)) continue; seen.add(x.uid); const s = sig(x); if (!accts.has(s)) accts.set(s, []); accts.get(s).push(x); }
+    else if (EMAIL_RE.test(x.p.mail_to) && emailEnabled(env)) { const s = sig(x); if (!guests.has(s)) guests.set(s, []); guests.get(s).push(x); }
+    else out.missing.push(x.p.name);
+  }
+  for (const xs of accts.values()) {
+    const x = xs[0], n = { questions: x.open.questions, after: x.open.after }, tab = TODO_TAB[x.kinds[0]];
+    await notifyEvent(env, poll, { kind: 'todo_remind', iid: inst.id, actor: user.id || null, name: user.name || '', tagged: xs.map((y) => y.uid).slice(0, 300),
+      ref: JSON.stringify({ k: x.kinds, n, t: now(), m: message.slice(0, 300) }), push: () => ({ url: `/?p=${poll.id}&tab=${tab}` }) });
+    out.notified += xs.length;
+  }
+  const mailed = [];
+  for (const xs of guests.values()) {
+    const x = xs[0], link = `${base}/?p=${poll.id}`, tab = '&tab=' + TODO_TAB[x.kinds[0]];
+    const { subject, text, html } = todoMail(poll, inst, user.name || '', { kinds: x.kinds, n: { questions: x.open.questions, after: x.open.after }, message, link: link + tab });
+    const personal = await personalLinks(env, poll, xs.map((y) => y.p)), links = new Map();
+    for (const y of xs) { const e = y.p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
+    out.emailed += await sendMail(env, poll, { to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links });
+    mailed.push(...xs.map((y) => y.p.id));
+  }
+  if (mailed.length) { const at = now(); await env.DB.batch(mailed.map((pid) => env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ?').bind(at, pid))); }
+  if (out.notified || out.emailed) await recordFail(env, request, 'qremind', key);
+  return json({ ok: true, ...out });
+}
+// The reminder email for guests: who asks, which poll, the list of what's still open for them, by when, the message.
+function todoMail(poll, inst, name, { kinds, n, message = '', link }) {
+  const de = poll.lang === 'de', title = poll.title;
+  const who = name || (de ? 'Die Organisation' : 'The organiser');
+  const deadline = inst && effStatus(inst) === 'open' && inst.deadline ? fmtDay(inst.deadline.slice(0, 10), poll.lang) : '';
+  const items = todoWords(kinds, n, poll.lang);
+  const only = kinds.length === 1 ? kinds[0] : '';
+  const L = de ? {
+    subject: `Erinnerung: „${title}“`,
+    intro: `${who} erinnert dich an „${title}“. Bei dir ist noch offen:`,
+    by: 'Bitte bis', msg: `Nachricht von ${who}`, orLink: 'Oder öffne diesen Link:',
+    button: only === 'avail' ? 'Eintragen, wann ich Zeit habe' : only === 'vote' ? 'Abstimmen' : only ? 'Fragen beantworten' : 'Umfrage öffnen',
+    foot: `Du bekommst diese E-Mail, weil du bei dieser when-who-Umfrage dabei bist. Antworte auf diese E-Mail, um ${name || 'die Organisation'} zu erreichen.`,
+  } : {
+    subject: `Reminder: “${title}”`,
+    intro: `${who} reminds you about “${title}”. Still open for you:`,
+    by: 'Please by', msg: `Message from ${who}`, orLink: 'Or open this link:',
+    button: only === 'avail' ? "Mark when I'm free" : only === 'vote' ? 'Vote' : only ? 'Answer the questions' : 'Open the poll',
+    foot: `You're getting this because you're in this when-who poll. Reply to this email to reach ${name || 'the organiser'}.`,
+  };
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const facts = [...items.map((s) => ['•', cap(s)]), deadline && [L.by, deadline]].filter(Boolean);
+  const text = [L.intro, ...items.map((s) => `• ${cap(s)}`), '', deadline ? `${L.by}: ${deadline}\n` : null, message ? `${L.msg}:\n${message}\n` : null, link]
+    .filter((x) => x !== null).join('\n') + `\n\n—\n${L.foot}`;
+  const html = mailBlocks({ title, icon: poll.icon, intro: L.intro, facts, boxes: [message && { label: L.msg, body: message, tone: 'note' }],
+    button: { href: link, label: L.button }, orLink: L.orLink, foot: L.foot });
+  return { subject: L.subject, text, html };
+}
 // The question reminder email for guests: who asks, which poll, the question (one) or "the questions", by when, the message.
 function questionsMail(poll, inst, name, { message = '', q = '', link }) {
   const de = poll.lang === 'de', title = poll.title;
@@ -3992,7 +4147,7 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 3;
@@ -4061,7 +4216,7 @@ async function ntFor(env, poll, uid) {
   return x ? ntRow(poll, x) : null;
 }
 const ntOut = (r) => ({ prefs: r.prefs, own: r.own, types: r.types });
-const TAGGED_KINDS = new Set(['question_open', 'question_remind']); // tagged = the only accounts it is for (empty = everyone)
+const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind']); // tagged = the only accounts it is for (empty = everyone)
 const wants = (a, type, ch, ev) => {
   if (!a.types.includes(type)) return false;
   if (TAGGED_KINDS.has(ev.kind) && (ev.tagged || []).length && !ev.tagged.includes(a.uid)) return false; // only people who may answer / were reminded
@@ -4091,6 +4246,10 @@ function evText(ev, poll, lang) {
       const r = parseJ(ev.ref) || {}, q = r.q ? `: ${r.q}` : '';
       return ev.name ? (de ? `${n} erinnert dich daran, die Fragen zu beantworten${q}` : `${n} reminds you to answer the questions${q}`)
         : (de ? `Erinnerung: Bitte beantworte die Fragen${q}` : `Reminder: please answer the questions${q}`);
+    }
+    case 'todo_remind': {
+      const r = parseJ(ev.ref) || {}, list = todoWords(r.k || [], r.n || {}, lang).join(' · ');
+      return ev.name ? (de ? `${n} erinnert dich: ${list}` : `${n} reminds you: ${list}`) : (de ? `Erinnerung: ${list}` : `Reminder: ${list}`);
     }
     case 'round_open': { const r = parseJ(ev.ref) || {}; return (de ? 'Neue Runde offen: ' : 'A new round is open: ') + periodText({ ...poll, lang }, { start_date: r.s, end_date: r.e }); }
     case 'poll_closed': return de ? 'Die Umfrage ist geschlossen' : 'The poll is closed';
@@ -4411,6 +4570,8 @@ async function newParticipant(env, pollId, name, mail = '', userId = null) {
   const p = { id: randomId(12), poll_id: pollId, name, name_key: userId ? acctKey(userId) : nameKey(name), email: mail, user_id: userId, created_at: now() };
   await env.DB.prepare('INSERT INTO participants (id, poll_id, name, name_key, email, user_id, created_at) VALUES (?,?,?,?,?,?,?)')
     .bind(p.id, p.poll_id, p.name, p.name_key, p.email, p.user_id, p.created_at).run();
+  // Back in a poll they left (invited again, or answering again): the all-off settings leavePoll set go.
+  if (userId) await env.DB.prepare(`DELETE FROM answer_watch WHERE poll_id = ? AND user_id = ? AND prefs LIKE '%"left":1%'`).bind(pollId, userId).run();
   return p;
 }
 // A guest who gives the email of an existing account: their answers belong to that account, signed in or not.
@@ -4885,7 +5046,9 @@ Calendars (Account page): connect Google or Outlook, or paste an iCal link; your
 
 MEETINGS tab. The organiser (and editors) plan meetings: Plan new, pick times from the answers, Quick Suggest (⚡) proposes the best times, Suggest with AI (✨) from a sentence like "2 evening meetings a week, not Fridays". Let people vote = propose several options and people vote. A meeting can have a place (place search), a note, repeat, and show answers from the poll. Everyone can add meetings to their calendar (.ics / subscribe), and the organiser can email everyone. At the top of the Meetings tab, "Get these meetings in your calendar" has one-tap buttons to subscribe in Apple Calendar (iPhone, iPad, Mac), Google Calendar or Outlook, Copy link for other apps, and Show me how (a short animated guide per app). A subscribed calendar updates by itself when meetings are added, changed or cancelled (calendar apps check every few hours). When the meetings already exist, Settings → Meetings → Create the meetings from these times makes one meeting per offered day for each run of hours without a break (also in every new round).
 
-QUESTIONS tab. A small form for each round: choice, checkboxes, dropdown, rating, short/long text, yes/no, place vote; group them into questionnaires; Generate with AI (✨). Questions can be linked to meetings (shown on the meeting card) or asked per meeting, before or after it: in the question editor's "Applies to", pick Before each meeting or After each meeting and how many days before / after it opens (e.g. "What will you bring?" 2 days before, closing when the meeting starts; "Rate the evening" 1 day after). People who may answer get a notification when it opens. Results show bars and averages. Recurring polls: questions come back in every new round ("Ask again in new rounds" in the question editor or its ⋯ menu; "Only this round" stops it). Settings → Questions → Questions for every round (New poll: Questions, when Recurring) is a list that each new round gets fresh. "+ Month" / "+ Dates" put {month} / {dates} into a question, filled in per round (e.g. "What songs should we practice in {month}?"). Remind (🔔 in the Questions tab, or ⋯ on a question): people who haven't answered get a reminder, accounts by their notification settings (push / email), guests by email with their own link; at most every 10 minutes. Settings → Email → Reminder can also remind about unanswered questions automatically on the same day.
+QUESTIONS tab. A small form for each round: choice, checkboxes, dropdown, rating, short/long text, yes/no, place vote; group them into questionnaires; Generate with AI (✨). Questions can be linked to meetings (shown on the meeting card) or asked per meeting, before or after it: in the question editor's "Applies to", pick Before each meeting or After each meeting and how many days before / after it opens (e.g. "What will you bring?" 2 days before, closing when the meeting starts; "Rate the evening" 1 day after). People who may answer get a notification when it opens. Results show bars and averages. Recurring polls: questions come back in every new round ("Ask again in new rounds" in the question editor or its ⋯ menu; "Only this round" stops it). Settings → Questions → Questions for every round (New poll: Questions, when Recurring) is a list that each new round gets fresh. "+ Month" / "+ Dates" put {month} / {dates} into a question, filled in per round (e.g. "What songs should we practice in {month}?"). Remind (⋯ on a question): people who haven't answered that question get a reminder. To remind about everything at once use Remind in the poll header or People tab. Settings → Email → Reminder can also remind about unanswered questions automatically on the same day.
+
+REMIND (organisers: the ringing bell in the poll header, or Remind in the People tab): one reminder to everyone about what's still open for them in this round: availability, questions, votes on proposed times, questions about meetings. Untick what to leave out, add a message. Accounts get it by their notification settings (push / email), guests by email with their own link; at most every 10 minutes.
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
@@ -4899,6 +5062,7 @@ ACCOUNT page: name, avatar, email change, calendars, contacts (save people, ✎ 
 
 OTHER: Guided tour = the ? button → Take the tour. Language and light/dark theme are in the top bar. when-who is free; there is no store app, but you can add it to the Home Screen on a phone or install it from Chrome / Edge (install icon in the address bar) or Safari on a Mac (File → Add to Dock); the account menu's Add to Home Screen / Install app shows how. Signed-in people now and then get a small card suggesting this or turning on notifications.
 
+LEAVING A POLL. Invited to a poll you don't want to be part of (signed in)? On the overview, the poll card's ⋯ menu → Leave poll, or in the poll the bell (Notifications for this poll) → Leave poll. You're taken off its people, your role (if any) ends and its notifications stop; you choose whether your answers are deleted or kept without your name. The organiser can invite you again. Owners delete their poll instead.
 OVERVIEW CHATS. On the home page every poll card shows its chat's newest message (who wrote it, the start of it and when), in bold with a green count while unread; tap it to open the chat. Sort → Latest message puts polls with new messages first (the default).
 
 UPCOMING. At the top of the home page (signed in), Upcoming shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place), meetings proposed for a vote (Vote / Voted) and reply-by dates (Reply by for polls you haven't answered yet, Replies close for your own polls). Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.

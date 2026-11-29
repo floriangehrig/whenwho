@@ -1549,6 +1549,7 @@
   .pn-acts{display:flex;align-items:center;gap:4px;margin-left:auto}
   .dmenu.pmergem{min-width:300px;max-height:min(420px,70vh);overflow:auto;z-index:95} .dmenu .pmr>.tile.avatar{width:30px;height:30px;min-width:30px;font-size:13px;flex:none} .pmergem input[type=search]{margin:2px 4px 6px;width:calc(100% - 8px)} .pmr{width:100%;text-align:left;background:none;border:0;cursor:pointer;color:inherit;font:inherit;min-height:44px} .pmr:hover,.pmr:focus-visible{background:var(--accent-weak)} .pmr .minw{display:flex;flex-direction:column}
   .pbell{flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;cursor:pointer;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;transition:background .12s,transform .12s}
+  .rm-list{display:flex;flex-direction:column;gap:var(--s2);margin:0 0 var(--s3)} .rm-row{display:flex;align-items:center;gap:var(--s2);margin:0} .rm-ic svg{width:18px;height:18px;display:block}
   .pbell svg{width:22px;height:22px} .pbell:hover{background:rgba(255,255,255,.18);transform:scale(1.05)} .pbell.on{background:#fff;color:var(--accent);border-color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
   .ntdlg{z-index:100} .ntg{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px 14px} .ntg.one{grid-template-columns:1fr auto}
   .ntch{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);justify-self:center} .ntch svg{width:14px;height:14px}
@@ -2985,6 +2986,7 @@ Object.assign(ICON,{
   undo:svgI('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
   redo:svgI('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
   bell:svgI('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2zM10 21h4"/>'),
+  bellring:svgI('<path d="M7 16.5V11.5a5 5 0 0 1 10 0v5l1.5 2h-13l1.5-2zM10.5 21h3M3.5 8.5a8.5 8.5 0 0 1 2.5-4.5M20.5 8.5A8.5 8.5 0 0 0 18 4"/>'),
   belloff:svgI('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2zM10 21h4M3 3l18 18"/>'),
   search:svgI('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>'),
   upload:svgI('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/>'),
@@ -3023,6 +3025,7 @@ Object.assign(ICON,{
   smile:svgI('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14a4.5 4.5 0 0 0 7 0M9.5 9.5v.1M14.5 9.5v.1"/>'),
   down:svgI('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   eyeoff:svgI('<path d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/>'),
+  leave:svgI('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>'),
 });
 // An ⓘ icon that shows its text on hover (desktop) or tap/focus (phones). html is trusted markup built by the caller.
 // Date picker: a compact button showing the value. Its popup holds the real <input type=date> (to type a date)
@@ -3251,6 +3254,7 @@ function tourSteps(key){
     S('#hdr .meta',t('This poll'),(series?t('The dates of this round, the deadline and how many people answered. Tap the date to switch between rounds.'):t('The dates, the deadline and how many people answered.'))+(role?' '+t('Your role: {role}.',{role:esc(roleName(role))})+' '+esc(roleHelp(role)):'')),
     S('#todo',t('Your to-dos'),t('What’s still open for you in this round: your availability, required questions, votes on meeting times or rating a meeting. Tap one to go there; the tab gets a dot too.')),
     S('.pshare',t('Share the link'),t('Send this link to everyone who should answer: copy it or share it straight to WhatsApp or email.'),{when:()=>edit}),
+    S('.poll-h [data-remind]',t('Remind people'),t('One tap reminds everyone about what’s still open for them: availability, questions, votes and questions about meetings.'),{when:()=>man}),
     S('#pbell',t('Notifications'),t('Choose what you’re notified about in this poll, right away or in an hourly email: chat, answers, meetings, questions and more.')),
     S('[data-istatus]',t('Close or reopen'),t('Closing stops new answers. Reopen it any time.'),{when:()=>edit}),
     S('.atabs',t('Sections'),edit?t('Availability, Meetings, Questions, People and Settings: everything about this poll is in these tabs.'):t('Answer in Availability, see the planned meetings and fill in the organiser’s questions.')),
@@ -3917,6 +3921,13 @@ function pcChat(p){
     <span class="pcc-m">${l.mine?'':tile({img:l.avatarImg,emoji:l.avatar,text:l.name,seed:l.name},'avatar')}<span class="pcc-b"><span class="pcc-w">${l.mine?t('You'):esc(l.name)}<span class="pcc-wt"> · ${esc(chatWhen(l.at))}</span></span><span class="pcc-t">${esc(l.body||'')}</span></span>${n?`<span class="pcc-n sm">${nn}</span>`:''}</span></a>`;
 }
 const unreadBadge=p=>p.unread?` <span class="ubadge" title="${esc(t('{n} unread messages',{n:p.unread}))}">${ICON.chat}${p.unread}</span>`:'';
+// Leave a poll I'm in but don't own (POST /api/me/polls/:id/leave): asks first, and whether my answers go too. true = left.
+async function leavePollAsk(id,answered){
+  if(!confirm(t('Leave this poll? You’re taken off its list of people and won’t get its notifications any more. The organiser can invite you again.'))) return false;
+  const answers=answered?confirm(t('Also delete your answers?\n\nOK = delete them\nCancel = keep them (no longer linked to your name)')):false;
+  try{ await api('POST','/me/polls/'+encodeURIComponent(id)+'/leave',{answers}); toast(t('You left the poll')); return true; }
+  catch(ex){ toast(ex.message); return false; }
+}
 function pollCard(p,answered){
   const c=p.current, open=c&&c.status==='open';
   const as=answered?`<span class="pc-n minw" title="${esc(t('as {name}',{name:p.name}))}">${ICON.check}<span class="ell">${esc(p.name)}${p.lastAnswered?` · ${esc(new Date(p.lastAnswered).toLocaleDateString(LOC,{day:'numeric',month:'short'}))}`:''}</span></span>`:'';
@@ -3928,7 +3939,8 @@ function pollCard(p,answered){
     <details class="dd qmore pc-copy pc-more"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
       <button type="button" data-copy="${esc(shareLink(p.id))}">${ICON.link}<span class="grow">${t('Copy share link')}</span></button>
       <button type="button" data-fdsheet="${esc(p.id)}">${ICON.cal}<span class="grow">${t('Add to poll group…')}</span></button>
-      <button type="button" data-hphide="${esc(p.id)}">${p.hidden?ICON.eye:ICON.eyeoff}<span class="grow">${p.hidden?t('Show on overview'):t('Hide from overview')}</span></button>${answered?'':`
+      <button type="button" data-hphide="${esc(p.id)}">${p.hidden?ICON.eye:ICON.eyeoff}<span class="grow">${p.hidden?t('Show on overview'):t('Hide from overview')}</span></button>${answered?`
+      <div class="menu-sep"></div><button type="button" class="danger" data-hpleave="${esc(p.id)}">${ICON.leave}<span class="grow">${t('Leave poll')}</span></button>`:`
       <div class="menu-sep"></div><button type="button" class="danger" data-hpdel="${esc(p.id)}">${ICON.trash}<span class="grow">${p.kind==='series'?t('Delete all rounds'):t('Delete poll')}</span></button>`}</div></details></div>`;
 }
 // Home lists page after HOME_PAGE polls (own = Your polls, ans = Polls you answered). The page sticks until reload.
@@ -3992,13 +4004,16 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-hpg]'); i
   const h=box.parentNode.querySelector('.card-h'); if(h&&h.getBoundingClientRect().top<0) h.scrollIntoView({block:'start'}); });
 document.addEventListener('input',e=>{ const i=e.target.closest('[data-hpq]'); if(!i) return; const k=i.dataset.hpq; HOME_V[k].q=i.value; HOME_PG[k]=0; homeDraw(k,false); });
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-hpst],[data-hpkind],[data-hpsort],[data-hpclear],[data-hphide],[data-hpdel]'); if(!b) return;
+  const b=e.target.closest('[data-hpst],[data-hpkind],[data-hpsort],[data-hpclear],[data-hphide],[data-hpdel],[data-hpleave]'); if(!b) return;
   const dd=b.closest('details[open]'); if(dd) dd.open=false;
   const ds=b.dataset;
   if(ds.hpdel){ const id=ds.hpdel, p=(ME.polls||[]).find(x=>x.id===id); if(!p) return;
     if(!confirm(p.kind==='series'?t('Delete this poll with all its rounds and all answers? This can’t be undone.'):t('Delete this poll and all answers? This can’t be undone.'))) return;
     try{ await api('DELETE','/polls/'+encodeURIComponent(id)); ME.polls=ME.polls.filter(x=>x.id!==id); homeDraw('own'); toast(t('Poll deleted')); }
     catch(ex){ toast(ex.message); }
+    return; }
+  if(ds.hpleave){ const id=ds.hpleave, p=(ME.answered||[]).find(x=>x.id===id); if(!p) return;
+    if(await leavePollAsk(id,!!p.lastAnswered)){ ME.answered=ME.answered.filter(x=>x.id!==id); homeDraw('ans'); }
     return; }
   if(ds.hphide){ const id=ds.hphide, ps=[...(ME.polls||[]),...(ME.answered||[])].filter(p=>p.id===id); if(!ps.length) return;
     const was=!!ps[0].hidden, set=h=>{ ps.forEach(p=>{ if(h) p.hidden=true; else delete p.hidden; }); ['own','ans'].forEach(k=>homeDraw(k)); };
@@ -6457,7 +6472,7 @@ function renderHeader(){
   const n=d.responses?d.responses.length:null, pc=Math.max(n||0,d.participantCount||0);
   el.innerHTML=`<div class="poll-h">${pollTile(p,'lg')}<div class="grow"><div class="eyebrow">${p.kind==='weekly'?t('Weekly schedule'):''}<span class="st ${i.status==='open'?'open':'closed'}">${i.status==='open'?t('Open'):t('Closed')}</span>${d.isAdmin?(()=>{ const sr=p.kind==='series', cl=i.manualStatus==='open', lb=cl?(sr?t('Close this round'):t('Close poll')):(sr?t('Reopen this round'):t('Reopen poll'));
       return `<button type="button" class="stbtn" data-istatus="${i.id}" data-to="${cl?'closed':'open'}" title="${esc(lb)}">${ICON[cl?'lock':'unlock']}<span>${cl?t('Close'):t('Reopen')}</span></button>`; })():''}</div>
-    <h1>${esc(p.title)}</h1></div>${pbellBtn(d)}</div>
+    <h1>${esc(p.title)}</h1></div>${remindOk()?`<button type="button" class="pbell" data-remind title="${t('Remind people what’s still open for them')}" aria-label="${t('Remind people what’s still open for them')}" aria-haspopup="dialog">${ICON.bellring}</button>`:''}${pbellBtn(d)}</div>
     <div class="meta">${d.role&&d.role!=='owner'?`<span class="chip" title="${esc(t('Your role in this poll')+': '+roleHelp(d.role))}">${ICON[ROLE_IC[d.role]]}<span>${esc(roleName(d.role))}</span></span>`:''}${roundChip(d,i)}${d.isAdmin&&p.kind==='series'&&d.instances.length>1&&i.id!==d.instances[d.instances.length-1].id?`<a href="#" class="chip" data-sroundgo>${t('Earlier round · see all rounds')}</a>`:''}${i.meetings.length?(()=>{ const nc=i.meetings.filter(m=>!m.proposed).length, np=i.meetings.length-nc;
       return `<a href="#" class="chip" data-atab="meetings"${d.isAdmin?' data-msubgo="list"':''} id="mchip">${nc?`★ ${nc} ${nc===1?t('meeting'):t('meetings')}`:''}${nc&&np?' · ':''}${np?t('{n} to vote on',{n:np}):''}</a>`; })():''}${i.questions&&i.questions.length?`<a href="#" class="chip" data-atab="questions">${ICON.ask}<span>${i.questions.length===1?t('1 question'):t('{n} questions',{n:i.questions.length})}</span></a>`:''}${i.deadline?`<span class="chip keepl" title="${t('Reply by {date}',{date:esc(dayLabel(i.deadline))})}">${ICON.deadline}<span><span class="bl">${t('Reply by ')}</span>${esc(dayLabel(i.deadline))}</span></span>`:''}${n!=null?(pc>n?`<span class="chip keepl" title="${d.instances.length>1?t('{n} of the {pc} people in this poll answered this round',{n,pc}):t('{n} of the {pc} people in this poll answered',{n,pc})}">${ICON.users}<span>${n}/${pc}<span class="bl"> ${t('answered')}</span></span></span>`
       :`<span class="chip keepl" title="${n} ${n===1?t('answer'):t('answers')}">${ICON.users}<span>${n}<span class="bl"> ${n===1?t('answer'):t('answers')}</span></span></span>`):''}${p.hasPassword&&canManage()?`<span class="chip" title="${t('Password')}">${ICON.lock}<span class="bl">${t('Password')}</span></span>`:''}</div>
@@ -6481,6 +6496,8 @@ const NT_ROWS=()=>({
   rounds:[ICON.repeat,t('Rounds'),t('A new round opens, or the poll is closed or reopened.')],
 });
 const ntAny=(p,types)=>types.some(k=>k==='chat'?(p.chat.p!=='off'||p.chat.e!=='off'):(p[k].p||p[k].e));
+// Signed in, in the poll's people and not its owner: may leave it (bell dialog).
+const canLeave=()=>{ const d=P.data; return !!(d&&d.me&&d.me.participantId&&d.role!=='owner'); };
 function pbellBtn(d){
   const n=d.me&&d.me.notify; if(!n) return '';
   const on=ntAny(n.prefs,n.types), lb=t('Notifications for this poll');
@@ -6533,10 +6550,12 @@ function ntDraw(){
   d.innerHTML=`<div class="dlg-h"><h2 id="nt_h">${t('Notifications for this poll')}</h2>${ib('x',t('Close'),'data-ntclose','sm ghost')}</div>
     <div class="dlg-b">${push||mail?ntGrid(n.prefs,n.types,{push,mail}):`<p class="help m0">${t('Email and notifications aren’t available here.')}</p>`}
       ${push?ntDevice():''}
-      <div class="row ntown"><span class="grow help m0">${n.own?t('Custom settings for this poll.'):t('Using your default settings.')}</span>${n.own?`<button type="button" class="btn sm" data-ntreset>${t('Use my defaults')}</button>`:`<a class="btn sm ghost" href="?account#notifications">${t('Change defaults')}</a>`}</div></div>`;
+      <div class="row ntown"><span class="grow help m0">${n.own?t('Custom settings for this poll.'):t('Using your default settings.')}</span>${n.own?`<button type="button" class="btn sm" data-ntreset>${t('Use my defaults')}</button>`:`<a class="btn sm ghost" href="?account#notifications">${t('Change defaults')}</a>`}</div>
+      ${canLeave()?`<div class="row ntown"><span class="grow help m0">${t('Don’t want to be part of this poll?')}</span><button type="button" class="btn sm danger withic" data-ntleave>${ICON.leave}<span>${t('Leave poll')}</span></button></div>`:''}</div>`;
 }
 async function ntChange(e,click){
   const d=P.data, n=d&&d.me&&d.me.notify; if(!n) return;
+  if(click&&e.target.closest('[data-ntleave]')){ const id=P.id; if(await leavePollAsk(id,!!(d.me&&d.me.responseId))){ const dl=$('ntdlg'); if(dl) dl.close(); location.href='/'; } return; }
   if(click&&e.target.closest('[data-ntreset]')){ try{ const r=await api('PUT',`/polls/${P.id}/notify`,{prefs:null},headers()); d.me.notify=r.notify; ntAfter(t('Back to your defaults')); }catch(x){ toast(x.message); } return; }
   const x=e.target.closest&&e.target.closest('[data-ntk]'); if(!x) return;
   if(click!==!!x.dataset.ntv) return; // segmented buttons on click, switches on change
@@ -7284,7 +7303,7 @@ function renderQuestionsTab(){
   const view=d.draft?'results':mayFill||adm?P.qview:'results', fill=view==='fill';
   const seg=`<div class="seg ws-views" role="tablist" aria-label="${t('Questions')}"><button type="button" role="tab" data-qview="fill" class="${fill?'on':''}" aria-selected="${fill}"><span class="segic">${ICON.edit}</span>${t('Fill in')}${!adm&&qOpenN()?`<span class="count">${qOpenN()}</span>`:''}</button><button type="button" role="tab" data-qview="results" class="${fill?'':'on'}" aria-selected="${!fill}"><span class="segic">${ICON.users}</span>${t('Results')}</button></div>`;
   const fold=!fill&&qs.length?`<button type="button" class="qb" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`:'';
-  const head=`<div class="ws-h"><h2>${t('Questions')}</h2>${qs.length&&(mayFill||adm)&&!d.draft?seg:''}</div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qs.length&&qRemindOk()?`<button type="button" class="btn sm withic" data-qremind="" title="${t('Remind people who haven’t answered')}" aria-label="${t('Remind people who haven’t answered')}">${ICON.bell}<span class="bl">${t('Remind')}</span></button>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}<details class="dd qmore qaskdd qws-add"><summary class="btn sm primary withic">${ICON.plus}<span class="bl">${t('Ask')}</span></summary><div class="ddp right menu pickm"><button type="button" data-qnew>${ICON.ask}<span class="grow">${t('Question')}</span></button><button type="button" data-qgnew>${ICON.note}<span class="grow">${t('Questionnaire')}</span></button><div class="menu-sep"></div><button type="button" data-qprsadd>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>${qs.length?`<button type="button" data-qprsall>${ICON.copy}<span class="grow">${t('Save all as preset')}</span></button>`:''}</div></details></div>`:''}`;
+  const head=`<div class="ws-h"><h2>${t('Questions')}</h2>${qs.length&&(mayFill||adm)&&!d.draft?seg:''}</div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}<details class="dd qmore qaskdd qws-add"><summary class="btn sm primary withic">${ICON.plus}<span class="bl">${t('Ask')}</span></summary><div class="ddp right menu pickm"><button type="button" data-qnew>${ICON.ask}<span class="grow">${t('Question')}</span></button><button type="button" data-qgnew>${ICON.note}<span class="grow">${t('Questionnaire')}</span></button><div class="menu-sep"></div><button type="button" data-qprsadd>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>${qs.length?`<button type="button" data-qprsall>${ICON.copy}<span class="grow">${t('Save all as preset')}</span></button>`:''}</div></details></div>`:''}`;
   const aiP=qAiPanel();
   if(!qs.length&&!qGroups().length&&!P.qedit){
     const tpl=(k,ic,l)=>`<button type="button" class="btn sm withic" data-qtpl="${k}">${ICON[ic]}<span>${l}</span></button>`;
@@ -7326,6 +7345,39 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qremind]'
   const dd=b.closest('details[open]'); if(dd) dd.open=false;
   qRemindOpen(b.dataset.qremind?qList().find(q=>q.id===b.dataset.qremind):null); });
 const qRemindOk=()=>canManage()&&!P.data.draft&&inst().status==='open';
+// One Remind for everything still open (poll header and People tab): GET .../remind = who has what open, POST { kinds, message }.
+// Accounts get it by their notification settings, guests with an address by email with their own link; one per 10 minutes.
+const remindOk=()=>!!P.data&&canManage()&&!P.data.draft&&(inst().status==='open'||(inst().questions||[]).some(q=>q.link&&q.link.to==='after'));
+const RM_KINDS=()=>[['avail','cal',t('Availability')],['questions','ask',t('Questions')],['vote','check',t('Votes on proposed times')],['after','star',t('Questions about meetings')]];
+async function remindOpen(){
+  let d=$('rmdlg'); if(!d){ d=document.createElement('dialog'); d.id='rmdlg'; d.className='dlg prdlg'; d.setAttribute('aria-labelledby','rm_h'); document.body.appendChild(d); d.addEventListener('click',e=>{ if(e.target===d) d.close(); }); }
+  const head=`<div class="dlg-h"><span class="qp-ic">${ICON.bellring}</span><h2 id="rm_h">${t('Remind people')}</h2>${pqb('x',t('Close'),'data-rmclose=""')}</div>`;
+  d.innerHTML=`<form method="dialog">${head}<div class="dlg-b"><p class="muted mt-0">${t('Loading…')}</p></div></form>`;
+  d.querySelectorAll('[data-rmclose]').forEach(b=>b.addEventListener('click',()=>d.close()));
+  if(!d.open) d.showModal();
+  const url=`/polls/${P.id}/instances/${inst().id}/remind`;
+  let pv; try{ pv=await api('GET',url,null,pollHeaders(P.id)); }catch(ex){ d.querySelector('.dlg-b').innerHTML=`<div class="err">${esc(ex.message)}</div>`; return; }
+  const rows=RM_KINDS().filter(([k])=>pv.kinds[k]);
+  const body=!rows.length?`<p class="mt-0">${t('Everyone is done. Nothing to remind about.')}</p>`
+    :`<p class="mt-0">${t('Everyone gets one reminder with what’s still open for them.')}${tip(t('People with an account get it by their notification settings (push or email). Guests get an email with their own link.'))}</p>
+      <div class="rm-list">${rows.map(([k,ic,lb])=>{ const x=pv.kinds[k]; return `<label class="check rm-row"><input type="checkbox" data-rmk="${k}" checked><span class="rm-ic">${ICON[ic]}</span><span class="grow">${esc(lb)}</span><span class="muted small" title="${esc(x.names.join(', '))}">${esc(plural(x.n,t('person'),t('people')))}</span></label>`; }).join('')}</div>
+      ${pv.missing&&pv.missing.length?`<p class="muted small">${t('Can’t be reached (no email or account): {names}',{names:esc(pv.missing.join(', '))})}</p>`:''}
+      <textarea id="rm_msg" rows="3" maxlength="1000" placeholder="${t('Message (optional)')}" aria-label="${t('Message (optional)')}"></textarea><div class="err" id="rm_err"></div>`;
+  d.innerHTML=`<form method="dialog" id="rm_f">${head}<div class="dlg-b">${body}</div>
+    <div class="dlg-f"><span class="grow"></span><button type="button" class="btn ghost" data-rmclose>${rows.length?t('Cancel'):t('Close')}</button>${rows.length?`<button class="btn primary withic" id="rm_ok">${ICON.send}<span>${t('Send reminder')}</span></button>`:''}</div></form>`;
+  d.querySelectorAll('[data-rmclose]').forEach(b=>b.addEventListener('click',()=>d.close()));
+  const ok=$('rm_ok'); if(!ok) return;
+  const sync=()=>{ ok.disabled=!d.querySelector('[data-rmk]:checked'); };
+  d.querySelectorAll('[data-rmk]').forEach(c=>c.addEventListener('change',sync));
+  $('rm_f').addEventListener('submit',async e=>{ e.preventDefault(); ok.disabled=true; $('rm_err').textContent='';
+    const kinds=[...d.querySelectorAll('[data-rmk]:checked')].map(c=>c.dataset.rmk);
+    try{ const r=await api('POST',url,{kinds,message:$('rm_msg').value.trim()},pollHeaders(P.id));
+      const n=(r.notified||0)+(r.emailed||0);
+      toast((n?t('Reminder sent to {people}',{people:plural(n,t('person'),t('people'))}):t('Nobody could be reached'))+(r.missing&&r.missing.length?' · '+t('no email: {names}',{names:r.missing.join(', ')}):''));
+      d.close(); if(PEOPLE&&PEOPLE.id===P.id) loadParts(); }
+    catch(ex){ $('rm_err').textContent=ex.message; ok.disabled=false; } });
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-remind]'); if(!b||!P.data) return; e.preventDefault(); remindOpen(); });
 // Applies to / Who chips (questions with their own settings, questionnaires).
 function qLwChips(x){ const ms=qMeets(x);
   return [qLinkChip(x),
@@ -10902,7 +10954,7 @@ function renderParts(){
       ${sel.size?`${srv?`<button type="button" class="btn sm primary withic" data-pmailsel ${selMail.length?'':'disabled'} aria-label="${t('Email {n}',{n:selMail.length})}">${ICON.send}<span>${t('Email {n}',{n:selMail.length})}</span></button>`
           :`<button type="button" class="btn sm withic" data-pmailapp ${selMail.length?'':'disabled'} title="${t('Opens your email app with their addresses in BCC')}">${ICON.mail}<span>${t('Email {n}',{n:selMail.length})}</span></button>`}
         ${ME.user?ib('users',t('Save as group'),'data-psavegrp','sm ghost'):''}${ib('x',t('Clear selection'),'data-pselnone','sm ghost')}`
-      :waiting.length?`<button type="button" class="btn sm withic" ${srv?'data-premind':'data-pmailapp="waiting"'} title="${esc(waiting.map(p=>p.name).join(', '))}">${ICON[srv?'bell':'mail']}<span>${t(`Email {n}<span class="bl"> who haven't answered</span>`,{n:waiting.length})}</span></button>`:''}${addBtn}</div>${nudge}${mnudge}`;
+      :(remindOk()?`<button type="button" class="btn sm withic" data-remind title="${t('Remind people what’s still open for them')}">${ICON.bellring}<span>${t('Remind')}</span></button>`:'')+(waiting.length&&!srv?`<button type="button" class="btn sm withic" data-pmailapp="waiting" title="${esc(waiting.map(p=>p.name).join(', '))}">${ICON.mail}<span>${t(`Email {n}<span class="bl"> who haven't answered</span>`,{n:waiting.length})}</span></button>`:'')}${addBtn}</div>${nudge}${mnudge}`;
   // Linked groups first (header row + their people, collapsible), then everyone else.
   const row=p=>PEOPLE.edit===p.id?edit(p):view(p), shut=pgShut();
   const gh=(PEOPLE.groups||[]).map(g=>{ const ms=ps.filter(p=>p.groupId===g.id), open=!shut.has(g.id), all=ms.length&&ms.every(p=>sel.has(p.id));
@@ -11193,7 +11245,7 @@ function wireAdmin(){
 
 // ---- events ----
 document.addEventListener('click',async e=>{
-  const tg=e.target.closest('[data-prole],[data-prange],[data-arange],[data-copy],[data-forget],[data-tab],[data-mode],[data-brush],[data-wk],[data-mon],[data-bulk],[data-ov],[data-delresp],[data-schedule],[data-clearrange],[data-mail],[data-copyinvite],[data-delmeet],[data-sendinvite],[data-inst],[data-istatus],[data-iedit],[data-isave],[data-sroundgo],[data-idel],[data-nextinst],[data-whoall],[data-whonone],[data-pwk],[data-pview],[data-pday],[data-deldraft],[data-ddesc],[data-mdesc],[data-mdescsave],[data-mdesccancel],[data-suggest],[data-savedrafts],[data-cleardrafts],[data-logout],[data-recall],[data-pedit],[data-psave],[data-pcancel],[data-pdel],[data-padd],[data-pinvite],[data-premind],[data-pmailsel],[data-pmailapp],[data-pselnone],[data-atab]'); if(!tg) return;
+  const tg=e.target.closest('[data-prole],[data-prange],[data-arange],[data-copy],[data-forget],[data-tab],[data-mode],[data-brush],[data-wk],[data-mon],[data-bulk],[data-ov],[data-delresp],[data-schedule],[data-clearrange],[data-mail],[data-copyinvite],[data-delmeet],[data-sendinvite],[data-inst],[data-istatus],[data-iedit],[data-isave],[data-sroundgo],[data-idel],[data-nextinst],[data-whoall],[data-whonone],[data-pwk],[data-pview],[data-pday],[data-deldraft],[data-ddesc],[data-mdesc],[data-mdescsave],[data-mdesccancel],[data-suggest],[data-savedrafts],[data-cleardrafts],[data-logout],[data-recall],[data-pedit],[data-psave],[data-pcancel],[data-pdel],[data-padd],[data-pinvite],[data-pmailsel],[data-pmailapp],[data-pselnone],[data-atab]'); if(!tg) return;
   const ds=tg.dataset;
   if(ds.atab){ e.preventDefault(); if(ds.msubgo) setMsub(ds.msubgo,false); setPollTab(ds.atab); if(ds.msubgo&&P.atab==='meetings') renderBody(); return; }
   if(ds.copy!==undefined){ e.preventDefault(); copy(ds.copy); return; }
@@ -11203,8 +11255,6 @@ document.addEventListener('click',async e=>{
   const pp=PEOPLE&&PEOPLE.parts||[];
   if(ds.pinvite){ const p=pp.find(x=>x.id===ds.pinvite); if(!p) return;
     if(CONFIG.emailEnabled) partsInvite(tg,{ids:[p.id]},p.invitedAt?t('Reminder'):t('Invite')); else peopleMailApp([p]); return; }
-  if(ds.premind!==undefined){ const n=pp.filter(p=>p.canMail&&!p.answeredNow).length;
-    if(confirm(t("Email {n} who haven't answered yet?",{n:plural(n,t('person'),t('people'))}))) partsInvite(tg,{remind:true},t('Reminder')); return; }
   if(ds.pmailsel!==undefined){ const ids=pp.filter(p=>PEOPLE.sel.has(p.id)&&p.canMail).map(p=>p.id); if(ids.length){ await partsInvite(tg,{ids},t('Invite')); PEOPLE.sel=new Set(); renderParts(); } return; }
   if(ds.pmailapp!==undefined){ peopleMailApp(ds.pmailapp==='waiting'?pp.filter(p=>!p.answeredNow):pp.filter(p=>PEOPLE.sel.has(p.id))); return; }
   if(ds.pselnone!==undefined){ PEOPLE.sel=new Set(); renderParts(); return; }
@@ -11630,6 +11680,8 @@ function germanText(){ return {
   'Remind who hasn’t answered':'Wer nicht geantwortet hat: erinnern',
   'Remind people who haven’t answered':'Alle erinnern, die noch nicht geantwortet haben',
   'Remind':'Erinnern',
+  'Pick what to remind about':'Wähle, woran erinnert werden soll',
+  'Everyone is done':'Alle sind fertig',
   'Questions too':'Auch an Fragen',
   'Same day: remind people who haven’t answered the questions':'Am selben Tag an unbeantwortete Fragen erinnern',
   'Also remind about unanswered questions':'Auch an unbeantwortete Fragen erinnern',
@@ -11754,6 +11806,11 @@ function germanText(){ return {
 "Polls you hid from this overview": "Umfragen, die du in dieser Übersicht ausgeblendet hast",
 "Show on overview": "In der Übersicht zeigen",
 "Hide from overview": "In der Übersicht ausblenden",
+"Leave poll": "Umfrage verlassen",
+"Leave this poll? You’re taken off its list of people and won’t get its notifications any more. The organiser can invite you again.": "Diese Umfrage verlassen? Du wirst von der Personenliste genommen und bekommst keine Benachrichtigungen mehr dazu. Die Organisatorin oder der Organisator kann dich wieder einladen.",
+"Also delete your answers?\n\nOK = delete them\nCancel = keep them (no longer linked to your name)": "Auch deine Antworten löschen?\n\nOK = löschen\nAbbrechen = behalten (nicht mehr mit deinem Namen verknüpft)",
+"You left the poll": "Du hast die Umfrage verlassen",
+"Don’t want to be part of this poll?": "Willst du nicht mehr bei dieser Umfrage dabei sein?",
 "Shown on your overview again": "Wieder in deiner Übersicht",
 "Hidden. Find it under Hidden.": "Ausgeblendet. Du findest sie unter Ausgeblendet.",
 "No hidden polls.": "Keine ausgeblendeten Umfragen.",

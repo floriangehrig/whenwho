@@ -44,6 +44,9 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
 - **Overview** (home page, signed in): Your polls / Polls you answered each get a toolbar (`homeTools`: title search, Hidden toggle (only when some are hidden),
   kind, sort; `HOME_V`, kept in localStorage `hpv` without the search) and a ⋯ menu per card (Copy share link, Hide from overview; on your own polls Delete poll, in red).
   Hidden polls are per account in `poll_hidden` (0034), set by `PUT /api/me/polls/:id/hidden { hidden }`; `GET /api/me/polls` marks them `hidden: true`.
+  **Leave poll** (⋯ on Polls you answered cards, and the poll's 🔔 dialog when `me.participantId` and not the owner, `leavePollAsk`): `POST /api/me/polls/:id/leave { answers }`
+  (`leavePoll`) removes the account's rows (and guest rows with its address) via `removeParticipantStmts`, its chat read / hidden marks, and stores an all-off
+  `answer_watch` override marked `left: 1` (chat writers stay in the audience otherwise); `newParticipant` drops that override when the account is added again.
   **Upcoming** card on top (`upcomingCard` / `upLoad` / `upBody`, state `UP`): `GET /api/me/upcoming?from&to` (≤ 60 days, `upcoming`, read only) = meetings I'm in
   (same rule and repeat expansion as `pollBusy`, shared `myMeetingOccs`), proposals in open rounds (`voted` from `responses.votes`) and reply-by dates of open
   rounds (owner: Replies close; others only while unanswered), polls hidden from the overview left out. 14-day strip (tap a day = only that day) + agenda by day.
@@ -213,7 +216,13 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
   sends the text and the poll title to Workers AI and returns draft questions in the page's shape (`{ group: {label, icon} | null, questions }`,
   no ids, nothing stored). The page (`qAiPanel`) lists them to pick, optionally as a new questionnaire, and saves with `saveQuestions` (Undo).
   Shares the `AI_PER_DAY` cap.
-  **Remind** (🔔 in the organiser bar, ⋯ Remind who hasn't answered on a question, `qRemindOpen`, manage only, open rounds):
+  **Remind** (one button for everything open: ringing bell `data-remind` in the poll header next to 🔔 and Remind in the People tab toolbar,
+  `remindOpen`, dialog `#rmdlg`, manage only, `remindOk`): `GET|POST /api/polls/:id/instances/:iid/remind { kinds, message? }` (`remindRound`;
+  `roundTodos` = per person (no owner / admin / editor) `avail` / `questions` / `vote` (`openVoteGroups`, shared with `myTodo`) / `after`, same rules
+  as To do). GET = counts + names per kind for the dialog's checkboxes. POST groups people by their open items: accounts get a `todo_remind` event
+  (type `questions`, `tagged`, ref `{ k, n }`, push URL tab = first item), guests with an address `todoMail` with their personal link. Shares the
+  `qremind` 10-min throttle. The People tab's old "Email N who haven't answered" (`invite { remind:true }`, API kept) is only the mail-app fallback now.
+  **Remind one question** (⋯ Remind who hasn't answered on a question, `qRemindOpen(q)`):
   `POST /api/polls/:id/instances/:iid/questions/remind { qid?, message? }` (`remindQuestions` → `sendQuestionReminders`; one per poll per 10 min,
   `login_attempts` kind `qremind`): people (no admin / editor role) with `pendingQuestions`; accounts (also guest rows whose address has one) get a
   `question_remind` event (type `questions`, `tagged` = them, `TAGGED_KINDS`), guests with an address `questionsMail` with their personal link
