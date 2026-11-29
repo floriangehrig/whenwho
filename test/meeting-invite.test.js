@@ -115,3 +115,16 @@ describe('meeting invite emails', () => {
     expect(acc.text).not.toContain('Add to Home Screen');
   });
 });
+
+describe('poll link in a meeting (inc.noLink)', () => {
+  it('is in the calendar file by default and left out when turned off, without loading answers', async () => {
+    const { owner, p, m, base } = await setup();
+    const ics = async () => (await api(`/api/polls/${p.id}/calendar.ics?m=${m.id}`, { as: owner })).data.replace(/\r\n /g, '');
+    expect(await ics()).toMatch(/🔗 Poll: /);
+    expect((await api(base, { method: 'PATCH', as: owner, body: { meetings: [{ ...m, inc: { noLink: true, junk: 1 } }] } })).status).toBe(200);
+    const saved = (await api(`/api/polls/${p.id}`, { as: owner })).data.instance.meetings[0];
+    expect(saved.inc).toEqual({ noLink: true });
+    expect(saved.answersText).toBeUndefined();
+    expect(await ics()).not.toMatch(/🔗 Poll: /);
+  });
+});

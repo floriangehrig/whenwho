@@ -1,5 +1,5 @@
 // Meeting cards stay short (long description clamped, questions fold under one header) and have one ✎ that opens a
-// tabbed editor: Details · Questions · From the answers. The picker only offers this meeting's and the whole round's
+// tabbed editor: Details (with From the answers folded in, in folding sections) · Questions. The picker only offers this meeting's and the whole round's
 // questions (docs/features/meetings.md).
 import { expect, test } from '@playwright/test';
 import { quiet, signIn, watchErrors } from './helpers.mjs';
@@ -63,8 +63,16 @@ test('meeting card: clamp, folding questions, one editor with tabs', async ({ br
   await expect(ed.locator('.mqm-r')).toHaveCount(2);
   await expect(ed.locator('.mqask.big')).toBeVisible();
   if (SHOTS) await card.screenshot({ path: `${SHOTS}/editor-questions.png` });
-  await ed.locator('[data-mtabb="i"]').click();
+  await ed.locator('[data-mtabb="d"]').click();
+  await expect(ed.locator('[data-mtabb="i"]')).toHaveCount(0);
+  await ed.locator('#minc > summary').click();
   const inc = ed.locator('.inc');
+  // Sections start folded; the poll link is on by default (Links shows 1).
+  await expect(inc.locator('[data-incsec="link"] .inc-n')).toHaveText('1');
+  await expect(inc.locator('[data-inclink]')).toBeHidden();
+  for (const k of ['link', 'who', 'own', 'round']) await inc.locator(`[data-incsec="${k}"] > summary`).click();
+  await inc.locator('[data-inclink]').uncheck();
+  await expect(inc.locator('[data-incsec="link"] .inc-n')).toBeHidden();
   await expect(inc).toContainText('Starter for dinner');
   await expect(inc).toContainText('Dietary needs');
   await expect(inc).not.toContainText('Lunch only question');
@@ -73,7 +81,8 @@ test('meeting card: clamp, folding questions, one editor with tabs', async ({ br
   await row.locator('input').check();
   await row.locator('[data-incv="each"]').click();
   await inc.locator('.inc-row', { hasText: 'Who’s coming' }).locator('input').check();
-  await expect(ed.locator('#mtabn_i')).toHaveText('2');
+  await expect(ed.locator('#mincn')).toHaveText('2');
+  await expect(inc.locator('[data-incsec="own"] .inc-n')).toHaveText('1');
   if (SHOTS) await card.screenshot({ path: `${SHOTS}/editor-answers.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   await ed.locator('[data-mdescsave]').click();
@@ -81,19 +90,19 @@ test('meeting card: clamp, folding questions, one editor with tabs', async ({ br
   const after = await (await owner.request.get(`/api/polls/${id}`)).json();
   const ma = after.instance.meetings.find((m) => m.id === 'mtgA');
   const q1 = after.instance.questions.find((q) => q.label === 'Starter for dinner');
-  expect(ma.inc).toEqual({ who: true, qs: [{ id: q1.id, each: true }] });
+  expect(ma.inc).toEqual({ who: true, qs: [{ id: q1.id, each: true }], noLink: true });
   // The live answers fold under their own header on the card.
   await expect(card.locator('[data-mansopen="mtgA:ans"]')).toBeVisible();
   if (SHOTS) {
     await page.setViewportSize({ width: 1200, height: 900 });
     await card.locator('.mhead [data-mdesc]').click();
-    await card.locator('[data-mtabb="i"]').click();
+    await card.locator('#minc > summary').click();
     await card.screenshot({ path: `${SHOTS}/editor-desktop.png` });
     await page.setViewportSize({ width: 375, height: 812 });
     await page.evaluate(() => localStorage.setItem('lang', '"de"'));
     await page.reload();
     await card.locator('.mhead [data-mdesc]').click();
-    await card.locator('[data-mtabb="i"]').click();
+    await card.locator('#minc > summary').click();
     await card.screenshot({ path: `${SHOTS}/editor-de.png` });
     await card.locator('[data-mdesccancel]').click();
     await card.screenshot({ path: `${SHOTS}/card-de.png` });

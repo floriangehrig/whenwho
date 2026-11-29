@@ -1981,6 +1981,12 @@
   .mdesc label.inc-r,.dinc label.inc-r{display:flex;align-items:center;gap:8px;margin:0;padding:4px 0;font-weight:500;font-size:14px;cursor:pointer;min-width:0}
   .inc-r input[type=checkbox]{flex:none;width:16px;height:16px;margin:0} .inc-ic{flex:none;width:20px;text-align:center}
   .inc-l{flex:1;min-width:0;overflow-wrap:anywhere} .inc-r select{flex:none;width:auto;margin:0;padding:3px 24px 3px 8px;font-size:12.5px;min-height:0}
+  #minc>summary{position:relative} #minc .minc-l{white-space:nowrap} #minc>summary>svg,#minc>summary::before{flex:none} #minc>summary>.tip{position:static} /* the bubble lines up with the header row, so it stays on screen */
+  .inc-sec{border-top:1px solid var(--line)} .inc-sec:first-child{border-top:0}
+  .inc-sec>summary{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;list-style:none;font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .inc-sec>summary{padding:0} .inc-sec>summary:hover{color:var(--ink)}
+  .inc-n{font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent-weak);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center;letter-spacing:0} .inc-n[hidden]{display:none}
+  .inc-sb{display:flex;flex-direction:column;gap:2px;padding-bottom:var(--s2)}
   .mans .mx-l{display:flex;align-items:center;gap:4px} .inc-warn[hidden]{display:none} .inc-warn{margin:6px 0 0;font-size:13px}
   /* organiser Meetings tab: scheduled meetings card + "Plan new meetings" in numbered steps */
   .mcard .mlist{padding:var(--s3) 0 0}
@@ -7924,7 +7930,7 @@ function meetQsText(m){
 // One line for people who don't use when-who yet.
 const appTipText=()=>t('Tip: save when-who to your Home Screen and sign up free with your email to get notified when this changes: {url}',{url:`${origin}?account`});
 function inviteText(m){
-  return joinLines([...meetingLines(m), '', meetQsText(m), '', `${t('Add to your calendar:')} ${icsUrl(m.id,true)}`, `${t('Poll:')} ${shareLink(P.id)}`, '', appTipText()]);
+  return joinLines([...meetingLines(m), '', meetQsText(m), '', `${t('Add to your calendar:')} ${icsUrl(m.id,true)}`, m.inc&&m.inc.noLink?null:`${t('Poll:')} ${shareLink(P.id)}`, '', appTipText()].filter(x=>x!==null));
 }
 // Every scheduled meeting in one text, for the Scheduled header's email / copy buttons.
 function allInviteText(ms){
@@ -9338,25 +9344,36 @@ document.addEventListener('input',e=>{ const f={mb_loc:'loc',mb_desc:'desc',mb_n
 // "From the answers": which parts of the answers go into this meeting's description (m.inc; the Worker renders them live).
 // Only questions that belong here: this meeting's own (mid) and the whole round's; Plan new (no mid) only the round's.
 const incQs=mid=>({own:mid?qLinked(mid):[],round:qList().filter(q=>!qAfter(q)&&(!q.link||q.link.to==='poll'))});
-function incPicker(inc,mid,inTab){
-  inc=inc||{}; const picked=new Map((inc.qs||[]).map(q=>[q.id,q])), {own,round}=incQs(mid);
+// Grouped in folding sections (Links · People · This meeting · Whole round), each with a count of what is ticked;
+// P.incSec remembers which ones are open. The poll link is on unless turned off (inc.noLink).
+function incPicker(inc,mid){
+  inc=inc||{}; const picked=new Map((inc.qs||[]).map(q=>[q.id,q])), {own,round}=incQs(mid), open=P.incSec||(P.incSec=new Set());
   const row=(attr,on,ic,label,extra='')=>`<div class="inc-row"><label class="inc-r"><input type="checkbox" ${attr}${on?' checked':''}><span class="inc-ic" aria-hidden="true">${ic}</span><span class="inc-l">${label}</span></label>${extra}</div>`;
   const qrow=q=>{ const pk=picked.get(q.id), ow=q.vis==='owner', each=!!(pk&&pk.each);
     return row(`data-incq="${q.id}"${ow?' data-incown':''}`,!!pk,q.icon?esc(q.icon):ICON[q.place?'pin':(Q_KIND[q.type]||Q_KIND.radio)[0]],esc(q.label)+(ow?` <span class="opt">${t('only you see the answers')}</span>`:''),
       `<span class="seg sm inc-m" data-incmode="${q.id}" role="group" aria-label="${t('How to show the answers')}"><button type="button" data-incv=""${each?'':' class="on"'} aria-pressed="${!each}">${t('Summary')}</button><button type="button" data-incv="each"${each?' class="on"':''} aria-pressed="${each}">${t('Per person')}</button></span>`); };
-  const grp=(l,qs)=>qs.length?`<div class="inc-g">${l}</div>${qs.map(qrow).join('')}`:'';
-  return `<div class="inc"><div class="inc-h">${inTab?t('Add to the invite · live'):t('From the answers')}${tip(t('Adds what people answered to this meeting’s description, invite email and calendar file. It stays up to date as answers come in.'))}</div>
-    ${row('data-incwho',inc.who,'👥',t('Who’s coming at this time'))}${row('data-inccom',inc.comments,'💬',t('Comments'))}${mid?grp(t('This meeting'),own):''}${grp(mid?t('Whole round'):t('Questions'),round)}
+  const sec=(k,l,rows,n)=>rows?`<details class="inc-sec" data-incsec="${k}"${open.has(k)?' open':''}><summary><span>${l}</span><span class="inc-n"${n?'':' hidden'}>${n}</span></summary><div class="inc-sb">${rows}</div></details>`:'';
+  const nq=qs=>qs.filter(q=>picked.has(q.id)).length;
+  return `<div class="inc">
+    ${sec('link',t('Links'),row('data-inclink',!inc.noLink,ICON.link,t('Link to this poll')),inc.noLink?0:1)}
+    ${sec('who',t('People'),row('data-incwho',inc.who,'👥',t('Who’s coming at this time'))+row('data-inccom',inc.comments,'💬',t('Comments')),(inc.who?1:0)+(inc.comments?1:0))}
+    ${mid?sec('own',t('This meeting'),own.map(qrow).join(''),nq(own)):''}${sec('round',mid?t('Whole round'):t('Questions'),round.map(qrow).join(''),nq(round))}
     <div class="notice warn inc-warn" hidden>${t('Some of these answers are otherwise hidden. They will be shown to everyone who gets this meeting.')}</div></div>`;
 }
 function incRead(box=document.querySelector('.mdesc .inc')){ if(!box) return undefined;
   const qs=[...box.querySelectorAll('[data-incq]')].filter(x=>x.checked).map(x=>{ const on=box.querySelector(`[data-incmode="${x.dataset.incq}"] button.on`); return {id:x.dataset.incq,...(on&&on.dataset.incv==='each'?{each:true}:{})}; });
-  const who=box.querySelector('[data-incwho]').checked, com=box.querySelector('[data-inccom]').checked;
-  return who||com||qs.length?{...(who?{who:true}:{}),...(com?{comments:true}:{}),...(qs.length?{qs}:{})}:undefined; }
+  const who=box.querySelector('[data-incwho]').checked, com=box.querySelector('[data-inccom]').checked, lk=box.querySelector('[data-inclink]');
+  const out={...(who?{who:true}:{}),...(com?{comments:true}:{}),...(qs.length?{qs}:{}),...(lk&&!lk.checked?{noLink:true}:{})};
+  return Object.keys(out).length?out:undefined; }
+// How many answer parts are picked (the poll link isn't counted: it is on by default).
 const incCount=inc=>inc?(inc.who?1:0)+(inc.comments?1:0)+(inc.qs||[]).length:0;
-function incWarn(box=document.querySelector('.mdesc .inc')){ if(!box) return; const w=box.querySelector('.inc-warn'), any=box.querySelector('input:checked');
+function incWarn(box=document.querySelector('.mdesc .inc')){ if(!box) return; const w=box.querySelector('.inc-warn'), any=box.querySelector('[data-incwho]:checked,[data-inccom]:checked,[data-incq]:checked');
   if(w) w.hidden=!(any&&(P.data.poll.hideResults||box.querySelector('[data-incown]:checked')));
-  const n=$('mtabn_i'); if(n&&box.closest('.mdesc')){ const c=incCount(incRead(box)); n.textContent=c; n.hidden=!c; } }
+  box.querySelectorAll('.inc-sec').forEach(d=>{ const n=d.querySelectorAll('input:checked').length, c=d.querySelector('.inc-n'); c.textContent=n; c.hidden=!n; });
+  const n=$('mincn'); if(n&&box.closest('.mdesc')){ const c=incCount(incRead(box)); n.textContent=c; n.hidden=!c; } }
+document.addEventListener('toggle',e=>{ const d=e.target; if(d.matches&&d.matches('.inc-sec')){ const s=P.incSec||(P.incSec=new Set()); d.open?s.add(d.dataset.incsec):s.delete(d.dataset.incsec); }
+  else if(d.id==='minc') P.mincOpen=d.open; },true);
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#minc>summary .tip')) e.preventDefault(); });
 document.addEventListener('change',e=>{ const b=e.target.closest&&e.target.closest('.inc'); if(b) incWarn(b); });
 // Summary | Per person: a change event so Plan new's picker (box.onchange) picks it up too.
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-incv]'); if(!b) return; const g=b.parentNode;
@@ -9367,15 +9384,16 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   ed.querySelectorAll('[data-mtabb]').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-selected',on); });
   ed.querySelectorAll('[data-mtp]').forEach(x=>{ x.hidden=x.dataset.mtp!==P.mtab; }); });
 function descEditor(id,val,help,extra,inc,loc){
-  const one=id!=='*', tab=one&&['d','q','i'].includes(P.mtab)?P.mtab:'d', m=one&&(inst().meetings||[]).find(x=>x.id===id);
+  const one=id!=='*', tab=one&&P.mtab==='q'?'q':'d', m=one&&(inst().meetings||[]).find(x=>x.id===id);
   const nq=m?qLinked(m.id).length:0, ni=incCount(inc);
   const tb=(k,ic,l,n,nid)=>`<button type="button" role="tab" data-mtabb="${k}" aria-selected="${tab===k}"${tab===k?' class="on"':''}>${ICON[ic]}<span>${l}</span><span class="count"${nid?` id="${nid}"`:''}${n?'':' hidden'}>${n}</span></button>`;
   const det=`${one?`<div class="ifld locbox">${ICON.pin}<input type="text" id="mdesc_loc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mdesc_loc_sug" value="${esc(loc||'')}"><div class="locsug" id="mdesc_loc_sug" role="listbox" hidden></div></div>`:''}<label for="mdesc_t">${one?t('Description'):t('Description for all meetings')}</label>
     <textarea id="mdesc_t" maxlength="1000" rows="${Math.min(10,Math.max(3,String(val||'').split('\n').length+1))}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(val)}</textarea>
     ${one?`<label for="mdesc_x">${t('Extra description <span class="opt">this meeting only, shown below</span>')}</label>
-    <textarea id="mdesc_x" maxlength="1000" placeholder="${t('Anything that applies just to this date')}">${esc(extra||'')}</textarea>`:''}`;
-  return `<div class="mdesc">${one?`<div class="seg mtabs" role="tablist">${tb('d','note',t('Details'))}${tb('q','ask',t('Questions'),nq)}${tb('i','users',`<span class="mt-l">${t('From the answers')}</span><span class="mt-s">${t('Answers')}</span>`,ni,'mtabn_i')}</div>
-    <div class="mtp" data-mtp="d"${tab==='d'?'':' hidden'}>${det}</div><div class="mtp" data-mtp="q"${tab==='q'?'':' hidden'}>${m?qMeetManage(m):''}</div><div class="mtp" data-mtp="i"${tab==='i'?'':' hidden'}>${incPicker(inc,id,true)}</div>`:det}
+    <textarea id="mdesc_x" maxlength="1000" placeholder="${t('Anything that applies just to this date')}">${esc(extra||'')}</textarea>
+    <details class="dinc" id="minc"${P.mincOpen?' open':''}><summary>${ICON.users}<span class="minc-l">${t('From the answers')}</span>${tip(t('Adds what people answered to this meeting’s description, invite email and calendar file. It stays up to date as answers come in.'))}<span class="count" id="mincn"${ni?'':' hidden'}>${ni}</span></summary>${incPicker(inc,id)}</details>`:''}`;
+  return `<div class="mdesc">${one?`<div class="seg mtabs" role="tablist">${tb('d','note',t('Details'))}${tb('q','ask',t('Questions'),nq)}</div>
+    <div class="mtp" data-mtp="d"${tab==='d'?'':' hidden'}>${det}</div><div class="mtp" data-mtp="q"${tab==='q'?'':' hidden'}>${m?qMeetManage(m):''}</div>`:det}
     ${help?`<div class="help">${esc(help)}</div>`:''}
     <div class="row mdesc-f"><button class="btn sm primary" data-mdescsave="${id}">${t('Save')}</button><button class="btn sm" data-mdesccancel>${t('Cancel')}</button></div></div>`;
 }
@@ -10575,7 +10593,7 @@ function draftTray(){
         <div class="ifld locbox">${ICON.pin}<input type="text" id="dm_loc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Location (optional)')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dm_loc_sug" value="${esc(dm.location)}"><div class="locsug" id="dm_loc_sug" role="listbox" hidden></div></div></div>
       ${repeatFields()}
       <label class="ifld">${ICON.note}<textarea id="dm_note" maxlength="1000" rows="2" aria-label="${n>1?t('Description (optional, for all)'):t('Description (optional)')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(dm.note)}</textarea></label>
-      <details class="dinc" id="dm_inc"${dm.inc||P.dincOpen?' open':''}><summary>${ICON.users}<span>${t('From the answers')}</span>${tip(t('Adds what people answered to these meetings’ description, invite email and calendar file. It stays up to date as answers come in.'))}${dm.inc?`<span class="count">${(dm.inc.who?1:0)+(dm.inc.comments?1:0)+(dm.inc.qs||[]).length}</span>`:''}</summary>${incPicker(dm.inc)}</details>
+      <details class="dinc" id="dm_inc"${dm.inc||P.dincOpen?' open':''}><summary>${ICON.users}<span>${t('From the answers')}</span>${tip(t('Adds what people answered to these meetings’ description, invite email and calendar file. It stays up to date as answers come in.'))}${incCount(dm.inc)?`<span class="count">${incCount(dm.inc)}</span>`:''}</summary>${incPicker(dm.inc)}</details>
       <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span>${tip(t('Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.'))}<span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
         ${P.data.poll.meetApply&&(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Questions are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
       <div class="err" id="dm_err"></div>
@@ -10599,7 +10617,7 @@ function wirePlanner(){
   const qb=$('dm_qs'); if(qb){ qb.ontoggle=()=>{ P.dqsOpen=qb.open; }; qb.querySelector('summary .tip').onclick=e=>e.preventDefault(); mqtDraw('dm');
     const one=$('dm_qone'); if(one) one.onchange=()=>{ dm.qOne=one.checked; }; }
   const ib=$('dm_inc'); if(ib){ const box=ib.querySelector('.inc'); incWarn(box); ib.ontoggle=()=>{ P.dincOpen=ib.open; }; ib.querySelector('summary .tip').onclick=e=>e.preventDefault();
-    box.onchange=()=>{ dm.inc=incRead(box); const c=ib.querySelector('summary .count'), n=dm.inc?(dm.inc.who?1:0)+(dm.inc.comments?1:0)+(dm.inc.qs||[]).length:0;
+    box.onchange=()=>{ dm.inc=incRead(box); const c=ib.querySelector('summary .count'), n=incCount(dm.inc);
       if(c) c.textContent=n; else if(n) ib.querySelector('summary').insertAdjacentHTML('beforeend',`<span class="count">${n}</span>`); if(c&&!n) c.remove(); }; }
   document.querySelectorAll('[data-dvote]').forEach(cb=>cb.onchange=()=>{ P.dvote=cb.checked; renderBody(); });
   document.querySelectorAll('[data-dvone]').forEach(cb=>cb.onchange=()=>{ P.dvoteOne=cb.checked; });
@@ -13797,6 +13815,8 @@ function germanText(){ return {
 "No questions about this meeting yet.": "Noch keine Fragen zu diesem Termin.",
 "This meeting": "Dieser Termin",
 "Whole round": "Ganze Runde",
+"Links": "Links",
+"Link to this poll": "Link zu dieser Umfrage",
 "Add to the invite · live": "In die Einladung · live",
 "Participants": "Teilnehmende",
 "live": "live",

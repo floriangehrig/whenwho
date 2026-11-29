@@ -71,7 +71,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-8YvwVXw3FW9C1TrXoB77oKA+hy5TBNeDJoxmgw5OYJc=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-s1dH+tqnD4JomVCk5u4Hij44MP+WRMN7PTskkDBGebk=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -736,7 +736,8 @@ function validateMeetings(list, poll, old = []) {
 }
 
 // inc = which parts of the answers go into the meeting's description (rendered live by meetingAnswerText):
-// { who: who's coming at its time, comments: answer comments, qs: [{ id, each: per person (else a summary) }] }.
+// { who: who's coming at its time, comments: answer comments, qs: [{ id, each: per person (else a summary) }],
+//   noLink: leave the poll link out of the description (it is in by default) }.
 function validateInc(x) {
   if (x == null) return undefined;
   if (typeof x !== 'object' || Array.isArray(x)) throw new HttpError(400, 'Invalid answers to include');
@@ -745,7 +746,7 @@ function validateInc(x) {
     if (!q || !QID_RE.test(q.id || '') || seen.has(q.id)) continue;
     seen.add(q.id); qs.push({ id: q.id, ...(q.each ? { each: true } : {}) });
   }
-  const out = { ...(x.who ? { who: true } : {}), ...(x.comments ? { comments: true } : {}), ...(qs.length ? { qs } : {}) };
+  const out = { ...(x.who ? { who: true } : {}), ...(x.comments ? { comments: true } : {}), ...(qs.length ? { qs } : {}), ...(x.noLink ? { noLink: true } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -3289,7 +3290,7 @@ function meetingDescText(poll, mt, ans, { link, pollDesc = true } = {}) {
   const desc = [pollDesc && poll.description, mt.note, mt.extra].map((x) => (x || '').trim()).filter(Boolean).join('\n\n');
   const who = mt.participants === 'all' ? `${L.who}\n• ${L.all}`
     : `${L.who} (${mt.participants.length})\n${mt.participants.map((p) => bullet(p.name)).join('\n')}`;
-  return [descSection('📝', L.desc, desc), `👥 ${who}`, ans, link && `🔗 ${L.poll}: ${link}`].filter(Boolean).join('\n\n');
+  return [descSection('📝', L.desc, desc), `👥 ${who}`, ans, link && !mt.inc?.noLink && `🔗 ${L.poll}: ${link}`].filter(Boolean).join('\n\n');
 }
 // The same description as mailBlocks sections ({ label, body }) for HTML emails; the poll link is left out (the email has a button).
 function meetingSections(poll, mt, ans, { pollDesc = true } = {}) {
@@ -3348,10 +3349,12 @@ function answerValueText(q, v, opts, L) {
   if (q.type === 'yesno') return v && typeof v === 'object' ? (v.y ? L.yes : L.no) + (v.y && v.n != null ? ` (${v.n})` : '') : '';
   return typeof v === 'string' ? v : '';
 }
+// Whether mt.inc adds any answers (it may only hold noLink).
+const hasAnswers = (inc) => !!(inc && (inc.who || inc.comments || (inc.qs || []).length));
 // The text that mt.inc adds to the meeting's description ('' = nothing).
 function meetingAnswerText(poll, inst, mt, data) {
   const inc = mt.inc;
-  if (!inc || mt.proposed || !data) return '';
+  if (!hasAnswers(inc) || mt.proposed || !data) return '';
   const L = ANS_L[poll.lang === 'de' ? 'de' : 'en'], out = [];
   if (inc.who) {
     const rs = mt.participants === 'all' ? data.responses : data.responses.filter((r) => mt.participants.some((p) => p.id === r.id));
@@ -3396,7 +3399,7 @@ function meetingAnswerText(poll, inst, mt, data) {
 }
 // Adds answersText to the meetings of pub (= publicInstance(inst)) that include answers.
 async function withAnswerTexts(env, poll, inst, pub) {
-  if (!pub.meetings.some((m) => m.inc && !m.proposed)) return pub;
+  if (!pub.meetings.some((m) => hasAnswers(m.inc) && !m.proposed)) return pub;
   const data = await answerData(env, inst);
   for (const m of pub.meetings) { const t = meetingAnswerText(poll, inst, m, data); if (t) m.answersText = t; }
   return pub;
@@ -3405,7 +3408,7 @@ async function withAnswerTexts(env, poll, inst, pub) {
 async function meetingAnswerTexts(env, poll, insts) {
   const texts = new Map();
   for (const inst of insts) {
-    const ms = JSON.parse(inst.meetings || '[]').filter((m) => m.inc && !m.proposed);
+    const ms = JSON.parse(inst.meetings || '[]').filter((m) => hasAnswers(m.inc) && !m.proposed);
     if (!ms.length) continue;
     const data = await answerData(env, inst);
     for (const m of ms) { const t = meetingAnswerText(poll, inst, m, data); if (t) texts.set(m.id, t); }
@@ -3799,7 +3802,7 @@ async function sendInvite(request, env, url, id, iid, mid) {
   const withMail = invited.filter((r) => r.email);
   if (!withMail.length) throw new HttpError(400, 'None of the invited people left an email address');
   const base = siteUrl(env, url.origin), link = `${base}/?p=${poll.id}`;
-  const ans = mt.inc ? meetingAnswerText(poll, inst, mt, await answerData(env, inst)) : '', texts = new Map(ans ? [[mt.id, ans]] : []);
+  const ans = hasAnswers(mt.inc) ? meetingAnswerText(poll, inst, mt, await answerData(env, inst)) : '', texts = new Map(ans ? [[mt.id, ans]] : []);
   const ics = buildIcs(poll, [mt], link, texts);
   const attachments = [{ content: enc.encode(ics), filename: 'invite.ics', type: 'text/calendar', disposition: 'attachment' }];
   // People with an account get it without the Home Screen / account pitch (BCC: one body per group).
