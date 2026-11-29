@@ -51,6 +51,7 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   `[data-mqx]`): each question folds to one line by tapping its head (`data-mqopen`, choice kept in `P.mqfold` for the page's life); untouched
   ones start folded, except in the card of the focus meeting (`mFocusId`: next one that hasn't ended, else the last one). People answer there with the counts showing (`qBody(q, true, px, live)`,
   `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
+  Meeting invitation emails and copy / share texts list a meeting's open linked and before-meeting questions with an Answer link (meetings.md).
   The organiser's **Ask ▾** on a card (`qMeetAsk`: place vote, choice, yes/no, text, rating, from a preset linked to it via `qPresetAdd(pr, mid)`)
   and ✎ open the editor inside the card (`qOpenEditor(q, mid)` → `P.qedit.inMeet`). `renderQuestions` draws the tab (`renderQuestionsTab`,
   without the editor when it's in a card) and then `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).

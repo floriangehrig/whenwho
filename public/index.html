@@ -7791,13 +7791,22 @@ function descOf(m,pollDesc=true){
 function whoText(m){ return m.participants==='all'?t('Everyone'):m.participants.map(p=>p.name).join(', '); }
 const meetingLines=(m,pollDesc=true)=>[`${m.title||P.data.poll.title}`, whenText(m), m.location?`${t('Where:')} ${m.location}\n${t('Map:')} ${mapUrl(m.location)}`:'', '', descOf(m,pollDesc)];
 const joinLines=a=>a.filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+// The open questions for meeting m (linked to it, or asked before each meeting), as lines for the copy / share texts.
+function meetQsText(m){
+  const qs=qList().filter(q=>!q.closed&&q.link&&(qAfter(q)?q.link.when==='before'&&(!(q.link.ids||[]).length||q.link.ids.includes(m.id)):(q.link.ids||[]).includes(m.id)));
+  if(!qs.length) return '';
+  return [`❓ ${t('Please answer before the meeting:')}`, ...qs.slice(0,5).map(q=>`• ${String(q.label||'').replace(/:$/,'')}${q.req?' ('+t('required')+')':''}`),
+    qs.length>5?t('… and {n} more',{n:qs.length-5}):'', `${t('Answer here:')} ${shareLink(P.id)}&tab=meetings`].filter(Boolean).join('\n');
+}
+// One line for people who don't use when-who yet.
+const appTipText=()=>t('Tip: save when-who to your Home Screen and sign up free with your email to get notified when this changes: {url}',{url:`${origin}?account`});
 function inviteText(m){
-  return joinLines([...meetingLines(m), '', `${t('Add to your calendar:')} ${icsUrl(m.id,true)}`, `${t('Poll:')} ${shareLink(P.id)}`]);
+  return joinLines([...meetingLines(m), '', meetQsText(m), '', `${t('Add to your calendar:')} ${icsUrl(m.id,true)}`, `${t('Poll:')} ${shareLink(P.id)}`, '', appTipText()]);
 }
 // Every scheduled meeting in one text, for the Scheduled header's email / copy buttons.
 function allInviteText(ms){
-  return joinLines([t('Meetings: {title}',{title:P.data.poll.title}), '', ...ms.flatMap(m=>[...meetingLines(m,false), '']),
-    `${t('Add all to your calendar:')} ${icsUrl(null,true)}`, `${t('Subscribe (stays up to date):')} ${icsUrl(null,false).replace(/^https?:/,'webcal:')}`, `${t('Poll:')} ${shareLink(P.id)}`]);
+  return joinLines([t('Meetings: {title}',{title:P.data.poll.title}), '', ...ms.flatMap(m=>[...meetingLines(m,false), '', meetQsText(m), '']),
+    `${t('Add all to your calendar:')} ${icsUrl(null,true)}`, `${t('Subscribe (stays up to date):')} ${icsUrl(null,false).replace(/^https?:/,'webcal:')}`, `${t('Poll:')} ${shareLink(P.id)}`, '', appTipText()]);
 }
 // The phone's share sheet where there is one, else copy to the clipboard.
 function shareOrCopy(title,text){ if(navigator.share) navigator.share({title,text}).catch(()=>{}); else copy(text); }
@@ -14359,6 +14368,11 @@ function germanText(){ return {
 "Light": "Hell",
 "Dark": "Dunkel",
 "Add all to your calendar:": "Alle in deinen Kalender:",
+"Please answer before the meeting:": "Bitte beantworte vor dem Termin:",
+"required": "Pflicht",
+"… and {n} more": "… und {n} weitere",
+"Answer here:": "Hier beantworten:",
+"Tip: save when-who to your Home Screen and sign up free with your email to get notified when this changes: {url}": "Tipp: Leg when-who auf deinen Home-Bildschirm und melde dich kostenlos mit deiner E-Mail-Adresse an, dann bekommst du Bescheid, wenn sich etwas ändert: {url}",
 "Subscribe (stays up to date):": "Abonnieren (bleibt aktuell):",
 "Write all meetings in my own email app": "Alle Termine in meiner eigenen E-Mail-App schreiben",
 "Copy all meetings as text": "Alle Termine als Text kopieren",

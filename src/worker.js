@@ -23,6 +23,7 @@
 import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertStmts } from './notes.js';
 import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
 import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.js';
+import { meetingQuestions, questionCta, appPitch } from './meeting-mail.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -70,7 +71,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-NCSsTo275FyYFw19prz8l7kegt6yUVt3qjqa030OVsI=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-qd5nUM1JxzEsESPwiIvrpf9AWCtdsU+9tQLqSYwAL0o=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -3747,6 +3748,41 @@ const seriesFooter = (poll) => poll.lang === 'de'
   ? `\n\n—\nDu bekommst diese E-Mail, weil du an der Umfrage „${poll.title}“ teilnimmst. Um keine E-Mails mehr zu bekommen, entferne deine E-Mail-Adresse aus deiner Antwort in der Umfrage oder antworte auf diese E-Mail und bitte die Organisatorin oder den Organisator, dich von der Liste zu nehmen.`
   : `\n\n—\nYou're getting this because you're a participant in the poll “${poll.title}”. To stop these emails, remove your email from your answer in the poll, or reply to ask the organiser to take you off the list.`;
 
+// Addresses that belong to an account vs the rest (lower-cased), for emails where only guests get the app pitch.
+async function splitByAccount(env, emails) {
+  const list = [...new Set(emails.map((e) => String(e).toLowerCase()))], have = new Set();
+  for (let i = 0; i < list.length; i += 50) {
+    const part = list.slice(i, i + 50);
+    const { results } = await env.DB.prepare(`SELECT email AS e FROM users WHERE email IN (${part.map(() => '?').join(',')})`).bind(...part).all();
+    for (const r of results) have.add(r.e);
+  }
+  return { accounts: list.filter((e) => have.has(e)), guests: list.filter((e) => !have.has(e)) };
+}
+// The open questions of meeting mt as { label, req } (round placeholders filled in).
+const meetingQuestionItems = (poll, inst, mt) => meetingQuestions(questionsOf(inst), mt).map((q) => ({ label: roundText(q.label, poll, inst), req: !!q.req }));
+// The invitation email for one confirmed meeting: when / where, description, the meeting's open questions (call to action,
+// links to the Meetings tab) and, with pitch, a short Home Screen + account pitch for people without an account.
+function meetingInviteMail(poll, inst, mt, ans, { link, site, pitch = false }) {
+  const de = poll.lang === 'de', when = meetingWhen(mt, poll.lang), lang = de ? 'de' : 'en';
+  const L = de ? { when: 'Wann', where: 'Wo', map: 'Karte',
+    ics: 'Die Kalenderdatei ist angehängt. Öffne sie, um den Termin in deinen Kalender zu übernehmen.' }
+    : { when: 'When', where: 'Where', map: 'Map',
+      ics: 'The calendar file is attached. Open it to add the meeting to your calendar.' };
+  const cta = questionCta(lang, meetingQuestionItems(poll, inst, mt), `${link}&tab=meetings`);
+  const pt = pitch ? appPitch(lang, site) : null;
+  const text = [`${mt.title || poll.title}`, '', `${L.when}: ${when}`, mt.location ? `${L.where}: ${mt.location}\n${L.map}: https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}` : null,
+    cta ? '' : null, cta ? cta.text : null,
+    '', meetingDescText(poll, mt, ans, { link }), '', L.ics, pt ? '' : null, pt ? pt.text : null].filter((x) => x !== null).join('\n') + footer(poll);
+  const mapUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  const html = mailBlocks({ title: mt.title || poll.title, icon: poll.icon,
+    facts: [[L.when, when], mt.location && [L.where, mt.location, mapUrl(mt.location)]].filter(Boolean),
+    boxes: [cta && { label: `❓ ${cta.label}`, body: cta.body }],
+    sections: meetingSections(poll, mt, ans),
+    after: [L.ics, pt && { label: `📱 ${pt.label}`, body: pt.body, tone: 'note' }],
+    button: cta ? cta.button : { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' }, foot: footOf(footer(poll)) });
+  return { subject: `${mt.title || poll.title}: ${when}`, text, html };
+}
+
 async function sendInvite(request, env, url, id, iid, mid) {
   const poll = await loadPoll(env, id);
   await requireAdmin(request, env, poll, 'manage');
@@ -3761,22 +3797,17 @@ async function sendInvite(request, env, url, id, iid, mid) {
   const withMail = invited.filter((r) => r.email);
   if (!withMail.length) throw new HttpError(400, 'None of the invited people left an email address');
   const base = siteUrl(env, url.origin), link = `${base}/?p=${poll.id}`;
-  const de = poll.lang === 'de', when = meetingWhen(mt, poll.lang);
-  const L = de ? { when: 'Wann', where: 'Wo', map: 'Karte', who: 'Wer', all: 'Alle', poll: 'Umfrage',
-    ics: 'Die Kalenderdatei ist angehängt. Öffne sie, um den Termin in deinen Kalender zu übernehmen.' }
-    : { when: 'When', where: 'Where', map: 'Map', who: 'Who', all: 'Everyone', poll: 'Poll',
-      ics: 'The calendar file is attached. Open it to add the meeting to your calendar.' };
   const ans = mt.inc ? meetingAnswerText(poll, inst, mt, await answerData(env, inst)) : '', texts = new Map(ans ? [[mt.id, ans]] : []);
-  const text = [`${mt.title || poll.title}`, '', `${L.when}: ${when}`, mt.location ? `${L.where}: ${mt.location}\n${L.map}: https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}` : null,
-    '', meetingDescText(poll, mt, ans, { link }), '', L.ics].filter((x) => x !== null).join('\n') + footer(poll);
-  const mapUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
-  const html = mailBlocks({ title: mt.title || poll.title, icon: poll.icon,
-    facts: [[L.when, when], mt.location && [L.where, mt.location, mapUrl(mt.location)]].filter(Boolean),
-    sections: meetingSections(poll, mt, ans), after: L.ics,
-    button: { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' }, foot: footOf(footer(poll)) });
   const ics = buildIcs(poll, [mt], link, texts);
-  const sent = await sendMail(env, poll, { to: withMail.map((r) => r.email), subject: `${mt.title || poll.title}: ${when}`, text, html,
-    attachments: [{ content: enc.encode(ics), filename: 'invite.ics', type: 'text/calendar', disposition: 'attachment' }], quota: true });
+  const attachments = [{ content: enc.encode(ics), filename: 'invite.ics', type: 'text/calendar', disposition: 'attachment' }];
+  // People with an account get it without the Home Screen / account pitch (BCC: one body per group).
+  const { accounts, guests } = await splitByAccount(env, withMail.map((r) => r.email));
+  let sent = 0;
+  for (const [to, pitch] of [[accounts, false], [guests, true]]) {
+    if (!to.length) continue;
+    const { subject, text, html } = meetingInviteMail(poll, inst, mt, ans, { link, site: base, pitch });
+    sent += await sendMail(env, poll, { to, subject, text, html, attachments, quota: true });
+  }
   mt.sentAt = now();
   await env.DB.prepare('UPDATE instances SET meetings = ? WHERE id = ?').bind(JSON.stringify(meetings), iid).run();
   return json({ ok: true, sent, missing: invited.filter((r) => !r.email).map((r) => r.name) });
@@ -3794,8 +3825,9 @@ async function sendAllMeetings(request, env, url, id) {
   const extra = Array.isArray(b.emails) ? b.emails.filter((x) => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter(Boolean) : [];
   if (ids.length > 500 || extra.length > 50) throw new HttpError(400, 'Too many people');
   if (extra.some((e) => !EMAIL_RE.test(e))) throw new HttpError(400, 'Invalid email');
-  const { results } = await env.DB.prepare('SELECT id, meetings, questions FROM instances WHERE poll_id = ? ORDER BY seq').bind(id).all();
+  const { results } = await env.DB.prepare('SELECT id, meetings, questions, start_date, end_date FROM instances WHERE poll_id = ? ORDER BY seq').bind(id).all();
   const meetings = results.flatMap((i) => JSON.parse(i.meetings || '[]')).filter((mt) => !mt.proposed);
+  const roundOf = new Map(results.flatMap((i) => JSON.parse(i.meetings || '[]').map((mt) => [mt.id, i])));
   if (!meetings.length) throw new HttpError(400, 'There are no meetings yet');
   const texts = await meetingAnswerTexts(env, poll, results);
   const want = new Set(ids);
@@ -3826,25 +3858,44 @@ async function sendAllMeetings(request, env, url, id) {
   const lastDay = (mt) => (mt.repeat ? mt.repeat.until || '9999-12-31' : mt.endDate || mt.date);
   const sorted = [...meetings].sort((x, y) => meetingStart(x).localeCompare(meetingStart(y)) || (x.start || 0) - (y.start || 0));
   const upcoming = sorted.filter((mt) => lastDay(mt) >= today), past = sorted.length - upcoming.length;
-  const block = (mt) => [`▪ ${mt.title || poll.title}`, `  ${meetingWhen(mt, poll.lang)}`, mt.location ? `  ${L.where}: ${mt.location}` : null, '',
-    '  ' + meetingDescText(poll, mt, texts.get(mt.id), { pollDesc: false }).replace(/\n/g, '\n  ').replace(/\n  \n/g, '\n\n')]
-    .filter((x) => x !== null).join('\n');
-  const text = [message || null, message ? '' : null, L.head(sorted.length), '', (upcoming.length ? upcoming : sorted).map(block).join('\n\n'),
-    upcoming.length && past ? '\n' + L.past(past) : null, '', L.ics, '', L.sub, feed.replace(/^https?:/, 'webcal:'), `${L.google}: ${feed}`, '', `${L.poll}: ${link}`]
-    .filter((x) => x !== null).join('\n') + L.footer;
+  // The open questions of each upcoming meeting, as a call to action on its card.
+  const qhref = `${link}&tab=meetings`;
+  const ctaOf = new Map(upcoming.map((mt) => [mt.id, roundOf.get(mt.id) && questionCta(de ? 'de' : 'en', meetingQuestionItems(poll, roundOf.get(mt.id), mt), qhref)]));
+  const block = (mt) => { const cta = ctaOf.get(mt.id);
+    return [`▪ ${mt.title || poll.title}`, `  ${meetingWhen(mt, poll.lang)}`, mt.location ? `  ${L.where}: ${mt.location}` : null, '',
+      '  ' + meetingDescText(poll, mt, texts.get(mt.id), { pollDesc: false }).replace(/\n/g, '\n  ').replace(/\n  \n/g, '\n\n'),
+      cta ? '\n  ' + `❓ ${cta.label}\n${cta.body}`.replace(/\n/g, '\n  ') : null]
+      .filter((x) => x !== null).join('\n'); };
+  const anyQ = [...ctaOf.values()].some(Boolean);
   const shown = upcoming.length ? upcoming : sorted;
-  const html = mailBlocks({ title: poll.title, icon: poll.icon, intro: L.head(sorted.length),
-    boxes: [message && { label: de ? 'Nachricht' : 'Message', body: message, tone: 'note' }],
-    cards: shown.map((mt) => ({ title: mt.title || poll.title,
-      facts: [[de ? 'Wann' : 'When', meetingWhen(mt, poll.lang)],
-        mt.location && [L.where, mt.location, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}`]].filter(Boolean),
-      sections: meetingSections(poll, mt, texts.get(mt.id), { pollDesc: false }) })),
-    after: [upcoming.length && past ? L.past(past) : null, L.ics,
-      { label: de ? 'Abonnieren' : 'Subscribe', body: `${L.sub}\n${feed.replace(/^https?:/, 'webcal:')}\n\n${L.google}:\n${feed}` }],
-    button: { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' }, foot: footOf(L.footer) });
+  const pt = appPitch(de ? 'de' : 'en', base);
+  const build = (pitch) => ({
+    text: [message || null, message ? '' : null, L.head(sorted.length), '', shown.map(block).join('\n\n'),
+      upcoming.length && past ? '\n' + L.past(past) : null, anyQ ? '' : null, anyQ ? `${de ? 'Fragen beantworten' : 'Answer the questions'}: ${qhref}` : null,
+      '', L.ics, '', L.sub, feed.replace(/^https?:/, 'webcal:'), `${L.google}: ${feed}`, '', `${L.poll}: ${link}`, pitch ? '' : null, pitch ? pt.text : null]
+      .filter((x) => x !== null).join('\n') + L.footer,
+    html: mailBlocks({ title: poll.title, icon: poll.icon, intro: L.head(sorted.length),
+      boxes: [message && { label: de ? 'Nachricht' : 'Message', body: message, tone: 'note' }],
+      cards: shown.map((mt) => { const cta = ctaOf.get(mt.id);
+        return { title: mt.title || poll.title,
+          facts: [[de ? 'Wann' : 'When', meetingWhen(mt, poll.lang)],
+            mt.location && [L.where, mt.location, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}`]].filter(Boolean),
+          sections: [...meetingSections(poll, mt, texts.get(mt.id), { pollDesc: false }), cta && { label: `❓ ${cta.label}`, body: cta.body }].filter(Boolean) }; }),
+      after: [upcoming.length && past ? L.past(past) : null, L.ics,
+        { label: de ? 'Abonnieren' : 'Subscribe', body: `${L.sub}\n${feed.replace(/^https?:/, 'webcal:')}\n\n${L.google}:\n${feed}` },
+        pitch && { label: `📱 ${pt.label}`, body: pt.body, tone: 'note' }],
+      button: anyQ ? { href: qhref, label: de ? 'Fragen beantworten' : 'Answer the questions' } : { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' },
+      foot: footOf(L.footer) }),
+  });
   const name = poll.title.replace(/[^\w\- ]+/g, '').trim() || 'meetings';
-  const sent = await sendMail(env, poll, { to, subject: L.subject, text, html, quota: true,
-    attachments: [{ content: enc.encode(buildIcs(poll, sorted, link, texts)), filename: `${name}.ics` }] });
+  const attachments = [{ content: enc.encode(buildIcs(poll, sorted, link, texts)), filename: `${name}.ics` }];
+  // People with an account get it without the Home Screen / account pitch (BCC: one body per group).
+  const { accounts, guests } = await splitByAccount(env, to);
+  let sent = 0;
+  for (const [list, pitch] of [[accounts, false], [guests, true]]) {
+    if (!list.length) continue;
+    sent += await sendMail(env, poll, { to: list, subject: L.subject, quota: true, attachments, ...build(pitch) });
+  }
   return json({ ok: true, sent, missing });
 }
 

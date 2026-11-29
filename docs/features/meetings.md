@@ -8,6 +8,13 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   The Worker renders it live (`meetingAnswerText`, data from `answerData`, `meetingAnswerTexts` for several rounds) into the .ics DESCRIPTION,
   the invite / Email all emails and `answersText` on meetings in `GET /api/polls/:id` (card block, `descOf` for copy/share, MCP `from_answers`).
   Shown to everyone who gets the meeting, even when answers are hidden (the editor warns).
+- **Invitation emails** (`POST …/meetings/:mid/send` → `sendInvite` / `meetingInviteMail`, `POST /api/polls/:id/meetings/send` →
+  `sendAllMeetings`; text parts in `src/meeting-mail.js`): the meeting's open questions (`meetingQuestions`: linked to it, or asked
+  before each meeting; not closed) as a call to action (`questionCta`: up to 5 labels, "(required)", "… and N more"), whose
+  **Answer the questions** button (`?p=<id>&tab=meetings`) replaces Open poll. People without an account (`splitByAccount`: address not in
+  `users`) get a second message with `appPitch`: why (notified on changes, one calendar, Inbox), Home Screen / Install steps per device and
+  sign-up at `/?account` (guest answers with that address move in via `claimGuestRows`). Accounts get the same email without it.
+  The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and a one-line tip (`appTipText`).
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`
