@@ -29,9 +29,9 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [page-ux](docs/features/page-ux.md): guided tour + demos, To do strip, swipe to close, undo / redo
 - Also: [design](docs/design.md) (UI conventions) and [constitution](docs/constitution.md) (non-negotiables).
 
-## Proposals
-When a design / feature / approach prompt includes my own ideas, follow the `two-options` skill: show your own proposal and one built on my ideas,
-compare them, recommend one, and build only the one I pick. Not for plain instructions, obvious fixes, or when I say "exactly like this".
+## Way of working
+General practices (check before done, feature specs, two-option proposals, no push) come from the `ai-practices` plugin
+(`~/workspace/claude-plugins/plugins/ai-practices`); this project's settings for it are in `.claude/practices.json`.
 
 ## Commands
 - `npm install` once.
