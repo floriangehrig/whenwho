@@ -41,20 +41,25 @@ Internal names avoid the existing To do card / strip (`todo*`, `td*`): the type 
   rounds and rounds that ended in the last 14 days. That count is in `/api/me/badge` too. `todoWords` has `tasks`.
 
 ## Page (`public/index.html`)
-- `qBody` → `qTasks(q)`: one live view for Fill in and Results. Each item row shows:
-  - its label
-  - a slots counter ("1 of 2 left" / "Full")
-  - chips of the people who took it (✓ done, person-plus = assigned)
-  - **I'll do it** / **Drop** buttons
-  - a done checkbox on my own items
-  - for organisers, an Assign ▾ person picker and × on chips
+Mockup: `docs/mockups/questions-and-todos.html`.
+- `qBody` → `qTasks(q)`: one live view for Fill in and Results. Each item row (`.qopt.tk`, a grid) shows:
+  - **I'll do it** / **Drop** as the box + text (`.qpick`; a lock instead of the tick on items the organiser gave me)
+  - one status on the right (`.tk-st`): my **Done** toggle (`.tk-d`) on items I took, else "Done" when everyone ticked it, else the slots
+    counter ("1 of 2 left" / "Full", `.tk-n`)
+  - on the line under the text (`.tk-ps`): chips of the people who took it (✓ done, person-plus = assigned), my slots left, and for
+    organisers a dashed **+** (`[data-tkpick]`, "Assign to…" when nobody has it) and × for items that can be removed
 
+  The **+** opens the person picker (`tkPickOpen`, dialog `#tkpdlg`: a bottom sheet on phones, search from 7 people, multi-select up to
+  the slots, `P.qparts`). Done assigns the newly ticked people and takes off the unticked ones (`tkSetPeople` → `assign` / `unassign`).
   "Add a to-do" (with a slots stepper) sits at the bottom. Every tap calls `/tasks` right away (`qTaskAct`). A 409 shows a toast and redraws.
-- **Editor:** the type **To-dos** has a slots field per option and the "People can add their own" switch. Tile icon ✅ "To-dos". `qSummary` shows "3 of 6 taken".
+- **Editor:** the type **To-dos** has per item: text, People needed (slots) and, for organisers outside the New poll page, an assign
+  slot (`[data-qeas]`, avatars of who has it) that opens the same picker. Picks wait in `P.qedit.asg = { oid: [pid] }` and are applied
+  after the list is saved (`qeAsgSave`, also for new lists and new items). Plus the "People can add their own" switch. Items / options
+  sit in one box of 48px rows; on phones the switches are a one-column list. Tile icon ✅ "To-dos". `qSummary` shows "3 of 6 taken".
 - **Your part:** `todoList` / `todoSteps` key `tasks` ("To-dos · n") jumps to the first list with an open item. The home To do card handles the kind `tasks`.
 
-- **Phones (≤ 560px):** the item's text takes the whole first line; the counter, Done, Assign ▾ and × sit on a second line under it
-  (indented like the people chips, 36px touch targets; the Assign menu opens to the right). The add row (`.qadd.tkadd`) puts People needed and ＋
+- **Phones (≤ 560px):** the item's text takes the whole first line; my Done goes under it, then the people line (36px touch targets).
+  In the editor, an item's slots / assign / × go on a second line under its text. The add row (`.qadd.tkadd`) puts People needed and ＋
   under the text field.
 
 ## Templates
@@ -72,6 +77,7 @@ slots only when set, so older signatures stay the same and unedited copies follo
 7. `assign` logs `task_assigned` with `tagged` = the assignee's account. A guest with an email gets a mail.
 8. `/api/me/todo` lists `tasks` until they're ticked done.
 9. With `hide_results`, a guest still gets `form.taken` but no rows.
-10. In the browser, an owner creates a To-dos list. A guest takes an item, sees "To-dos · 1" in Your part, and ticks it done. The owner assigns an item to the guest.
+10. In the browser, an owner creates a To-dos list. A guest takes an item, sees "To-dos · 1" in Your part, and ticks it done. The owner assigns an item to the guest from the person picker.
 11. A To-dos template with slots in Settings → Questions is copied with its slots into new meetings (Apply on) and new rounds; slots 0 / 100 give 400.
 12. At 375px wide, a to-do list doesn't scroll sideways and each item's text has the full row.
+13. In the editor, the owner adds an item and gives it to a guest with the assign slot; after Save the guest has it, marked as assigned.

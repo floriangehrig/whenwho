@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Questions &amp; To-dos, phone-first (mockup)</title>
+<!-- Mockup only. Tokens copied from public/index.html (:root + dark). Static data, a little JS to click through. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-hover:#1849D6; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --ifn:#3BA9A0; --ifn-ink:#1F716B; --ifn-bg:#E0F3F1; --no:#D64545; --no-bg:#FBE6E6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+  --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-hover:#6A93FF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-bg:#123526; --maybe:#E8A317; --maybe-bg:#3A2E12; --maybe-ink:#E8C36A;
+  --ifn:#3BB5AB; --ifn-ink:#6FD3C9; --ifn-bg:#123332; --no:#E86A6A; --no-bg:#3D1E22;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none}
+
+/* page scaffold */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);background:var(--brand);color:#fff}
+.top h1{font-size:15px;margin:0;flex:1}
+.top button{font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.intro{max-width:900px;margin:var(--s5) auto 0;padding:0 var(--s5);color:var(--ink-2);font-size:13.5px}
+.intro b{color:var(--ink)}
+.part{max-width:1700px;margin:0 auto;padding:var(--s5) var(--s5) 0}
+.part>h2{font-size:17px;margin:0 0 var(--s1)} .part>p{margin:0;color:var(--muted);font-size:13px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s4) 0 var(--s5)}
+.col{width:375px;max-width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+.col>h3{margin:0;font-size:15px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.notes{font-size:12.5px;color:var(--ink-2);margin:0;padding-left:18px} .notes li{margin:3px 0}
+.notes .pro::marker{content:'＋ ';color:var(--yes)} .notes .con::marker{content:'− ';color:var(--no)}
+.rec{align-self:flex-start;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--yes-bg);color:var(--yes)}
+
+/* phone frame */
+.phone{position:relative;width:375px;max-width:100%;height:720px;background:var(--bg);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.ph-bar{flex:none;display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4) var(--s2);background:var(--card);border-bottom:1px solid var(--line)}
+.ph-bar b{font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{flex:none;display:flex;gap:2px;padding:0 var(--s3);background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs span{padding:10px var(--s2);font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs span.on{color:var(--accent);border-color:var(--accent)}
+.ph-body{flex:1;overflow-y:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.ph-body>*{flex:none}
+
+/* shared pieces */
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+.ib:hover{background:var(--sunken);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);min-height:40px;padding:0 var(--s4);border-radius:10px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.grow{flex:1}
+.tile{flex:none;width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent);font-size:16px}
+.tile.lg{width:44px;height:44px;border-radius:12px;font-size:22px}
+.pill{flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 var(--s2);border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;background:var(--sunken);border:1px solid var(--line);color:var(--ink-2)}
+.pill.warn{background:var(--maybe-bg);border-color:color-mix(in srgb,var(--maybe) 35%,transparent);color:var(--maybe-ink)}
+.pill.ok{background:var(--yes-bg);border-color:color-mix(in srgb,var(--yes) 35%,transparent);color:var(--yes)}
+.pill.full{color:var(--muted)}
+.pill svg{width:13px;height:13px}
+.av{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--c,var(--accent));box-shadow:0 0 0 2px var(--card)}
+.av.c1{--c:#7C5CFF}.av.c2{--c:#E0663D}.av.c3{--c:#12A150}.av.c4{--c:#C2418F}.av.c5{--c:#2B8FB8}.av.me{--c:var(--accent)}
+.avs{display:inline-flex;align-items:center} .avs .av+.av{margin-left:-6px}
+.av.add{background:transparent;color:var(--muted);box-shadow:none;border:1.5px dashed var(--line-strong);cursor:pointer;width:28px;height:28px;font-size:15px}
+.av.add:hover{border-color:var(--accent);color:var(--accent)}
+.av.lg{width:28px;height:28px;font-size:11px}
+.av.done{position:relative} .av.done::after{content:'';position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:var(--yes);box-shadow:0 0 0 2px var(--card)}
+
+/* question card — tile · title · sub-line · chevron; body indented under the title */
+.qc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.qh{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;column-gap:10px;width:100%;padding:var(--s3);border:0;background:none;text-align:left;cursor:pointer}
+.qt{display:flex;flex-direction:column;min-width:0}
+.qt b{font-size:14.5px;font-weight:650;line-height:1.3}
+.qt>span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt>span svg{width:13px;height:13px;color:var(--yes)}
+.qh .cv{color:var(--muted);transition:transform .15s} .qc.open .qh .cv{transform:rotate(180deg)}
+.qb{display:none;flex-direction:column;gap:6px;padding:0 var(--s3) var(--s3) 54px}
+.qc.open .qb{display:flex}
+.req{color:var(--no);font-weight:700}
+.opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:44px;padding:0 var(--s3);border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;position:relative;overflow:hidden}
+.opt .bar{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 7%,transparent);pointer-events:none}
+.opt .n{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt.on{border-color:var(--accent)}
+.mark{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;background:var(--card);position:relative}
+.mark.box{border-radius:6px}
+.opt.on .mark{border-color:var(--accent);background:var(--accent);color:#fff}
+.mark svg{width:13px;height:13px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.yn button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;cursor:pointer}
+.yn button.on{border-color:var(--yes);background:var(--yes-bg);color:var(--yes)}
+.txt{width:100%;min-height:44px;padding:10px var(--s3);border:1px solid var(--line-strong);border-radius:10px;background:var(--card)}
+.sendbar{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s3);background:var(--card);border-top:1px solid var(--line)}
+.sendbar span{flex:1;font-size:12.5px;color:var(--muted)}
+
+/* to-do rows: box · label · status on one line; people on the second, same indent */
+.tl{display:flex;flex-direction:column}
+.tk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"box lab st" ". ppl ppl";column-gap:10px;row-gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tk:first-child{border-top:0}
+.tk .box{grid-area:box;width:28px;height:28px;border-radius:8px;border:2px solid var(--line-strong);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;padding:0}
+.tk .box svg{width:15px;height:15px}
+.tk.mine .box{background:var(--accent);border-color:var(--accent)}
+.tk.full:not(.mine) .box{background:var(--empty);border-style:dashed;cursor:not-allowed}
+.tk .lab{grid-area:lab;font-weight:550;min-width:0;overflow-wrap:anywhere}
+.tk.full:not(.mine) .lab{color:var(--muted)}
+.tk.isdone .lab{text-decoration:line-through;color:var(--muted)}
+.tk .st{grid-area:st}
+.tk .ppl{grid-area:ppl;display:flex;align-items:center;gap:var(--s2);min-height:24px;font-size:12.5px;color:var(--muted);min-width:0}
+.tk .ppl .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .ppl:empty{display:none}
+.dn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer}
+.dn .ring{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center}
+.dn .ring svg{width:10px;height:10px;opacity:0}
+.dn.on{border-color:var(--yes);background:var(--yes-bg);color:var(--yes)} .dn.on .ring{background:var(--yes);border-color:var(--yes);color:#fff} .dn.on .ring svg{opacity:1}
+.addrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;column-gap:10px;align-items:center;padding:10px 0 0;border-top:1px solid var(--line)}
+.addrow .plus{width:28px;height:28px;border-radius:8px;border:2px dashed var(--line-strong);display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.addrow input{min-width:0;height:40px;border:0;border-bottom:1px solid var(--line-strong);background:none;padding:0;outline:none}
+.addrow input:focus{border-color:var(--accent)}
+.slot{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 var(--s2);border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.slot svg{width:14px;height:14px;color:var(--muted)}
+.lhead{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}
+.lhead .prog{flex:1;height:6px;border-radius:3px;background:var(--empty);overflow:hidden}
+.lhead .prog i{display:block;height:100%;background:var(--yes);border-radius:3px}
+.lhead small{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* bottom sheet */
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.42);z-index:5;display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:88%;display:none;flex-direction:column;background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-pop)}
+.phone.sheet-on .scrim{display:block} .phone.sheet-on .sheet{display:flex}
+.sheet.always{display:flex} .scrim.always{display:block}
+.grab{flex:none;width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:8px auto 0}
+.sh-h{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4) var(--s3)}
+.sh-h b{flex:1;font-size:16px}
+.sh-b{flex:1;overflow-y:auto;padding:0 var(--s4) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+.sh-b>*{flex:none}
+.sh-f{flex:none;display:flex;gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line);background:var(--card)}
+.search{display:flex;align-items:center;gap:var(--s2);height:40px;padding:0 var(--s3);border-radius:10px;background:var(--sunken);border:1px solid var(--line);color:var(--muted)}
+.search input{flex:1;border:0;background:none;outline:none;min-width:0}
+.plist{display:flex;flex-direction:column}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:var(--s3);min-height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow small{display:block;color:var(--muted);font-size:12px}
+.prow .mark{border-radius:6px}
+.prow.on .mark{border-color:var(--accent);background:var(--accent);color:#fff}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:var(--s2)}
+.lbl .pill{text-transform:none;letter-spacing:0}
+
+/* editor */
+.ed-top{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:var(--s3);align-items:center}
+.ed-title{width:100%;height:44px;border:0;border-bottom:2px solid var(--line-strong);background:none;font-size:17px;font-weight:650;outline:none;padding:0}
+.ed-title:focus{border-color:var(--accent)}
+.ed-note{width:100%;height:36px;border:0;background:none;color:var(--ink-2);outline:none;padding:0;margin-top:2px}
+.typechip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--sunken);font-size:13px;font-weight:650;cursor:pointer;align-self:flex-start}
+.items{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.it{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto 28px;column-gap:6px;align-items:center;min-height:52px;padding:0 6px 0 8px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.it .grip{color:var(--line-strong);cursor:grab} .it .grip svg{width:14px;height:14px}
+.it input{min-width:0;height:44px;border:0;background:none;outline:none;padding:0 4px;font-weight:550}
+.it .x{width:28px;height:28px;border:0;background:none;color:var(--muted);border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.it .x svg{width:14px;height:14px}
+.it .slot{height:30px;padding:0 7px}
+.it .who{display:inline-flex;align-items:center;cursor:pointer;min-width:28px;justify-content:center}
+.it.mark-it input{padding-left:0}
+.it.opt-it{grid-template-columns:16px 20px minmax(0,1fr) 28px}
+.it.sec{background:var(--sunken);grid-template-columns:16px minmax(0,1fr) 28px;min-height:40px}
+.it.sec input{font-size:12.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2);height:36px}
+.add-it{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s3);border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font-weight:650;cursor:pointer;text-align:left;width:100%}
+.add-it small{margin-left:auto;font-weight:500;color:var(--muted);font-size:12px}
+.add-it.two{display:grid;grid-template-columns:1fr 1fr;padding:0} .add-it.two button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border:0;background:none;color:var(--accent);font-weight:650;cursor:pointer} .add-it.two button+button{border-left:1px solid var(--line);color:var(--ink-2)}
+.set{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.sr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:var(--s3);align-items:center;min-height:48px;padding:0 var(--s3);border-top:1px solid var(--line);cursor:pointer}
+.sr:first-child{border-top:0}
+.sr>svg{color:var(--muted)}
+.sr .v{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;max-width:150px;white-space:nowrap}
+.sr .v span{overflow:hidden;text-overflow:ellipsis}
+.sr .v svg{width:14px;height:14px}
+.sw{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line-strong);transition:background .15s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm);transition:left .15s}
+.sw.on{background:var(--accent)} .sw.on::after{left:19px}
+.hint{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hint svg{width:14px;height:14px;color:var(--accent)}
+.devnote{font-size:12px;color:var(--ink-2);background:var(--maybe-bg);border:1px dashed color-mix(in srgb,var(--maybe) 50%,transparent);border-radius:10px;padding:var(--s2) var(--s3)}
+
+/* sections & filters */
+.tb{display:flex;flex-direction:column;gap:var(--s2)}
+.seg{display:flex;gap:2px;background:var(--empty);border:1px solid var(--line);padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 0 auto;font-size:12.5px;font-weight:600;border:0;background:transparent;color:var(--muted);height:30px;padding:0 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .c{font-size:11px;opacity:.75}
+.chip svg{width:14px;height:14px}
+.secs{display:flex;flex-direction:column;gap:var(--s3)}
+.sh{display:flex;align-items:center;gap:var(--s2);width:100%;padding:6px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--muted);font-size:13px}
+.sh b{color:var(--ink);font-weight:650}
+.sh .cnt{font-size:11.5px;font-weight:650;min-width:20px;padding:0 6px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);text-align:center}
+.sh .cv{margin-left:auto;transition:transform .15s}
+.sec.shut .sh .cv{transform:rotate(-90deg)} .sec.shut .sb{display:none}
+.sec .sb{display:flex;flex-direction:column;gap:6px;padding-top:var(--s2)}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:10px var(--s3);border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.row .qt b{font-size:14px}
+.empty{padding:var(--s4);text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-strong);border-radius:12px}
+.lsec{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) 0 var(--s1);border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.lsec .cv{margin-left:auto;transition:transform .15s} .lsec.shut .cv{transform:rotate(-90deg)}
+.lsec .pill{text-transform:none;letter-spacing:0}
+
+@media (max-width:420px){
+  .part{padding:var(--s4) var(--s3) 0}
+  .phone{border-radius:0;border-left:0;border-right:0;height:680px}
+}
+@media (max-width:360px){ .qb{padding-left:var(--s3)} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 010 6.4M18.5 14.8c1.6.9 2.6 2.6 3 5.2"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1-4 4.2-6 8-6s7 2 8 6"/></g></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></g></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sec" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="top"><h1>Questions &amp; To-dos · phone-first mockup</h1><button type="button" id="theme">Light / dark</button></header>
+
+<p class="intro"><b>What's wrong now:</b> cards, editor fields and to-do rows each use their own spacing; on phones the to-do buttons
+(counter, Done, Assign, ×) wrap onto a loose second line, and you can only assign to-dos after the list is saved.
+<b>The idea:</b> one grid for everything (tile 32 · text · one thing on the right; details indented under the text), 44px touch rows,
+pickers as bottom sheets, and the editor as a sheet with an <i>Items</i> list and a <i>Settings</i> list. Everything below is clickable.</p>
+
+<!-- ============ PART 1: answering ============ -->
+<section class="part">
+  <h2>1 · Answering</h2>
+  <p>Same card anatomy as the new meeting-card questions (`.mqx.c`), so the tab and the cards match.</p>
+  <div class="cols">
+
+    <div class="col">
+      <h3>Questions tab<small>Participant · Fill in</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><b>Summer barbecue</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions · 2</span><span>People</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open" data-fold>
+            <button class="qh" type="button"><span class="tile">🍽️</span><span class="qt"><b>Diet? <span class="req">*</span></b><span>Pick one · 6 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></button>
+            <div class="qb" data-radio>
+              <div class="opt on"><i class="bar" style="width:50%"></i><span class="mark"><svg><use href="#i-check"/></svg></span><span>Anything</span><span class="n">3</span></div>
+              <div class="opt"><i class="bar" style="width:33%"></i><span class="mark"></span><span>Vegetarian</span><span class="n">2</span></div>
+              <div class="opt"><i class="bar" style="width:17%"></i><span class="mark"></span><span>Vegan</span><span class="n">1</span></div>
+            </div>
+          </div>
+          <div class="qc open" data-fold>
+            <button class="qh" type="button"><span class="tile">🚗</span><span class="qt"><b>Can you drive others?</b><span>Yes / no · 4 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></button>
+            <div class="qb"><div class="yn" data-yn><button type="button">Yes</button><button type="button">No</button></div></div>
+          </div>
+          <div class="qc" data-fold>
+            <button class="qh" type="button"><span class="tile">✅</span><span class="qt"><b>Who brings what</b><span><svg><use href="#i-check"/></svg>You took 1 · 4 of 7 taken</span></span><svg class="cv"><use href="#i-chev"/></svg></button>
+            <div class="qb"><div class="hint">Opens the to-do list (next column).</div></div>
+          </div>
+          <div class="qc" data-fold>
+            <button class="qh" type="button"><span class="tile">💬</span><span class="qt"><b>Anything else we should know?</b><span>Short text · optional</span></span><svg class="cv"><use href="#i-chev"/></svg></button>
+            <div class="qb"><input class="txt" type="text" placeholder="Your answer"></div>
+          </div>
+        </div>
+        <div class="sendbar"><span>1 change not sent</span><button class="btn primary" type="button"><svg><use href="#i-check"/></svg>Send</button></div>
+      </div>
+      <ul class="notes">
+        <li>Every card: tile · title · one muted sub-line (type + status) · chevron. Answers start under the title, not under the tile.</li>
+        <li>Options are 44px rows with the count and a faint bar inside the row — no separate Results view needed for simple polls.</li>
+        <li>Send bar sticks to the bottom; it only says what's unsent.</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <h3>To-do list<small>Participant</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><b>Summer barbecue</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions · 2</span><span>People</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">✅</span><span class="qt"><b>Who brings what</b><span>People can add their own</span></span><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+            <div class="qb" style="padding-left:var(--s3)">
+              <div class="lhead"><div class="prog"><i style="width:57%"></i></div><small>4 of 7 taken</small></div>
+              <div class="tl" data-tasks="p"></div>
+              <div class="addrow"><span class="plus"><svg><use href="#i-plus"/></svg></span><input type="text" placeholder="Add a to-do" data-addin="p"><button class="slot" type="button" data-slot><svg><use href="#i-users"/></svg><span>1</span></button><button class="ib" type="button" data-add="p" aria-label="Add"><svg><use href="#i-plus"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Row = box · text · one status on the right. The text always gets the whole middle — no wrapping buttons.</li>
+        <li>Tap the box to take it. Once it's yours the right side turns into <b>○ Done</b>; status (“1 of 2 left”) moves to the people line.</li>
+        <li>People are avatars + names on line two, at the same indent. A green dot = they ticked it done.</li>
+        <li>An item the organiser gave you shows a lock instead of the box (you can tick it done, not drop it).</li>
+        <li>The <b>👥 1</b> chip on the add row cycles 1 → 2 → 3 → ∞ (long-press for a number).</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <h3>To-do list<small>Organiser · assign from the row</small></h3>
+      <div class="phone" id="orgPhone">
+        <div class="ph-bar"><button class="ib" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><b>Summer barbecue</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>People</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">✅</span><span class="qt"><b>Who brings what</b><span>2 unassigned · 1 done</span></span><button class="ib" type="button" aria-label="Edit"><svg><use href="#i-note"/></svg></button></div>
+            <div class="qb" style="padding-left:var(--s3)">
+              <div class="lhead"><div class="prog"><i style="width:57%"></i></div><small>4 of 7 taken</small></div>
+              <div class="tl" data-tasks="o"></div>
+            </div>
+          </div>
+        </div>
+        <div class="scrim" data-close></div>
+        <div class="sheet" id="pickSheet">
+          <div class="grab"></div>
+          <div class="sh-h"><b id="pickTitle">Assign “Drinks”</b><button class="ib" type="button" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+          <div class="sh-b">
+            <div class="hint"><svg><use href="#i-users"/></svg><span id="pickHint">Needs 2 people · 1 picked</span></div>
+            <label class="search"><svg><use href="#i-search"/></svg><input type="text" placeholder="Search people"></label>
+            <div class="plist" id="pickList"></div>
+          </div>
+          <div class="sh-f"><button class="btn grow" type="button" data-close>Cancel</button><button class="btn primary grow" type="button" data-close>Assign</button></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>The dashed <b>＋</b> at the end of the people line is the assign slot — tap it (try it).</li>
+        <li>Picker is a bottom sheet: search, multi-select, it knows the slots (“Needs 2 · 1 picked”). Untick to take someone off.</li>
+        <li>No more Assign ▾ / × buttons sitting next to each row.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ PART 2: editing ============ -->
+<section class="part">
+  <h2>2 · Creating and editing</h2>
+  <p>The editor becomes a bottom sheet on phones (a centred dialog on desktop): header, an <i>Items</i> list, a <i>Settings</i> list, sticky Save.</p>
+  <div class="cols">
+
+    <div class="col">
+      <h3>New to-do list<small>Organiser · assign while creating</small></h3>
+      <div class="phone" id="edPhone">
+        <div class="ph-bar"><b>Summer barbecue</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>People</span></div>
+        <div class="ph-body"></div>
+        <div class="scrim always"></div>
+        <div class="sheet always">
+          <div class="grab"></div>
+          <div class="sh-h"><b>New question</b><button class="ib" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+          <div class="sh-b">
+            <button class="typechip" type="button">✅ To-dos <svg><use href="#i-chev"/></svg></button>
+            <div>
+              <div class="ed-top"><span class="tile lg">🍖</span><input class="ed-title" type="text" value="Who brings what"></div>
+              <input class="ed-note" type="text" placeholder="Note (optional)" style="padding-left:56px">
+            </div>
+            <div class="lbl">Items <span class="pill" id="edCount">4</span></div>
+            <div class="items" id="edItems"></div>
+            <div class="hint"><svg><use href="#i-user"/></svg>Tap ＋ on an item to give it to someone now.</div>
+            <div class="lbl">Settings</div>
+            <div class="set">
+              <div class="sr"><svg><use href="#i-cal"/></svg><span>Applies to</span><span class="v"><span>Whole poll</span><svg><use href="#i-right"/></svg></span></div>
+              <div class="sr"><svg><use href="#i-users"/></svg><span>Who can answer</span><span class="v"><span>Everyone</span><svg><use href="#i-right"/></svg></span></div>
+              <div class="sr"><svg><use href="#i-note"/></svg><span>Questionnaire</span><span class="v"><span>None</span><svg><use href="#i-right"/></svg></span></div>
+            </div>
+            <div class="set">
+              <div class="sr" data-sw><svg><use href="#i-plus"/></svg><span>People can add their own</span><i class="sw on"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-bell"/></svg><span>Required (take at least one)</span><i class="sw"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-lock"/></svg><span>Only I see who took what</span><i class="sw"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-repeat"/></svg><span>Ask again in new rounds</span><i class="sw on"></i></div>
+            </div>
+            <div class="devnote"><b>Build note:</b> on Save the page sends each item's people along (<code>options[].pids</code>, written like
+              <code>act:assign</code>) — or fires <code>assign</code> calls right after <code>saveQuestions</code>. Pick when building.</div>
+          </div>
+          <div class="sh-f"><button class="btn grow" type="button">Cancel</button><button class="btn primary grow" type="button"><svg><use href="#i-check"/></svg>Save</button></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Item row: grip · text · <b>👥 n</b> slots chip · <b>assignee slot</b> · ×. Same 52px rows, one border box.</li>
+        <li>Assign while creating: ＋ opens the same people sheet; picked people show as avatars right in the row.</li>
+        <li>Enter in an item adds the next row (try “Add item”).</li>
+        <li>Settings are one tidy list (icon · label · value ›) instead of label/dropdown pairs and a loose switch grid. Help goes in ⓘ tips.</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <h3>Edit a choice question<small>Same sheet, different items</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><b>Summer barbecue</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>People</span></div>
+        <div class="ph-body"></div>
+        <div class="scrim always"></div>
+        <div class="sheet always">
+          <div class="grab"></div>
+          <div class="sh-h"><b>Edit question</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button><button class="ib" type="button" aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+          <div class="sh-b">
+            <button class="typechip" type="button">◉ Pick one <svg><use href="#i-chev"/></svg></button>
+            <div>
+              <div class="ed-top"><span class="tile lg">🍽️</span><input class="ed-title" type="text" value="Diet?"></div>
+              <input class="ed-note" type="text" placeholder="Note (optional)" style="padding-left:56px">
+            </div>
+            <div class="lbl">Options <span class="pill">3</span></div>
+            <div class="items">
+              <div class="it opt-it"><span class="grip"><svg><use href="#i-grip"/></svg></span><span class="mark"></span><input type="text" value="Anything"><button class="x" type="button" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>
+              <div class="it opt-it"><span class="grip"><svg><use href="#i-grip"/></svg></span><span class="mark"></span><input type="text" value="Vegetarian"><button class="x" type="button" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>
+              <div class="it opt-it"><span class="grip"><svg><use href="#i-grip"/></svg></span><span class="mark"></span><input type="text" value="Vegan"><button class="x" type="button" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>
+              <button class="add-it" type="button"><svg><use href="#i-plus"/></svg>Add option</button>
+            </div>
+            <div class="lbl">Settings</div>
+            <div class="set">
+              <div class="sr"><svg><use href="#i-cal"/></svg><span>Applies to</span><span class="v"><span>Whole poll</span><svg><use href="#i-right"/></svg></span></div>
+              <div class="sr"><svg><use href="#i-users"/></svg><span>Who can answer</span><span class="v"><span>Everyone</span><svg><use href="#i-right"/></svg></span></div>
+            </div>
+            <div class="set">
+              <div class="sr" data-sw><svg><use href="#i-pin"/></svg><span>Options are places</span><i class="sw"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-plus"/></svg><span>People can add options</span><i class="sw"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-bell"/></svg><span>Required</span><i class="sw on"></i></div>
+              <div class="sr" data-sw><svg><use href="#i-lock"/></svg><span>Only I see the answers</span><i class="sw"></i></div>
+            </div>
+          </div>
+          <div class="sh-f"><button class="btn grow" type="button">Cancel</button><button class="btn primary grow" type="button"><svg><use href="#i-check"/></svg>Save</button></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li>Type chip on top switches the type without losing the title or the items.</li>
+        <li>Delete, duplicate, move to questionnaire live in the header ⋯ — not at the bottom of the form.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ PART 3: sections ============ -->
+<section class="part">
+  <h2>3 · Sorting &amp; filtering by sections — two options</h2>
+  <p>A works across all questions and to-dos of a round. B organises the items inside one long to-do list. They can be combined later.</p>
+  <div class="cols">
+
+    <div class="col">
+      <span class="rec">Recommended</span>
+      <h3>A · Group by + filters on the tab<small>No data change · questions and to-dos together</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><b>Summer barbecue</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>People</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="tb">
+            <div class="seg" id="grpBy"><button type="button" class="on" data-g="state">Status</button><button type="button" data-g="grp">Questionnaire</button><button type="button" data-g="meet">Meeting</button><button type="button" data-g="person">Person</button></div>
+            <div class="chips" id="flt"><button type="button" class="chip" data-f="todo">To answer <span class="c"></span></button><button type="button" class="chip" data-f="mine">Mine <span class="c"></span></button><button type="button" class="chip" data-f="unas">Unassigned <span class="c"></span></button><button type="button" class="chip" data-f="done">Done <span class="c"></span></button></div>
+          </div>
+          <div class="secs" id="secs"></div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li class="pro"><b>Status</b> = today's Open now · Coming up · Closed. <b>Questionnaire</b>, <b>Meeting</b> (which meeting a question is linked to), <b>Person</b> (to-dos by who took them — great for the organiser).</li>
+        <li class="pro">Filters combine with any grouping; Mine / Unassigned only show when the round has to-dos.</li>
+        <li class="pro">No schema change: everything is already in the data. Choice saved per poll (like <code>qsec:&lt;poll&gt;</code>).</li>
+        <li class="con">Doesn't help inside one very long list (that's B).</li>
+      </ul>
+    </div>
+
+    <div class="col">
+      <h3>B · Named sections inside a to-do list<small>Needs a <code>section</code> on items</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib" type="button" aria-label="Back"><svg><use href="#i-back"/></svg></button><b>Summer barbecue</b><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>People</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">✅</span><span class="qt"><b>Who brings what</b><span>9 items · 3 sections</span></span><button class="ib" type="button" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+            <div class="qb" style="padding-left:var(--s3)">
+              <div class="seg" id="bFlt"><button type="button" data-bf="all" class="on">All</button><button type="button" data-bf="open">Still open</button><button type="button" data-bf="mine">Mine</button></div>
+              <div id="bList"></div>
+            </div>
+          </div>
+          <div class="lbl">In the editor</div>
+          <div class="items">
+            <div class="it sec"><span class="grip"><svg><use href="#i-grip"/></svg></span><input type="text" value="🍔 Food"><button class="x" type="button" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it"><span class="grip"><svg><use href="#i-grip"/></svg></span><input type="text" value="Burgers"><button class="slot" type="button"><svg><use href="#i-users"/></svg>2</button><span class="who"><span class="av add">+</span></span><button class="x" type="button" aria-label="Remove"><svg><use href="#i-x"/></svg></button></div>
+            <div class="add-it two"><button type="button"><svg><use href="#i-plus"/></svg>Item</button><button type="button"><svg><use href="#i-sec"/></svg>Section</button></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes">
+        <li class="pro">Long lists (party, move, trip packing) stay scannable; each section folds and shows “2 of 4”.</li>
+        <li class="pro">Section header is just another row in the editor; drag items between sections.</li>
+        <li class="con">New field on options (<code>section</code>) in <code>validateQuestions</code>, templates and presets.</li>
+        <li class="con">Only helps to-dos, not the tab as a whole.</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+<script>
+const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const I=n=>`<svg><use href="#i-${n}"/></svg>`;
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';};
+
+// ---------- people ----------
+const PPL={me:{n:'You',i:'You',c:'me'},an:{n:'Anna K.',i:'AK',c:'c1'},ben:{n:'Ben',i:'B',c:'c2'},cl:{n:'Clara M.',i:'CM',c:'c3'},dav:{n:'David',i:'D',c:'c4'},eva:{n:'Eva R.',i:'ER',c:'c5'}};
+const av=(k,done)=>{const p=PPL[k];return `<span class="av ${p.c}${done?' done':''}" title="${p.n}">${k==='me'?'Me':p.i}</span>`;};
+
+// ---------- to-do list (participant + organiser) ----------
+const TASKS=[
+  {id:1,l:'Burgers & buns',s:2,who:['an'],done:[]},
+  {id:2,l:'Drinks (water, juice, beer)',s:2,who:['ben'],done:[],by:[]},
+  {id:3,l:'Grill + charcoal',s:1,who:['me'],done:[],by:['me']},
+  {id:4,l:'Salad',s:0,who:['cl','dav'],done:['cl']},
+  {id:5,l:'Plates, cups, napkins',s:1,who:['eva'],done:['eva']},
+  {id:6,l:'Dessert',s:1,who:[],done:[]},
+  {id:7,l:'Bluetooth speaker',s:1,who:[],done:[]},
+];
+function names(t){ const w=t.who.map(k=>PPL[k].n); return w.length>2?`${w.slice(0,2).join(', ')} +${w.length-2}`:w.join(', '); }
+function left(t){ if(!t.s) return t.who.length?'':'Anyone'; const n=t.s-t.who.length; return n<=0?'Full':n===t.s?`${t.s} needed`:`${n} of ${t.s} left`; }
+function drawTasks(el,org){
+  el.innerHTML=TASKS.map(t=>{
+    const mine=t.who.includes('me'), full=t.s&&t.who.length>=t.s, myDone=t.done.includes('me'), allDone=t.who.length&&t.who.every(k=>t.done.includes(k));
+    const locked=mine&&(t.by||[]).includes('me')&&!org;
+    const box=`<button type="button" class="box" data-take="${t.id}" aria-label="${mine?'Drop':'I’ll do it'}"${locked?' disabled title="The organiser gave you this"':''}>${mine?I(locked?'lock':'check'):''}</button>`;
+    const lf=left(t);
+    let st;
+    if(mine&&!org) st=`<button type="button" class="dn${myDone?' on':''}" data-done="${t.id}"><span class="ring">${I('check')}</span>Done</button>`;
+    else if(allDone) st=`<span class="pill ok">${I('check')}Done</span>`;
+    else st=lf?`<span class="pill${lf==='Full'?' full':lf.includes('needed')?' warn':''}">${lf}</span>`:'';
+    const avs=t.who.length?`<span class="avs">${t.who.map(k=>av(k,t.done.includes(k))).join('')}</span><span class="nm">${names(t)}${mine&&!org&&lf&&lf!=='Full'?` · ${lf}`:''}</span>`:'';
+    const add=org&&!full?`<span class="av add" data-assign="${t.id}" role="button" aria-label="Assign">+</span>`:'';
+    const ppl=org&&!t.who.length?`${add}<span class="nm">Assign</span>`:avs+add;
+    return `<div class="tk${mine?' mine':''}${full?' full':''}${allDone?' isdone':''}">${box}<span class="lab">${t.l}</span><span class="st">${st}</span><div class="ppl">${ppl}</div></div>`;
+  }).join('');
+}
+function redrawTasks(){ $$('[data-tasks]').forEach(el=>drawTasks(el,el.dataset.tasks==='o')); }
+redrawTasks();
+document.addEventListener('click',e=>{
+  const tk=e.target.closest('[data-take]'); if(tk&&!tk.disabled){ const t=TASKS.find(x=>x.id==tk.dataset.take), i=t.who.indexOf('me');
+    if(i>=0){ t.who.splice(i,1); t.done=t.done.filter(k=>k!=='me'); } else if(!(t.s&&t.who.length>=t.s)) t.who.push('me'); redrawTasks(); return; }
+  const dn=e.target.closest('[data-done]'); if(dn){ const t=TASKS.find(x=>x.id==dn.dataset.done), i=t.done.indexOf('me'); i>=0?t.done.splice(i,1):t.done.push('me'); redrawTasks(); return; }
+  const sl=e.target.closest('[data-slot]'); if(sl){ const s=sl.querySelector('span'), seq=['1','2','3','∞'], v=seq[(seq.indexOf(s.textContent)+1)%seq.length]; s.textContent=v; return; }
+  const ad=e.target.closest('[data-add]'); if(ad){ addTask(ad.dataset.add); return; }
+});
+function addTask(k){ const inp=$(`[data-addin="${k}"]`), v=inp.value.trim(); if(!v){ inp.focus(); return; }
+  const s=inp.parentElement.querySelector('[data-slot] span').textContent; TASKS.push({id:Date.now(),l:v,s:s==='∞'?0:+s,who:['me'],done:[]}); inp.value=''; redrawTasks(); }
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('[data-addin]')) addTask(e.target.dataset.addin); });
+
+// ---------- question cards ----------
+$$('[data-fold] > .qh').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('open')));
+$$('[data-radio]').forEach(g=>g.addEventListener('click',e=>{ const o=e.target.closest('.opt'); if(!o) return; $$('.opt',g).forEach(x=>{ x.classList.toggle('on',x===o); x.querySelector('.mark').innerHTML=x===o?I('check'):''; }); }));
+$$('[data-yn]').forEach(g=>g.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) $$('button',g).forEach(x=>x.classList.toggle('on',x===b)); }));
+$$('[data-sw]').forEach(r=>r.addEventListener('click',()=>r.querySelector('.sw').classList.toggle('on')));
+
+// ---------- person picker sheet (organiser list + editor) ----------
+let pick=null; // {phone, list:[keys], slots, onDone}
+function openPicker(phone,title,slots,chosen,onDone){
+  pick={phone,slots,chosen:new Set(chosen),onDone};
+  const sh=phone.querySelector('#pickSheet')||phone.querySelector('.pick-sheet');
+  sh.querySelector('[data-ptitle]')?.remove();
+  phone.querySelector('#pickTitle,.pick-title').textContent=title;
+  drawPicker(); phone.classList.add('sheet-on');
+}
+function drawPicker(){ const ph=pick.phone, keys=Object.keys(PPL).filter(k=>k!=='me');
+  ph.querySelector('#pickList,.pick-list').innerHTML=keys.map(k=>`<div class="prow${pick.chosen.has(k)?' on':''}" data-pp="${k}">${av(k).replace('class="av','class="av lg')}<span>${PPL[k].n}<small>${k==='an'||k==='ben'?'Answered availability':'Invited'}</small></span><span class="mark">${pick.chosen.has(k)?I('check'):''}</span></div>`).join('');
+  ph.querySelector('#pickHint,.pick-hint').textContent=pick.slots?`Needs ${pick.slots} ${pick.slots>1?'people':'person'} · ${pick.chosen.size} picked`:`Any number · ${pick.chosen.size} picked`; }
+document.addEventListener('click',e=>{
+  const pp=e.target.closest('[data-pp]'); if(pp&&pick){ const k=pp.dataset.pp; if(pick.chosen.has(k)) pick.chosen.delete(k); else if(!pick.slots||pick.chosen.size<pick.slots) pick.chosen.add(k); drawPicker(); return; }
+  const cl=e.target.closest('[data-close]'); if(cl&&pick){ if(cl.classList.contains('primary')) pick.onDone([...pick.chosen]); pick.phone.classList.remove('sheet-on'); pick=null; return; }
+  const as=e.target.closest('[data-assign]'); if(as){ const t=TASKS.find(x=>x.id==as.dataset.assign);
+    openPicker($('#orgPhone'),`Assign “${t.l.split(' (')[0]}”`,t.s,t.who.filter(k=>k!=='me'),ks=>{ t.who=[...t.who.filter(k=>k==='me'),...ks]; t.by=ks; redrawTasks(); }); return; }
+});
+
+// ---------- editor items ----------
+const ED=[{l:'Burgers & buns',s:2,who:['an']},{l:'Drinks',s:2,who:[]},{l:'Grill + charcoal',s:1,who:['ben']},{l:'Dessert',s:1,who:[]}];
+const edPhone=$('#edPhone');
+// the editor phone gets its own picker sheet, stacked above the editor sheet
+edPhone.insertAdjacentHTML('beforeend',`<div class="scrim" data-close style="z-index:7"></div><div class="sheet pick-sheet" style="z-index:8"><div class="grab"></div><div class="sh-h"><b class="pick-title"></b><button class="ib" type="button" data-close aria-label="Close">${I('x')}</button></div><div class="sh-b"><div class="hint">${I('users')}<span class="pick-hint"></span></div><label class="search">${I('search')}<input type="text" placeholder="Search people"></label><div class="plist pick-list"></div></div><div class="sh-f"><button class="btn grow" type="button" data-close>Cancel</button><button class="btn primary grow" type="button" data-close>Assign</button></div></div>`);
+function drawEd(){ $('#edItems').innerHTML=ED.map((o,i)=>`<div class="it"><span class="grip">${I('grip')}</span><input type="text" value="${o.l}" placeholder="To-do ${i+1}" data-edin="${i}"><button class="slot" type="button" data-eds="${i}" title="People needed">${I('users')}${o.s||'∞'}</button><span class="who" data-edw="${i}" role="button" aria-label="Assign">${o.who.length?`<span class="avs">${o.who.map(k=>av(k)).join('')}</span>`:'<span class="av add">+</span>'}</span><button class="x" type="button" data-edx="${i}" aria-label="Remove">${I('x')}</button></div>`).join('')+`<button class="add-it" type="button" data-edadd>${I('plus')}Add item<small>or press Enter</small></button>`;
+  $('#edCount').textContent=ED.length; }
+drawEd();
+edPhone.addEventListener('input',e=>{ const i=e.target.dataset.edin; if(i!==undefined) ED[i].l=e.target.value; });
+edPhone.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.dataset.edin!==undefined){ e.preventDefault(); ED.splice(+e.target.dataset.edin+1,0,{l:'',s:1,who:[]}); drawEd(); $(`[data-edin="${+e.target.dataset.edin+1}"]`).focus(); } });
+edPhone.addEventListener('click',e=>{
+  const b=e.target.closest('[data-eds],[data-edw],[data-edx],[data-edadd]'); if(!b) return; const d=b.dataset;
+  if(d.eds!==undefined){ const o=ED[d.eds]; o.s=o.s>=3?0:o.s+1; drawEd(); }
+  if(d.edx!==undefined){ ED.splice(d.edx,1); drawEd(); }
+  if(d.edadd!==undefined){ ED.push({l:'',s:1,who:[]}); drawEd(); $(`[data-edin="${ED.length-1}"]`).focus(); }
+  if(d.edw!==undefined){ const o=ED[d.edw]; openPicker(edPhone,`Give “${o.l||'this item'}” to…`,o.s,o.who,ks=>{ o.who=ks; drawEd(); }); }
+});
+
+// ---------- option A: group by + filters ----------
+const QS=[
+  {t:'Diet?',ic:'🍽️',k:'Pick one',st:'live',grp:'Food',meet:'Barbecue · Sat 12 Jul',todo:true},
+  {t:'Can you drive others?',ic:'🚗',k:'Yes / no',st:'live',grp:'Travel',meet:'Barbecue · Sat 12 Jul',todo:true},
+  {t:'Burgers & buns',ic:'✅',k:'To-do · Who brings what',st:'live',grp:'Food',meet:'Barbecue · Sat 12 Jul',task:true,who:['an']},
+  {t:'Grill + charcoal',ic:'✅',k:'To-do · Who brings what',st:'live',grp:'Food',meet:'Barbecue · Sat 12 Jul',task:true,who:['me'],mine:true},
+  {t:'Dessert',ic:'✅',k:'To-do · Who brings what',st:'live',grp:'Food',meet:'Barbecue · Sat 12 Jul',task:true,who:[]},
+  {t:'Plates, cups, napkins',ic:'✅',k:'To-do · done',st:'live',grp:'Food',meet:'Barbecue · Sat 12 Jul',task:true,who:['eva'],done:true},
+  {t:'Bring a tent?',ic:'⛺',k:'Before the meeting · opens Thu',st:'up',grp:'Travel',meet:'Camping · 2–3 Aug'},
+  {t:'How was it?',ic:'⭐',k:'Rating · after the meeting',st:'up',grp:null,meet:'Barbecue · Sat 12 Jul'},
+  {t:'Which weekend in June?',ic:'📅',k:'Pick one · answers closed',st:'closed',grp:null,meet:null,done:true},
+];
+const STATE={state:'state',f:new Set()};
+const SEC_STATE={live:['Open now','check'],up:['Coming up','clock'],closed:['Closed','lock']};
+function keyOf(q,g){ if(g==='state') return SEC_STATE[q.st][0]; if(g==='grp') return q.grp||'No questionnaire'; if(g==='meet') return q.meet||'Whole poll';
+  if(g==='person') return q.task?(q.who&&q.who.length?q.who.map(k=>PPL[k].n).join(', '):'Unassigned'):'Questions (not to-dos)'; }
+const FT={todo:q=>q.todo, mine:q=>q.mine, unas:q=>q.task&&!(q.who&&q.who.length), done:q=>q.done};
+const shut=new Set(['Closed']);
+function drawA(){
+  $$('#flt .chip').forEach(c=>{ c.classList.toggle('on',STATE.f.has(c.dataset.f)); c.querySelector('.c').textContent=QS.filter(FT[c.dataset.f]).length; });
+  const list=QS.filter(q=>[...STATE.f].every(f=>FT[f](q)));
+  const groups=new Map(); list.forEach(q=>{ const k=keyOf(q,STATE.state); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(q); });
+  if(STATE.state==='person'){ const u=groups.get('Unassigned'); if(u){ groups.delete('Unassigned'); const m=new Map([['Unassigned',u],...groups]); groups.clear(); m.forEach((v,k)=>groups.set(k,v)); } }
+  const icFor=k=>STATE.state==='state'?Object.values(SEC_STATE).find(x=>x[0]===k)[1]:STATE.state==='meet'?'cal':STATE.state==='person'?(k==='Unassigned'?'user':'users'):'note';
+  $('#secs').innerHTML=list.length?[...groups].map(([k,qs])=>`<div class="sec${shut.has(k)?' shut':''}"><button type="button" class="sh" data-sh="${k}">${I(icFor(k))}<b>${k}</b><span class="cnt">${qs.length}</span><svg class="cv"><use href="#i-chev"/></svg></button><div class="sb">${qs.map(q=>`<div class="row"><span class="tile">${q.ic}</span><span class="qt"><b>${q.t}</b><span>${q.done?I('check'):''}${q.k}</span></span>${q.task?(q.who&&q.who.length?`<span class="avs">${q.who.map(k=>av(k)).join('')}</span>`:`<span class="av add">+</span>`):q.todo?'<span class="pill warn">To answer</span>':''}</div>`).join('')}</div></div>`).join('')
+    :`<div class="empty">Nothing matches these filters.</div>`;
+}
+$('#grpBy').addEventListener('click',e=>{ const b=e.target.closest('[data-g]'); if(!b) return; STATE.state=b.dataset.g; $$('#grpBy button').forEach(x=>x.classList.toggle('on',x===b)); drawA(); });
+$('#flt').addEventListener('click',e=>{ const b=e.target.closest('[data-f]'); if(!b) return; const f=b.dataset.f; STATE.f.has(f)?STATE.f.delete(f):STATE.f.add(f); drawA(); });
+$('#secs').addEventListener('click',e=>{ const b=e.target.closest('[data-sh]'); if(!b) return; const k=b.dataset.sh; shut.has(k)?shut.delete(k):shut.add(k); drawA(); });
+drawA();
+
+// ---------- option B: sections inside one list ----------
+const BL=[
+  {s:'🍔 Food',items:[{l:'Burgers',who:['an'],n:2},{l:'Veggie skewers',who:['me'],n:1},{l:'Salad',who:['cl','dav'],n:0},{l:'Dessert',who:[],n:1}]},
+  {s:'🥤 Drinks',items:[{l:'Water & juice',who:['ben'],n:1},{l:'Beer',who:[],n:1},{l:'Ice',who:[],n:1}]},
+  {s:'🎪 Setup',items:[{l:'Grill + charcoal',who:['me'],n:1},{l:'Speaker',who:['eva'],n:1}]},
+];
+let bF='all'; const bShut=new Set();
+function drawB(){
+  $('#bList').innerHTML=BL.map(sec=>{
+    const its=sec.items.filter(o=>bF==='all'||(bF==='mine'?o.who.includes('me'):(!o.n||o.who.length<o.n)));
+    const taken=sec.items.filter(o=>o.who.length).length;
+    if(!its.length) return '';
+    return `<button type="button" class="lsec${bShut.has(sec.s)?' shut':''}" data-bs="${sec.s}">${sec.s}<span class="pill">${taken} of ${sec.items.length}</span><svg class="cv"><use href="#i-chev"/></svg></button>${bShut.has(sec.s)?'':`<div class="tl">${its.map(o=>{ const mine=o.who.includes('me'), full=o.n&&o.who.length>=o.n;
+      return `<div class="tk${mine?' mine':''}${full?' full':''}"><span class="box">${mine?I('check'):''}</span><span class="lab">${o.l}</span><span class="st">${full?'<span class="pill full">Full</span>':o.n?`<span class="pill warn">${o.n-o.who.length} needed</span>`:''}</span><div class="ppl">${o.who.length?`<span class="avs">${o.who.map(k=>av(k)).join('')}</span><span class="nm">${o.who.map(k=>PPL[k].n).join(', ')}</span>`:''}</div></div>`; }).join('')}</div>`}`;
+  }).join('')||'<div class="empty">Nothing here.</div>';
+}
+$('#bFlt').addEventListener('click',e=>{ const b=e.target.closest('[data-bf]'); if(!b) return; bF=b.dataset.bf; $$('#bFlt button').forEach(x=>x.classList.toggle('on',x===b)); drawB(); });
+$('#bList').addEventListener('click',e=>{ const b=e.target.closest('[data-bs]'); if(!b) return; const k=b.dataset.bs; bShut.has(k)?bShut.delete(k):bShut.add(k); drawB(); });
+drawB();
+</script>
+</body>
+</html>

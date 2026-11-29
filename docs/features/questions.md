@@ -48,8 +48,20 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   unanswered one of the last 14 days in a sheet (Skip = localStorage `qskip:<poll>`); `GET /api/polls/:id` sends `prevAfter` (the round
   before) so a meeting there opens that round. Ended meetings get a Rate chip; rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
+  **Sections in the Questions tab** (`renderQuestionsTab`, `qState(q)` → live / upcoming / closed): **Open now** (cards and questionnaires),
+  **Coming up** (after / before-meeting questions whose window hasn't opened, slim hatched rows `qUpRow` sorted by opening time, with the date and
+  "People can't answer these yet" for organisers) and **Closed** (`q.closed` or a before-meeting window that's over; folded by default).
+  Headers only when more than one section has questions; fold state in localStorage `qsec:<poll>`.
+  **Group by + filters** (page only, mockup `docs/mockups/questions-and-todos.html` option A): with 2+ questions a toolbar (`qGrpBar`) above the
+  list offers **Status** (the sections above, default) · **Questionnaire** (when there are any) · **Meeting** (`qByMeeting`: one section per
+  linked meeting, then Several meetings / After each meeting / Whole poll; uses the questionnaire's link via `qLinkOf`) · **Person** (when
+  there are to-do lists and the rows are visible; `qByPerson`: to-do items as rows `.qtk-r` under Unassigned / You / each person, then
+  Other questions; a row jumps to the item in Status). Filter chips (`Q_FLT` on questions, `TK_FLT` on items in Person): To answer (To do
+  in Person) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` = `{ g, f }`.
+  Test: `e2e/question-groupby.spec.mjs`.
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
-  `[data-mqx]`). On a card they sit under one **Questions · n** header (badge "n to answer") that folds them all (key `<meeting>:*`);
+  `[data-mqx]`). On a card (`.mqx.c`) they sit under one **Questions · n** header, each as its own block (icon tile, title, summary sub-line,
+  answers indented under the title) (badge "n to answer") that folds them all (key `<meeting>:*`);
   each question also folds to one line by tapping its head (`data-mqopen`, choices kept in `mqf:<poll>`); untouched
   ones start folded, except in the card of the focus meeting (`mFocusId`: next one that hasn't ended, else the last one). People answer there with the counts showing (`qBody(q, true, px, live)`,
   `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
