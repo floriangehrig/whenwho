@@ -9,6 +9,8 @@ The look and feel every screen should share. Check new UI against this list befo
 - **Spacing:** `--s1` … `--s6` (4 / 8 / 12 / 16 / 24 / 32 px). **Radius:** `--r-sm`, `--r`, `--r-lg`. **Shadows:** `--shadow-sm`, `--shadow`, `--shadow-pop`. **Focus:** `--ring`.
 - Use `color-mix(in srgb, var(--x) N%, …)` for tints instead of a new hex value.
 - **No new raw hex colours** and no new inline `style=` for colour or spacing. If a value is missing, add a token in both light and dark mode.
+  This is enforced: `scripts/check-style.mjs` (part of `npm run check`) caps the counts outside the `:root` blocks at `scripts/style-baseline.json`.
+  When you replace old raw values with tokens, lower the cap with `node scripts/check-style.mjs --update`.
 - Every screen must work in light and dark mode.
 
 ## Layout

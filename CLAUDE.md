@@ -43,7 +43,8 @@ General practices (check before done, feature specs, two-option proposals, no pu
   Other branches get a preview URL. `npx wrangler deploy` deploys by hand.
 
 ## Rules
-- **Schema changes:** add a new migration file (`npx wrangler d1 migrations create whenwho <name>`). Never edit or delete an applied migration.
+- **Schema changes:** follow the `add-migration` skill (`.claude/skills/add-migration`). In short: add a new migration file
+  (`npx wrangler d1 migrations create whenwho <name>`). Never edit or delete an applied migration.
   **Personal data stays covered:** with every new migration, add its tables to `USER_DATA` (export + delete, or `skip` with a reason),
   check new columns are exported / deleted with their table, then set `USER_DATA_REVIEWED` to the migration's number. If it stores a new kind
   of personal data, describe it in the privacy policy (`renderPrivacy`) and bump `PRIVACY_UPDATED`. `npm run check` fails until this is done:
@@ -68,7 +69,8 @@ General practices (check before done, feature specs, two-option proposals, no pu
   `RL_WRITE` / `RL_PLACES` (Rate Limiting bindings in `wrangler.toml`) cap changes and place lookups per IP per minute.
 - Keep the app dependency-free: one HTML file, inline CSS/JS. Escape all user content with `esc()` in the page and validate all input in the Worker.
 - **Languages (English + German):** every user-visible string in the page goes through `t('English text',{vars})`, with its German text
-  added to `germanText()` at the end of the script (missing entries fall back to English). Dates use `LOC`. The language picker (System default / English / Deutsch) is in the app bar
+  added to `germanText()` at the end of the script (missing entries fall back to English; `npm run check` fails on a literal `t('…')`
+  without one, via `scripts/check-i18n.mjs`). Dates use `LOC`. The language picker (System default / English / Deutsch) is in the app bar
   (saved as `lang` in localStorage; default = browser language). Server error messages stay English and are translated in `api()` via `tErr()`.
   The page sends `x-lang`; the Worker stores it as `polls.lang` when the owner creates, edits or invites, and writes that poll's emails in it.
 - Secrets in requests: respondent edit key in `x-edit-key`, poll password in `x-poll-password` (`?pw=` for calendar and image URLs).
