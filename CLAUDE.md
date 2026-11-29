@@ -41,8 +41,13 @@ Availability polls ("when is everyone free?") with recurring poll series, meetin
 - `polls.invited_only` (0014): only invited people may answer. They must be signed in, as an account in the poll's `participants`
   or with the email of a guest row the owner added (that row then becomes the account's). The owner can always answer.
   Adding people (`POST .../participants`, invites) requires an email address, except friends picked by `uid`.
-- **Overview** (home page, signed in): Your polls / Polls you answered each get a toolbar (`homeTools`: title search, Hidden toggle (only when some are hidden),
-  kind, sort; `HOME_V`, kept in localStorage `hpv` without the search) and a ⋯ menu per card (Copy share link, Hide from overview; on your own polls Delete poll, in red).
+- **Overview** (home page, signed in): three collapsible sections (`hsCard`, classes `hsc-*`: icon tile, title, ⓘ, count, chevron; tap the header to fold,
+  a folded one shows `.hsc-sum`; folded keys in localStorage `hsec`; the double-arrow button next to New poll (`#sec_all`) folds / opens all): To do, Upcoming, **Your polls**.
+  Your polls = `ME.polls` (badge Mine) + `ME.answered` (badge Invited, or the role tag) in one list (`#hp_polls`): open ones first, closed ones in a Closed group
+  (folded by default, `hpcs`), each paging after `HOME_PAGE`. Toolbar (`homeTools`): title search, sort, and a filter button opening a popup (`hfHtml`, `#hf_wrap`,
+  classes `hf-*`; bottom sheet on phones): Whose / Status / Kind / Poll groups (`FD.list`) chips with live counts (any within a section, all across sections) and
+  switches Something to do for me (`tdOf`), Unread, Reply by this week, Show hidden polls. State `HF` in localStorage `hpf` (search not kept); active filters show as
+  chips under the search. A ⋯ menu per card (Copy share link, Hide from overview; on your own polls Delete poll, in red; invited ones Leave poll).
   Hidden polls are per account in `poll_hidden` (0034), set by `PUT /api/me/polls/:id/hidden { hidden }`; `GET /api/me/polls` marks them `hidden: true`.
   **Leave poll** (⋯ on Polls you answered cards, and the poll's 🔔 dialog when `me.participantId` and not the owner, `leavePollAsk`): `POST /api/me/polls/:id/leave { answers }`
   (`leavePoll`) removes the account's rows (and guest rows with its address) via `removeParticipantStmts`, its chat read / hidden marks, and stores an all-off

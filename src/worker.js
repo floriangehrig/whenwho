@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-BB3UkhSIoQPkZtpfRCNnQ2dSuPtgjetV63jKKNGg6A4=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-s0OBIm5ir++Vw6+IoEFCt54oeUxVdRvcx+9lUA/rzX4=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -5063,6 +5063,7 @@ ACCOUNT page: name, avatar, email change, calendars, contacts (save people, ✎ 
 OTHER: Guided tour = the ? button → Take the tour. Language and light/dark theme are in the top bar. when-who is free; there is no store app, but you can add it to the Home Screen on a phone or install it from Chrome / Edge (install icon in the address bar) or Safari on a Mac (File → Add to Dock); the account menu's Add to Home Screen / Install app shows how. Signed-in people now and then get a small card suggesting this or turning on notifications.
 
 LEAVING A POLL. Invited to a poll you don't want to be part of (signed in)? On the overview, the poll card's ⋯ menu → Leave poll, or in the poll the bell (Notifications for this poll) → Leave poll. You're taken off its people, your role (if any) ends and its notifications stop; you choose whether your answers are deleted or kept without your name. The organiser can invite you again. Owners delete their poll instead.
+OVERVIEW (home page, signed in). Sections To do, Upcoming and Your polls; tap a section's header to fold it (a folded one shows a one-line summary; the double-arrow button next to New poll folds or opens them all). Your polls lists your own polls (badge Mine) and the ones you were invited to or answered (badge Invited, or your role) together: open ones first, closed ones in a folded Closed group below. The filter button (three lines, next to search and sort) opens a filter: Mine / Invited, Open / Closed, kind, poll group, and switches for polls with something to do for you, unread messages, reply-by this week, and Show hidden polls (polls hidden with ⋯ → Hide from overview). Active filters show as chips under the search; tap one to remove it.
 OVERVIEW CHATS. On the home page every poll card shows its chat's newest message (who wrote it, the start of it and when), in bold with a green count while unread; tap it to open the chat. Sort → Latest message puts polls with new messages first (the default).
 
 UPCOMING. At the top of the home page (signed in), Upcoming shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place), meetings proposed for a vote (Vote / Voted) and reply-by dates (Reply by for polls you haven't answered yet, Replies close for your own polls). Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.

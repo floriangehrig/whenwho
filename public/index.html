@@ -1511,7 +1511,7 @@
   .pc-copy svg{width:16px;height:16px}
   .pc-more{z-index:2;width:auto;min-height:0} .pc-more>summary.qb{width:32px;height:32px;color:var(--muted)} .pc-more .ddp{top:100%;margin-top:4px}
   .pcard:has(.pc-more[open]){z-index:5} .pcard.hid{opacity:.72;border-style:dashed}
-  .hp-tools{margin:12px 0 0} .hp-tools .pd-q{flex:1 1 200px} .hp-hid{display:inline-flex;align-items:center;gap:6px} .hp-hid svg{width:15px;height:15px;flex:none} .hp-hid.on{border-color:var(--accent);color:var(--accent-ink)}
+  .hp-tools{margin:0}
   .hp-dd{margin:0} .hp-dd>summary.btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none} .hp-dd>summary::-webkit-details-marker{display:none}
   .hp-dd>summary svg{width:15px;height:15px} .hp-dd>summary.on{border-color:var(--accent);color:var(--accent-ink)}
   .hp-none{margin:14px 0 4px}
@@ -1522,6 +1522,91 @@
   .pc-n.minw{min-width:0;max-width:100%}
   .pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px}
   .pager .btn{padding:0;width:34px} .pager svg{width:18px;height:18px}
+
+  /* ---------- home: collapsible sections (hsCard) ---------- */
+  .hsc{--hp-y:22px;--hp-x:24px}
+  .hsc>.hsc-h{flex-wrap:nowrap;gap:12px;margin:calc(-1 * var(--hp-y)) calc(-1 * var(--hp-x)) var(--s4);padding:16px calc(var(--hp-x) - 8px) 14px var(--hp-x);border-radius:var(--r-lg) var(--r-lg) 0 0;cursor:pointer;transition:background .15s}
+  @media (hover:hover){ .hsc>.hsc-h:hover{background:var(--sunken)} }
+  .hsc.shut>.hsc-h{margin-bottom:calc(-1 * var(--hp-y));padding-bottom:16px;border-bottom-color:transparent;border-radius:var(--r-lg)}
+  .hsc-ic{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--accent-weak);color:var(--accent)}
+  .hsc-ic svg{width:19px;height:19px}
+  .hsc-ic.c-todo{background:var(--yes-bg);color:var(--yes-dark)} .hsc-ic.c-up{background:var(--maybe-bg);color:var(--maybe-ink)}
+  .hsc-tt{flex:1;min-width:0;display:flex;flex-direction:column}
+  .hsc-tl{display:flex;align-items:center;gap:8px;min-width:0} .hsc-tl h2{flex:none}
+  .hsc-tl .pill[hidden]{display:none}
+  .hsc-sum{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hsc:not(.shut) .hsc-sum,.hsc-sum:empty{display:none}
+  .hsc.shut .hsc-x{display:none!important}
+  .hsc-chev{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:transform .22s,background .15s,color .15s}
+  .hsc-chev:hover{color:var(--ink);background:color-mix(in srgb,var(--muted) 12%,transparent)} .hsc-chev svg{width:18px;height:18px}
+  .hsc.shut .hsc-chev{transform:rotate(-90deg)}
+  .hsc-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}
+  .hsc-b>div{min-width:0;min-height:0}
+  .hsc.anim .hsc-b>div,.hsc.shut .hsc-b>div{overflow:hidden}
+  .hsc.shut .hsc-b{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s ease,visibility 0s .25s}
+  .hero-me .hsc-all{color:var(--on-brand-muted);border-color:transparent;background:none;padding:0;width:38px}
+  .hero-me .hsc-all:hover{color:#fff;background:rgba(255,255,255,.1)} .hero-me .hsc-all svg{width:18px;height:18px}
+  @media (max-width:560px){ .hsc{--hp-y:18px;--hp-x:16px} .hsc>.hsc-h{gap:10px} .hsc-ic{width:32px;height:32px} }
+  @media (prefers-reduced-motion:reduce){ .hsc-b,.hsc.shut .hsc-b,.hsc-chev{transition:none} }
+  /* ---------- home: Polls list toolbar + filter popup (hfHtml) ---------- */
+  .hp-tools .pd-q{flex:1 1 200px}
+  .hf-btn{position:relative;width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--ink-2);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+  .hf-btn:hover{border-color:var(--line-strong);background:var(--sunken)} .hf-btn svg{width:18px;height:18px}
+  .hf-btn.act{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-weak);color:var(--accent)}
+  .hf-btn[aria-expanded="true"]{border-color:var(--accent);box-shadow:var(--ring)}
+  .hf-n{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;line-height:14px;text-align:center;border:2px solid var(--card)}
+  .hf-acs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .hf-ac{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12.5px;font-weight:600;height:26px;padding:0 6px 0 10px;border-radius:999px;border:0;background:var(--accent-weak);color:var(--accent-ink);cursor:pointer}
+  .hf-ac svg{width:13px;height:13px;opacity:.65} .hf-ac:hover svg{opacity:1}
+  .hf-clr{font:inherit;font-size:12.5px;border:0;background:none;color:var(--muted);cursor:pointer;text-decoration:underline;padding:0 4px}
+  .hf-pop{position:absolute;z-index:45;width:404px;max-width:calc(100vw - 32px);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-pop);
+    transform-origin:top right;animation:hfPop .18s cubic-bezier(.2,.9,.3,1.2)}
+  .hf-pop.still{animation:none}
+  @keyframes hfPop{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+  .hf-pop::before{content:"";position:absolute;top:-7px;right:12px;width:12px;height:12px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+  .hf-scrim{display:none}
+  .hf-h{display:flex;align-items:center;gap:10px;padding:16px 18px 12px} .hf-h b{flex:1;font-size:16px;font-weight:650}
+  .hf-reset{font:inherit;font-size:13px;font-weight:600;border:0;background:none;color:var(--accent);cursor:pointer;padding:4px 6px;border-radius:6px}
+  .hf-reset:disabled{color:var(--muted);opacity:.55;cursor:default}
+  .hf-b{padding:0 18px;max-height:min(60vh,520px);overflow:auto;overscroll-behavior:contain}
+  .hf-s{padding:12px 0 14px;border-top:1px solid var(--line)}
+  .hf-l{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .hf-l svg{width:14px;height:14px;flex:none} .hf-l em{margin-left:auto;font-style:normal;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+  .hf-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .hf-c{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:550;min-height:32px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);cursor:pointer;transition:background .15s,border-color .15s,color .15s,opacity .15s;max-width:100%}
+  .hf-c:hover{border-color:var(--line-strong);background:var(--sunken)}
+  .hf-c svg{width:15px;height:15px;flex:none} .hf-cl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hf-c i{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .hf-c.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent-ink)} .hf-c.on i{color:var(--accent-ink)}
+  .hf-ck,.hf-ic{display:inline-flex} .hf-ck{display:none} .hf-c.on .hf-ck{display:inline-flex} .hf-c.on .hf-ic{display:none}
+  .hf-c.zero{opacity:.45}
+  .hf-em{font-size:14px;line-height:1}
+  .hf-dot{width:8px;height:8px;border-radius:50%;background:var(--line-strong);flex:none} .hf-dot.open{background:var(--yes)}
+  .hf-tg{display:flex;align-items:center;gap:12px;width:100%;padding:7px 0;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;border-radius:8px}
+  .hf-ti{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--empty);color:var(--ink-2);flex:none} .hf-ti svg{width:16px;height:16px}
+  .hf-tx{flex:1;min-width:0} .hf-tx small{display:block;color:var(--muted);font-size:12px}
+  .hf-sw{width:36px;height:22px;border-radius:999px;background:var(--line-strong);position:relative;flex:none;transition:background .15s}
+  .hf-sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
+  .hf-tg.on .hf-sw{background:var(--accent)} .hf-tg.on .hf-sw::after{transform:translateX(14px)}
+  .hf-f{display:flex;padding:12px 18px 16px;border-top:1px solid var(--line)} .hf-f .btn{flex:1;justify-content:center}
+  .hp-grp{margin-top:16px} .hp-grp .pcards{margin-top:10px}
+  .hp-gh{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin:0;background:none;border:0;font:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left}
+  .hp-gh::after{content:"";flex:1;height:1px;background:var(--line)} .hp-gh .pill{letter-spacing:0}
+  button.hp-gh{cursor:pointer} button.hp-gh:hover{color:var(--ink)} .hp-gh svg{width:14px;height:14px;transition:transform .2s} .hp-gh.shut svg{transform:rotate(-90deg)}
+  .pc-own{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:1px 8px 1px 6px;border-radius:999px;margin-right:6px;vertical-align:1px}
+  .pc-own svg{width:12px;height:12px} .pc-own.mine{background:var(--accent-weak);color:var(--accent-ink)} .pc-own.inv{background:color-mix(in srgb,#7C4DFF 14%,var(--card));color:color-mix(in srgb,#7C4DFF 80%,var(--ink))}
+  .pc-meta .role-tag{margin-right:6px}
+  .pcard.closed:not(.new){background:var(--sunken)} .pcard.closed>.tile{filter:grayscale(1);opacity:.75}
+  @media (max-width:600px){
+    .hf-scrim{display:block;position:fixed;inset:0;z-index:70;background:rgba(8,15,30,.45);animation:hfFade .2s}
+    @keyframes hfFade{from{opacity:0}}
+    .hf-pop{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:71;width:auto;max-width:none;border-radius:20px 20px 0 0;border-bottom:0;animation:hfUp .25s cubic-bezier(.2,.9,.3,1)}
+    @keyframes hfUp{from{transform:translateY(100%)}}
+    .hf-pop::before{top:8px;left:50%;right:auto;width:40px;height:4px;border:0;border-radius:9px;background:var(--line-strong);transform:translateX(-50%)}
+    .hf-h{padding-top:22px} .hf-b{max-height:62vh} .hf-c{min-height:36px}
+    .hf-f{padding-bottom:max(16px,env(safe-area-inset-bottom))} .hf-f .btn{min-height:46px}
+  }
+  @media (prefers-reduced-motion:reduce){ .hf-pop,.hf-scrim{animation:none} }
 
   /* ---------- account ---------- */
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -3222,10 +3307,10 @@ function tourSteps(key){
     S('#hp_todo',t('To do'),t('What’s still open for you in your polls. Tap one to go there.'),{when:()=>!$('hp_todo')?.hidden}),
     S('#hp_upc',t('Upcoming'),t('What’s coming up in the next two weeks across all your polls: meetings you’re in, meetings to vote on and reply-by dates. Tap a day to see only that day.'),{when:()=>!$('hp_upc')?.hidden}),
     S('[data-calvopen]',t('Calendar'),t('See everything in a calendar: meetings, votes, reply-by dates, To do items, the hours you marked free and your linked calendars, each poll and calendar in its own colour. Filter what shows and pick colours and icons.'),{when:()=>!$('hp_upc')?.hidden}),
-    S('#hp_own_tools',t('Find your polls'),t('Search, show only open or closed polls, filter by kind and sort. Hide old polls with ⋯ on a card; they wait under Hidden.')),
-    S('#hp_own',t('Your polls'),t('Polls you own. Open one to see answers, plan meetings, ask questions and invite people.')),
+    S('#hp_pollc',t('Your polls'),t('All your polls in one list: Mine are the ones you made, Invited the ones you were invited to or answered. Open polls come first, closed ones wait folded below.')),
+    S('[data-hfopen]',t('Filter'),t('Show only what you need: mine or invited, open or closed, a kind, a poll group, polls with something to do for you or unread messages. Hide old polls with ⋯ on a card; Show hidden polls brings them back.')),
+    S('#hp_pollc .hsc-chev',t('Fold sections'),t('Tap a section’s header to fold it. A folded section shows a one-line summary, and stays folded next time.')),
     S('.pc-chat',t('Chats'),t('Each poll has a group chat. The newest message shows on its card, in bold with a green count while unread. Tap it to open the chat.')),
-    S('#hp_ans',t('Polls you answered'),t('Polls you answered while signed in. Your answers follow you to every device.')),
     S('details.me',t('Your account'),t('Profile, calendars (to grey out busy hours), contacts and groups, and your data.')),
     S('details.me',t('Add to Home Screen'),t('Open when-who like an app, with notifications: account menu → Add to Home Screen shows you how.'),{when:()=>hsCan()}),help,end];
   if(key==='new') return [
@@ -3931,9 +4016,11 @@ async function leavePollAsk(id,answered){
 function pollCard(p,answered){
   const c=p.current, open=c&&c.status==='open';
   const as=answered?`<span class="pc-n minw" title="${esc(t('as {name}',{name:p.name}))}">${ICON.check}<span class="ell">${esc(p.name)}${p.lastAnswered?` · ${esc(new Date(p.lastAnswered).toLocaleDateString(LOC,{day:'numeric',month:'short'}))}`:''}</span></span>`:'';
-  return `<div class="pcard${p.hidden?' hid':''}">${pollTile(p)}
-    <a class="pc-title" href="?p=${esc(p.id)}">${esc(p.title)}</a>${p.last?'':unreadBadge(p)}${p.role?roleTag(p.role):''}
-    <span class="pc-meta">${p.kind==='series'?t('Recurring'):p.kind==='weekly'?t('Weekly schedule'):t('One-off')}${c&&p.kind!=='weekly'?` · ${esc(dayLabel(c.startDate))} – ${esc(dayLabel(c.endDate))}`:''}</span>
+  const own=answered?(p.role?roleTag(p.role):`<span class="pc-own inv" title="${t('You were invited to this poll or answered it')}">${ICON.mail}${t('Invited')}</span>`)
+    :`<span class="pc-own mine" title="${t('Your poll')}">${ICON_CROWN}${t('Mine')}</span>`;
+  return `<div class="pcard${p.hidden?' hid':''}${open?'':' closed'}">${pollTile(p)}
+    <a class="pc-title" href="?p=${esc(p.id)}">${esc(p.title)}</a>${p.last?'':unreadBadge(p)}
+    <span class="pc-meta">${own}${p.kind==='series'?t('Recurring'):p.kind==='weekly'?t('Weekly schedule'):t('One-off')}${c&&p.kind!=='weekly'?` · ${esc(dayLabel(c.startDate))} – ${esc(dayLabel(c.endDate))}`:''}</span>
     <span class="pc-foot">${c?`<span class="st ${open?'open':'closed'}">${open?t('Open'):t('Closed')}</span><span class="pc-n" title="${t('Answers')}">${ICON.users}${c.answers}</span>
       ${open&&c.deadline?`<span class="pc-n" title="${t('Reply by')}">${ICON.deadline}${esc(dayLabel(c.deadline))}</span>`:''}`:''}${as}${pcTodo(p)}</span>${pcChat(p)}
     <details class="dd qmore pc-copy pc-more"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
@@ -3943,86 +4030,177 @@ function pollCard(p,answered){
       <div class="menu-sep"></div><button type="button" class="danger" data-hpleave="${esc(p.id)}">${ICON.leave}<span class="grow">${t('Leave poll')}</span></button>`:`
       <div class="menu-sep"></div><button type="button" class="danger" data-hpdel="${esc(p.id)}">${ICON.trash}<span class="grow">${p.kind==='series'?t('Delete all rounds'):t('Delete poll')}</span></button>`}</div></details></div>`;
 }
-// Home lists page after HOME_PAGE polls (own = Your polls, ans = Polls you answered). The page sticks until reload.
-// Each list has a toolbar (homeTools): title search, a Hidden toggle (only when something is hidden), kind and sort.
-// Status / kind / sort are kept in localStorage `hpv`; hidden polls are stored on the account (PUT /api/me/polls/:id/hidden).
-const HOME_PAGE=9, HOME_PG={own:0,ans:0};
-const HOME_V=(()=>{ const sv=store.get('hpv',{}), d=k=>({q:'',st:'all',kind:'all',sort:'chat',...(sv[k]||{}),q:''}); return {own:d('own'),ans:d('ans')}; })();
-const homeSave=()=>store.set('hpv',Object.fromEntries(['own','ans'].map(k=>{ const {st,kind,sort}=HOME_V[k]; return [k,{st,kind,sort}]; })));
-const homeAll=key=>(key==='own'?ME.polls:ME.answered)||[];
-// Leave the Hidden view once nothing is hidden (also after a reload that remembered it).
-const homeNorm=key=>{ const v=HOME_V[key]; if(v.st!=='all'&&(v.st!=='hidden'||!homeAll(key).some(p=>p.hidden))){ v.st='all'; homeSave(); } };
-const HOME_SORTS=key=>[['chat',t('Latest message')],key==='ans'?['last',t('Recently answered')]:['new',t('Newest first')],['start',t('By date')],['deadline',t('Reply by, soonest')],['az',t('Title A–Z')]];
-const HOME_KINDS=()=>[['all',t('All kinds')],['single',t('One-off')],['series',t('Recurring')],['weekly',t('Weekly schedule')]];
-function homeList(key){
-  const v=HOME_V[key], q=v.q.trim().toLowerCase(), all=homeAll(key);
-  const isOpen=p=>p.current&&p.current.status==='open';
-  let l=all.filter(p=>(v.st==='hidden')===!!p.hidden
-    &&(v.kind==='all'||p.kind===v.kind)&&(!q||String(p.title||'').toLowerCase().includes(q)));
-  const idx=new Map(all.map((p,i)=>[p.id,i])), byIdx=(a,b)=>idx.get(a.id)-idx.get(b.id), last='9999';
+// Polls card (home): my own polls (ME.polls) and the ones I was invited to / answered (ME.answered) in one list, `#hp_polls`.
+// Toolbar (homeTools): title search, sort, and a filter button that opens the filter popup (hfPop): Whose (Mine / Invited),
+// Status (Open / Closed), Kind, Poll groups (FD.list), and switches (something to do, unread, reply by this week, show hidden).
+// Within a section any chip matches, across sections all must. Filters + sort are kept in localStorage `hpf` (search isn't).
+// Without a status filter the list splits into Open and a Closed group (folded by default, localStorage `hpcs`); each pages
+// after HOME_PAGE polls. Hidden polls are stored on the account (PUT /api/me/polls/:id/hidden).
+const HOME_PAGE=9, HOME_PG={open:0,closed:0};
+const HF0=()=>({who:[],st:[],kind:[],grp:[],todo:false,unread:false,soon:false,hidden:false});
+const HF={...HF0(),sort:'chat',q:'',...(()=>{ const v=store.get('hpf',null); return v&&typeof v==='object'?v:{}; })(),q:''};
+['who','st','kind','grp'].forEach(k=>{ if(!Array.isArray(HF[k])) HF[k]=[]; });
+const HP={pop:false,closedShut:store.get('hpcs',true)!==false};
+const homeSave=()=>{ const {q,...v}=HF; store.set('hpf',v); };
+const homeMineIds=()=>new Set((ME.polls||[]).map(p=>p.id));
+const homeAll=()=>[...(ME.polls||[]),...(ME.answered||[])];
+const homeOpen=p=>!!(p.current&&p.current.status==='open');
+const homeSoon=p=>{ if(!homeOpen(p)||!p.current.deadline) return false; const d=isoL(new Date()); return p.current.deadline>=d&&p.current.deadline<=addDaysL(d,7); };
+const homeGroups=()=>(Array.isArray(FD.list)?FD.list:[]).filter(g=>Array.isArray(g.polls)&&g.polls.length);
+// Filter sections: k = key in HF, get(p, mine) = the poll's value (or values, for groups).
+const HF_SECS=()=>[
+  {k:'who',label:t('Whose'),icon:svgI('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),get:(p,m)=>m.has(p.id)?'mine':'inv',
+    opts:[['mine',t('Mine'),ICON_CROWN],['inv',t('Invited'),ICON.mail]]},
+  {k:'st',label:t('Status'),icon:ICON.clock,get:p=>homeOpen(p)?'open':'closed',
+    opts:[['open',t('Open'),'<span class="hf-dot open"></span>'],['closed',t('Closed'),'<span class="hf-dot"></span>']]},
+  {k:'kind',label:t('Kind'),icon:svgI('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>'),get:p=>p.kind,
+    opts:[['single',t('One-off'),ICON.cal],['series',t('Recurring'),svgI('<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>')],['weekly',t('Weekly schedule'),svgI('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>')]]},
+  ...(homeGroups().length?[{k:'grp',label:t('Poll groups'),icon:svgI('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    get:p=>homeGroups().filter(g=>g.polls.includes(p.id)).map(g=>g.id),
+    opts:homeGroups().map(g=>[g.id,g.name,g.icon?`<span class="hf-em">${esc(g.icon)}</span>`:svgI('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')])}]:[])];
+const ICON_CROWN=svgI('<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/>');
+const HF_TGS=()=>[
+  {k:'todo',l:t('Something to do for me'),s:t('Your answer, a vote or questions'),i:ICON.bell,test:p=>tdOf(p.id).length>0},
+  {k:'unread',l:t('Unread messages'),s:t('New in the chat'),i:svgI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>'),test:p=>(p.unread||0)>0},
+  {k:'soon',l:t('Reply by this week'),s:t('Open polls closing in the next 7 days'),i:ICON.deadline,test:homeSoon},
+  {k:'hidden',l:t('Show hidden polls'),s:t('The ones you hid from this overview'),i:ICON.eyeoff,test:null,when:()=>HF.hidden||homeAll().some(p=>p.hidden)}];
+// Drop picks that no longer exist (a deleted poll group, the Hidden switch once nothing is hidden).
+function homeNorm(){
+  const gs=new Set(homeGroups().map(g=>g.id)); if(Array.isArray(FD.list)) HF.grp=HF.grp.filter(id=>gs.has(id));
+  if(HF.hidden&&!homeAll().some(p=>p.hidden)) HF.hidden=false;
+}
+function homeMatch(p,mine,skip){
+  if(!HF.hidden&&p.hidden) return false;
+  const q=HF.q.trim().toLowerCase(); if(q&&!String(p.title||'').toLowerCase().includes(q)) return false;
+  for(const s of HF_SECS()){ if(s.k===skip||!HF[s.k].length) continue;
+    const v=s.get(p,mine); if(!(Array.isArray(v)?v.some(x=>HF[s.k].includes(x)):HF[s.k].includes(v))) return false; }
+  for(const g of HF_TGS()) if(g.test&&g.k!==skip&&HF[g.k]&&!g.test(p)) return false;
+  return true;
+}
+const homeNActive=()=>['who','st','kind','grp'].reduce((n,k)=>n+HF[k].length,0)+['todo','unread','soon','hidden'].filter(k=>HF[k]).length;
+const homeFiltered=()=>!!HF.q.trim()||homeNActive()>0;
+const HOME_SORTS=()=>[['chat',t('Latest message')],['new',t('Recent first')],['start',t('By date')],['deadline',t('Reply by, soonest')],['az',t('Title A–Z')]];
+function homeList(){
+  const all=homeAll(), mine=homeMineIds();
+  const l=all.filter(p=>homeMatch(p,mine));
+  const idx=new Map(all.map((p,i)=>[p.id,i])), byIdx=(a,b)=>idx.get(a.id)-idx.get(b.id), last='9999', rec=p=>String(p.createdAt||p.lastAnswered||'');
   const cmp={
-    new:(a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||byIdx(a,b),
-    last:(a,b)=>String(b.lastAnswered||'').localeCompare(String(a.lastAnswered||''))||byIdx(a,b),
+    new:(a,b)=>rec(b).localeCompare(rec(a))||byIdx(a,b),
     start:(a,b)=>(a.current?.startDate||last).localeCompare(b.current?.startDate||last)||byIdx(a,b),
-    deadline:(a,b)=>((isOpen(a)&&a.current.deadline)||last).localeCompare((isOpen(b)&&b.current.deadline)||last)||byIdx(a,b),
+    deadline:(a,b)=>((homeOpen(a)&&a.current.deadline)||last).localeCompare((homeOpen(b)&&b.current.deadline)||last)||byIdx(a,b),
     az:(a,b)=>String(a.title||'').localeCompare(String(b.title||''),LOC,{sensitivity:'base'})||byIdx(a,b),
     chat:(a,b)=>(!!b.unread-!!a.unread)||String(b.last?.at||'').localeCompare(String(a.last?.at||''))||byIdx(a,b),
-  }[v.sort];
-  return cmp?l.sort(cmp):l;
+  }[HF.sort]||((a,b)=>byIdx(a,b));
+  return l.sort(cmp);
 }
-const homeFiltered=key=>{ const v=HOME_V[key]; return !!v.q.trim()||v.st!=='all'||v.kind!=='all'; };
-function homeTools(key){ homeNorm(key);
-  const all=homeAll(key), nHid=all.filter(p=>p.hidden).length, v=HOME_V[key];
-  if(all.length<=3&&!nHid&&!homeFiltered(key)) return '';
-  const kinds=HOME_KINDS(), sorts=HOME_SORTS(key), kl=(kinds.find(k=>k[0]===v.kind)||kinds[0])[1], sl=(sorts.find(k=>k[0]===v.sort)||sorts[0])[1];
-  return `<div class="acct-tools hp-tools" id="hp_${key}_tools"><label class="pd-q">${ICON.search}<input type="search" data-hpq="${key}" value="${esc(v.q)}" placeholder="${t('Search polls')}" aria-label="${t('Search polls')}" autocomplete="off"></label>
-    ${nHid||v.st==='hidden'?`<button type="button" class="btn sm hp-hid${v.st==='hidden'?' on':''}" data-hpst="${key}" data-v="${v.st==='hidden'?'all':'hidden'}" aria-pressed="${v.st==='hidden'}" title="${t('Polls you hid from this overview')}">${ICON.eyeoff}<span>${t('Hidden')} ${nHid}</span></button>`:''}
-    <details class="dd pickdd hp-dd"><summary class="btn sm${v.kind!=='all'?' on':''}" title="${t('Kind')}" aria-label="${t('Kind')}: ${esc(kl)}">${ICON.filter}<span class="hide-sm">${esc(kl)}</span></summary>
-      <div class="ddp right menu pickm" role="menu">${kinds.map(([k,l])=>pickItem(`data-hpkind="${key}" data-v`,k,esc(l),v.kind===k)).join('')}</div></details>
+function homeTools(){ homeNorm();
+  const n=homeNActive(), sorts=HOME_SORTS(), sl=(sorts.find(k=>k[0]===HF.sort)||sorts[0])[1];
+  const chips=[];
+  HF_SECS().forEach(s=>HF[s.k].forEach(v=>{ const o=s.opts.find(o=>o[0]===v); if(o) chips.push(`<button type="button" class="hf-ac" data-hfs="${s.k}" data-v="${esc(v)}" title="${t('Remove filter')}">${esc(o[1])}${ICON.x}</button>`); }));
+  HF_TGS().forEach(g=>{ if(HF[g.k]) chips.push(`<button type="button" class="hf-ac" data-hft="${g.k}" title="${t('Remove filter')}">${esc(g.l)}${ICON.x}</button>`); });
+  return `<div class="hp-tools-w" id="hp_polls_tools"><div class="acct-tools hp-tools"><label class="pd-q">${ICON.search}<input type="search" data-hpq value="${esc(HF.q)}" placeholder="${t('Search polls')}" aria-label="${t('Search polls')}" autocomplete="off"></label>
     <details class="dd pickdd hp-dd"><summary class="btn sm" title="${t('Sort')}" aria-label="${t('Sort')}: ${esc(sl)}">${svgI('<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>')}<span class="hide-sm">${esc(sl)}</span></summary>
-      <div class="ddp right menu pickm" role="menu">${sorts.map(([k,l])=>pickItem(`data-hpsort="${key}" data-v`,k,esc(l),v.sort===k)).join('')}</div></details></div>`;
+      <div class="ddp right menu pickm" role="menu">${sorts.map(([k,l])=>pickItem('data-hpsort data-v',k,esc(l),HF.sort===k)).join('')}</div></details>
+    <button type="button" class="hf-btn${n?' act':''}" data-hfopen aria-haspopup="dialog" aria-expanded="${HP.pop}" title="${t('Filter')}" aria-label="${n?t('Filter ({n} on)',{n}):t('Filter')}">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}${n?`<span class="hf-n">${n}</span>`:''}</button></div>
+    ${chips.length?`<div class="hf-acs">${chips.join('')}<button type="button" class="hf-clr" data-hpclear>${t('Clear all')}</button></div>`:''}</div>`;
 }
-function homePage(key){ homeNorm(key);
-  const own=key==='own', list=homeList(key), n=list.length, last=Math.max(0,Math.ceil(n/HOME_PAGE)-1), v=HOME_V[key];
-  const pg=HOME_PG[key]=Math.min(Math.max(0,HOME_PG[key]),last), a=pg*HOME_PAGE;
-  if(!n&&homeAll(key).length) return `<p class="help hp-none">${v.st==='hidden'&&!v.q.trim()&&v.kind==='all'?t('No hidden polls.'):t('No polls match.')} <button type="button" class="btn sm ghost" data-hpclear="${key}">${t('Clear filters')}</button></p>`;
-  const cards=list.slice(a,a+HOME_PAGE).map(p=>pollCard(p,!own)).join('')
-    +(own&&!homeFiltered(key)?`<a class="pcard new" href="?new"><span class="tile ptile-icon"><span class="tile-i plus">${ICON.plus}</span></span><span class="pc-title">${t('New poll')}</span><span class="pc-meta">${t('Pick dates, an icon and share the link')}</span></a>`:'');
+function pollGroupHtml(key,label,list,shut){
+  const pg=HOME_PG[key], last=Math.max(0,Math.ceil(list.length/HOME_PAGE)-1); HOME_PG[key]=Math.min(Math.max(0,pg),last);
+  const a=HOME_PG[key]*HOME_PAGE, mine=homeMineIds();
+  const newTile=key==='open'&&!homeFiltered()?`<a class="pcard new" href="?new"><span class="tile ptile-icon"><span class="tile-i plus">${ICON.plus}</span></span><span class="pc-title">${t('New poll')}</span><span class="pc-meta">${t('Pick dates, an icon and share the link')}</span></a>`:'';
   const btn=(d,ic,lb,off)=>`<button type="button" class="btn sm ghost" data-hpg="${key}" data-dir="${d}" title="${esc(lb)}" aria-label="${esc(lb)}"${off?' disabled':''}>${svgI(ic)}</button>`;
-  return `<div class="pcards">${cards}</div>${n>HOME_PAGE?`<div class="pager">${btn(-1,'<path d="m15 18-6-6 6-6"/>',t('Previous page'),!pg)}
-    <span class="small muted">${t('{a}–{b} of {n}',{a:a+1,b:Math.min(n,a+HOME_PAGE),n})}</span>${btn(1,'<path d="m9 18 6-6-6-6"/>',t('Next page'),pg>=last)}</div>`:''}`;
+  const body=`<div class="pcards">${list.slice(a,a+HOME_PAGE).map(p=>pollCard(p,!mine.has(p.id))).join('')}${newTile}</div>${list.length>HOME_PAGE?`<div class="pager">${btn(-1,'<path d="m15 18-6-6 6-6"/>',t('Previous page'),!HOME_PG[key])}
+    <span class="small muted">${t('{a}–{b} of {n}',{a:a+1,b:Math.min(list.length,a+HOME_PAGE),n:list.length})}</span>${btn(1,'<path d="m9 18 6-6-6-6"/>',t('Next page'),HOME_PG[key]>=last)}</div>`:''}`;
+  if(!label) return body;
+  const head=key==='closed'?`<button type="button" class="hp-gh${shut?' shut':''}" data-hpcs aria-expanded="${!shut}">${svgI('<path d="m6 9 6 6 6-6"/>')}<span>${esc(label)}</span><span class="pill">${list.length}</span></button>`
+    :`<div class="hp-gh"><span class="hf-dot open"></span><span>${esc(label)}</span><span class="pill">${list.length}</span></div>`;
+  return `<div class="hp-grp" data-grp="${key}">${head}${shut?'':body}</div>`;
 }
-// Redraw one list: its cards, and the toolbar unless only the search text changed (keeps focus in the field).
-function homeDraw(key,tools=true){
-  const box=$('hp_'+key); if(!box) return;
-  if(tools){ const tb=$('hp_'+key+'_tools'), html=homeTools(key);
-    if(tb){ if(html) tb.outerHTML=html; else tb.remove(); } else if(html) box.insertAdjacentHTML('beforebegin',html); }
-  box.innerHTML=homePage(key);
+function homePage(){ homeNorm();
+  const all=homeAll();
+  if(!all.length) return pollGroupHtml('open','',[],false)+`<p class="help mt-3">${t('Polls you create, and polls you answer or are invited to while signed in, show up here on every device.')}</p>`;
+  const list=homeList();
+  if(!list.length) return `<p class="help hp-none">${t('No polls match these filters.')} <button type="button" class="btn sm ghost" data-hpclear>${t('Clear filters')}</button></p>`;
+  if(HF.st.length===1) return pollGroupHtml('open','',list,false);
+  const o=list.filter(homeOpen), c=list.filter(p=>!homeOpen(p));
+  if(!c.length) return pollGroupHtml('open','',o,false);
+  return (o.length||!homeFiltered()?pollGroupHtml('open',t('Open'),o,false):'')+pollGroupHtml('closed',t('Closed'),c,HP.closedShut&&!!o.length);
 }
+function homeSummary(){
+  const all=homeAll().filter(p=>!p.hidden), mine=homeMineIds(), open=all.filter(homeOpen).length, m=all.filter(p=>mine.has(p.id)).length, un=all.filter(p=>p.unread).length;
+  return [t('{n} open',{n:open}),t('{m} mine, {i} invited',{m,i:all.length-m}),un?t('{n} unread',{n:un}):''].filter(Boolean).join(' · ');
+}
+// Redraw the list: its cards, and the toolbar unless only the search text changed (keeps focus in the field).
+function homeDraw(tools=true){
+  const box=$('hp_polls'); if(!box) return;
+  if(tools){ const tb=$('hp_polls_tools'); if(tb) tb.outerHTML=homeTools(); }
+  box.innerHTML=homePage();
+  const c=$('hp_pollc'); if(c){ const pl=c.querySelector('.hsc-h .pill'), n=homeAll().filter(p=>!p.hidden).length; if(pl){ pl.textContent=n; pl.hidden=!n; } const s=c.querySelector('.hsc-sum'); if(s) s.textContent=homeSummary(); }
+  if(HP.pop) hfDraw();
+}
+// Filter popup: anchored under the filter button on wide screens, a bottom sheet on phones. Choices apply right away.
+function hfHtml(){
+  const all=homeAll(), mine=homeMineIds(), n=all.filter(p=>homeMatch(p,mine)).length, a=homeNActive();
+  const secs=HF_SECS().map(s=>`<div class="hf-s"><div class="hf-l">${s.icon}<span>${esc(s.label)}</span>${HF[s.k].length?`<em>${t('{n} selected',{n:HF[s.k].length})}</em>`:''}</div><div class="hf-chips">${s.opts.map(([v,l,ic])=>{
+      const on=HF[s.k].includes(v), c=all.filter(p=>{ if(!homeMatch(p,mine,s.k)) return false; const x=s.get(p,mine); return Array.isArray(x)?x.includes(v):x===v; }).length;
+      return `<button type="button" class="hf-c${on?' on':''}${!c&&!on?' zero':''}" data-hfs="${s.k}" data-v="${esc(v)}" aria-pressed="${on}"><span class="hf-ck">${ICON.check}</span><span class="hf-ic">${ic}</span><span class="hf-cl">${esc(l)}</span><i>${c}</i></button>`; }).join('')}</div></div>`).join('');
+  const tgs=HF_TGS().filter(g=>!g.when||g.when());
+  return `<div class="hf-scrim" data-hfclose></div><div class="hf-pop" role="dialog" aria-modal="false" aria-label="${t('Filter polls')}">
+    <div class="hf-h"><b>${t('Filter')}</b><button type="button" class="hf-reset" data-hpclear${a?'':' disabled'}>${a?t('Reset ({n})',{n:a}):t('Reset')}</button></div>
+    <div class="hf-b">${secs}<div class="hf-s"><div class="hf-l">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}<span>${t('Only show')}</span></div>${tgs.map(g=>`<button type="button" class="hf-tg${HF[g.k]?' on':''}" data-hft="${g.k}" role="switch" aria-checked="${!!HF[g.k]}"><span class="hf-ti">${g.i}</span><span class="hf-tx">${esc(g.l)}<small>${esc(g.s)}</small></span><span class="hf-sw"></span></button>`).join('')}</div></div>
+    <div class="hf-f"><button type="button" class="btn primary" data-hfclose>${n===1?t('Show 1 poll'):t('Show {n} polls',{n})}</button></div></div>`;
+}
+function hfPlace(){
+  const pop=document.querySelector('#hf_wrap .hf-pop'), b=document.querySelector('[data-hfopen]'); if(!pop||!b) return;
+  if(matchMedia('(max-width:600px)').matches){ pop.style.top=pop.style.right=''; return; }
+  const r=b.getBoundingClientRect(); pop.style.top=(r.bottom+scrollY+10)+'px'; pop.style.right=Math.max(8,document.documentElement.clientWidth-r.right)+'px';
+}
+function hfDraw(anim){
+  let w=$('hf_wrap');
+  if(!HP.pop||!$('hp_polls')){ if(w) w.remove(); HP.pop=false; document.querySelectorAll('[data-hfopen]').forEach(b=>b.setAttribute('aria-expanded','false')); return; }
+  if(!w){ w=document.createElement('div'); w.id='hf_wrap'; document.body.appendChild(w); }
+  const sc=w.querySelector('.hf-b')?.scrollTop||0, f=document.activeElement, fk=f&&w.contains(f)?(f.dataset.hfs?`[data-hfs="${f.dataset.hfs}"][data-v="${CSS.escape(f.dataset.v)}"]`:f.dataset.hft?`[data-hft="${f.dataset.hft}"]`:f.matches('[data-hpclear]')?'[data-hpclear]':''):'';
+  w.innerHTML=hfHtml(); const pop=w.querySelector('.hf-pop'); if(!anim) pop.classList.add('still');
+  w.querySelector('.hf-b').scrollTop=sc; hfPlace();
+  if(fk){ const el=w.querySelector(fk); (el&&!el.disabled?el:w.querySelector('.hf-c,.hf-tg'))?.focus({preventScroll:true}); }
+  document.querySelectorAll('[data-hfopen]').forEach(b=>b.setAttribute('aria-expanded','true'));
+}
+function hfOpen(on){ HP.pop=on; if(on&&!FD.list) fdLoad().then(()=>{ if(HP.pop) homeDraw(); },()=>{}); hfDraw(on);
+  if(on) setTimeout(()=>document.querySelector('#hf_wrap .hf-c, #hf_wrap .hf-tg')?.focus({preventScroll:true}),30);
+  else document.querySelector('[data-hfopen]')?.focus({preventScroll:true}); }
+addEventListener('resize',()=>{ if(HP.pop) hfPlace(); });
+document.addEventListener('transitionend',e=>{ if(HP.pop&&e.target.closest?.('.hsc')) hfPlace(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&HP.pop){ e.preventDefault(); hfOpen(false); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-hpg]'); if(!b) return;
-  const k=b.dataset.hpg, box=$('hp_'+k); if(!box) return; HOME_PG[k]+=+b.dataset.dir; box.innerHTML=homePage(k);
-  const h=box.parentNode.querySelector('.card-h'); if(h&&h.getBoundingClientRect().top<0) h.scrollIntoView({block:'start'}); });
-document.addEventListener('input',e=>{ const i=e.target.closest('[data-hpq]'); if(!i) return; const k=i.dataset.hpq; HOME_V[k].q=i.value; HOME_PG[k]=0; homeDraw(k,false); });
+  const k=b.dataset.hpg, box=$('hp_polls'); if(!box) return; HOME_PG[k]+=+b.dataset.dir; box.innerHTML=homePage();
+  const h=box.querySelector(`[data-grp="${k}"]`)||box; if(h.getBoundingClientRect().top<0) h.scrollIntoView({block:'start'}); });
+document.addEventListener('input',e=>{ const i=e.target.closest('[data-hpq]'); if(!i) return; HF.q=i.value; HOME_PG.open=HOME_PG.closed=0; homeDraw(false); });
 document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-hpst],[data-hpkind],[data-hpsort],[data-hpclear],[data-hphide],[data-hpdel],[data-hpleave]'); if(!b) return;
+  if(HP.pop&&!e.target.closest('#hf_wrap .hf-pop,[data-hfopen]')){ hfOpen(false); if(e.target.closest('[data-hfclose]')) return; }
+  const b=e.target.closest('[data-hfopen],[data-hfclose],[data-hfs],[data-hft],[data-hpcs],[data-hpsort],[data-hpclear],[data-hphide],[data-hpdel],[data-hpleave]'); if(!b) return;
   const dd=b.closest('details[open]'); if(dd) dd.open=false;
   const ds=b.dataset;
+  if('hfopen' in ds){ hfOpen(!HP.pop); return; }
+  if('hfclose' in ds){ hfOpen(false); return; }
   if(ds.hpdel){ const id=ds.hpdel, p=(ME.polls||[]).find(x=>x.id===id); if(!p) return;
     if(!confirm(p.kind==='series'?t('Delete this poll with all its rounds and all answers? This can’t be undone.'):t('Delete this poll and all answers? This can’t be undone.'))) return;
-    try{ await api('DELETE','/polls/'+encodeURIComponent(id)); ME.polls=ME.polls.filter(x=>x.id!==id); homeDraw('own'); toast(t('Poll deleted')); }
+    try{ await api('DELETE','/polls/'+encodeURIComponent(id)); ME.polls=ME.polls.filter(x=>x.id!==id); homeDraw(); toast(t('Poll deleted')); }
     catch(ex){ toast(ex.message); }
     return; }
   if(ds.hpleave){ const id=ds.hpleave, p=(ME.answered||[]).find(x=>x.id===id); if(!p) return;
-    if(await leavePollAsk(id,!!p.lastAnswered)){ ME.answered=ME.answered.filter(x=>x.id!==id); homeDraw('ans'); }
+    if(await leavePollAsk(id,!!p.lastAnswered)){ ME.answered=ME.answered.filter(x=>x.id!==id); homeDraw(); }
     return; }
-  if(ds.hphide){ const id=ds.hphide, ps=[...(ME.polls||[]),...(ME.answered||[])].filter(p=>p.id===id); if(!ps.length) return;
-    const was=!!ps[0].hidden, set=h=>{ ps.forEach(p=>{ if(h) p.hidden=true; else delete p.hidden; }); ['own','ans'].forEach(k=>homeDraw(k)); };
-    set(!was); toast(was?t('Shown on your overview again'):t('Hidden. Find it under Hidden.'));
+  if(ds.hphide){ const id=ds.hphide, ps=homeAll().filter(p=>p.id===id); if(!ps.length) return;
+    const was=!!ps[0].hidden, set=h=>{ ps.forEach(p=>{ if(h) p.hidden=true; else delete p.hidden; }); homeDraw(); };
+    set(!was); toast(was?t('Shown on your overview again'):t('Hidden. Filter → Show hidden polls brings it back.'));
     try{ await api('PUT','/me/polls/'+encodeURIComponent(id)+'/hidden',{hidden:!was}); }catch(ex){ set(was); toast(ex.message); }
     return; }
-  const k=ds.hpst||ds.hpkind||ds.hpsort||ds.hpclear, v=HOME_V[k]; if(!v) return;
-  if(ds.hpst) v.st=ds.v; else if(ds.hpkind) v.kind=ds.v; else if(ds.hpsort) v.sort=ds.v; else { v.q=''; v.st='all'; v.kind='all'; }
-  HOME_PG[k]=0; homeSave(); homeDraw(k);
+  if('hpcs' in ds){ HP.closedShut=!HP.closedShut; store.set('hpcs',HP.closedShut); homeDraw(false); return; }
+  if(ds.hfs){ const a=HF[ds.hfs], i=a.indexOf(ds.v); if(i<0) a.push(ds.v); else a.splice(i,1); }
+  else if(ds.hft) HF[ds.hft]=!HF[ds.hft];
+  else if(ds.hpsort) HF.sort=ds.v;
+  else if('hpclear' in ds){ Object.assign(HF,HF0()); HF.q=''; }
+  HOME_PG.open=HOME_PG.closed=0; homeSave(); homeDraw();
 });
 // The ⋯ menu on a poll card closes after any item (Copy share link, Hide, Delete).
 document.addEventListener('click',e=>{ const m=e.target.closest('.pc-more[open] .ddp button'); if(m) m.closest('details').open=false; });
@@ -4102,6 +4280,7 @@ function upDraw(){
   if(!ME.upcoming&&UP.fail){ c.hidden=true; return; }
   c.hidden=false; $('hp_up').innerHTML=upBody();
   const n=upCount(), pl=c.querySelector('.card-h .pill'); if(pl){ pl.textContent=n; pl.hidden=!n; }
+  const sm=c.querySelector('.hsc-sum'); if(sm) sm.textContent=upSummary();
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-upday],[data-upmore],[data-upview],[data-upgday]'); if(!b) return;
   const ds=b.dataset;
@@ -4111,8 +4290,15 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-upday],[d
   upDraw(); });
 const upViewSeg=()=>`<div class="seg up-view" role="group" aria-label="${t('View')}">${[['rows',t('List'),'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],['grid',t('Grid'),'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>']].map(([k,l,ic])=>
   `<button type="button" data-upview="${k}" class="${UP.view===k?'on':''}" aria-pressed="${UP.view===k}" title="${esc(l)}" aria-label="${esc(l)}">${svgI(ic)}</button>`).join('')}</div>`;
-const upcomingCard=()=>`<div class="card span" id="hp_upc"><div class="card-h"><h2>${t('Upcoming')}</h2>${tip(t('Meetings you’re in, meetings to vote on and reply-by dates from all your polls, for the next two weeks. Tap a day to see only that day.'),'right')}<span class="pill"${upCount()?'':' hidden'}>${upCount()}</span><span class="up-hr">${upViewSeg()}<button type="button" class="btn sm withic up-cal" data-calvopen title="${t('Open the calendar')}">${ICON.cal}<span>${t('Calendar')}</span></button></span></div>
-  <div id="hp_up">${upBody()}</div></div>`;
+const upcomingCard=()=>hsCard({key:'up',id:'hp_upc',tone:'c-up',icon:ICON.cal,title:t('Upcoming'),
+  tip:tip(t('Meetings you’re in, meetings to vote on and reply-by dates from all your polls, for the next two weeks. Tap a day to see only that day.'),'right'),
+  pill:`<span class="pill"${upCount()?'':' hidden'}>${upCount()}</span>`, sum:upSummary(),
+  head:`<span class="up-hr hsc-x">${upViewSeg()}<button type="button" class="btn sm withic up-cal" data-calvopen title="${t('Open the calendar')}">${ICON.cal}<span>${t('Calendar')}</span></button></span>`,
+  body:`<div id="hp_up">${upBody()}</div>`});
+// Folded Upcoming: the next thing coming up.
+function upSummary(){ const u=ME.upcoming, it=u&&u.items[0]; if(!it) return u?t('Nothing in the next two weeks.'):'';
+  const p=u.polls.find(x=>x.id===it.poll)||{title:''}, meet=it.kind!=='deadline';
+  return t('Next: {x}',{x:[dayLabel(it.date),meet?upTm(it):(it.own?t('Replies close'):t('Reply by')),meet?(it.mtitle||p.title):p.title].filter(Boolean).join(' · ')}); }
 
 // ---------- Calendar (home, the 📅 in the Upcoming card's header): everything with a date in one Month / Week / List view ----------
 // Sources, all read only (nothing stored): GET /api/me/upcoming (meetings I'm in, proposals, reply-by dates), /api/me/todo
@@ -4416,7 +4602,7 @@ function tdLoad(){
   if(ME.todo&&Date.now()-TD.at<60000){ tdDraw(); return; }
   if(TD.busy) return;
   TD.busy=api('GET','/me/todo').then(r=>{ ME.todo=r; TD.at=Date.now(); TD.fail=false; tdLogUpdate(r); },()=>{ ME.todo=null; TD.at=0; TD.fail=true; })
-    .finally(()=>{ TD.busy=null; tdDraw(); if($('hp_ans')) homeDraw('ans'); });
+    .finally(()=>{ TD.busy=null; tdDraw(); if($('hp_polls')) homeDraw(); });
 }
 const tdOf=id=>ME.todo?ME.todo.items.filter(it=>it.poll===id):[];
 const tdKey=it=>[it.poll,it.iid,it.kind,it.mid||'',it.date||''].join('|');
@@ -4493,10 +4679,16 @@ function tdDraw(){
   const pl=c.querySelector('.card-h .pill'); if(pl){ pl.textContent=t('{n} open',{n}); pl.hidden=!n; }
   const wk=c.querySelector('.td-wk'), dw=tdLog().done.length;
   if(wk){ wk.hidden=!dw; if(dw){ wk.innerHTML=`<span class="td-bar"><i style="width:${Math.round(dw/(dw+n)*100)}%"></i></span>${esc(t('{d} of {n} done this week',{d:dw,n:dw+n}))}`; } }
+  const sm=c.querySelector('.hsc-sum'), soon=ME.todo.items.filter(it=>tdGroup(it)==='soon').length;
+  hsAllBtn();
+  const first=ME.todo.items.find(it=>tdGroup(it)!=='after')||ME.todo.items[0], fp=first&&ME.todo.polls.find(p=>p.id===first.poll);
+  if(sm) sm.textContent=[first?tdText(first)+(fp?` · ${fp.title}`:''):t('All done. Nice!'),n>1?t('+{n} more',{n:n-1}):'',soon?t('{n} due soon',{n:soon}):''].filter(Boolean).join(' · ');
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-tdmore]')) return; TD.all=!TD.all; tdDraw(); });
-const todoCard=()=>`<div class="card span" id="hp_todo" hidden><div class="card-h"><h2>${t('To do')}</h2>${tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).'),'right')}<span class="pill"></span><span class="td-wk" hidden></span></div>
-  <div id="hp_td"></div></div>`;
+const todoCard=()=>hsCard({key:'todo',id:'hp_todo',tone:'c-todo',hidden:true,title:t('To do'),
+  icon:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+  tip:tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).'),'right'),
+  pill:'<span class="pill"></span>', head:'<span class="td-wk hsc-x" hidden></span>', body:'<div id="hp_td"></div>'});
 // Poll card chip: how many things are open for me there.
 function pcTodo(p){ const n=tdOf(p.id).length; return n?`<span class="pc-td" title="${esc(tdOf(p.id).map(tdText).join(' · '))}">${ICON.bell}${t('To do')}${n>1?` ${n}`:''}</span>`:''; }
 // Opened from a To do chip (?p=…&todo=kind): run that item of the poll's To do strip once it shows up (after-meeting ones wait for the form).
@@ -4508,6 +4700,32 @@ function todoGoCheck(){
   if(!x) return;
   TODO_GO=null; setTimeout(()=>todoDo(x),50);
 }
+
+// Collapsible home sections (To do, Upcoming, Polls): a tap on the header (not on its buttons, links or ⓘ) or the chevron folds it.
+// A folded section shows a one-line summary under its title (.hsc-sum, filled by tdDraw / upDraw / homeDraw). Folded keys: localStorage `hsec`.
+const HS_SHUT=(()=>{ const v=store.get('hsec',null); return v&&typeof v==='object'?v:{}; })();
+const HS_CHEV=svgI('<path d="m6 9 6 6 6-6"/>');
+function hsCard(o){ const shut=!!HS_SHUT[o.key];
+  return `<div class="card span hsc${shut?' shut':''}" id="${o.id}" data-sec="${o.key}"${o.hidden?' hidden':''}>
+    <div class="card-h hsc-h"><span class="hsc-ic ${o.tone||''}" aria-hidden="true">${o.icon}</span><div class="hsc-tt"><div class="hsc-tl"><h2>${o.title}</h2>${o.tip||''}${o.pill||''}</div><div class="hsc-sum">${esc(o.sum||'')}</div></div>${o.head||''}
+    <button type="button" class="hsc-chev" data-sectog aria-expanded="${!shut}" aria-controls="${o.id}_b" title="${shut?t('Expand'):t('Collapse')}" aria-label="${esc(o.title)}">${HS_CHEV}</button></div>
+    <div class="hsc-b" id="${o.id}_b"${shut?' inert':''}><div>${o.body}</div></div></div>`; }
+function hsSet(c,shut,anim=true){
+  const k=c.dataset.sec; if(shut) HS_SHUT[k]=1; else delete HS_SHUT[k];
+  if(anim&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ c.classList.add('anim'); clearTimeout(c._hsT); c._hsT=setTimeout(()=>c.classList.remove('anim'),300); }
+  c.classList.toggle('shut',shut); const b=c.querySelector('.hsc-b'); if(b) b.inert=shut;
+  const ch=c.querySelector('[data-sectog]'); if(ch){ ch.setAttribute('aria-expanded',String(!shut)); ch.title=shut?t('Expand'):t('Collapse'); }
+}
+const hsAllShut=()=>{ const cs=[...document.querySelectorAll('.hsc:not([hidden])')]; return cs.length>0&&cs.every(c=>c.classList.contains('shut')); };
+function hsAllBtn(){ const b=$('sec_all'); if(!b) return; const s=hsAllShut(), l=s?t('Expand all'):t('Collapse all');
+  b.title=l; b.setAttribute('aria-label',l); b.innerHTML=svgI(s?'<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>':'<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>'); }
+document.addEventListener('click',e=>{
+  const all=e.target.closest('#sec_all');
+  if(all){ const s=!hsAllShut(); document.querySelectorAll('.hsc:not([hidden])').forEach(c=>hsSet(c,s)); store.set('hsec',HS_SHUT); hsAllBtn(); return; }
+  const h=e.target.closest('.hsc-h'); if(!h) return;
+  if(!e.target.closest('[data-sectog]')&&e.target.closest('a,button,input,select,label,details,summary,.tip')) return;
+  const c=h.closest('.hsc'); hsSet(c,!c.classList.contains('shut')); store.set('hsec',HS_SHUT); hsAllBtn();
+});
 
 function renderHome(){
   document.title='when-who';
@@ -4521,18 +4739,16 @@ function renderHome(){
     <section class="band"><div class="wrap">
       ${ME.user?`<div class="hero-me">${avatarOf(ME.user,'xl')}<div><div class="eyebrow">${t('Your polls')}</div><h1>${t('Hi, {name}',{name:esc(displayName(ME.user))})}</h1>
         <p class="lead">${server.length?(nOpen?t('You have {polls}, {open} open right now.',{polls:plural(server.length,t('poll'),t('polls')),open:nOpen}):t('You have {polls}.',{polls:plural(server.length,t('poll'),t('polls'))})):t('Create your first poll and share the link.')}</p>
-        </div>${newBtn(t('New poll'))}</div>`
+        </div><div class="row mt-4"><a class="btn primary withic" href="?new">${ICON.plus}${t('New poll')}</a><button type="button" class="btn hsc-all" id="sec_all"></button></div></div>`
       :`<div class="eyebrow">${t('Availability polls')}</div>
       <h1>${t('Find a time that works for everyone')}</h1>
       <p class="lead">${t('Create a poll, share the link and see at a glance when everyone’s free and who can make it. Answering doesn’t need an account.')}</p>
       ${newBtn(t('Create a poll'))}`}
     </div></section>
     <main class="wrap"><div class="home-grid">
-    ${ME.user?`${todoCard()}${upcomingCard()}<div class="card span"><div class="card-h"><h2>${t('Your polls')}</h2>${server.length?`<span class="pill">${server.length}</span>`:''}</div>
-      ${homeTools('own')}<div id="hp_own">${homePage('own')}</div></div>
-      <div class="card span"><div class="card-h"><h2>${t('Polls you answered')}</h2>${answered.length?`<span class="pill">${answered.length}</span>`:''}</div>
-      ${answered.length?`${homeTools('ans')}<div id="hp_ans">${homePage('ans')}</div>`
-        :`<p class="help">${t('Polls you answer while signed in show up here, and your answers follow you to every device.')}</p>`}</div>`
+    ${ME.user?`${todoCard()}${upcomingCard()}${hsCard({key:'polls',id:'hp_pollc',icon:svgI('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),title:t('Your polls'),
+      pill:`<span class="pill"${homeAll().some(p=>!p.hidden)?'':' hidden'}>${homeAll().filter(p=>!p.hidden).length}</span>`,sum:homeSummary(),
+      body:`${homeAll().length?homeTools():''}<div id="hp_polls">${homePage()}</div>`})}`
     :`<div class="card span"><div class="card-h"><h2>${t('Your polls')}</h2></div>
       ${localOnly.length?`<p class="help mt-0">${t('These polls were created in this browser with an admin link. Sign in to move them into your account; only the account that owns a poll can manage it.')}</p>
       <ul class="list polls">${localOnly.map(p=>`<li><span class="grow"><a href="?p=${esc(p.id)}">${esc(p.title)}</a></span>
@@ -4541,7 +4757,8 @@ function renderHome(){
       :`<div class="empty"><p class="help mt-0">${t('Sign in with your email to create polls and see the ones you created and answered, on every device. No password needed, just a code we email you.')}</p>
       <button type="button" class="btn primary" data-opensignin>${t('Sign in')}</button></div>`}</div>`}
     </div></main>${siteFoot()}`;
-  tdLoad(); upLoad();
+  tdLoad(); upLoad(); hsAllBtn();
+  if(!FD.list&&HF.grp.length) fdLoad().then(()=>homeDraw(),()=>{});
 }
 
 const PRIVACY_UPDATED='2026-11-27';
@@ -11623,6 +11840,42 @@ document.addEventListener('click',async e=>{
     await copy(r.url); }catch(err){ toast(err.message); }
 });
 function germanText(){ return {
+"Expand": "Aufklappen",
+"Collapse": "Zuklappen",
+"Your poll": "Deine Umfrage",
+"All your polls in one list: Mine are the ones you made, Invited the ones you were invited to or answered. Open polls come first, closed ones wait folded below.": "Alle deine Umfragen in einer Liste: Meine hast du erstellt, Eingeladen sind die, zu denen du eingeladen wurdest oder die du beantwortet hast. Offene stehen oben, geschlossene warten zugeklappt darunter.",
+"Collapse all": "Alle zuklappen",
+"Expand all": "Alle aufklappen",
+"Filter ({n} on)": "Filter ({n} aktiv)",
+"Filter polls": "Umfragen filtern",
+"Fold sections": "Bereiche zuklappen",
+"Hidden. Filter → Show hidden polls brings it back.": "Ausgeblendet. Filter → Ausgeblendete zeigen holt sie zurück.",
+"Invited": "Eingeladen",
+"New in the chat": "Neu im Chat",
+"Next: {x}": "Als Nächstes: {x}",
+"No polls match these filters.": "Keine Umfragen passen zu diesen Filtern.",
+"Only show": "Nur zeigen",
+"Open polls closing in the next 7 days": "Offene Umfragen, die in den nächsten 7 Tagen schließen",
+"Polls you create, and polls you answer or are invited to while signed in, show up here on every device.": "Umfragen, die du erstellst, und Umfragen, die du angemeldet beantwortest oder zu denen du eingeladen wirst, erscheinen hier auf jedem Gerät.",
+"Recent first": "Neueste zuerst",
+"Remove filter": "Filter entfernen",
+"Reply by this week": "Antwort bis diese Woche",
+"Reset ({n})": "Zurücksetzen ({n})",
+"Show 1 poll": "1 Umfrage zeigen",
+"Show hidden polls": "Ausgeblendete zeigen",
+"Show only what you need: mine or invited, open or closed, a kind, a poll group, polls with something to do for you or unread messages. Hide old polls with ⋯ on a card; Show hidden polls brings them back.": "Zeig nur, was du brauchst: meine oder eingeladen, offen oder geschlossen, eine Art, eine Umfragegruppe, Umfragen mit etwas zu tun für dich oder ungelesenen Nachrichten. Alte Umfragen blendest du mit ⋯ auf der Karte aus; Ausgeblendete zeigen holt sie zurück.",
+"Show {n} polls": "{n} Umfragen zeigen",
+"Something to do for me": "Etwas zu tun für mich",
+"Status": "Status",
+"Tap a section’s header to fold it. A folded section shows a one-line summary, and stays folded next time.": "Tippe auf die Kopfzeile eines Bereichs, um ihn zuzuklappen. Zugeklappt zeigt er eine Zeile Zusammenfassung und bleibt beim nächsten Mal zu.",
+"The ones you hid from this overview": "Die du in dieser Übersicht ausgeblendet hast",
+"Unread messages": "Ungelesene Nachrichten",
+"Whose": "Von wem",
+"You were invited to this poll or answered it": "Du wurdest zu dieser Umfrage eingeladen oder hast sie beantwortet",
+"Your answer, a vote or questions": "Deine Antwort, eine Abstimmung oder Fragen",
+"{m} mine, {i} invited": "{m} meine, {i} eingeladen",
+"{n} due soon": "{n} bald fällig",
+"{n} unread": "{n} ungelesen",
   'Colour: use #rrggbb':'Farbe: im Format #rrggbb',
   'To vote on':'Zur Abstimmung',
   'Reply-by dates':'Antwortfristen',
