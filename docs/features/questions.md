@@ -3,6 +3,7 @@
 Per-round forms, AI generation, reminders, after-meeting questions, questions in meetings and in every round.
 
 - **To-do lists** (type `signup`, "who brings what") are questions too, but are answered through `POST …/tasks`: see [todos](todos.md).
+  Both template lists (every new meeting, every round) offer the type **To-dos** (`MQT_KINDS`, slots per item via `data-mqtsl`, `mqtOpt`).
 - **Questions** (0022, 0023): a small form per round. `instances.questions` = the organiser's questions (`validateQuestions`, order = list order):
   `type` `radio` | `check` | `select` | `rating` (`rating.max/lo/hi`) | `short` | `long` | `yesno` (`count`); choice types have `options`,
   `place` (place search, map links, **Use as place** sets the linked meetings' location), `add` (people suggest options); `req`, `vis`
@@ -57,7 +58,8 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   without the editor when it's in a card) and then `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
   **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 5 templates (questions without
   link / who, with a stable id, `meetQuestionTpls` in the Worker, sent as `meetQuestions`, editors only; also in presets). Edited with one small engine
-  (`mqtBox` / `mqtDraw`, live list `MQT[pre]`, `data-mqt*`) in Settings / New poll → Meetings (`meetDefRows`) and Plan new → Details
+  (`mqtBox` / `mqtDraw`, live list `MQT[pre]`, `data-mqt*`) in Settings / New poll → **Questions** (`meetQsRows`, shown for every poll; Meetings keeps
+  location, description, auto-create and Apply) and Plan new → Details
   (`#dm_qs`, `P.dmeta.qs`, pre-filled from the poll). `saveDrafts` checks the 30-per-round limit first, then adds one question per template
   for each new meeting, or one linked to all of them with **One question for all** (`dm.qOne`) (`mqtQuestions`).
   **Apply to all meetings** (0039 `polls.meet_apply`, `meetApply`, switch in `meetDefRows`): the Worker (`applyMeetDefaults`, stored by
@@ -68,8 +70,8 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   Then the planner starts without the templates (`dmQs`) so they aren't added twice.
   **Questions in every round** (series): a question with `repeat !== false` is copied into the next round (`insertInstance`; editor switch
   `qe_rep` at the top, ⋯ Ask in every round / Only this round, 🔁 Every round tag `qEvery`). 0035 `polls.round_questions` = up to 10 templates
-  with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions and New poll → Questions
-  (Recurring) with the same mqt engine (prefix `r` / `nr`, `roundQsRows`). Every new round gets fresh copies marked `tpl` = template id
+  with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions (below the meeting
+  questions) and New poll → Questions (Recurring) with the same mqt engine (prefix `r` / `nr`, `roundQsRows`). Every new round gets fresh copies marked `tpl` = template id
   (`roundQuestionCopies`, skips ones the round has by `tpl` or same label); `tpl` copies aren't repeat-copied, so changing or deleting one
   round's copy doesn't change later rounds. Saving the list adds new templates to the current open round too (`addNewRoundQuestions`).
   ⋯ Add to every-round list (`qToRoundList`) moves a question into the list. **Placeholders** `{month}` / `{dates}` (also `{monat}` /

@@ -53,6 +53,15 @@ Internal names avoid the existing To do card / strip (`todo*`, `td*`): the type 
 - **Editor:** the type **To-dos** has a slots field per option and the "People can add their own" switch. Tile icon ✅ "To-dos". `qSummary` shows "3 of 6 taken".
 - **Your part:** `todoList` / `todoSteps` key `tasks` ("To-dos · n") jumps to the first list with an open item. The home To do card handles the kind `tasks`.
 
+- **Phones (≤ 560px):** the item's text takes the whole first line; the counter, Done, Assign ▾ and × sit on a second line under it
+  (indented like the people chips, 36px touch targets; the Assign menu opens to the right). The add row (`.qadd.tkadd`) puts People needed and ＋
+  under the text field.
+
+## Templates
+Questions for every new meeting (`meet_questions`) and for every round (`round_questions`) can be To-dos lists (Settings → Questions, mqt engine).
+`tplOpt` in the Worker keeps each item's `slots` in the templates and in every copy (`roundQuestionCopies`, `applyMeetDefaults`); `mqSig` counts
+slots only when set, so older signatures stay the same and unedited copies follow slot changes. Test: `test/template-todos.test.js`.
+
 ## Acceptance criteria
 1. An owner saves a `signup` question with slots. Slots of 0 or 100 give 400.
 2. A guest claims an item and is counted in `form.taken`. Another claim on a full 1-slot item gives 409.
@@ -64,3 +73,5 @@ Internal names avoid the existing To do card / strip (`todo*`, `td*`): the type 
 8. `/api/me/todo` lists `tasks` until they're ticked done.
 9. With `hide_results`, a guest still gets `form.taken` but no rows.
 10. In the browser, an owner creates a To-dos list. A guest takes an item, sees "To-dos · 1" in Your part, and ticks it done. The owner assigns an item to the guest.
+11. A To-dos template with slots in Settings → Questions is copied with its slots into new meetings (Apply on) and new rounds; slots 0 / 100 give 400.
+12. At 375px wide, a to-do list doesn't scroll sideways and each item's text has the full row.

@@ -1033,6 +1033,16 @@
   .tk-sl{flex:none;display:inline-flex;align-items:center;gap:4px;color:var(--muted)} .tk-sl svg{width:15px;height:15px} .tk-sl input{width:54px;height:36px;padding:0 var(--s1);text-align:center}
   .qadd{position:relative;flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0} .qadd>svg{width:16px;height:16px;flex:none;color:var(--muted)} .qadd input{flex:1 1 auto;min-width:0;height:36px}
   .qadd .qb{flex:none}
+  /* To-dos on phones: the item's text gets the whole first line; counter, Done, Assign and × go on a second line under it
+     (indented like the people chips) with bigger touch targets; the add row puts People needed and ＋ under the text field. */
+  @media (max-width:560px){
+    .qopt.tk{row-gap:var(--s1);padding-bottom:var(--s1)} .qopt.tk>.qpick{flex:1 0 100%} .qopt.tk>.qpick+:not(.tk-ps){margin-left:34px}
+    .qopt.tk .tk-d{height:36px;padding:0 var(--s3)} .qopt.tk>.qb,.qopt.tk .tk-as>summary{width:36px;height:36px}
+    .qopt.tk .tk-as .ddp{left:0;right:auto;min-width:min(260px,calc(100vw - 48px))}
+    .qopt.tk .tk-ps{padding-bottom:0} .tk-p{height:28px}
+    .qadd.tkadd{flex-wrap:wrap;row-gap:var(--s2)} .qadd.tkadd>input{flex:1 0 calc(100% - 22px);height:40px}
+    .qadd.tkadd .tk-sl{margin-left:auto} .qadd.tkadd .tk-sl input,.qadd.tkadd .qb{height:40px} .qadd.tkadd .qb{width:40px}
+  }
   .qtext{width:100%;min-height:38px;resize:none;margin:0}
   .qans{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:14px}
   .qans li{display:flex;gap:8px;padding:6px 10px;border-radius:8px;background:var(--sunken)} .qans li.me{box-shadow:inset 2px 0 0 var(--accent)} .qans b{flex:none;font-weight:650} .qans span{min-width:0;overflow-wrap:anywhere;color:var(--ink-2)}
@@ -5899,8 +5909,8 @@ function renderNew({edit=null}={}){
       <div class="srow"><span class="srow-l">${t('Answer with')}</span>${segRadio('ans',ansOpts(),'days',t('People answer with'),'np')}</div>
       <div class="field"><label class="row tight">${t('Which days and times')}${tip(t('Only these days (and hours) are offered, for example Fridays from 17:00, or the 1st to 20th of each month 18–22. Click a rule to change it, <b>Add</b> makes another; rules add up (weekdays 17–22 and weekends 10–22). A day or hour is offered if any rule covers it.'))}</label>${patternPicker('np',{hs:8,he:24,multi:true,hours:false})}</div>
       ${answerChips(['n_com','n_reqmail','n_invonly'],{com:true,req:false,inv:false})}`,'',NOPEN)}
-    ${sset('meetdef','pin',t('Meetings'),meetDefRows('n','','',[],false,false),'',NOPEN)}
-    ${sset('questions','ask',t('Questions'),`<div id="nrBox" class="hide">${roundQsRows('nr',[])}</div><div class="card ws qws nq"><div id="questions"></div></div>`,'<span id="nqn"></span>',NOPEN)}
+    ${sset('meetdef','pin',t('Meetings'),meetDefRows('n','','',false,false),'',NOPEN)}
+    ${sset('questions','ask',t('Questions'),`${meetQsRows('n',[])}<div id="nrBox" class="hide">${roundQsRows('nr',[])}</div><div class="card ws qws nq"><div id="questions"></div></div>`,'<span id="nqn"></span>',NOPEN)}
     ${sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'hide',pw:'pw',hideOn:false})}`,'',NOPEN)}
     ${mail?sset('email','mail',t('Email'),mailRows({notify:'notify',remind:'remind',days:'remindDays',notifyOn:true,remindOn:true,n:2,notifyHidden:true}),'',NOPEN):''}
@@ -8290,7 +8300,7 @@ function qTasks(q,px=''){
     const rm=(o.mine&&can)||(adm&&!own.has(o.id))?`<button type="button" class="qb" data-qtask="remove" data-q="${q.id}" data-o="${o.id}" title="${t('Remove this to-do')}" aria-label="${t('Remove this to-do')}">${ICON.x}</button>`:'';
     const chips=ppl.map(p=>`<span class="tk-p${p.me?' me':''}${p.done?' done':''}">${p.done?ICON.check:''}<span>${esc(p.me?t('You'):p.name)}</span>${p.by?`<span class="tk-by" title="${t('Assigned by the organiser')}">${ICON.userplus}</span>`:''}${adm&&p.pid&&!p.me?`<button type="button" class="tk-x" data-qtask="unassign" data-q="${q.id}" data-o="${o.id}" data-pid="${p.pid}" title="${esc(t('Take {name} off',{name:p.name}))}" aria-label="${esc(t('Take {name} off',{name:p.name}))}">${ICON.x}</button>`:''}</span>`).join('');
     return `<div class="qopt tk${on?' on':''}${allDone?' done':''}${full&&!on?' full':''}" id="${px}tk_${q.id}_${o.id}">${pick}${cnt}${done}${assign}${rm}${chips?`<div class="tk-ps">${chips}</div>`:''}</div>`; }).join('');
-  const add=(q.add||adm)&&can?`<div class="mfoot"><div class="qadd">${ICON.plus}<input type="text" id="${px}tkadd_${q.id}" data-tkaddin="${q.id}" data-px="${px}" maxlength="120" autocomplete="off" placeholder="${t('Add a to-do')}" aria-label="${t('Add a to-do')}"><label class="tk-sl" title="${t('People needed')}">${ICON.users}<input type="number" id="${px}tksl_${q.id}" min="1" max="99" value="1" inputmode="numeric" aria-label="${t('People needed')}"></label><button type="button" class="qb" data-qtask="add" data-q="${q.id}" data-px="${px}" title="${t('Add')}" aria-label="${t('Add')}">${ICON.plus}</button></div></div>`:'';
+  const add=(q.add||adm)&&can?`<div class="mfoot"><div class="qadd tkadd">${ICON.plus}<input type="text" id="${px}tkadd_${q.id}" data-tkaddin="${q.id}" data-px="${px}" maxlength="120" autocomplete="off" placeholder="${t('Add a to-do')}" aria-label="${t('Add a to-do')}"><label class="tk-sl" title="${t('People needed')}">${ICON.users}<input type="number" id="${px}tksl_${q.id}" min="1" max="99" value="1" inputmode="numeric" aria-label="${t('People needed')}"></label><button type="button" class="qb" data-qtask="add" data-q="${q.id}" data-px="${px}" title="${t('Add')}" aria-label="${t('Add')}">${ICON.plus}</button></div></div>`:'';
   return `<div class="qopts">${rows||`<div class="muted small">${t('No to-dos yet')}</div>`}</div>${add}`;
 }
 async function qTaskAct(ds){
@@ -8794,7 +8804,7 @@ function qEditor(){
   return `<${FT} class="meet qcard qedit" id="qeForm" data-qtokscope novalidate>${iconDd}<div class="mbody">
     <div class="qe-top">${typeDd}<input type="text" id="qe_label" class="qe-label" data-qtokmain maxlength="200" required value="${esc(e.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}"></div>
     <input type="text" id="qe_help" maxlength="500" value="${esc(e.help||'')}" placeholder="${t('Note (optional)')}" aria-label="${t('Note (optional)')}">
-    ${rep}${e.mtpl&&e.mh&&P.data.poll.meetApply?`<div class="muted small qe-mtpl">${ICON.repeat}<span>${t('From Settings → Meetings. Changing it here stops it following those.')}</span></div>`:''}
+    ${rep}${e.mtpl&&e.mh&&P.data.poll.meetApply?`<div class="muted small qe-mtpl">${ICON.repeat}<span>${t('From Settings → Questions. Changing it here stops it following those.')}</span></div>`:''}
     ${tk?`<div class="qeopts">${opts.map((o,i)=>`<div class="qeopt"><span class="qmark box"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${t('To-do {n}',{n:i+1})}" aria-label="${t('To-do {n}',{n:i+1})}"><label class="tk-sl" title="${t('People needed (empty = any number)')}">${ICON.users}<input type="number" data-qeos="${o.id}" min="1" max="99" value="${esc(o.slots||'')}" inputmode="numeric" placeholder="∞" aria-label="${t('People needed')}"></label><button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.x}</button></div>`).join('')}
       <button type="button" class="btn sm ghost withic qeadd" data-qeoadd>${ICON.plus}<span>${t('To-do')}</span></button></div>`:''}
     ${choice?`<div class="qeopts">${opts.map((o,i)=>`<div class="qeopt${e.place?' locbox':''}"><span class="qmark ${ty==='check'?'box':'dot'}"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${e.place?t('Place {n}',{n:i+1}):t('Option {n}',{n:i+1})}" aria-label="${t('Option {n}',{n:i+1})}">${e.place?`<div class="locsug" id="qeo_${o.id}_sug" role="listbox" hidden></div>`:''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
@@ -10395,8 +10405,8 @@ function draftTray(){
       ${repeatFields()}
       <label class="ifld">${ICON.note}<textarea id="dm_note" maxlength="1000" rows="2" aria-label="${n>1?t('Description (optional, for all)'):t('Description (optional)')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(dm.note)}</textarea></label>
       <details class="dinc" id="dm_inc"${dm.inc||P.dincOpen?' open':''}><summary>${ICON.users}<span>${t('From the answers')}</span>${tip(t('Adds what people answered to these meetings’ description, invite email and calendar file. It stays up to date as answers come in.'))}${dm.inc?`<span class="count">${(dm.inc.who?1:0)+(dm.inc.comments?1:0)+(dm.inc.qs||[]).length}</span>`:''}</summary>${incPicker(dm.inc)}</details>
-      <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span>${tip(t('Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Meetings.'))}<span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
-        ${P.data.poll.meetApply&&(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Meetings are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
+      <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span>${tip(t('Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.'))}<span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
+        ${P.data.poll.meetApply&&(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Questions are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
       <div class="err" id="dm_err"></div>
       <div class="dfoot">${dvoteBox(n)}<button class="btn primary withic" data-savedrafts>${ICON.check}${dvoteOn(n)?(n===1?t('Propose 1 option'):t('Propose {n} options',{n})):n===1?t('Schedule {n} meeting',{n:1}):t('Schedule {n} meetings',{n})}</button></div></div></div>`;
 }
@@ -12160,8 +12170,8 @@ function adminPanes(){
       <div class="field"><label class="row tight">${t('Which days and times')}</label><p class="help small mt-0">${t('Only these days (and hours) are offered. Answers on days or hours you remove are dropped the next time that person saves.')}</p>${patternPicker('sp',{pat:p.dayPattern,hs:p.hourStart,he:p.hourEnd,hours:p.answerMode!=='days',noDom:p.kind==='weekly',multi:true})}</div>
       ${answerChips(['s_com','s_reqmail','s_invonly'],{com:p.allowComments,req:p.requireEmail,inv:p.invitedOnly})}`,
       `${p.allowComments?ICON.chat:''}${p.requireEmail?ICON.mail:''}${p.invitedOnly?ICON.users:''}`):''}
-    ${man?sset('meetdef','pin',t('Meetings'),meetDefRows('s',p.meetLocation,p.meetNote,mqtClone(p.meetQuestions,true),p.autoMeetings,p.meetApply),`${p.autoMeetings?ICON.cal:''}${p.meetApply?ICON.repeat:''}${p.meetLocation?ICON.pin:''}${p.meetNote?ICON.note:''}${(p.meetQuestions||[]).length?ICON.ask:''}`):''}
-    ${man&&series?sset('questions','ask',t('Questions'),roundQsRows('r',mqtClone(p.roundQuestions,true,10)),(p.roundQuestions||[]).length?ICON.repeat:''):''}
+    ${man?sset('meetdef','pin',t('Meetings'),meetDefRows('s',p.meetLocation,p.meetNote,p.autoMeetings,p.meetApply),`${p.autoMeetings?ICON.cal:''}${p.meetApply?ICON.repeat:''}${p.meetLocation?ICON.pin:''}${p.meetNote?ICON.note:''}`):''}
+    ${man?sset('questions','ask',t('Questions'),meetQsRows('s',mqtClone(p.meetQuestions,true))+(series?roundQsRows('r',mqtClone(p.roundQuestions,true,10)):''),`${(p.meetQuestions||[]).length?ICON.ask:''}${series&&(p.roundQuestions||[]).length?ICON.repeat:''}`):''}
     ${man?sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'s_hide',pw:'s_pw',clear:'s_pwclear',hideOn:p.hideResults,has:p.hasPassword})}`,
       p.hideResults||p.hasPassword?`${p.hideResults?ICON.eyeoff:''}${p.hasPassword?ICON.lock:''}`:''):''}
@@ -12251,31 +12261,37 @@ const SSET_C={details:'#4f7cff',dates:'#8b5cf6',rounds:'#8b5cf6',when:'#8b5cf6',
 function roundQsRows(pre,qs){
   return `<div class="mdef-q rqs"><div class="srow-l mdef-h">${ICON.repeat}<span>${t('Questions for every round')}</span>${tip(t('Each new round gets these questions, fresh, even when a round’s copy was changed or deleted. ＋ Month / ＋ Dates fill in the round, e.g. “What songs should we practice in {month}?”. New ones are added to the current round too; changes count from the next round.'))}</div>${mqtBox(pre,qs)}</div>`;
 }
-function meetDefRows(pre,loc,note,qs,auto,apply){
+function meetDefRows(pre,loc,note,auto,apply){
   return `<div class="mdef"><div class="qetog mdef-auto">${ICON.cal}<label for="${pre}_mauto">${t('Create the meetings from these times')}</label>${tip(t('For meetings that already exist: every offered day gets its meetings right away, one for each run of hours without a break (e.g. 9–12 and 14–18 make two). New rounds get theirs too, and they follow when you change the days or hours. Up to 100 per round. A meeting whose time you change by hand stays as it is.'))}${swc(pre+'_mauto',!!auto,t('Create the meetings from these times'))}</div>
     <div class="qetog mdef-auto">${ICON.repeat}<label for="${pre}_mapply">${t('Apply to all meetings, also existing ones')}</label>${tip(t('Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.'))}${swc(pre+'_mapply',!!apply,t('Apply to all meetings, also existing ones'))}</div>
-    <div class="srow-l mdef-h">${t('Filled in for every new meeting.')}${tip(t('The Meetings planner starts with this location, description and these questions. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on.'))}</div>
+    <div class="srow-l mdef-h">${t('Filled in for every new meeting.')}${tip(t('The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.'))}</div>
     <div class="ifld locbox">${ICON.pin}<input type="text" id="${pre}_mloc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Default location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pre}_mloc_sug" value="${esc(loc||'')}"><div class="locsug" id="${pre}_mloc_sug" role="listbox" hidden></div></div>
     <label class="ifld">${ICON.note}<textarea id="${pre}_mnote" maxlength="1000" rows="3" aria-label="${t('Default description')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(note||'')}</textarea></label>
-    <div class="mdef-q"><div class="srow-l mdef-h">${ICON.ask}<span>${t('Questions in every new meeting')}</span>${tip(t('Asked in each meeting you create in the planner, e.g. a vote on the place. People answer them right in the meeting.'))}</div>${mqtBox(pre,qs)}</div></div>`;
+    </div>`;
+}
+// Settings / New poll → Questions: the questions every new meeting gets (prefix s / n; Apply to all meetings in Meetings gives them to existing ones too).
+function meetQsRows(pre,qs){
+  return `<div class="mdef-q"><div class="srow-l mdef-h">${ICON.ask}<span>${t('Questions in every new meeting')}</span>${tip(t('Asked in each meeting you create in the planner, e.g. a vote on the place or a to-do list. People answer them right in the meeting. With Apply to all meetings (under Meetings) every meeting gets them.'))}</div>${mqtBox(pre,qs)}</div>`;
 }
 // ---- Questions for new meetings: templates (a question without id, link or who), max 5. Edited in Settings / New poll → Meetings
 // and Plan new → Details (prefix 'dm', the list is P.dmeta.qs). MQT[pre] = the live list; typing writes into it at once.
 // Prefixes: s / n / dm = questions for new meetings (5), r / nr = questions for every round of a series (10, with template ids and placeholders).
-const MQT={}, MQT_MAX=5, mqtRound=pre=>pre==='r'||pre==='nr', mqtMax=pre=>mqtRound(pre)?10:MQT_MAX, MQT_KINDS=[['place','pin','Vote on the place'],['radio','radio','Multiple choice'],['check','check','Checkboxes'],['yesno','users','Yes / no'],['long','note','Text'],['rating','star','Rating']];
+const MQT={}, MQT_MAX=5, mqtRound=pre=>pre==='r'||pre==='nr', mqtMax=pre=>mqtRound(pre)?10:MQT_MAX, MQT_KINDS=[['place','pin','Vote on the place'],['radio','radio','Multiple choice'],['check','check','Checkboxes'],['yesno','users','Yes / no'],['long','note','Text'],['rating','star','Rating'],['signup','usercheck','To-dos']];
+// Choice questions and to-do lists have an option list; a to-do keeps its slots (people needed, 1–99, none = any number).
+const mqtList=x=>Q_CHOICE.has(x.type)||x.type==='signup', mqtOpt=o=>({label:o.label,...(o.slots?{slots:o.slots}:{})});
 const mqtKind=x=>x.place?'place':x.type==='select'?'radio':x.type==='short'?'long':x.type;
-const mqtClone=(l,keepId=false,max=MQT_MAX)=>(Array.isArray(l)?l:[]).map(qRawOf).filter(x=>x&&x.type!=='group').slice(0,max).map(({id,at,link,who,grp,own,closed,repeat,tpl,...x})=>JSON.parse(JSON.stringify({...(keepId&&id?{id}:{}),...x,...(x.options?{options:x.options.map(o=>({label:o.label}))}:{})})));
+const mqtClone=(l,keepId=false,max=MQT_MAX)=>(Array.isArray(l)?l:[]).map(qRawOf).filter(x=>x&&x.type!=='group').slice(0,max).map(({id,at,link,who,grp,own,closed,repeat,tpl,...x})=>JSON.parse(JSON.stringify({...(keepId&&id?{id}:{}),...x,...(x.options?{options:x.options.map(mqtOpt)}:{})})));
 const mqtNew=k=>{ const x=Q_TPL[k](); if(k==='rating') x.label=''; return x; };
 // For saving: no empty labels or options. err() = why it can't be saved yet ('' = fine).
-const mqtClean=l=>(l||[]).filter(x=>(x.label||'').trim()).map(x=>({...x,label:x.label.trim(),...(x.options?{options:x.options.filter(o=>(o.label||'').trim()).map(o=>({label:o.label.trim().slice(0,120)}))}:{})}));
-const mqtErr=l=>{ const x=mqtClean(l).find(x=>Q_CHOICE.has(x.type)&&!x.options.length&&!x.add); return x?t('“{q}” needs an option, or let people add their own.',{q:x.label}):''; };
+const mqtClean=l=>(l||[]).filter(x=>(x.label||'').trim()).map(x=>({...x,label:x.label.trim(),...(x.options?{options:x.options.filter(o=>(o.label||'').trim()).map(o=>mqtOpt({...o,label:o.label.trim().slice(0,120)}))}:{})}));
+const mqtErr=l=>{ const x=mqtClean(l).find(x=>mqtList(x)&&!x.options.length&&!x.add); return x?t('“{q}” needs an option, or let people add their own.',{q:x.label}):''; };
 function mqtBox(pre,list){ if(list!==undefined) MQT[pre]=list; if(!MQT[pre]) MQT[pre]=[]; return `<div class="mqt" id="${pre}_mqt" data-mqtpre="${pre}">${mqtInner(pre)}</div>`; }
 function mqtInner(pre){ const l=MQT[pre]||[];
-  const rows=l.map((x,i)=>{ const k=mqtKind(x), kd=MQT_KINDS.find(z=>z[0]===k)||MQT_KINDS[1], choice=Q_CHOICE.has(x.type);
+  const rows=l.map((x,i)=>{ const k=mqtKind(x), kd=MQT_KINDS.find(z=>z[0]===k)||MQT_KINDS[1], choice=mqtList(x), tk=x.type==='signup';
     const kinds=MQT_KINDS.map(([v,,lb])=>`<option value="${v}"${v===k?' selected':''}>${t(lb)}</option>`).join('');
-    const opts=choice?`<div class="mqt-o">${(x.options||[]).map((o,j)=>`<div class="qeopt${x.place?' locbox':''}"><span class="qmark ${x.type==='check'?'box':'dot'}"></span><input type="text" id="${pre}_mqo_${i}_${j}" data-mqto="${i}:${j}" maxlength="120" autocomplete="off" value="${esc(o.label||'')}" placeholder="${x.place?t('Place {n}',{n:j+1}):t('Option {n}',{n:j+1})}" aria-label="${t('Option {n}',{n:j+1})}">${x.place?`<div class="locsug" id="${pre}_mqo_${i}_${j}_sug" role="listbox" hidden></div>`:''}<button type="button" class="qb" data-mqtorm="${i}:${j}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
-      <button type="button" class="btn sm ghost withic qeadd" data-mqtoadd="${i}">${ICON.plus}<span>${x.place?t('Place'):t('Option')}</span></button>
-      <div class="qetog mqt-addo">${ICON.users}<label for="${pre}_mqa_${i}">${x.place?t('People can suggest places'):t('People can add options')}</label><label class="sw"><input type="checkbox" id="${pre}_mqa_${i}" data-mqtaddo="${i}"${x.add?' checked':''}><span></span></label></div></div>`:'';
+    const opts=choice?`<div class="mqt-o">${(x.options||[]).map((o,j)=>`<div class="qeopt${x.place?' locbox':''}"><span class="qmark ${x.type==='check'||tk?'box':'dot'}"></span><input type="text" id="${pre}_mqo_${i}_${j}" data-mqto="${i}:${j}" maxlength="120" autocomplete="off" value="${esc(o.label||'')}" placeholder="${x.place?t('Place {n}',{n:j+1}):tk?t('To-do {n}',{n:j+1}):t('Option {n}',{n:j+1})}" aria-label="${tk?t('To-do {n}',{n:j+1}):t('Option {n}',{n:j+1})}">${x.place?`<div class="locsug" id="${pre}_mqo_${i}_${j}_sug" role="listbox" hidden></div>`:''}${tk?`<label class="tk-sl" title="${t('People needed (empty = any number)')}">${ICON.users}<input type="number" data-mqtsl="${i}:${j}" min="1" max="99" value="${esc(o.slots||'')}" inputmode="numeric" placeholder="∞" aria-label="${t('People needed')}"></label>`:''}<button type="button" class="qb" data-mqtorm="${i}:${j}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
+      <button type="button" class="btn sm ghost withic qeadd" data-mqtoadd="${i}">${ICON.plus}<span>${x.place?t('Place'):tk?t('To-do'):t('Option')}</span></button>
+      <div class="qetog mqt-addo">${ICON.users}<label for="${pre}_mqa_${i}">${x.place?t('People can suggest places'):tk?t('People can add their own'):t('People can add options')}</label><label class="sw"><input type="checkbox" id="${pre}_mqa_${i}" data-mqtaddo="${i}"${tk?(x.add!==false?' checked':''):x.add?' checked':''}><span></span></label></div></div>`:'';
     const rd=mqtRound(pre), pv=rd&&P.data&&!P.data.draft?qTokPrev(x.label,inst()):'';
     return `<div class="mqt-r"${rd?' data-qtokscope data-qtokrow':''}><div class="mqt-top"><label class="mqt-k" title="${t(kd[2])}">${ICON[kd[1]]}<select data-mqtkind="${i}" aria-label="${t('Type')}">${kinds}</select></label><input type="text" id="${pre}_mql_${i}" data-mqtl="${i}" data-qtokmain maxlength="200" value="${esc(x.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}"><button type="button" class="qb" data-mqtrm="${i}" title="${t('Remove question')}" aria-label="${t('Remove question')}">${ICON.x}</button></div>${rd?`<div class="qtoks mqt-toks">${qTokChips()}<span class="muted small qtok-prev" data-qtokprev${pv?'':' hidden'}>${esc(pv)}</span></div>`:''}${opts}</div>`; }).join('');
   const add=l.length<mqtMax(pre)?`<details class="dd qmore mqt-add"><summary class="btn sm ghost withic">${ICON.plus}<span>${t('Question')}</span></summary><div class="ddp menu pickm">${MQT_KINDS.map(([v,ic,lb])=>`<button type="button" data-mqtadd="${v}">${ICON[ic]}<span class="grow">${t(lb)}</span></button>`).join('')}${ME.user?`<div class="menu-sep"></div><button type="button" data-mqtprs>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>`:''}</div></details>`:'';
@@ -12287,10 +12303,11 @@ function mqtDraw(pre,focus){ const box=$(pre+'_mqt'); if(!box) return; box.inner
 function mqtSetOpt(pre,ij,v){ const [i,j]=ij.split(':').map(Number), x=(MQT[pre]||[])[i]; if(x&&x.options&&x.options[j]) x.options[j].label=v; }
 document.addEventListener('input',e=>{ const x=e.target, box=x.closest&&x.closest('[data-mqtpre]'); if(!box) return; const pre=box.dataset.mqtpre, l=MQT[pre]||[];
   if(x.dataset.mqtl!==undefined){ const q=l[+x.dataset.mqtl]; if(q) q.label=x.value; }
-  else if(x.dataset.mqto) mqtSetOpt(pre,x.dataset.mqto,x.value); });
-document.addEventListener('change',e=>{ const x=e.target; if(x.dataset&&x.dataset.mqtaddo!==undefined){ const q=(MQT[x.closest('[data-mqtpre]').dataset.mqtpre]||[])[+x.dataset.mqtaddo]; if(q) q.add=x.checked||undefined; return; }
+  else if(x.dataset.mqto) mqtSetOpt(pre,x.dataset.mqto,x.value);
+  else if(x.dataset.mqtsl){ const [i,j]=x.dataset.mqtsl.split(':').map(Number), o=((l[i]||{}).options||[])[j], n=parseInt(x.value,10); if(o){ if(n>=1) o.slots=Math.min(99,n); else delete o.slots; } } });
+document.addEventListener('change',e=>{ const x=e.target; if(x.dataset&&x.dataset.mqtaddo!==undefined){ const q=(MQT[x.closest('[data-mqtpre]').dataset.mqtpre]||[])[+x.dataset.mqtaddo]; if(q) q.add=x.checked||(q.type==='signup'?false:undefined); return; }
   if(!x.dataset||x.dataset.mqtkind===undefined) return; const pre=x.closest('[data-mqtpre]').dataset.mqtpre, l=MQT[pre], i=+x.dataset.mqtkind, old=l[i];
-  const nx=mqtNew(x.value); if(old.id) nx.id=old.id; if(Q_CHOICE.has(nx.type)&&old.add) nx.add=true; if((old.label||'').trim()&&!(Q_TPL.place().label===old.label)) nx.label=old.label; if(Q_CHOICE.has(nx.type)&&old.options) nx.options=old.options; l[i]=nx; mqtDraw(pre,`${pre}_mql_${i}`); });
+  const nx=mqtNew(x.value); if(old.id) nx.id=old.id; if(Q_CHOICE.has(nx.type)&&old.add) nx.add=true; if((old.label||'').trim()&&!(Q_TPL.place().label===old.label)&&!(Q_TPL.signup().label===old.label)) nx.label=old.label; if(mqtList(nx)&&old.options) nx.options=nx.type==='signup'?old.options:old.options.map(o=>({label:o.label})); l[i]=nx; mqtDraw(pre,`${pre}_mql_${i}`); });
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-mqtadd],[data-mqtrm],[data-mqtoadd],[data-mqtorm],[data-mqtprs]'); if(!b) return; const box=b.closest('[data-mqtpre]'); if(!box) return;
   const pre=box.dataset.mqtpre, l=MQT[pre], ds=b.dataset; const dd=b.closest('.qmore[open]'); if(dd) dd.open=false; e.preventDefault();
   if(ds.mqtadd){ if(l.length>=mqtMax(pre)) return; l.push(mqtNew(ds.mqtadd)); mqtDraw(pre,`${pre}_mql_${l.length-1}`); return; }
@@ -12302,7 +12319,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-mqt
 });
 // The questions a Plan new batch adds: one per template for each new meeting, or one linked to all of them (one).
 function mqtQuestions(list,ms,one){ const sets=one?[ms]:ms.map(m=>[m]), out=[];
-  for(const set of sets) for(const x of list) out.push({...JSON.parse(JSON.stringify(x)),id:qNewId(),...(x.options?{options:x.options.map(o=>({id:qNewId(),label:o.label}))}:{}),
+  for(const set of sets) for(const x of list) out.push({...JSON.parse(JSON.stringify(x)),id:qNewId(),...(x.options?{options:x.options.map(o=>({id:qNewId(),...mqtOpt(o)}))}:{}),
     link:{to:'meetings',ids:set.map(m=>m.id)},who:{mode:x.place||set.some(m=>m.proposed)?'all':'meeting'}});
   return out; }
 function sset(k,icon,title,body,extra='',open=null){
@@ -14062,7 +14079,7 @@ function germanText(){ return {
 "Use as place": "Als Ort nehmen",
 "The Meetings planner starts with this location, description and these questions. You can still change them before creating meetings. Meetings you already made stay as they are.": "Der Termin-Planer startet mit diesem Ort, dieser Beschreibung und diesen Fragen. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind.",
 "Questions in every new meeting": "Fragen in jedem neuen Termin",
-"Asked in each meeting you create in the planner, e.g. a vote on the place. People answer them right in the meeting.": "Werden in jedem Termin gestellt, den du im Planer erstellst, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin.",
+"Asked in each meeting you create in the planner, e.g. a vote on the place or a to-do list. People answer them right in the meeting. With Apply to all meetings (under Meetings) every meeting gets them.": "Werden in jedem Termin gestellt, den du im Planer erstellst, z. B. eine Abstimmung über den Ort oder eine To-do-Liste. Beantwortet wird direkt im Termin. Mit „Für alle Termine übernehmen“ (unter Termine) bekommt sie jeder Termin.",
 "“{q}” needs an option, or let people add their own.": "„{q}“ braucht eine Option, oder lass die Leute eigene hinzufügen.",
 "People can suggest places too.": "Die Leute können auch Orte vorschlagen.",
 "People can add options too.": "Die Leute können auch Optionen hinzufügen.",
@@ -14089,7 +14106,7 @@ function germanText(){ return {
 "Only this round": "Nur diese Runde",
 "Add to every-round list": "Zur Liste für jede Runde hinzufügen",
 "Added to the questions for every round": "Zu den Fragen für jede Runde hinzugefügt",
-"Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Meetings.": "Werden in den neuen Terminen gestellt, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin. Fragen für jeden neuen Termin legst du unter Einstellungen → Termine fest.",
+"Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.": "Werden in den neuen Terminen gestellt, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin. Fragen für jeden neuen Termin legst du unter Einstellungen → Fragen fest.",
 "One question for all {n}": "Eine Frage für alle {n}",
 "Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.": "Aus: Jeder Termin bekommt eigene Fragen und eigene Ergebnisse. An: Eine Frage gilt für alle neuen Termine, z. B. eine Ortsabstimmung für alle Optionen.",
 "Up to {n} questions per round: this would add {k}. Switch on “One question for all”, or ask fewer.": "Bis zu {n} Fragen pro Runde: Das wären {k} neue. Schalte „Eine Frage für alle“ ein oder stell weniger Fragen.",
@@ -14541,9 +14558,9 @@ function germanText(){ return {
 "Filled in for every new meeting.": "Wird bei jedem neuen Termin eingetragen.",
 "Apply to all meetings, also existing ones": "Für alle Termine übernehmen, auch bestehende",
 "Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.": "Aus: Nur Termine, die du im Planer erstellst, starten damit. An: Jeder Termin bekommt sie, auch die aus diesen Zeiten erstellten und die schon bestehenden, und sie ändern sich mit, wenn du sie hier änderst. Ein Ort oder eine Beschreibung, die du bei einem Termin selbst eingetragen hast, bleibt; eine Frage, die du in einem Termin bearbeitest, ändert sich nicht mehr mit. Bis zu 30 Fragen pro Runde.",
-"The Meetings planner starts with this location, description and these questions. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on.": "Der Termin-Planer startet mit diesem Ort, dieser Beschreibung und diesen Fragen. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind, außer „Für alle Termine übernehmen“ ist an.",
-"The questions from Settings → Meetings are added to every meeting by themselves. Add more here.": "Die Fragen aus Einstellungen → Termine kommen von selbst zu jedem Termin. Hier kannst du weitere hinzufügen.",
-"From Settings → Meetings. Changing it here stops it following those.": "Aus Einstellungen → Termine. Änderst du sie hier, ändert sie sich dort nicht mehr mit.",
+"The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.": "Der Termin-Planer startet mit diesem Ort und dieser Beschreibung. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind, außer „Für alle Termine übernehmen“ ist an. Fragen für jeden Termin findest du unter Fragen.",
+"The questions from Settings → Questions are added to every meeting by themselves. Add more here.": "Die Fragen aus Einstellungen → Fragen kommen von selbst zu jedem Termin. Hier kannst du weitere hinzufügen.",
+"From Settings → Questions. Changing it here stops it following those.": "Aus Einstellungen → Fragen. Änderst du sie hier, ändert sie sich dort nicht mehr mit.",
 "The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are.": "Der Termin-Planer startet mit diesem Ort und dieser Beschreibung. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind.",
 "Default location": "Standard-Ort",
 "Default description": "Standard-Beschreibung",

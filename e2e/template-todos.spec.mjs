@@ -1,0 +1,55 @@
+// Settings → Questions holds the questions for every new meeting (also on one-off polls) and offers To-dos lists with slots;
+// a to-do list fits a phone screen (docs/features/todos.md).
+import { expect, test } from '@playwright/test';
+import { quiet, signIn, watchErrors } from './helpers.mjs';
+
+const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+
+test('To-dos template in Settings → Questions, to-do list on a phone', async ({ browser, baseURL }) => {
+  const owner = await browser.newContext();
+  await signIn(owner, baseURL, 'Olga');
+  await quiet(owner);
+  const made = await owner.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E picnic', kind: 'single', startDate: day(1), endDate: day(5) } });
+  expect(made.status()).toBe(201);
+  const id = (await made.json()).id;
+  const page = await owner.newPage();
+  const errs = watchErrors(page);
+
+  // Settings → Questions: add a To-dos template with one item for 2 people.
+  await page.goto(`/?p=${id}`);
+  await page.locator('.atabs button', { hasText: 'Settings' }).click();
+  const sec = page.locator('[data-sset="questions"]');
+  await sec.locator('summary').first().click();
+  await expect(sec.locator('#s_mqt')).toBeVisible();
+  await expect(page.locator('[data-sset="meetdef"] #s_mqt')).toHaveCount(0);
+  await sec.locator('.mqt-add > summary').click();
+  await sec.locator('[data-mqtadd="signup"]').click();
+  await sec.locator('[data-mqtoadd="0"]').click();
+  await sec.locator('[data-mqto="0:0"]').fill('Drinks');
+  await sec.locator('[data-mqtsl="0:0"]').fill('2');
+  await page.locator('#sf .setbar .btn.primary').click();
+  await expect(page.locator('.toast').last()).toContainText('Settings saved');
+  const poll = await (await owner.request.get(`/api/polls/${id}`)).json();
+  expect(poll.poll.meetQuestions[0]).toMatchObject({ type: 'signup', options: [{ label: 'Drinks', slots: 2 }] });
+
+  // A to-do list on a 375px phone: no sideways scrolling, the item text gets the whole row.
+  const iid = poll.instance.id;
+  const long = 'A very long to-do that would get squeezed on a small phone screen';
+  const put = await owner.request.patch(`/api/polls/${id}/instances/${iid}`, { headers: { origin: baseURL },
+    data: { questions: [{ type: 'signup', label: 'Who brings what?', options: [{ label: long, slots: 2 }, { label: 'Bread' }] }] } });
+  expect(put.status()).toBe(200);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(`/?p=${id}&tab=questions`);
+  const row = page.locator('.qopt.tk', { hasText: long });
+  await row.locator('.qpick').click();
+  await expect(row.locator('.tk-d')).toBeVisible();
+  const m = await row.evaluate((el) => {
+    const r = el.getBoundingClientRect(), pick = el.querySelector('.qpick').getBoundingClientRect(), done = el.querySelector('.tk-d').getBoundingClientRect();
+    return { rowW: r.width, pickW: pick.width, doneBelow: done.top >= pick.bottom - 1, doneH: done.height, scroll: document.documentElement.scrollWidth };
+  });
+  expect(m.scroll).toBeLessThanOrEqual(375);
+  expect(m.pickW).toBeGreaterThan(m.rowW - 20);
+  expect(m.doneBelow).toBe(true);
+  expect(m.doneH).toBeGreaterThanOrEqual(36);
+  expect(errs).toEqual([]);
+});

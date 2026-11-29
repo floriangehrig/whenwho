@@ -71,7 +71,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-qd5nUM1JxzEsESPwiIvrpf9AWCtdsU+9tQLqSYwAL0o=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-MW3q0HLjJVOXcPZRgEapZMtoRmTU58vwVyh6tZW0obs=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1493,6 +1493,8 @@ function presetQuestions(list) {
 // Questions for every round of a series (poll setting round_questions): templates with a stable id; each new round gets a copy
 // (tpl = the template's id) linked to the whole poll, for everyone. People's own options live in their answers, so they start fresh.
 const MAX_ROUND_QS = 10;
+// A template's option: its label, plus slots (people needed) for a to-do list.
+const tplOpt = (o) => ({ label: o.label, ...(o.slots ? { slots: o.slots } : {}) });
 function roundQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1500,7 +1502,7 @@ function roundQuestionTpls(list) {
   const qs = list.filter((x) => x && typeof x === 'object' && x.type !== 'group')
     .map(({ grp, own, tpl, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
   return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, ...q }) =>
-    q.options ? { ...q, options: q.options.map((o) => ({ label: o.label })) } : q);
+    q.options ? { ...q, options: q.options.map(tplOpt) } : q);
 }
 // A round's copies of the templates it doesn't have yet (by tpl), within the per-round limit.
 function roundQuestionCopies(tpls, items) {
@@ -1512,7 +1514,7 @@ function roundQuestionCopies(tpls, items) {
     if (!x || have.has(x.id) || labels.has(String(x.label || '').trim().toLowerCase()) || room <= 0) continue;
     room--;
     out.push({ ...x, id: randomId(8), tpl: x.id, link: { to: 'poll' }, who: { mode: 'all' }, at: t,
-      ...(x.options ? { options: x.options.map((o) => ({ id: randomId(8), label: o.label })) } : {}) });
+      ...(x.options ? { options: x.options.map((o) => ({ id: randomId(8), ...tplOpt(o) })) } : {}) });
   }
   return out;
 }
@@ -1526,7 +1528,7 @@ function meetQuestionTpls(list) {
   const qs = list.filter((x) => x && typeof x === 'object' && x.type !== 'group')
     .map(({ grp, own, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
   return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, mtpl, mh, ...q }) =>
-    q.options ? { ...q, options: q.options.map((o) => ({ label: o.label })) } : q);
+    q.options ? { ...q, options: q.options.map(tplOpt) } : q);
 }
 // polls.meet_apply: the meeting defaults go to every meeting of the open rounds (auto-made and existing ones too) and follow changes.
 // Location / description: meetings still showing the old default (or nothing) get the new one; hand-set ones stay.
@@ -1535,7 +1537,7 @@ function meetQuestionTpls(list) {
 // so answers survive. An edited copy keeps mtpl (so its meeting gets no second one) but loses mh: it stops following.
 // Copies of removed templates go unless edited or answered.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
-  (q.options || []).map((o) => o.label), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label)), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 function applyMeetDefaults(poll, old, inst, answered = new Set()) {
   const meetings = jsonList(inst.meetings), items = itemsOf(inst), tpls = jsonList(poll.meet_questions).filter((x) => x && x.id);
   const oLoc = (old || poll).meet_location || '', oNote = (old || poll).meet_note || '', loc = poll.meet_location || '', note = poll.meet_note || '';
@@ -1562,7 +1564,7 @@ function applyMeetDefaults(poll, old, inst, answered = new Set()) {
     const byLabel = new Map((q.options || []).map((o) => [o.label, o.id]));
     const { id: _i, ...tb } = tp;
     out.push({ id: q.id, ...tb, mtpl: tp.id, mh: sig, link: q.link, who: q.who, at: q.at, ...(q.grp ? { grp: q.grp } : {}), ...(q.closed ? { closed: true } : {}),
-      ...(tp.options ? { options: tp.options.map((o) => ({ id: byLabel.get(o.label) || randomId(8), label: o.label })) } : {}) });
+      ...(tp.options ? { options: tp.options.map((o) => ({ id: byLabel.get(o.label) || randomId(8), ...tplOpt(o) })) } : {}) });
     qChanged = true;
   }
   let room = MAX_QUESTIONS - out.filter((x) => x.type !== 'group').length;
@@ -1573,7 +1575,7 @@ function applyMeetDefaults(poll, old, inst, answered = new Set()) {
     room--; qChanged = true; have.add(m.id + ':' + tp.id);
     const { id: _i, ...tb } = tp;
     out.push({ ...tb, id: randomId(8), mtpl: tp.id, mh: mqSig(tp), link: { to: 'meetings', ids: [m.id] }, who: { mode: tp.place || m.proposed ? 'all' : 'meeting' }, at: t,
-      ...(tp.options ? { options: tp.options.map((o) => ({ id: randomId(8), label: o.label })) } : {}) });
+      ...(tp.options ? { options: tp.options.map((o) => ({ id: randomId(8), ...tplOpt(o) })) } : {}) });
   }
   return { meetings: mChanged ? JSON.stringify(ms) : null, questions: qChanged ? JSON.stringify(out) : null };
 }
