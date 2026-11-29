@@ -38,6 +38,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   and pushed right away (`kind` = event, `tag` per type; same person's changed answer / vote / form within 10 min is logged but not pushed).
   The hourly cron's `notifyDigests` emails each person once with the events they want by email, across polls, then marks them `digested`.
   `GET /api/polls/:id` sends `me.notify = { prefs, own, types }`. Push URLs may carry `&tab=meetings|questions`.
+  `task_assigned` (type `questions`, in `TAGGED_KINDS`) goes only to the account an organiser gave a to-do to ([todos](todos.md)).
   Payload extras: `av` (sender's emoji), `icon` (signed picture link `avatarIcon`: `GET /api/users/:uid/avatar?s=` = HMAC from the VAPID secret, `avatarSig`,
   works without a session since notification icons load without cookies), `badge` on chat pushes (`unreadTotals`, the app icon count). `sw.js` tap:
   window on that poll → `openchat` / `opentab`; another window → `client.navigate(url)` (iPhone app), else `go` message; none → `openWindow`.

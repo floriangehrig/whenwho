@@ -21,6 +21,7 @@
 // Answers given while signed in belong to the account (its email), so names don't have to be unique for them.
 
 import { notesRoute, uploadsConfig, dropFileObjects } from './notes.js';
+import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -68,7 +69,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-j0SsEQL6F1G1UWYvPk4gsWhbbtF6XcA3k62KyU18bys=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-0XtYQUxnlX40SdYHqiCNfgL/9ck5oY9Jaexb5WCCFdc=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -283,6 +284,7 @@ async function route(request, env, ctx, url) {
     if (b && c === 'form' && !d && m === 'GET') return getForm(request, env, url, id, b);
     if (b && c === 'form' && !d && m === 'PUT') return saveForm(request, env, ctx, url, id, b);
     if (b && c === 'form' && !d && m === 'DELETE') return deleteForm(request, env, url, id, b);
+    if (b && c === 'tasks' && !d && m === 'POST') return tasksRoute(request, env, ctx, url, id, b, TASK_HELPERS); // To-dos (src/tasks.js)
     if (b && c === 'meetings' && d && e === 'send' && m === 'POST') return sendInvite(request, env, url, id, b, d);
   }
   if (a === 'responses' && b && c === 'votes' && !d && m === 'PUT') return voteMeetings(request, env, ctx, id, b);
@@ -2681,11 +2683,18 @@ async function myTodo(request, env) {
     'SELECT instance_id, participant_id, votes FROM responses WHERE participant_id IN (SELECT value FROM json_each(?1)) AND instance_id IN (SELECT value FROM json_each(?2))').bind(pids, iids).all();
   const { results: fs } = await env.DB.prepare(
     'SELECT instance_id, extra FROM form_answers WHERE participant_id IN (SELECT value FROM json_each(?1)) AND instance_id IN (SELECT value FROM json_each(?2))').bind(pids, iids).all();
-  const resp = new Map(rs.map((r) => [r.instance_id, r])), form = new Map(fs.map((f) => [f.instance_id, parseExtra(f.extra).a || {}]));
-  const items = [], used = new Map(), at = Date.now();
+  const resp = new Map(rs.map((r) => [r.instance_id, r])), fx = new Map(fs.map((f) => [f.instance_id, parseExtra(f.extra)]));
+  const form = new Map([...fx].map(([k, x]) => [k, x.a || {}]));
+  const items = [], used = new Map(), at = Date.now(), recent = new Date(at - 14 * 86400e3).toISOString().slice(0, 10);
   for (const row of rows) {
     const latest = row.seq === row.top, open = latest && effStatus(row) === 'open';
     const qs = questionsOf(row), meetings = jsonList(row.meetings), mine = resp.get(row.iid);
+    // To-dos I took and haven't ticked (open rounds and rounds that ended in the last 14 days; organisers too).
+    if (open || (row.end_date || '') >= recent) {
+      const x = fx.get(row.iid) || {}, n = qs.filter((q) => q.type === 'signup')
+        .reduce((s, q) => s + ((x.a || {})[q.id] || []).filter((o) => !((x.done || {})[q.id] || []).includes(o)).length, 0);
+      if (n) { items.push({ poll: row.pid, iid: row.iid, kind: 'tasks', n }); used.set(row.pid, row); }
+    }
     if (!open && !qs.some(isAfter)) continue;
     if (row.org && !qs.length) continue;
     const responses = qs.some((q) => q.who.mode === 'free')
@@ -2704,7 +2713,7 @@ async function myTodo(request, env) {
       add({ kind: 'after', n: pq.after.length, mid: o.m.id, date: o.date, mtitle: String(o.m.title || '').slice(0, 80), before: isBefore(o.q) ? 1 : 0 });
     }
   }
-  const rank = { avail: 0, questions: 1, vote: 2, after: 3 };
+  const rank = { avail: 0, questions: 1, vote: 2, after: 3, tasks: 4 };
   items.sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || a.poll.localeCompare(b.poll) || rank[a.kind] - rank[b.kind]);
   const pic = (p) => (p.has_image ? p.image_at || '1' : '');
   return json({ polls: [...used.values()].map((r) => ({ id: r.pid, title: r.title, kind: r.kind, icon: r.icon || '', image: pic(r) })), items: items.slice(0, 200) });
@@ -2928,9 +2937,12 @@ async function getPoll(request, env, ctx, url, id) {
   const qs = questionsOf(sel), added = qs.length ? await addedOptions(env, sel.id) : new Map();
   if (qs.length) {
     out.form = { added: Object.fromEntries(added) };
-    if (admin || !poll.hide_results) {
+    const tasks = qs.some((q) => q.type === 'signup'), see = admin || !poll.hide_results;
+    if (see || tasks) {
       const { results: fr } = await env.DB.prepare('SELECT f.id, f.participant_id, f.extra, f.updated_at, p.name FROM form_answers f JOIN participants p ON p.id = f.participant_id WHERE f.instance_id = ? ORDER BY f.created_at').bind(sel.id).all();
-      out.form.rows = fr.map((r) => ({ id: r.id, pid: r.participant_id, name: r.name, extra: extraFor(r.extra, qs, added, admin), updatedAt: r.updated_at }));
+      // To-dos: how many took each item goes to everyone (slots), names only with the answers.
+      if (tasks) out.form.taken = taskCounts(qs, fr.map((r) => ({ participant_id: r.participant_id, x: parseExtra(r.extra) })));
+      if (see) out.form.rows = fr.map((r) => ({ id: r.id, pid: r.participant_id, name: r.name, extra: extraFor(r.extra, qs, added, admin), ...(tasks ? taskMarks(parseExtra(r.extra), qs, admin) : {}), updatedAt: r.updated_at }));
     }
   }
   // The round before: its after-meeting questions about meetings that ended in the last 14 days (for the prompt on open).
@@ -4081,7 +4093,8 @@ function todoWords(kinds, n, lang) {
   return kinds.map((k) => (k === 'avail' ? (de ? 'eintragen, wann du Zeit hast' : "mark when you're free")
     : k === 'questions' ? (de ? (c(k) === 1 ? '1 Frage beantworten' : `${c(k)} Fragen beantworten`) : (c(k) === 1 ? 'answer 1 question' : `answer ${c(k)} questions`))
     : k === 'vote' ? (de ? 'über die Terminvorschläge abstimmen' : 'vote on the proposed times')
-    : k === 'after' ? (de ? 'Fragen zum Termin beantworten' : 'answer the questions about the meeting') : '')).filter(Boolean);
+    : k === 'after' ? (de ? 'Fragen zum Termin beantworten' : 'answer the questions about the meeting')
+    : k === 'tasks' ? (de ? (c(k) === 1 ? '1 Aufgabe erledigen' : `${c(k)} Aufgaben erledigen`) : (c(k) === 1 ? 'do 1 to-do' : `do ${c(k)} to-dos`)) : '')).filter(Boolean);
 }
 // GET  /api/polls/:id/instances/:iid/remind — preview: { kinds: { avail: { n, names }, … }, missing } (who can't be reached).
 // POST /api/polls/:id/instances/:iid/remind { kinds?, message? } — reminds everyone with one of `kinds` open about what's open
@@ -4203,7 +4216,7 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 3;
@@ -4272,7 +4285,7 @@ async function ntFor(env, poll, uid) {
   return x ? ntRow(poll, x) : null;
 }
 const ntOut = (r) => ({ prefs: r.prefs, own: r.own, types: r.types });
-const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind']); // tagged = the only accounts it is for (empty = everyone)
+const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned']); // tagged = the only accounts it is for (empty = everyone)
 const wants = (a, type, ch, ev) => {
   if (!a.types.includes(type)) return false;
   if (TAGGED_KINDS.has(ev.kind) && (ev.tagged || []).length && !ev.tagged.includes(a.uid)) return false; // only people who may answer / were reminded
@@ -4306,6 +4319,10 @@ function evText(ev, poll, lang) {
     case 'todo_remind': {
       const r = parseJ(ev.ref) || {}, list = todoWords(r.k || [], r.n || {}, lang).join(' · ');
       return ev.name ? (de ? `${n} erinnert dich: ${list}` : `${n} reminds you: ${list}`) : (de ? `Erinnerung: ${list}` : `Reminder: ${list}`);
+    }
+    case 'task_assigned': {
+      const r = parseJ(ev.ref) || {}, x = r.t || '';
+      return ev.name ? (de ? `${n} hat dir eine Aufgabe gegeben: ${x}` : `${n} gave you a to-do: ${x}`) : (de ? `Neue Aufgabe für dich: ${x}` : `New to-do for you: ${x}`);
     }
     case 'round_open': { const r = parseJ(ev.ref) || {}; return (de ? 'Neue Runde offen: ' : 'A new round is open: ') + periodText({ ...poll, lang }, { start_date: r.s, end_date: r.e }); }
     case 'poll_closed': return de ? 'Die Umfrage ist geschlossen' : 'The poll is closed';
@@ -4978,7 +4995,7 @@ const QGEN_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          type: { type: 'string', enum: ['radio', 'check', 'select', 'rating', 'short', 'long', 'yesno'] }, label: { type: 'string' }, help: { type: 'string' },
+          type: { type: 'string', enum: ['radio', 'check', 'select', 'rating', 'short', 'long', 'yesno', 'signup'] }, label: { type: 'string' }, help: { type: 'string' },
           options: { type: 'array', items: { type: 'string' } },
           required: { type: 'boolean' }, private: { type: 'boolean' }, place: { type: 'boolean' }, add: { type: 'boolean' },
           rating_max: { type: 'integer' }, low: { type: 'string' }, high: { type: 'string' }, count_label: { type: 'string' },
@@ -4995,7 +5012,8 @@ function qgenPrompt(poll, lang) {
     'You write a short form (questions) for the people of a scheduling poll, from the organiser\'s description.',
     `The poll is called: "${String(poll.title || '').slice(0, 120)}".`,
     'Question types: radio = pick one option; check = pick several; select = dropdown, pick one (long lists); rating = stars 1..rating_max;',
-    'short = one line of text; long = a paragraph of text; yesno = yes / no, with an optional number asked after yes (count_label, e.g. "How many guests?").',
+    'short = one line of text; long = a paragraph of text; yesno = yes / no, with an optional number asked after yes (count_label, e.g. "How many guests?");',
+    'signup = a to-do list where each person takes items (who brings which dish, who does which task; options = the items, add true).',
     'Use them like this: voting on a place or restaurant = radio with place true and add true (options = places named in the text, else empty);',
     'dietary or health needs = check (or long) with private true; bringing someone = yesno with count_label; feedback = rating (rating_max 5, low / high labels);',
     'choices of food, tasks, dates the text lists = radio or check with those options. Let people add options (add true) when the list is open-ended.',
@@ -5057,6 +5075,12 @@ function aiQuestions(list) {
       if (x.place === true) q.place = true;
       if (q.type !== 'select' && (x.add === true || !q.options.length)) q.add = true;
       if (q.type === 'select' && !q.options.length) q.type = 'radio', q.add = true;
+    }
+    if (q.type === 'signup') {
+      const seen = new Set();
+      q.options = (Array.isArray(x.options) ? x.options : []).map((o) => line(o, 120))
+        .filter((o) => o && !AI_PLACEHOLDER.test(o) && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase())).slice(0, MAX_Q_OPTIONS);
+      q.add = true;
     }
     if (q.type === 'rating') {
       const n = Math.round(Number(x.rating_max));
@@ -5418,7 +5442,7 @@ async function voteMeetings(request, env, ctx, id, rid) {
 // with add: true), kept in their own row so they go away with it.
 const MAX_QUESTIONS = 30, MAX_Q_OPTIONS = 40, MAX_ADD_OPTIONS = 5;
 const QID_RE = /^[A-Za-z0-9]{4,20}$/;
-const Q_TYPES = ['radio', 'check', 'select', 'rating', 'short', 'long', 'yesno'];
+const Q_TYPES = ['radio', 'check', 'select', 'rating', 'short', 'long', 'yesno', 'signup']; // signup = to-do list (src/tasks.js)
 const Q_CHOICE = new Set(['radio', 'check', 'select']);
 const Q_WHO = ['all', 'people', 'meeting', 'free'];
 // Questions saved by 0022 (type choice / text, meetings) in today's shape.
@@ -5586,6 +5610,21 @@ function validateQuestions(list, meetings, old = [], pids = new Set()) {
       const r = q.rating || {};
       out.rating = { max: int(r.max ?? 5, 3, 10, 'Highest rating'), lo: str(r.lo, 40, 'Low label') || undefined, hi: str(r.hi, 40, 'High label') || undefined };
     }
+    if (q.type === 'signup') { // to-do list: items with optional slots (people needed); one list per round, not per date or after meetings
+      if (out.link.to === 'after') out.link = { to: 'poll' };
+      delete out.link.each; // people add their own unless add === false
+      const opts = Array.isArray(q.options) ? q.options : [];
+      if (opts.length > MAX_Q_OPTIONS) throw new HttpError(400, `Up to ${MAX_Q_OPTIONS} options per question`);
+      const os = new Set();
+      out.options = opts.map((o) => {
+        const oid = QID_RE.test(o?.id || '') && !os.has(o.id) ? o.id : randomId(8);
+        os.add(oid);
+        const slots = o?.slots == null || o.slots === '' ? undefined : int(o.slots, 1, SLOTS_MAX, 'People needed');
+        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(slots ? { slots } : {}) };
+      });
+      out.add = q.add === false ? false : true;
+      if (!out.options.length && !out.add) throw new HttpError(400, 'Add an option, or let people add their own');
+    }
     if (q.type === 'yesno' && q.count) out.count = { label: str(q.count.label, 60, 'Count label'), max: int(q.count.max ?? 20, 1, 99, 'Highest number') };
     return out;
   });
@@ -5610,7 +5649,7 @@ const AFTER_TODO_MS = 14 * 86400e3;
 function pendingQuestions(qs, part, a, meetings, responses, roundOpen, at = Date.now()) {
   const open = [], after = [];
   for (const q of qs) {
-    if (q.closed || !canAnswer(q, part, meetings, responses)) continue;
+    if (q.closed || (q.type === 'signup' && !q.req) || !canAnswer(q, part, meetings, responses)) continue; // taking a to-do is optional
     const v = a[q.id];
     if (isAfter(q)) {
       const got = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -5665,8 +5704,13 @@ async function validateExtra(env, raw, inst, { fid = null, part = null, admin = 
   const { results: responses } = qs.some((q) => q.who.mode === 'free')
     ? await env.DB.prepare('SELECT participant_id, entries FROM responses WHERE instance_id = ?').bind(inst.id).all() : { results: [] };
   const added = await addedOptions(env, inst.id, fid);
-  const outA = {}, outAdd = {};
+  const outA = {}, outAdd = {}, outT = {};
   for (const q of qs) {
+    if (q.type === 'signup') { // to-dos change only through POST …/tasks
+      keepTasks(q, old, outT);
+      if (needReq && q.req && !admin && !(outT.a && outT.a[q.id] || []).length) throw new HttpError(400, `Please answer: ${roundText(q.label, {}, inst)}`, { code: 'question', question: q.id });
+      continue;
+    }
     if ((q.closed || (onlyAfter && !isAfter(q)) || !canAnswer(q, part, meetings, responses)) && !admin) {
       if (old.a && old.a[q.id] !== undefined) outA[q.id] = old.a[q.id];
       if (old.add && old.add[q.id]) outAdd[q.id] = old.add[q.id];
@@ -5706,7 +5750,9 @@ async function validateExtra(env, raw, inst, { fid = null, part = null, admin = 
     if (v !== undefined) outA[q.id] = v;
     if (needReq && q.req && !admin && !q.link.each && !isAfter(q) && v === undefined) throw new HttpError(400, `Please answer: ${roundText(q.label, {}, inst)}`, { code: 'question', question: q.id });
   }
-  const out = { ...(Object.keys(outA).length ? { a: outA } : {}), ...(Object.keys(outAdd).length ? { add: outAdd } : {}) };
+  Object.assign(outA, outT.a); Object.assign(outAdd, outT.add);
+  const out = { ...(Object.keys(outA).length ? { a: outA } : {}), ...(Object.keys(outAdd).length ? { add: outAdd } : {}),
+    ...(outT.by ? { by: outT.by } : {}), ...(outT.done ? { done: outT.done } : {}) };
   return Object.keys(out).length ? JSON.stringify(out) : null;
 }
 // What the caller may see of someone's answers: the organiser everything, others only questions with vis 'all'.
@@ -5715,7 +5761,7 @@ function extraFor(raw, qs, added, full) {
   for (const q of qs) {
     let v = x.a && x.a[q.id];
     if (v === undefined || (!full && q.vis === 'owner')) continue;
-    if (Q_CHOICE.has(q.type) && !q.link.each && !isAfter(q)) { const ok = optionIds(q, added); v = Array.isArray(v) ? v.filter((o) => ok.has(o)) : []; if (!v.length) continue; }
+    if ((Q_CHOICE.has(q.type) || q.type === 'signup') && !q.link.each && !isAfter(q)) { const ok = optionIds(q, added); v = Array.isArray(v) ? v.filter((o) => ok.has(o)) : []; if (!v.length) continue; }
     a[q.id] = v;
   }
   return Object.keys(a).length ? a : undefined;
@@ -5779,20 +5825,7 @@ async function saveForm(request, env, ctx, url, id, iid) {
   await requireInvited(env, poll, user, admin, request);
   let { part, row } = await formIdentity(request, env, id, iid, { fid: b.fid, rid: b.rid });
   let editKey = null;
-  if (!part) {
-    if (user) part = await newParticipant(env, id, acctName(user, b.name, null), user.email, user.id);
-    else {
-      const name = personName(b.name), mail = email(b.email);
-      if (poll.require_email && !mail && !admin) throw new HttpError(400, 'This poll asks for your email address');
-      // Same name as a guest in this poll: that's this person, unless they already filled in this round's questions.
-      part = await findParticipant(env, id, nameKey(name));
-      if (part) {
-        const has = await env.DB.prepare('SELECT id FROM form_answers WHERE instance_id = ? AND participant_id = ?').bind(iid, part.id).first('id');
-        if (has) throw new HttpError(409, `“${part.name}” has already answered these questions. If that's you, open the poll on the device you used, or answer under another name.`, { code: 'form_taken' });
-      } else part = await newParticipant(env, id, name, mail);
-      if (mail) await linkGuestToAccount(env, id, part.id, mail);
-    }
-  }
+  if (!part) part = await formPerson(request, env, poll, id, iid, user, b, admin);
   const extra = await validateExtra(env, b.extra, inst, { fid: row && row.id, part, admin, old: row ? parseExtra(row.extra) : {}, onlyAfter, needReq: !onlyAfter });
   const t = now();
   if (row) await env.DB.prepare('UPDATE form_answers SET extra = ?, updated_at = ? WHERE id = ?').bind(extra, t, row.id).run();
@@ -5805,6 +5838,20 @@ async function saveForm(request, env, ctx, url, id, iid) {
   }
   fireEvent(ctx, env, poll, { kind: 'qanswer', iid, actor: user && user.id, name: part.name, ref: part.id });
   return json({ ok: true, id: row.id, pid: part.id, name: part.name, extra: parseExtra(extra), ...(editKey ? { editKey } : {}) });
+}
+// Someone new to this round's questions (saveForm, POST …/tasks): their account's row, or a guest by name (+ email).
+async function formPerson(request, env, poll, id, iid, user, b, admin) {
+  if (user) return newParticipant(env, id, acctName(user, b.name, null), user.email, user.id);
+  const name = personName(b.name), mail = email(b.email);
+  if (poll.require_email && !mail && !admin) throw new HttpError(400, 'This poll asks for your email address');
+  // Same name as a guest in this poll: that's this person, unless they already filled in this round's questions.
+  let part = await findParticipant(env, id, nameKey(name));
+  if (part) {
+    const has = await env.DB.prepare('SELECT id FROM form_answers WHERE instance_id = ? AND participant_id = ?').bind(iid, part.id).first('id');
+    if (has) throw new HttpError(409, `“${part.name}” has already answered these questions. If that's you, open the poll on the device you used, or answer under another name.`, { code: 'form_taken' });
+  } else part = await newParticipant(env, id, name, mail);
+  if (mail) await linkGuestToAccount(env, id, part.id, mail);
+  return part;
 }
 // DELETE /api/polls/:id/instances/:iid/form?fid=&rid= — remove my answers to the questions (the organiser: ?fid= of anyone's).
 async function deleteForm(request, env, url, id, iid) {
@@ -6601,3 +6648,7 @@ const MCP_TOOLS = [
 
 // Worker helpers handed to src/notes.js (Docs tab), so that module needs no imports from here.
 const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAdmin, requireAdmin, requireUser, userOf, checkPassword };
+// Worker helpers handed to src/tasks.js (to-dos).
+const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256, now, ID_RE, EMAIL_RE, MAX_ADD_OPTIONS, loadPoll, loadInstance, isAdmin,
+  checkPassword, requireInvited, userOf, formIdentity, formPerson, questionsOf, canAnswer, effStatus, parseExtra, jsonList, fireEvent, notifyEvent,
+  participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
