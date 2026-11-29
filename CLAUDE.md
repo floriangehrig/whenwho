@@ -15,7 +15,8 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [data-model](docs/features/data-model.md): `polls`, `instances`, `participants`, `users`, `responses`, sessions, mail log
 - [accounts-and-roles](docs/features/accounts-and-roles.md): sign-in by code, email change, roles / caps (`see` ‹ `edit` ‹ `manage` ‹ `own`), tabs, invited-only
 - [calendars-and-busy](docs/features/calendars-and-busy.md): linked calendars (iCal / OAuth), shared busy hours, busy from other polls
-- [overview](docs/features/overview.md): home page (Your polls, filters), Upcoming, Calendar dialog, To do card, chat line on cards
+- [home-tabs](docs/features/home-tabs.md): home page tabs Inbox · Polls · Calendar, spotlight, Chats card, poll-group chips
+- [overview](docs/features/overview.md): home page (Your polls, filters), Next up, calendar, To do card, chat line on cards
 - [poll-groups](docs/features/poll-groups.md): `poll_folders`, live .ics feeds (full + busy-only)
 - [people-and-contacts](docs/features/people-and-contacts.md): friends, one email = one person, merging, Contacts, contact groups
 - [personal-links](docs/features/personal-links.md): per-guest links (`LINK_KEY`), per-guest emails

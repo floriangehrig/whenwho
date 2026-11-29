@@ -39,8 +39,8 @@ test('owner creates a poll, a guest answers, the owner sees it', async ({ browse
   await page.getByRole('navigation', { name: 'Manage this poll' }).getByRole('button', { name: 'People' }).click();
   await expect(page.getByText('Gerd', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-  // The overview lists the poll.
-  await page.goto('/');
+  // The overview's Polls tab lists the poll (docs/features/home-tabs.md).
+  await page.goto('/?view=polls');
   await expect(page.getByText('E2E board games').first()).toBeVisible();
 
   expect(errors, errors.join('\n')).toEqual([]);

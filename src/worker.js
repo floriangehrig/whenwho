@@ -65,7 +65,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-0Cq381DRKaoVG491o2HmSpt/+gL71xBAN6u/RdHohhM=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-Mtzwkyn19PcLoMItXttMjPj0noeBD1f26xtKMhHM/is=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -2511,12 +2511,14 @@ async function myPolls(request, env) {
      WHERE pa.user_id = ? AND (p.owner_id IS NULL OR p.owner_id != ?) ORDER BY last DESC`).bind(user.id, user.id).all();
   // Unread chat messages per poll (others' messages since I last read that chat), only for polls I can chat in.
   const { results: ur } = await env.DB.prepare(
-    `SELECT m.poll_id, COUNT(*) AS n FROM messages m LEFT JOIN chat_reads cr ON cr.poll_id = m.poll_id AND cr.user_id = ?1
+    `SELECT m.poll_id, COUNT(*) AS n, SUM(instr(m.body, '<@' || ?1 || '>') > 0) AS t FROM messages m LEFT JOIN chat_reads cr ON cr.poll_id = m.poll_id AND cr.user_id = ?1
      WHERE m.user_id != ?1 AND m.created_at > COALESCE(cr.read_at, '') AND m.poll_id IN (
        SELECT id FROM polls WHERE owner_id = ?1 UNION SELECT poll_id FROM participants WHERE user_id = ?1)
        AND m.poll_id IN (SELECT id FROM polls WHERE allow_comments = 1)
      GROUP BY m.poll_id`).bind(user.id).all();
   const unread = Object.fromEntries(ur.map((r) => [r.poll_id, r.n]));
+  const tagged = Object.fromEntries(ur.filter((r) => r.t > 0).map((r) => [r.poll_id, r.t]));
+  const mn = (p) => (tagged[p.id] ? { mentions: tagged[p.id] } : {}); // unread messages that tag me (the home Chats card's @)
   // The newest message of every chat I'm in (Overview preview line).
   const { results: lm } = await env.DB.prepare(
     `SELECT poll_id, body, created_at, user_id, name, email, avatar, av_img, pname FROM (
@@ -2536,10 +2538,10 @@ async function myPolls(request, env) {
   const current = (p) => (p.start_date ? { startDate: p.start_date, endDate: p.end_date, deadline: p.deadline, answers: p.answers,
     status: effStatus({ status: p.status, end_date: p.end_date }) } : null);
   return json({
-    polls: owned.map((p) => ({ id: p.id, title: p.title, kind: p.kind, icon: p.icon, image: pic(p), createdAt: p.created_at, unread: unread[p.id] || 0,
+    polls: owned.map((p) => ({ id: p.id, title: p.title, kind: p.kind, icon: p.icon, image: pic(p), createdAt: p.created_at, unread: unread[p.id] || 0, ...mn(p),
       current: current(p), ...lastOf(p), ...hd(p) })),
     answered: answered.map((p) => ({ id: p.id, title: p.title, kind: p.kind, icon: p.icon, image: pic(p), name: p.name, lastAnswered: p.last,
-      ...(POLL_ROLES.includes(p.role) ? { role: p.role } : {}), unread: unread[p.id] || 0, current: current(p), ...lastOf(p), ...hd(p) })),
+      ...(POLL_ROLES.includes(p.role) ? { role: p.role } : {}), unread: unread[p.id] || 0, ...mn(p), current: current(p), ...lastOf(p), ...hd(p) })),
   });
 }
 // The meetings of one round (row.meetings) I'm in, one call per date in from..to (repeats expanded, all-day ranges per day):
@@ -5108,12 +5110,12 @@ ACCOUNT page: name, avatar, email change, calendars, contacts (save people, ✎ 
 OTHER: Guided tour = the ? button → Take the tour. Language and light/dark theme are in the top bar. when-who is free; there is no store app, but you can add it to the Home Screen on a phone or install it from Chrome / Edge (install icon in the address bar) or Safari on a Mac (File → Add to Dock); the account menu's Add to Home Screen / Install app shows how. Signed-in people now and then get a small card suggesting this or turning on notifications.
 
 LEAVING A POLL. Invited to a poll you don't want to be part of (signed in)? On the overview, the poll card's ⋯ menu → Leave poll, or in the poll the bell (Notifications for this poll) → Leave poll. You're taken off its people, your role (if any) ends and its notifications stop; you choose whether your answers are deleted or kept without your name. The organiser can invite you again. Owners delete their poll instead.
-OVERVIEW (home page, signed in). Sections To do, Upcoming and Your polls; tap a section's header to fold it (a folded one shows a one-line summary; the double-arrow button next to New poll folds or opens them all). Your polls lists your own polls (badge Mine) and the ones you were invited to or answered (badge Invited, or your role) together: open ones first, closed ones in a folded Closed group below. The filter button (three lines, next to search and sort) opens a filter: Mine / Invited, Open / Closed, kind, poll group, and switches for polls with something to do for you, unread messages, reply-by this week, and Show hidden polls (polls hidden with ⋯ → Hide from overview). Active filters show as chips under the search; tap one to remove it.
+OVERVIEW (home page, signed in). Under the greeting are three tabs, each with its own address so Back works: INBOX (what needs you: a highlighted card for the one thing due today or tomorrow, with Remind me later; Next up = meetings you're in and times to vote on for two weeks; To do = what's open for you, plus "Replies close on your poll" with a Remind button; Chats = new messages from your polls' chats, tap one to read the last messages and reply right there, To do / Chats switch on phones), POLLS (all your polls: badge Mine or Invited / your role, poll-group chips at the top, search, sort, Cards / List, and the filter button with Mine / Invited, Open / Closed, kind, poll group, something to do, unread, reply-by this week, Show hidden polls) and CALENDAR (Month, Week, 3 days on phones, List; filter panel, colours, linked calendars). Tap a section's header to fold it (a folded one shows a one-line summary).
 OVERVIEW CHATS. On the home page every poll card shows its chat's newest message (who wrote it, the start of it and when), in bold with a green count while unread; tap it to open the chat. Sort → Latest message puts polls with new messages first (the default).
 
-UPCOMING. At the top of the home page (signed in), Upcoming shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place), meetings proposed for a vote (Vote / Voted) and reply-by dates (Reply by for polls you haven't answered yet, Replies close for your own polls). Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.
-CALENDAR. The calendar button in the Upcoming card's header opens a full calendar (Month, Week or List; arrows move by a month or week, Today jumps back). It shows meetings you're in, meetings to vote on, reply-by dates, To do items, the hours you marked free in other polls' open rounds and the events of the calendars linked on your Account page (Google, Outlook or iCal links; read in your browser, never stored). Each poll and each linked calendar has its own colour; the small icon says what kind of item it is. The Filter button turns kinds, polls and calendars on or off and lets you pick a colour per poll (kept on this device) and a colour and emoji per linked calendar (also in Account, Calendars). Polls that are in a poll group are bundled under the group there: one tick shows or hides the whole group, a group folds away with its arrow, and Colour by group gives all its polls the group's colour. Tap a poll item to open the poll; tap a calendar event to see its details.
-TO DO. Above Upcoming (signed in), To do lists what's still open for you in polls you were invited to or answered: add your availability, questions left unanswered (how many are required), proposed times to vote on, and meetings to rate or answer questions about. The reply-by date shows on the right (amber when it's today or tomorrow). Tap a row to go straight there. Poll cards show a To do count too. In polls you organise it lists only the questions meant for you (no availability or votes).`;
+NEXT UP. In the Inbox tab (signed in), Next up shows the next two weeks across all your polls: a strip of days with dots, and below it a list by day of meetings you're in (time, place) and meetings proposed for a vote (Vote / Voted). Reply-by dates are not here: yours are in To do, all of them in the Calendar tab. Tap a day to see only that day; tap a row to open the poll (meetings open its Meetings tab). Polls hidden from the overview are left out.
+CALENDAR. The Calendar tab on the home page (also the Calendar button in Next up) shows a full calendar (Month, Week, 3 days on phones, or List; arrows move by a month or week, Today jumps back). It shows meetings you're in, meetings to vote on, reply-by dates, To do items, the hours you marked free in other polls' open rounds and the events of the calendars linked on your Account page (Google, Outlook or iCal links; read in your browser, never stored). Each poll and each linked calendar has its own colour; the small icon says what kind of item it is. The Filter button turns kinds, polls and calendars on or off and lets you pick a colour per poll (kept on this device) and a colour and emoji per linked calendar (also in Account, Calendars). Polls that are in a poll group are bundled under the group there: one tick shows or hides the whole group, a group folds away with its arrow, and Colour by group gives all its polls the group's colour. Tap a poll item to open the poll; tap a calendar event to see its details.
+TO DO. In the Inbox tab (signed in), To do lists your own polls whose replies close soon (Remind opens the poll's reminder) and what's still open for you in polls you were invited to or answered: add your availability, questions left unanswered (how many are required), proposed times to vote on, and meetings to rate or answer questions about. The reply-by date shows as a chip (amber when it's today or tomorrow) and the button on the right says what tapping does (Answer, Vote, Rate). Tap a row to go straight there. Poll cards show a To do count too. In polls you organise it lists only the questions meant for you (no availability or votes).`;
 function helpPrompt(page, lang) {
   return [
     'You are the friendly help assistant of when-who. Answer the user\'s question about using when-who, using only the guide below.',
