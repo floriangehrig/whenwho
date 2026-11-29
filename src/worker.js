@@ -22,6 +22,7 @@
 
 import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertStmts } from './notes.js';
 import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
+import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -69,7 +70,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-8NyNb4Hk/UHT7joqZJo8HHaKf0WQqojSc/GAnP2Gm40=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-NCSsTo275FyYFw19prz8l7kegt6yUVt3qjqa030OVsI=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -136,7 +137,7 @@ async function route(request, env, ctx, url) {
   const rl = parts[1] === 'places' ? env.RL_PLACES : m !== 'GET' && m !== 'HEAD' ? env.RL_WRITE : null;
   if (rl && !(await rl.limit({ key: clientIp(request) })).success) throw new HttpError(429, 'Too many requests. Wait a minute and try again.');
   if (parts[1] === 'places' && m === 'GET') return placeSearch(url, ctx); // before the session lookup: it runs on every keystroke
-  if (parts[1] === 'feeds' && parts[2] && !parts[3] && (m === 'GET' || m === 'HEAD')) return folderFeed(request, env, url, parts[2]); // calendar apps: no cookies
+  if (parts[1] === 'feeds' && parts[2] && !parts[3] && (m === 'GET' || m === 'HEAD')) return feedRoute(request, env, url, parts[2], FEED_HELPERS); // calendar apps: no cookies (src/feeds.js)
   if (!INTERNAL.has(request)) USERS.set(request, await getUser(env, cookies)); // MCP tool calls come with their user set (callApi)
   if (parts[1] === 'config' && m === 'GET') return json({ emailEnabled: emailEnabled(env), turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || '' : '', calProviders: calProviders(env), aiFill: !!env.AI, help: !!env.AI, personalLinks: !!env.LINK_KEY, push: pushOn(env) ? env.VAPID_PUBLIC_KEY : null, operator: env.OPERATOR_NAME || '', contact: env.CONTACT_EMAIL || '', address: env.OPERATOR_ADDRESS || '', phone: env.OPERATOR_PHONE || '', dpa: env.DPA_NAME || '', uploads: uploadsConfig(env) });
   if (parts[1] === 'help' && !parts[2]) { if (m === 'POST') return helpAsk(request, env); throw new HttpError(405, 'Method not allowed'); }
@@ -202,6 +203,7 @@ async function route(request, env, ctx, url) {
       if (parts[3] && !parts[4] && m === 'PATCH') return updateGroup(request, env, url, parts[3]);
       if (parts[3] && !parts[4] && m === 'DELETE') return deleteGroup(request, env, parts[3]);
     }
+    if (parts[2] === 'feed' && !parts[4]) return myFeedRoute(request, env, parts[3], m, FEED_HELPERS); // all-polls calendar link
     if (parts[2] === 'poll-groups') {
       if (!parts[3] && m === 'GET') return listFolders(request, env, url);
       if (!parts[3] && m === 'POST') return addFolder(request, env, url);
@@ -1028,7 +1030,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0044';
+const USER_DATA_REVIEWED = '0045';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1079,7 +1081,7 @@ const USER_DATA = {
   login_codes: { skip: 'one-time codes (expire after 10 minutes)',
     del: "DELETE FROM login_codes WHERE email = (SELECT email FROM users WHERE id = ?) OR email LIKE 'change:' || ? || ':%' OR email = 'delete:' || ?" },
   login_attempts: { skip: 'rate-limit log by IP or hashed key (deleted after 24 hours)', del: "DELETE FROM login_attempts WHERE ip = 'u:' || ?" },
-  users: { rows: 'SELECT * FROM users WHERE id = ?', del: 'DELETE FROM users WHERE id = ?' },
+  users: { rows: 'SELECT * FROM users WHERE id = ?', del: 'DELETE FROM users WHERE id = ?' }, // feed_token / feed_busy_token left out (SECRET_COL)
 };
 // Columns never handed out: secrets and hashes (the export is the person's data, not keys to it).
 const byUser = (env, sql, uid) => env.DB.prepare(sql).bind(...Array((sql.match(/\?/g) || []).length).fill(uid));
@@ -3238,13 +3240,13 @@ function icsFold(line) {
 }
 // A weekly meeting's first date: its weekday, on or after repeat.from.
 const meetingStart = (mt) => (mt.repeat ? firstOnWeekday(mt.repeat.from, wdOf(mt.date)) : mt.date);
-function meetingToIcs(mt, poll, link, texts, { suffix = '', busy = false } = {}) {
+function meetingToIcs(mt, poll, link, texts, { suffix = '', busy = false, vote = false } = {}) {
   // Older single-day "all day" meetings of a poll that takes hours: export them over the poll's hours instead.
   if (mt.allDay && !mt.endDate && poll.answer_mode !== 'days' && poll.hour_end > poll.hour_start)
     mt = { ...mt, allDay: false, start: poll.hour_start, end: Math.min(24, poll.hour_end) };
   const day = meetingStart(mt), d = day.replace(/-/g, '');
   const stamp = now().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const lines = ['BEGIN:VEVENT', `UID:${mt.id}-${poll.id}${busy ? '-busy' : ''}@whenwho`, `DTSTAMP:${stamp}`];
+  const lines = ['BEGIN:VEVENT', `UID:${mt.id}-${poll.id}${busy ? '-busy' : vote ? '-vote' : ''}@whenwho`, `DTSTAMP:${stamp}`];
   if (mt.allDay) lines.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${addDays(mt.endDate || day, 1).replace(/-/g, '')}`);
   else {
     const endDate = mt.end === 24 ? addDays(day, 1).replace(/-/g, '') : d;
@@ -3256,15 +3258,19 @@ function meetingToIcs(mt, poll, link, texts, { suffix = '', busy = false } = {})
   }
   // Busy only: just the time block (no title, place, notes, people or link), for sharing the times without the details.
   if (busy) { lines.push(`SUMMARY:${poll.lang === 'de' ? 'Belegt' : 'Busy'}`, 'CLASS:PRIVATE', 'TRANSP:OPAQUE', 'END:VEVENT'); return lines; }
-  lines.push(`SUMMARY:${icsEscape(mt.title && suffix ? `${mt.title} · ${suffix}` : mt.title || poll.title)}`);
+  const title = mt.title && suffix ? `${mt.title} · ${suffix}` : mt.title || poll.title;
+  // A proposed time up for a vote (calendar feeds with votes on): tentative and free, so it doesn't block the calendar.
+  if (vote) lines.push(`SUMMARY:${icsEscape(`🗳 ${poll.lang === 'de' ? 'Abstimmung' : 'Vote'}: ${title}`)}`, 'STATUS:TENTATIVE', 'TRANSP:TRANSPARENT');
+  else lines.push(`SUMMARY:${icsEscape(title)}`);
   if (mt.location) lines.push(`LOCATION:${icsEscape(mt.location)}`);
   lines.push(`DESCRIPTION:${icsEscape(meetingDescText(poll, mt, texts && texts.get(mt.id), { link }))}`, 'END:VEVENT');
   return lines;
 }
-// One calendar from the meetings of several polls: parts = [{ poll, meetings, link, texts, suffix? }]. busy = time blocks only.
+// One calendar from the meetings of several polls: parts = [{ poll, meetings, link, texts, suffix?, extra? }] (extra = ready VEVENT lines).
+// busy = time blocks only.
 function buildIcsMulti(calName, parts, { busy = false } = {}) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//when-who//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape(calName)}`,
-    ...parts.flatMap((p) => p.meetings.flatMap((mt) => meetingToIcs(mt, p.poll, p.link, p.texts, { suffix: p.suffix, busy }))), 'END:VCALENDAR'];
+    ...parts.flatMap((p) => [...p.meetings.flatMap((mt) => meetingToIcs(mt, p.poll, p.link, p.texts, { suffix: p.suffix, busy })), ...(p.extra || [])]), 'END:VCALENDAR'];
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
 const buildIcs = (poll, meetings, link, texts) => buildIcsMulti(poll.title, [{ poll, meetings, link, texts }]);
@@ -3420,8 +3426,6 @@ async function calendar(request, env, url, id) {
 // ---------- poll groups (Account page): named sets of polls with one live calendar link each ----------
 // Table poll_folders ("folders" in code: poll_groups already links contact groups to polls). A poll may be in several groups.
 const MAX_FOLDERS = 20, MAX_FOLDER_POLLS = 100;
-const FEED_RE = /^[A-Za-z0-9_-]{20,64}$/;
-const FEED_KEEP_DAYS = 366; // meetings that ended longer ago stay out of the feed
 const ACCESS_SQL = 'owner_id = ?1 OR id IN (SELECT poll_id FROM participants WHERE user_id = ?1)';
 // The ids of these polls that the person can open (owner or in it), in the given order.
 async function accessiblePolls(env, uid, ids) {
@@ -3446,15 +3450,11 @@ function folderInput(b, partial) {
     if (ids.length > MAX_FOLDER_POLLS) throw new HttpError(400, `A group can hold at most ${MAX_FOLDER_POLLS} polls`);
     out.polls = ids;
   }
+  if (b.opts !== undefined) out.feed_opts = feedOptsInput(b.opts, FEED_HELPERS);
   return out;
 }
-const feedPath = (url, token) => `/api/feeds/${token}.ics`; // a path: the page adds its own origin (under wrangler dev url.origin is the production host)
-// The busy-only link: b.<group id>.<sig>, sig = hash of the full link's token, so it can't be turned back into the full link
-// and a new calendar link (reset) ends both. Nothing extra is stored.
-const busySig = async (token) => (await sha256(`busy:${token}`)).slice(0, 32);
-const BUSY_FEED_RE = /^b\.([A-Za-z0-9]{6,20})\.([0-9a-f]{32})$/;
-const busyFeedPath = async (fid, token) => `/api/feeds/b.${fid}.${await busySig(token)}.ics`;
-const feedPaths = async (url, f) => ({ feed: feedPath(url, f.feed_token), busyFeed: await busyFeedPath(f.id, f.feed_token) });
+// Calendar links and their options: src/feeds.js. Paths, not URLs: the page adds its own origin (under wrangler dev url.origin is the production host).
+const feedPaths = (url, f) => groupFeedPaths(f, FEED_HELPERS);
 async function folderOut(env, url, uid, f) {
   return { id: f.id, name: f.name, icon: f.icon || '', polls: await accessiblePolls(env, uid, jsonList(f.polls)), ...(await feedPaths(url, f)) };
 }
@@ -3477,7 +3477,7 @@ async function addFolder(request, env, url) {
     .bind(row.id, user.id, row.name, row.icon, row.polls, row.feed_token, row.created_at, row.created_at).run();
   return json({ group: await folderOut(env, url, user.id, row) });
 }
-// PATCH /api/me/poll-groups/:id { name?, icon?, polls? } — polls replaces the list (only polls I can open are kept).
+// PATCH /api/me/poll-groups/:id { name?, icon?, polls?, opts? } — polls replaces the list (only polls I can open are kept).
 async function updateFolder(request, env, url, fid) {
   const user = requireUser(request);
   if (!ID_RE.test(fid)) throw new HttpError(404, 'Group not found');
@@ -3485,6 +3485,7 @@ async function updateFolder(request, env, url, fid) {
   if ('name' in f) { sets.push('name = ?'); vals.push(f.name); }
   if ('icon' in f) { sets.push('icon = ?'); vals.push(f.icon); }
   if ('polls' in f) { sets.push('polls = ?'); vals.push(JSON.stringify(await accessiblePolls(env, user.id, f.polls))); }
+  if ('feed_opts' in f) { sets.push('feed_opts = ?'); vals.push(f.feed_opts); }
   sets.push('updated_at = ?'); vals.push(now());
   const r = await env.DB.prepare(`UPDATE poll_folders SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`).bind(...vals, fid, user.id).run();
   if (!r.meta || !r.meta.changes) throw new HttpError(404, 'Group not found');
@@ -3498,7 +3499,8 @@ async function resetFolderFeed(request, env, url, fid) {
   const token = secret();
   const r = await env.DB.prepare('UPDATE poll_folders SET feed_token = ?, updated_at = ? WHERE id = ? AND user_id = ?').bind(token, now(), fid, user.id).run();
   if (!r.meta || !r.meta.changes) throw new HttpError(404, 'Group not found');
-  return json({ feed: feedPath(url, token), busyFeed: await busyFeedPath(fid, token) });
+  const row = await env.DB.prepare('SELECT id, feed_token, feed_opts FROM poll_folders WHERE id = ?').bind(fid).first();
+  return json(await feedPaths(url, row));
 }
 async function deleteFolder(request, env, fid) {
   const user = requireUser(request);
@@ -3506,54 +3508,6 @@ async function deleteFolder(request, env, fid) {
   await env.DB.prepare('DELETE FROM poll_folders WHERE id = ? AND user_id = ?').bind(fid, user.id).run();
   return json({ ok: true });
 }
-// GET /api/feeds/<token>.ics — a poll group's live calendar (calendar apps fetch it without cookies; the token is the secret).
-// The confirmed meetings the group's owner is in (inMeeting, as on Upcoming) across the group's polls they can still open,
-// repeats as RRULE, SUMMARY "Meeting · Poll". Meetings that ended over a year ago are left out.
-async function folderFeed(request, env, url, raw) {
-  const token = raw.replace(/\.ics$/, ''), bm = BUSY_FEED_RE.exec(token), busy = !!bm;
-  await checkThrottle(env, request, 'feed', { max: 20, msg: `Too many calendar link attempts. Try again in ${FAIL_WINDOW_MIN} minutes.` });
-  let f = null;
-  if (bm) {
-    const row = await env.DB.prepare('SELECT id, user_id, name, icon, polls, feed_token FROM poll_folders WHERE id = ?').bind(bm[1]).first();
-    if (row && safeEqual(await busySig(row.feed_token), bm[2])) f = row;
-  } else if (FEED_RE.test(token)) f = await env.DB.prepare('SELECT id, user_id, name, icon, polls FROM poll_folders WHERE feed_token = ?').bind(token).first();
-  if (!f) { await recordFail(env, request, 'feed'); throw new HttpError(404, 'Calendar not found'); }
-  const ids = jsonList(f.polls).slice(0, MAX_FOLDER_POLLS);
-  const { results: rows } = ids.length ? await env.DB.prepare(
-    `SELECT p.id AS pid, p.title, p.description, p.lang, p.answer_mode, p.hour_start, p.hour_end, p.kind, p.unit, p.owner_id,
-       i.id AS iid, i.seq, i.start_date, i.end_date, i.meetings, i.questions,
-       (SELECT r.id FROM responses r JOIN participants pa ON pa.id = r.participant_id WHERE pa.user_id = ?1 AND r.instance_id = i.id LIMIT 1) AS rid
-     FROM polls p JOIN instances i ON i.poll_id = p.id
-     WHERE p.id IN (SELECT value FROM json_each(?2)) AND (p.owner_id = ?1 OR p.id IN (SELECT poll_id FROM participants WHERE user_id = ?1))
-     ORDER BY p.id, i.seq LIMIT 2000`).bind(f.user_id, JSON.stringify(ids)).all() : { results: [] };
-  const cutoff = addDays(now().slice(0, 10), -FEED_KEEP_DAYS);
-  const lastDay = (mt) => (mt.repeat ? mt.repeat.until || '9999-12-31' : mt.endDate || mt.date);
-  const byPoll = new Map();
-  for (const row of rows) {
-    const mine = row.rid ? { id: row.rid } : null, own = row.owner_id === f.user_id;
-    const ms = jsonList(row.meetings).filter((mt) => !mt.proposed && isDate(mt.date) && lastDay(mt) >= cutoff && inMeeting(mt, mine, own));
-    if (!ms.length) continue;
-    if (!byPoll.has(row.pid)) byPoll.set(row.pid, { poll: { id: row.pid, title: row.title, description: row.description, lang: row.lang, answer_mode: row.answer_mode,
-      hour_start: row.hour_start, hour_end: row.hour_end, kind: row.kind, unit: row.unit, owner_id: row.owner_id }, meetings: [], insts: [] });
-    const e = byPoll.get(row.pid);
-    e.meetings.push(...ms);
-    if (!busy && ms.some((mt) => mt.inc)) e.insts.push({ ...row, id: row.iid, meetings: JSON.stringify(ms) });
-  }
-  let budget = 15; // answer texts read a round's answers (2 queries each); keep within the Free plan's per-request limit
-  const parts = [];
-  for (const pid of ids) {
-    const e = byPoll.get(pid);
-    if (!e) continue;
-    const insts = e.insts.slice(0, Math.max(0, budget)); budget -= insts.length;
-    parts.push({ poll: e.poll, meetings: e.meetings, link: `${siteUrl(env, url.origin)}/?p=${pid}`, texts: insts.length ? await meetingAnswerTexts(env, e.poll, insts) : null, suffix: e.poll.title });
-  }
-  const name = busy ? 'Busy · when-who' : `${f.icon ? f.icon + ' ' : ''}${f.name} · when-who`; // busy link: no group name either
-  return new Response(request.method === 'HEAD' ? null : buildIcsMulti(name, parts, { busy }), {
-    headers: { 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': `inline; filename="${busy ? 'busy' : (f.name.replace(/[^\w\- ]+/g, '').trim() || 'meetings')}.ics"`,
-      'cache-control': 'private, max-age=900', 'x-robots-tag': 'noindex' },
-  });
-}
-
 // ---------- email (optional: Resend, https://resend.com/docs/api-reference/emails/send-email) ----------
 const emailEnabled = (env) => !!(env.RESEND_API_KEY && env.MAIL_FROM);
 const headerSafe = (s) => String(s || '').replace(/[\r\n<>"\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
@@ -5292,7 +5246,8 @@ POLLS. New poll (button on the home page). Which days and times: a list of rules
 SIGNING IN. Type your email, you get a 6-digit code by email (valid 10 minutes). There is no password.
 
 ANSWERING (Availability tab → Mine). Paint days with the brush: Yes (green), If needed (amber), No (red). Tap or range: tap marks one day, range marks from one day to another. Open a day to fine-tune hours. Quick fill… sets rules like "weekdays 18–22". Fill with AI (✨): type "weekdays after 6, not Fridays" and it marks it for you. Undo ↶ / redo ↷ (also Cmd/Ctrl+Z). Then press Send/Save. Guests give a name (and optionally an email); they can come back with the same browser, or with a personal link the organiser sends. Group view: see everyone's answers and the best days/times.
-POLL GROUPS (Account page): make groups of your polls (for example Work or Choir); a poll can be in several groups. Add polls in the group's editor or from a poll card's ⋯ menu on the overview (Add to poll group). Each group has one live calendar link: subscribe to it once (Apple, Google, Outlook or copy the link) and your calendar app shows the meetings you're in across all the group's polls, kept up to date. Anyone with the link sees those meetings, so keep it private; ⋯ New link makes a new one and the old one stops working.
+POLL GROUPS (Account page): make groups of your polls (for example Work or Choir); a poll can be in several groups. Add polls in the group's editor or from a poll card's ⋯ menu on the overview (Add to poll group). Each group has one live calendar link: subscribe to it once (Apple, Google, Outlook or copy the link) and your calendar app shows the meetings you're in across all the group's polls, kept up to date. Anyone with the link sees those meetings, so keep it private; ⋯ New link makes a new one and the old one stops working. Above the groups, the All polls row has one link for everything from all your polls (not hidden ones).
+SUBSCRIBE (calendar links): the Subscribe button in the Calendar tab, in Next up and on the Account page (All polls and each poll group) puts your polls into your calendar app and keeps it up to date. In its menu: Events or Busy only (a second link with only the times as "Busy", to share when you're booked without details), Apple / Google / Outlook / Copy link / Show me how, and Include: Meetings, Reply-by dates (open rounds you haven't answered, or your own polls), Votes (proposed times, shown as tentative). Include is saved with the link, so calendars that already subscribed follow at their next update (usually within a few hours). New calendar link makes a new one and both old links stop working.
 Calendars (Account page): connect Google or Outlook, or paste an iCal link; your busy hours show greyed out while answering (Busy ▾ in My answer). You can share when you're busy with the poll's people (Share switch); only the busy hours are shared, never event titles. Busy ▾ → Other polls (signed in) also greys out meetings you're in and hours you marked available / if needed in your other open polls; only you see that. It is off at first: switch it on there or in Account → Calendars (Show my busy hours from other polls). The Busy ▾ menu can limit it to My answers or Meetings, and to certain polls.
 
 MEETINGS tab. The organiser (and editors) plan meetings: Plan new, pick times from the answers, Quick Suggest (⚡) proposes the best times, Suggest with AI (✨) from a sentence like "2 evening meetings a week, not Fridays". Let people vote = propose several options and people vote. A meeting can have a place (place search), a note, repeat, and show answers from the poll. Everyone can add meetings to their calendar (.ics / subscribe), and the organiser can email everyone. At the top of the Meetings tab, "Get these meetings in your calendar" has one-tap buttons to subscribe in Apple Calendar (iPhone, iPad, Mac), Google Calendar or Outlook, Copy link for other apps, and Show me how (a short animated guide per app). A subscribed calendar updates by itself when meetings are added, changed or cancelled (calendar apps check every few hours). When the meetings already exist, Settings → Meetings → Create the meetings from these times makes one meeting per offered day for each run of hours without a break (also in every new round).
@@ -6779,3 +6734,6 @@ const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAd
 const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256, now, ID_RE, EMAIL_RE, MAX_ADD_OPTIONS, loadPoll, loadInstance, isAdmin,
   checkPassword, requireInvited, userOf, formIdentity, formPerson, questionsOf, canAnswer, effStatus, parseExtra, jsonList, fireEvent, notifyEvent,
   participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
+// Worker helpers handed to src/feeds.js (calendar links).
+const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeEqual, now, addDays, isDate, jsonList, effStatus, inMeeting, siteUrl,
+  checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };

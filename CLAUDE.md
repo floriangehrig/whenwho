@@ -17,7 +17,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [calendars-and-busy](docs/features/calendars-and-busy.md): linked calendars (iCal / OAuth), shared busy hours, busy from other polls
 - [home-tabs](docs/features/home-tabs.md): home page tabs Inbox · Polls · Calendar, spotlight, Chats card, app icon badge (`/api/me/badge`)
 - [overview](docs/features/overview.md): home page (Your polls, filters), Next up, calendar, To do card, chat line on cards
-- [poll-groups](docs/features/poll-groups.md): `poll_folders`, live .ics feeds (full + busy-only)
+- [poll-groups](docs/features/poll-groups.md): `poll_folders`, live .ics feeds (all polls + per group; full / busy-only; include options, `src/feeds.js`)
 - [people-and-contacts](docs/features/people-and-contacts.md): friends, one email = one person, merging, Contacts, contact groups
 - [personal-links](docs/features/personal-links.md): per-guest links (`LINK_KEY`), per-guest emails
 - [chat](docs/features/chat.md): poll chat, threads, reactions, tags, guest read access, drawer

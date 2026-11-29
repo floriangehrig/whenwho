@@ -32,6 +32,7 @@ People open when-who to answer something or catch up on a chat. The old overview
   is one line under the row: avatar, "Name: message", time, unread count (`.pcc-tr`), no bubble.
 - **Calendar:** the existing calendar (Month · Week · 3 days · List, filter panel, colours, icons, linked calendars, swipe, ← / → / t keys) drawn
   in the tab (`#calvtab`) instead of the `#calvdlg` dialog. `data-calvopen` and `calvOpen(day)` switch to the tab.
+  Its bar has **Subscribe ▾** (`feedMenu('all')`, also in the Next up head): the all-polls calendar link with options, see [poll-groups](poll-groups.md).
 
 ## API
 `GET /api/me/badge` → `{ n, chat, todo }` = unread chat messages (`unreadTotals`) + open to-dos (`myTodo` items), for the app icon badge.
