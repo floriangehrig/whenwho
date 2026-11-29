@@ -70,6 +70,17 @@ test('home tabs: inbox first, own addresses, back button, chats, polls, calendar
     const wide = await pp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(wide, `horizontal scroll on ${v}`).toBe(false);
   }
+  // Calendar on a phone: the month lists the picked day under it; the filter is a sheet over the calendar.
+  await pp.locator('#calvtab [data-cvview="month"]').click();
+  await expect(pp.locator('#calvtab .cv-ag')).toBeVisible();
+  await pp.locator(`#calvtab .cv-dn[data-cvday="${day(2)}"]`).first().click();
+  await expect(pp.locator('#calvtab .cv-mc.sel')).toHaveAttribute('data-cvcell', day(2));
+  await expect(pp.locator('#calvtab .cv-ag')).toContainText('E2E offsite');
+  await pp.locator('#calvtab .cv-fbtn').click();
+  await expect(pp.locator('#cv_side')).toBeVisible();
+  await expect(pp.locator('#cv_view')).toBeVisible();
+  await pp.locator('#cv_scrim').click({ position: { x: 20, y: 20 } });
+  await expect(pp.locator('#cv_side')).toBeHidden();
   expect(perr, perr.join('\n')).toEqual([]);
   await phone.close();
   await ctx.close();
