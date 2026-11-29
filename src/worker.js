@@ -69,7 +69,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-2Phk7pTHbPVkScwtpHOFeSPjt4gccPT1VeUWDOfvpu0=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-8NyNb4Hk/UHT7joqZJo8HHaKf0WQqojSc/GAnP2Gm40=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -5303,7 +5303,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
-DOCS. The Docs tab of a poll holds notes in Markdown for everyone in the poll (agenda, minutes, directions). The owner, admins and editors write them with New note (Write / Preview, a toolbar for bold, lists, checklists, links), reorder them with the arrows and delete them; everyone who can open the poll reads them. If two people edit the same note, the second save asks whether to reload or save anyway.
+DOCS. The Docs tab of a poll holds notes in Markdown for everyone in the poll (agenda, minutes, directions). The owner, admins and editors write them right in the note: click any part to edit it (it shows its Markdown while you edit), press Enter for a new line or list item, and type / in an empty line for headings, lists, checklists, tables, quotes, code or a divider; the toolbar does bold, links and more. Notes save by themselves. Tick checklist boxes right in the note. Reorder notes with the arrows, delete with the bin; everyone who can open the poll reads them. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 
 NOTIFICATIONS. Push notifications on phones and computers (on iPhone only from the Home Screen app: Share → Add to Home Screen). "Show me how" buttons (Account → Notifications, the poll's 🔔, the chat) play a short animation of where to tap or click, for iPhone, Android, Chrome / Edge and Safari on a Mac; blocked notifications on a computer: it shows how to allow them again and optional email digests. Defaults in Account → Notifications; per poll with the 🔔 button in the poll header. After the first tour (and the first start of the Home Screen app) when-who offers to add it to the Home Screen and turn on notifications. Tapping a notification opens the poll's chat (or the tab it is about); the sender's name and picture show on Android and computers, and the installed app's icon shows the number of unread messages.
