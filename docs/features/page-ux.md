@@ -3,16 +3,20 @@
 Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo.
 
 - **Guest pitch** (first visit to an invite while signed out): a short animated intro in `dialog#pitchdlg.dlg.pitch` (`pitchOpen`, `pitchGo`,
-  `pitchHtml`, classes `pt-*`). Three slides: **this poll** (`ownerName` "invited you", tile, title, description, chips for dates / reply-by /
-  people / answer mode, the first 7 days popping in) · **how it works** (an example week: `pitchDemo` taps days with a fake finger, bars rise,
-  Thursday lights up; loops while open) · **keep it** (a phone with the app icon dropping in, perks, Create free account → `openSignin('signup')`,
-  Add to Home Screen / Install app when `hsCan()` / `hsDeskInstall()`, Go to the poll). Skip, Esc, the backdrop, a swipe down or Go to the poll
-  land on the poll; swipe left / right or ← → change slides. `pitchAuto()` runs from `render()` before `tourAuto()` and opens it only when signed
-  out, not a draft, not already answered (`P.myResp`), not in `myPolls`, and no To do / chat deep link is pending. **Once per device**:
-  localStorage `pitch` (cleared by Reset info popups). Closing it starts the guest tour without its Welcome step (`PITCH.after`, step `welcome:1`);
-  Create account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`) shows it again for signed-out guests.
-  The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only. Reduced motion: no slide
-  animations, the demo shows its end state. Tests: `e2e/pitch.spec.mjs` (`quiet()` sets `pitch` so other specs skip it).
+  `pitchHtml`, classes `pt-*`). Pages (`PITCH.n`, 4 or 5): **this poll** (`ownerName` "invited you", tile, title, description, chips for dates /
+  reply-by / people / answer mode, the first 7 days popping in) · **how it works** (an example week: `pitchDemo` taps days with a fake finger, bars
+  rise, Thursday lights up; loops) · **questions and to-dos** (`pitchQHtml`: up to 3 of this round's questions with Required, the first two to-do
+  items of `signup` questions, else marked examples; a "Your part" strip whose steps tick off in `pitchTodo`, loops) · **Add to Home Screen /
+  Install** (only when `pitchHome()` = `hsCan()||hsDeskInstall()`: the device guide drawn into `.pt-hs` via `HS.host` + `HS.embed`, this
+  device's steps only, no picker; Install now when `HS.bip`) · **create your account** (`pitchAccHtml`: perks and a sign-up form in the page,
+  `form.codef#pt_signup` + `.verifyf` side by side, run by the page-wide sign-in submit handler; a correct code reloads the poll signed in;
+  "I have an account" closes it and opens the app-bar sign-in). Skip, Esc, the backdrop, a swipe down or Go to the poll land on the poll;
+  swipe left / right or ← → change pages (not while typing). `pitchAuto()` runs from `render()` before `tourAuto()` and opens it only when
+  signed out, not a draft, not already answered (`P.myResp`), not in `myPolls`, and no To do / chat deep link is pending. **Once per device**:
+  localStorage `pitch`, set when it opens (cleared by Reset info popups). Closing it starts the guest tour without its Welcome step
+  (`PITCH.after`, step `welcome:1`); I have an account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`) shows it
+  again for signed-out guests. The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only.
+  Reduced motion: no animations, demos show their end state. Tests: `e2e/pitch.spec.mjs` (`quiet()` sets `pitch` so other specs skip it).
 - **Guided tour** (page only): spotlight walkthrough (`tourStart` / `tourShow` / `tourSteps(key)`, classes `tour-*`). Tours by page and role:
   `home`, `new`, `account`, and on a poll `answer` (people answering, viewers) ‹ `edit` (+ planner, questions editor, dates) ‹ `manage`
   (+ share, People, roles for the owner, Settings). Steps are `{ sel, title, body, go, when }`: `go()` opens the tab first, steps whose
