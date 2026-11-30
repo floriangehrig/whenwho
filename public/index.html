@@ -184,8 +184,10 @@
     .pd-add .padd-btn{grid-row:auto;grid-column:auto;align-self:center;height:38px}
     .pd-imp .bl{display:none} }
   .ptools .padd-btn,.ptools .padd-lbl{margin-left:auto}
+  .ptools.one .btn{flex:none;margin:0;white-space:nowrap}
+  @media (max-width:720px){ .ptools.one .pic{width:36px;min-width:36px;height:36px;padding:0;justify-content:center} .ptools.one .pic>span{display:none} .ptools.one .btn{min-height:36px} .ptools.picked .psel-n{display:none} }
+  @media (max-width:900px){ .ptools.picked .padd-lbl{display:none} }
   .pnudge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 12px;border-radius:var(--r);background:var(--accent-weak)}.pnudge>svg{width:16px;height:16px;color:var(--accent);flex:none}
-  .pn-inv{margin:var(--s3) 0;padding:var(--s3);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)} .pn-inv>.grow{font-weight:600}
   .btn.pinv{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-ink)}
   .btn.pinv:hover{background:var(--accent);border-color:var(--accent);color:var(--on-brand)}
   .pplist{margin-top:0}
@@ -2655,6 +2657,7 @@
   .pcounts{display:inline-flex;gap:6px;align-items:center}
   .pcnt{display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
   .pcnt svg{width:14px;height:14px} .pcnt.y{background:color-mix(in srgb,var(--yes) 14%,transparent);border-color:color-mix(in srgb,var(--yes) 35%,transparent);color:var(--yes)}
+  .pcnt1{display:none;font-size:13px;font-variant-numeric:tabular-nums}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .pmore{display:none;margin:0} .pmore>summary.qb{min-height:0;padding:0;border-color:transparent;background:none} .pmore .ddp{top:calc(100% + 2px)} .pmore .ddp .danger{color:var(--no)}
   .pact-w{display:inline-flex;gap:2px}
@@ -2662,10 +2665,10 @@
   @media (max-width:560px){
     .pshare{gap:4px} .pshare .btn.ib,.pshare-copy{width:38px;min-width:38px;height:38px}
     .ppl .ptools{padding:4px 0 6px}
+    .ptools.one .pcnt{display:none} .ptools.one .pcnt1{display:inline} .ptools.one .btn.sm:not(.pic):not(.ib){padding:0 10px}
     .ppl .pplist li{padding:7px 6px;margin:0 -6px;gap:8px}
     .ppl .pplist .qb{width:34px;height:34px}
     .ppl .pplist .pinv{width:34px;height:34px;min-height:34px;padding:0;justify-content:center} .ppl .pplist .pinv>span{display:none}
-    .pn-inv>.grow{flex:1 1 0} .pn-inv>.btn{flex:1 0 100%;min-height:46px;font-size:15px;justify-content:center}
     .ppl .pact-w{display:none} .ppl .pmore{display:inline-block} .ppl .pmore .pm-n{display:contents}
   }
   .padd-new{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto}
@@ -12908,7 +12911,7 @@ function renderParts(){
   const rmenu=p=>!own||!p.account||p.isOwner?'':`<details class="dd more prole"><summary class="qb" title="${esc(t('Role'))}" aria-label="${esc(t('Role')+': '+p.name)}">${ICON[ROLE_IC[p.role]||'user']}</summary><div class="ddp menu right">
       <div class="menu-h row tight">${t('Role')}${tip(t('Give people who answer with an account a role, so they can help organise. Only you can change roles.'),'right')}</div>
       ${['','viewer','editor','admin'].map(r=>`<button type="button" role="menuitemradio" aria-checked="${(p.role||'')===r}" data-prole="${esc(p.id)}" data-r="${r}" title="${esc(r?roleHelp(r):t('Answers like everyone else'))}">${r?ICON[ROLE_IC[r]]:ICON.user}<span class="grow">${r?esc(roleName(r)):t('No role')}</span>${(p.role||'')===r?ICON.check:''}</button>`).join('')}</div></details>`;
-  // Added but never emailed: their row's Send invite is highlighted, and the notice below offers to invite them all.
+  // Added but never emailed: their row's Send invite is highlighted, and the bar's Invite {n} invites them all.
   const isFresh=p=>man&&srv&&p.canMail&&p.email&&!p.invitedAt&&!p.answeredNow;
   const view=p=>`<li class="${sel.has(p.id)?'on':''}">${man?`<input type="checkbox" data-psel="${esc(p.id)}" ${sel.has(p.id)?'checked':''} aria-label="${t('Select {name}',{name:esc(p.name)})}">`:''}
       ${partStatus(p,series)}${p.avatar||p.avatarImg?avatarOf(p):''}<span class="grow pmain"><span class="pname"><b class="ell"${cnTip(p)}>${esc(p.name)}</b>${p.account?`<span class="pacct" title="${t('Signed in: identified by their account, not by name')}">${ICON.users}</span>`:''}${roleTag(p.isOwner?'owner':p.role)}</span>
@@ -12922,22 +12925,22 @@ function renderParts(){
         <input type="text" id="pe_n" maxlength="60" value="${esc(p.theirName||p.name)}" aria-label="${t('Name')}" data-pekey="${esc(p.id)}" autocomplete="off">
         <input type="email" id="pe_e" maxlength="200" value="${esc(p.email||'')}" aria-label="${t('Email')}" placeholder="${t('Email (optional)')}" data-pekey="${esc(p.id)}" autocomplete="off" autocapitalize="off" spellcheck="false"${p.account?` readonly title="${t('Linked to their account')}"`:''}></span>
       <span class="acts">${pqb('check',t('Save'),`data-psave="${esc(p.id)}"`,' ok')}${pqb('x',t('Cancel'),'data-pcancel=""')}</span></li>`;
-  // People added but never emailed: say so and offer to invite them all (the poll link plus the organiser's name).
-  const fresh=ps.filter(isFresh), addQuiet=fresh.length&&!sel.size;
-  // The notice's button is the one filled button then; Add people steps back.
-  const addBtn=`<button type="button" class="btn${addQuiet?'':' primary'} withic padd-lbl" data-paddopen aria-haspopup="dialog">${ICON.plus}<span>${t('Add people')}</span></button>`;
-  const nudge=fresh.length&&!sel.size?`<div class="pnudge pn-inv">${ICON.send}<span class="grow minw">${fresh.length===1?t('{name} hasn’t been invited yet.',{name:esc(fresh[0].name)}):t('{n} people haven’t been invited yet.',{n:fresh.length})}</span><button type="button" class="btn primary withic" data-pinvfresh>${ICON.send}<span>${fresh.length===1?t('Send invite'):t('Send {n} invites',{n:fresh.length})}</span></button></div>`:'';
+  // People added but never emailed: offer to invite them all (the poll link plus the organiser's name).
+  const fresh=ps.filter(isFresh), addQuiet=fresh.length||sel.size;
+  // Invite {n} is the one filled button then; Add people steps back. One row: on phones the .pic buttons show only their icon.
+  const addBtn=`<button type="button" class="btn sm${addQuiet?'':' primary'} withic pic padd-lbl" data-paddopen aria-haspopup="dialog" title="${t('Add people')}" aria-label="${t('Add people')}">${ICON.plus}<span>${t('Add people')}</span></button>`;
+  const inviteAll=fresh.length&&!sel.size?`<button type="button" class="btn sm primary withic" data-pinvfresh title="${esc(fresh.length===1?t('{name} hasn’t been invited yet.',{name:fresh[0].name}):t('{n} people haven’t been invited yet.',{n:fresh.length}))}">${ICON.send}<span>${t('Invite {n}',{n:fresh.length})}</span></button>`:'';
   const mg=man&&!sel.size?pmSuggest():null;
   const mnudge=mg?`<div class="pnudge">${ICON.users}<span class="grow minw">${t('Did {from} answer as {to} ({email})?',{from:`<b>${esc(mg.from.name)}</b>`,to:`<b>${esc(mg.to.name)}</b>`,email:esc(mg.to.email)})}</span><span class="pn-acts"><button type="button" class="btn sm primary" data-pmergeok="${esc(mg.from.id)}" data-to="${esc(mg.to.id)}">${t('Merge')}</button>${ib('x',t('Not the same person'),`data-pmergeno="${esc(mg.from.id)}" data-to="${esc(mg.to.id)}"`,'sm ghost')}</span></div>`:'';
-  const tools=!man?`<div class="ptools"><span class="grow muted small">${t('{people} · {n} answered',{people:plural(ps.length,t('person'),t('people')),n:answered})}</span></div>`:!ps.length?`<div class="ptools"><span class="grow muted">${t('Nobody yet. Add people or share the link.')}</span>${addBtn}</div>`:`<div class="ptools">
-      <label class="check m0 psall"><input type="checkbox" data-pselall ${sel.size===ps.length?'checked':''} aria-label="${t('Select all')}"> ${sel.size?`<span>${t('{n} selected',{n:sel.size})}</span>`
+  const tools=!man?`<div class="ptools"><span class="grow muted small">${t('{people} · {n} answered',{people:plural(ps.length,t('person'),t('people')),n:answered})}</span></div>`:!ps.length?`<div class="ptools"><span class="grow muted">${t('Nobody yet. Add people or share the link.')}</span>${addBtn}</div>`:`<div class="ptools one${sel.size?' picked':''}">
+      <label class="check m0 psall"><input type="checkbox" data-pselall ${sel.size===ps.length?'checked':''} aria-label="${t('Select all')}"> ${sel.size?`<span class="psel-n">${t('{n} selected',{n:sel.size})}</span>`
         :(()=>{ const tx=series?t('{people} · {n} answered this round',{people:plural(ps.length,t('person'),t('people')),n:answered}):t('{people} · {n} answered',{people:plural(ps.length,t('person'),t('people')),n:answered});
-          return `<span class="pcounts" title="${esc(tx)}"><span class="pcnt">${ICON.users}${ps.length}</span><span class="pcnt y">${ICON.check}${answered}</span><span class="sr">${esc(tx)}</span></span>`; })()}</label>
+          return `<span class="pcounts" title="${esc(tx)}"><span class="pcnt">${ICON.users}${ps.length}</span><span class="pcnt y">${ICON.check}${answered}</span><b class="pcnt1" aria-hidden="true">${answered}/${ps.length}</b><span class="sr">${esc(tx)}</span></span>`; })()}</label>
       <span class="grow"></span>
       ${sel.size?`${srv?`<button type="button" class="btn sm primary withic" data-pmailsel ${selMail.length?'':'disabled'} aria-label="${t('Email {n}',{n:selMail.length})}">${ICON.send}<span>${t('Email {n}',{n:selMail.length})}</span></button>`
           :`<button type="button" class="btn sm withic" data-pmailapp ${selMail.length?'':'disabled'} title="${t('Opens your email app with their addresses in BCC')}">${ICON.mail}<span>${t('Email {n}',{n:selMail.length})}</span></button>`}
         ${ME.user?ib('users',t('Save as group'),'data-psavegrp','sm ghost'):''}${ib('x',t('Clear selection'),'data-pselnone','sm ghost')}`
-      :(remindOk()?`<button type="button" class="btn sm withic" data-remind title="${t('Remind people what’s still open for them')}">${ICON.bellring}<span>${t('Remind')}</span></button>`:'')+(waiting.length&&!srv?`<button type="button" class="btn sm withic" data-pmailapp="waiting" title="${esc(waiting.map(p=>p.name).join(', '))}">${ICON.mail}<span>${t(`Email {n}<span class="bl"> who haven't answered</span>`,{n:waiting.length})}</span></button>`:'')}${addBtn}</div>${nudge}${mnudge}`;
+      :(remindOk()?`<button type="button" class="btn sm withic pic" data-remind aria-label="${t('Remind')}" title="${t('Remind people what’s still open for them')}">${ICON.bellring}<span>${t('Remind')}</span></button>`:'')+(waiting.length&&!srv?`<button type="button" class="btn sm withic" data-pmailapp="waiting" title="${esc(waiting.map(p=>p.name).join(', '))}">${ICON.mail}<span>${t(`Email {n}<span class="bl"> who haven't answered</span>`,{n:waiting.length})}</span></button>`:'')}${addBtn}${inviteAll}</div>${mnudge}`;
   // Linked groups first (header row + their people, collapsible), then everyone else.
   const row=p=>PEOPLE.edit===p.id?edit(p):view(p), shut=pgShut();
   const gh=(PEOPLE.groups||[]).map(g=>{ const ms=ps.filter(p=>p.groupId===g.id), open=!shut.has(g.id), all=ms.length&&ms.every(p=>sel.has(p.id));
@@ -16316,7 +16319,7 @@ function germanText(){ return {
 "Invite emailed {when}": "Einladung am {when} gemailt",
 "{name} hasn’t been invited yet.": "{name} wurde noch nicht eingeladen.",
 "{n} people haven’t been invited yet.": "{n} Personen wurden noch nicht eingeladen.",
-"Send {n} invites": "{n} Einladungen senden",
+"Invite {n}": "{n} einladen",
 "Share": "Teilen",
 "Your days": "Deine Tage",
 "AI": "KI",
