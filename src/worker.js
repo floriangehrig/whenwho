@@ -4159,7 +4159,7 @@ async function remindRound(request, env, url, id, iid, preview) {
   const mailed = [];
   for (const xs of guests.values()) {
     const x = xs[0], link = `${base}/?p=${poll.id}`, tab = '&tab=' + TODO_TAB[x.kinds[0]];
-    const { subject, text, html } = todoMail(poll, inst, user.name || '', { kinds: x.kinds, n: { questions: x.open.questions, after: x.open.after }, message, link: link + tab });
+    const { subject, text, html } = todoMail(poll, inst, user.name || '', { kinds: x.kinds, n: { questions: x.open.questions, after: x.open.after }, message, link }); // plain link: sendMail swaps in each person's, with the tab
     const personal = await personalLinks(env, poll, xs.map((y) => y.p)), links = new Map();
     for (const y of xs) { const e = y.p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
     out.emailed += await sendMail(env, poll, { to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links, pitch: 'compact' });

@@ -52,13 +52,13 @@ function catchMail() {
 }
 afterEach(() => vi.restoreAllMocks());
 const to = (mails, e) => mails.find((m) => m.to.includes(e));
-const compact = (m, p, { personal = true } = {}) => {
+const compact = (m, p) => {
   expect(m.html).toContain(`${ORIGIN}/?guide=home`);
   expect(m.html).toContain('&amp;signup');
   expect(m.html).not.toContain('<!--pitch');
   expect(m.text).not.toContain('Safari');
   // The personal link still replaces the poll's plain one.
-  if (personal) expect(m.text).toMatch(new RegExp(`\\?p=${p.id}[^\\s]*#k=`));
+  expect(m.text).toMatch(new RegExp(`\\?p=${p.id}[^\\s]*#k=`));
 };
 
 describe('compact card', () => {
@@ -83,7 +83,10 @@ describe('compact card', () => {
     mails.length = 0;
     await env.DB.prepare("DELETE FROM login_attempts WHERE kind = 'qremind'").run();
     expect((await call(`${base}/remind`, owner)).status).toBe(200);
-    compact(to(mails, 'gina@example.com'), p, { personal: false });
+    compact(to(mails, 'gina@example.com'), p);
+    // Remind opens the tab of what's still open, with the personal link in the button too.
+    expect(to(mails, 'gina@example.com').text).toMatch(/&tab=questions#k=/);
+    expect(to(mails, 'gina@example.com').html).toMatch(/href="[^"]*&(amp;)?tab=questions#k=/);
     mails.length = 0;
     const q = (await api(`/api/polls/${p.id}`, { as: owner })).data.instance.questions.find((x) => x.type === 'signup');
     const list = (await api(`/api/polls/${p.id}/participants`, { as: owner })).data, pid = (list.participants || list).find((x) => x.name === 'Gina').id;
