@@ -1590,6 +1590,7 @@
   }
   .poll-h{display:flex;gap:18px;align-items:center}
   .poll-h .eyebrow{display:flex;align-items:center;gap:6px}
+  .poll-h>.ph-re{display:grid;flex:none} h1 .ph-re{color:inherit} .ph-re:hover{text-decoration:none}
   .poll-h .eyebrow .qb{width:24px;height:24px;border-radius:999px;color:var(--on-brand-muted);background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
   .poll-h .eyebrow .qb:hover{color:var(--on-brand);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)} .poll-h .eyebrow .qb svg{width:13px;height:13px}
   .card-h>.tile{margin-right:2px}
@@ -7839,9 +7840,9 @@ function roundChip(d,i){
 function renderHeader(){
   const d=P.data, p=d.poll, i=inst(), el=$('hdr'); if(!el) return;
   const n=d.responses?d.responses.length:null, pc=Math.max(n||0,d.participantCount||0);
-  el.innerHTML=`<div class="poll-h">${pollTile(p,'lg')}<div class="grow"><div class="eyebrow">${p.kind==='weekly'?t('Weekly schedule'):''}<span class="st ${i.status==='open'?'open':'closed'}">${i.status==='open'?t('Open'):t('Closed')}</span>${d.isAdmin?(()=>{ const sr=p.kind==='series', cl=i.manualStatus==='open', lb=cl?(sr?t('Close this round'):t('Close poll')):(sr?t('Reopen this round'):t('Reopen poll'));
+  el.innerHTML=`<div class="poll-h"><a class="ph-re" href="?p=${encodeURIComponent(p.id)}" data-preload title="${t('Reload')}" tabindex="-1" aria-hidden="true">${pollTile(p,'lg')}</a><div class="grow"><div class="eyebrow">${p.kind==='weekly'?t('Weekly schedule'):''}<span class="st ${i.status==='open'?'open':'closed'}">${i.status==='open'?t('Open'):t('Closed')}</span>${d.isAdmin?(()=>{ const sr=p.kind==='series', cl=i.manualStatus==='open', lb=cl?(sr?t('Close this round'):t('Close poll')):(sr?t('Reopen this round'):t('Reopen poll'));
       return `<button type="button" class="stbtn" data-istatus="${i.id}" data-to="${cl?'closed':'open'}" title="${esc(lb)}">${ICON[cl?'lock':'unlock']}<span>${cl?t('Close'):t('Reopen')}</span></button>`; })():''}</div>
-    <h1>${esc(p.title)}</h1></div>${remindOk()?`<button type="button" class="pbell" data-remind title="${t('Remind people what’s still open for them')}" aria-label="${t('Remind people what’s still open for them')}" aria-haspopup="dialog">${ICON.bellring}</button>`:''}${pbellBtn(d)}</div>
+    <h1><a class="ph-re" href="?p=${encodeURIComponent(p.id)}" data-preload title="${t('Reload')}">${esc(p.title)}</a></h1></div>${remindOk()?`<button type="button" class="pbell" data-remind title="${t('Remind people what’s still open for them')}" aria-label="${t('Remind people what’s still open for them')}" aria-haspopup="dialog">${ICON.bellring}</button>`:''}${pbellBtn(d)}</div>
     <div class="meta">${d.role&&d.role!=='owner'?`<span class="chip" title="${esc(t('Your role in this poll')+': '+roleHelp(d.role))}">${ICON[ROLE_IC[d.role]]}<span>${esc(roleName(d.role))}</span></span>`:''}${roundChip(d,i)}${d.isAdmin&&p.kind==='series'&&d.instances.length>1&&i.id!==d.instances[d.instances.length-1].id?`<a href="#" class="chip" data-sroundgo>${t('Earlier round · see all rounds')}</a>`:''}${i.meetings.length?(()=>{ const nc=i.meetings.filter(m=>!m.proposed).length, np=i.meetings.length-nc;
       return `<a href="#" class="chip" data-atab="meetings"${d.isAdmin?' data-msubgo="list"':''} id="mchip">${nc?`★ ${nc} ${nc===1?t('meeting'):t('meetings')}`:''}${nc&&np?' · ':''}${np?t('{n} to vote on',{n:np}):''}</a>`; })():''}${i.questions&&i.questions.length?`<a href="#" class="chip" data-atab="questions">${ICON.ask}<span>${i.questions.length===1?t('1 question'):t('{n} questions',{n:i.questions.length})}</span></a>`:''}${i.deadline?`<span class="chip keepl" title="${t('Reply by {date}',{date:esc(dayLabel(i.deadline))})}">${ICON.deadline}<span><span class="bl">${t('Reply by ')}</span>${esc(dayLabel(i.deadline))}</span></span>`:''}${n!=null?(pc>n?`<span class="chip keepl" title="${d.instances.length>1?t('{n} of the {pc} people in this poll answered this round',{n,pc}):t('{n} of the {pc} people in this poll answered',{n,pc})}">${ICON.users}<span>${n}/${pc}<span class="bl"> ${t('answered')}</span></span></span>`
       :`<span class="chip keepl" title="${n} ${n===1?t('answer'):t('answers')}">${ICON.users}<span>${n}<span class="bl"> ${n===1?t('answer'):t('answers')}</span></span></span>`):''}${p.hasPassword&&canManage()?`<span class="chip" title="${t('Password')}">${ICON.lock}<span class="bl">${t('Password')}</span></span>`:''}</div>
@@ -7852,6 +7853,17 @@ function renderHeader(){
     ${p.hideResults&&!canSee()?'<div class="notice warn">'+t('Only the organiser can see everyone’s answers.')+'</div>':''}`;
   renderMeetings(); renderQuestions(); todoSync();
 }
+// The poll's title and icon reload the page (modified clicks open the link as usual). Unsent marks come back after it;
+// anything else unsaved asks first (here, as iOS never shows the beforeunload question).
+let RELOAD_OK=false;
+document.addEventListener('click',e=>{
+  const a=e.target.closest&&e.target.closest('[data-preload]'); if(!a||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
+  e.preventDefault();
+  if(P.saving||(P.form&&P.form.dirty)||docsPending()){
+    if(!confirm(t('Some changes haven’t been saved yet. Reload anyway and discard them?'))) return;
+    RELOAD_OK=true; }
+  unsentKeep(); location.reload();
+});
 // ---- notifications per poll (the bell in the poll header) and account defaults (Account → Notifications) ----
 // me.notify = { prefs, own, types } from GET /api/polls/:id; prefs[type] = { p: push, e: email }, chat takes 'all' | 'mentions' | 'off'.
 // The Worker pushes right away and emails once an hour (notifyEvent / notifyDigests).
@@ -13738,7 +13750,7 @@ window.addEventListener('popstate',e=>{ const s=e.state;
   if($('hv_inbox')&&hk.every(k=>k==='view')){ NAV_AT=location.search; HOME.view=homeViewQs(); homeShowView(); return; }
   if(location.search!==NAV_AT) location.reload();
 });
-window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.form.dirty)||docsPending()){ e.preventDefault(); e.returnValue=''; } });
+window.addEventListener('beforeunload',e=>{ if(RELOAD_OK) return; if(P.dirty||P.saving||(P.form&&P.form.dirty)||docsPending()){ e.preventDefault(); e.returnValue=''; } });
 
 // ---- boot ----
 (async()=>{
@@ -16170,6 +16182,7 @@ function germanText(){ return {
 "Your account": "Dein Konto",
 "Your answer is loaded": "Deine Antwort ist geladen",
 "Your answer is saved": "Deine Antwort ist gespeichert",
+"Some changes haven’t been saved yet. Reload anyway and discard them?": "Einige Änderungen sind noch nicht gespeichert. Trotzdem neu laden und sie verwerfen?",
 "Your changes haven’t been sent yet. Switch anyway and discard them?": "Deine Änderungen sind noch nicht gesendet. Trotzdem wechseln und sie verwerfen?",
 "Your dentist says hi": "Dein Zahnarzt lässt grüßen",
 "Your name": "Dein Name",

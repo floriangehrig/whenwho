@@ -1,6 +1,6 @@
 # Page-only UX
 
-Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo.
+Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, reload from the header.
 
 - **Guest pitch** (every time an invite is opened or refreshed while signed out): a short animated intro in `dialog#pitchdlg.dlg.pitch` (`pitchOpen`, `pitchGo`,
   `pitchHtml`, classes `pt-*`). Pages (`PITCH.n`, 6, or 4 in the installed app): **this poll** (`ownerName` "invited you", tile, title, description, chips for dates /
@@ -50,3 +50,6 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo.
   `histTick()` runs at the start of every `renderBody()` and pushes the last snapshot when the state changed, so any edit path is covered
   without hooks (one drag = one step; name/comment typing isn't tracked). ↶ / ↷ in one small grey box (`histSeg`, `.hseg`; My answer adds its ✕ Clear there) and ⌘Z / ⌘⇧Z / Ctrl+Y
   (not in text fields, dialogs or the chat). Reset when the round or the loaded answer changes (`histReset`). Max 50 steps.
+- **Reload from the header** (page only): the poll's title and icon in the poll header are links to the poll (`.ph-re`, `data-preload`); a plain click
+  reloads the page, ⌘ / Ctrl / Shift click opens the link as usual. Unsent marks come back after the reload (`unsentKeep`); unsent question answers,
+  an answer being sent or an unsaved note ask first (own `confirm`, then `RELOAD_OK` skips the `beforeunload` question). Tests: `e2e/header-reload.spec.mjs`.
