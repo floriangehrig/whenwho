@@ -24,6 +24,9 @@ Friends, one email = one person, merging, Contacts and contact groups.
   which name shows = the contact's own `name_pref` (✎ Edit contact: Default / Keep my name / Use theirs) ?? the account toggle on the Contacts card (`users.contact_names` 0043, `'mine'` default, `setContactNames`, page `ctPref`). `theirs` follows their name (per contact: saved name updated; by toggle: display only); `mine` relabels them for me in polls I manage:
   `cnames` (`contactNames`, manage only, never to viewers) in `GET /api/polls/:id` / `.../participants`, applied by `cnSet` / `cnPoll`
   (answers, busy, People tab, chat), their own name kept in `theirName`.
+- **Send invite** (People tab): people with an email who were never invited (`isFresh` in `renderParts`) get a highlighted row button (`.pinv`; labelled on wide screens,
+  tinted icon on phones) and the notice `.pn-inv` with one filled button for all (`data-pinvfresh`, full width on phones). While it shows, Add people is a plain button.
+  Already invited people keep the small resend icon.
 - `contact_groups` (0019): private named sets of people per account (`name`, `icon` emoji, `members` JSON `[{name,email}]`; max 50 groups,
   100 people each), sent as `groups` in `GET /api/me/friends`, managed via `POST /api/me/groups`, `PATCH|DELETE /api/me/groups/:id`.
   The Contacts card shows them as a rail of tiles (editor dialog `grpOpen`; 👥 on a contact row = its Groups sheet); the Add-people popup

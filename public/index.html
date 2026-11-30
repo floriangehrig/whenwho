@@ -185,6 +185,9 @@
     .pd-imp .bl{display:none} }
   .ptools .padd-btn,.ptools .padd-lbl{margin-left:auto}
   .pnudge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 12px;border-radius:var(--r);background:var(--accent-weak)}.pnudge>svg{width:16px;height:16px;color:var(--accent);flex:none}
+  .pn-inv{margin:var(--s3) 0;padding:var(--s3);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)} .pn-inv>.grow{font-weight:600}
+  .btn.pinv{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-ink)}
+  .btn.pinv:hover{background:var(--accent);border-color:var(--accent);color:var(--on-brand)}
   .pplist{margin-top:0}
   .pplist li{flex-wrap:nowrap;align-items:center;gap:10px}
   .pplist li>input[type=checkbox]{flex:none;width:18px;height:18px;margin:0}
@@ -2652,6 +2655,8 @@
     .ppl .ptools{padding:4px 0 6px}
     .ppl .pplist li{padding:7px 6px;margin:0 -6px;gap:8px}
     .ppl .pplist .qb{width:34px;height:34px}
+    .ppl .pplist .pinv{width:34px;height:34px;min-height:34px;padding:0;justify-content:center} .pinv>span{display:none}
+    .pn-inv>.grow{flex:1 1 0} .pn-inv>.btn{flex:1 0 100%;min-height:46px;font-size:15px;justify-content:center}
     .ppl .pact-w{display:none} .ppl .pmore{display:inline-block} .ppl .pmore .pm-n{display:contents}
   }
   .padd-new{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto auto}
@@ -12844,10 +12849,12 @@ function renderParts(){
   const rmenu=p=>!own||!p.account||p.isOwner?'':`<details class="dd more prole"><summary class="qb" title="${esc(t('Role'))}" aria-label="${esc(t('Role')+': '+p.name)}">${ICON[ROLE_IC[p.role]||'user']}</summary><div class="ddp menu right">
       <div class="menu-h row tight">${t('Role')}${tip(t('Give people who answer with an account a role, so they can help organise. Only you can change roles.'),'right')}</div>
       ${['','viewer','editor','admin'].map(r=>`<button type="button" role="menuitemradio" aria-checked="${(p.role||'')===r}" data-prole="${esc(p.id)}" data-r="${r}" title="${esc(r?roleHelp(r):t('Answers like everyone else'))}">${r?ICON[ROLE_IC[r]]:ICON.user}<span class="grow">${r?esc(roleName(r)):t('No role')}</span>${(p.role||'')===r?ICON.check:''}</button>`).join('')}</div></details>`;
+  // Added but never emailed: their row's Send invite is highlighted, and the notice below offers to invite them all.
+  const isFresh=p=>man&&srv&&p.canMail&&p.email&&!p.invitedAt&&!p.answeredNow;
   const view=p=>`<li class="${sel.has(p.id)?'on':''}">${man?`<input type="checkbox" data-psel="${esc(p.id)}" ${sel.has(p.id)?'checked':''} aria-label="${t('Select {name}',{name:esc(p.name)})}">`:''}
       ${partStatus(p,series)}${p.avatar||p.avatarImg?avatarOf(p):''}<span class="grow pmain"><span class="pname"><b class="ell"${cnTip(p)}>${esc(p.name)}</b>${p.account?`<span class="pacct" title="${t('Signed in: identified by their account, not by name')}">${ICON.users}</span>`:''}${roleTag(p.isOwner?'owner':p.role)}</span>
         <span class="muted small ell">${p.email?`${esc(p.email)} · `:''}${p.rounds?`<span title="${t('{answers}, last {date}',{answers:esc(plural(p.rounds,t('answer'),t('answers'))),date:esc(new Date(p.lastAnswered).toLocaleDateString(LOC))})}">${p.rounds}× · ${esc(new Date(p.lastAnswered).toLocaleDateString(LOC,{day:'numeric',month:'short'}))}</span>`:t('no answers yet')}</span></span>
-      <span class="acts">${rmenu(p)}${!man?'':`${ME.user&&p.email?favBtn(p,favs):''}${p.canMail&&p.email?pqb(srv?'send':'mail',srv?(p.invitedAt?t('Send the invite again'):t('Send invite')):t('Email {name}',{name:p.name}),`data-pinvite="${esc(p.id)}"`):''}<span class="pact-w">${pqb('edit',t('Rename'),`data-pedit="${esc(p.id)}"`)}${pqb('trash',t('Remove'),`data-pdel="${esc(p.id)}"`,' danger')}</span>
+      <span class="acts">${rmenu(p)}${!man?'':`${ME.user&&p.email?favBtn(p,favs):''}${p.canMail&&p.email?(isFresh(p)?`<button type="button" class="btn sm withic pinv" data-pinvite="${esc(p.id)}" title="${t('Send invite')}" aria-label="${t('Send invite')}">${ICON.send}<span>${t('Send invite')}</span></button>`:pqb(srv?'send':'mail',srv?(p.invitedAt?t('Send the invite again'):t('Send invite')):t('Email {name}',{name:p.name}),`data-pinvite="${esc(p.id)}"`)):''}<span class="pact-w">${pqb('edit',t('Rename'),`data-pedit="${esc(p.id)}"`)}${pqb('trash',t('Remove'),`data-pdel="${esc(p.id)}"`,' danger')}</span>
         <details class="dd more pmore${(here&&!p.account&&CONFIG.personalLinks)||(pmCanFrom(p)&&pmTargets(p).length)?' plk':''}"><summary class="qb" title="${t('More')}" aria-label="${esc(t('More')+': '+p.name)}">${ICON.more}</summary><div class="ddp menu">
           ${here&&!p.account&&CONFIG.personalLinks?`<button type="button" data-plink="${esc(p.id)}" title="${esc(t('Opening it answers as {name}, no name to type. Send it only to them.',{name:p.name}))}">${ICON.link}<span>${t('Copy personal link')}</span></button><button type="button" data-plinkreset="${esc(p.id)}" title="${esc(t('Makes a new link. The old one stops working.'))}">${ICON.undo}<span>${t('New personal link')}</span></button>`:''}
           ${pmCanFrom(p)&&pmTargets(p).length?`<button type="button" data-pmerge="${esc(p.id)}" title="${esc(t('{name} answered without an email address. Move the answer to the invited person it belongs to.',{name:p.name}))}">${ICON.users}<span>${t('This is someone invited…')}</span></button>`:''}
@@ -12856,10 +12863,11 @@ function renderParts(){
         <input type="text" id="pe_n" maxlength="60" value="${esc(p.theirName||p.name)}" aria-label="${t('Name')}" data-pekey="${esc(p.id)}" autocomplete="off">
         <input type="email" id="pe_e" maxlength="200" value="${esc(p.email||'')}" aria-label="${t('Email')}" placeholder="${t('Email (optional)')}" data-pekey="${esc(p.id)}" autocomplete="off" autocapitalize="off" spellcheck="false"${p.account?` readonly title="${t('Linked to their account')}"`:''}></span>
       <span class="acts">${pqb('check',t('Save'),`data-psave="${esc(p.id)}"`,' ok')}${pqb('x',t('Cancel'),'data-pcancel=""')}</span></li>`;
-  const addBtn=`<button type="button" class="btn primary withic padd-lbl" data-paddopen aria-haspopup="dialog">${ICON.plus}<span>${t('Add people')}</span></button>`;
   // People added but never emailed: say so and offer to invite them all (the poll link plus the organiser's name).
-  const fresh=man&&srv?ps.filter(p=>p.canMail&&p.email&&!p.invitedAt&&!p.answeredNow):[];
-  const nudge=fresh.length&&!sel.size?`<div class="pnudge">${ICON.send}<span class="grow minw">${fresh.length===1?t('{name} hasn’t been invited yet.',{name:esc(fresh[0].name)}):t('{n} people haven’t been invited yet.',{n:fresh.length})}</span><button type="button" class="btn sm primary withic" data-pinvfresh>${ICON.send}<span>${fresh.length===1?t('Send invite'):t('Invite {n}',{n:fresh.length})}</span></button></div>`:'';
+  const fresh=ps.filter(isFresh), addQuiet=fresh.length&&!sel.size;
+  // The notice's button is the one filled button then; Add people steps back.
+  const addBtn=`<button type="button" class="btn${addQuiet?'':' primary'} withic padd-lbl" data-paddopen aria-haspopup="dialog">${ICON.plus}<span>${t('Add people')}</span></button>`;
+  const nudge=fresh.length&&!sel.size?`<div class="pnudge pn-inv">${ICON.send}<span class="grow minw">${fresh.length===1?t('{name} hasn’t been invited yet.',{name:esc(fresh[0].name)}):t('{n} people haven’t been invited yet.',{n:fresh.length})}</span><button type="button" class="btn primary withic" data-pinvfresh>${ICON.send}<span>${fresh.length===1?t('Send invite'):t('Send {n} invites',{n:fresh.length})}</span></button></div>`:'';
   const mg=man&&!sel.size?pmSuggest():null;
   const mnudge=mg?`<div class="pnudge">${ICON.users}<span class="grow minw">${t('Did {from} answer as {to} ({email})?',{from:`<b>${esc(mg.from.name)}</b>`,to:`<b>${esc(mg.to.name)}</b>`,email:esc(mg.to.email)})}</span><span class="pn-acts"><button type="button" class="btn sm primary" data-pmergeok="${esc(mg.from.id)}" data-to="${esc(mg.to.id)}">${t('Merge')}</button>${ib('x',t('Not the same person'),`data-pmergeno="${esc(mg.from.id)}" data-to="${esc(mg.to.id)}"`,'sm ghost')}</span></div>`:'';
   const tools=!man?`<div class="ptools"><span class="grow muted small">${t('{people} · {n} answered',{people:plural(ps.length,t('person'),t('people')),n:answered})}</span></div>`:!ps.length?`<div class="ptools"><span class="grow muted">${t('Nobody yet. Add people or share the link.')}</span>${addBtn}</div>`:`<div class="ptools">
@@ -16247,7 +16255,7 @@ function germanText(){ return {
 "Invite emailed {when}": "Einladung am {when} gemailt",
 "{name} hasn’t been invited yet.": "{name} wurde noch nicht eingeladen.",
 "{n} people haven’t been invited yet.": "{n} Personen wurden noch nicht eingeladen.",
-"Invite {n}": "{n} einladen",
+"Send {n} invites": "{n} Einladungen senden",
 "Share": "Teilen",
 "Your days": "Deine Tage",
 "AI": "KI",
