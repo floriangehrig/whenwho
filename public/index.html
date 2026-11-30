@@ -930,6 +930,7 @@
   .vrow .wknav.pill .btn{min-width:26px;min-height:26px;font-size:15px}
   .vrow .wknav.pill .lbl{min-width:0;padding:0 6px;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
   .lbl-s{display:none}
+  #mplan .pv+.pick .bl{display:none} @media (max-width:860px){ #mplan .vrow .iseg .bl{display:none} } /* Plan new: three views, two modes, the pager and who share one row */
   @media (max-width:560px){
     .vrow{gap:4px} .vrow-l,.vrow-r{gap:4px}
     .vrow .lbl-l{display:none} .vrow .lbl-s{display:inline}
@@ -1303,6 +1304,7 @@
   .mmeta a{color:inherit;text-decoration:none}
   .mmeta .mlocadd{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;font:inherit;color:var(--muted);cursor:pointer;opacity:.8} .mmeta .mlocadd:hover{color:var(--accent-ink);opacity:1;text-decoration:underline;text-underline-offset:2px}
   .mdesc .locbox{margin:0}
+  .dinc>summary{position:relative} .dinc>summary>.tip{position:static} /* the bubble lines up with the header row, so it stays on screen */
   .dinc{border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card)} .dinc>summary{display:flex;align-items:center;gap:8px;padding:9px 0;cursor:pointer;font-weight:600;font-size:14px;list-style:none} .dinc>summary::-webkit-details-marker{display:none} .dinc>summary svg{width:16px;height:16px;color:var(--accent)} .dinc .inc{padding-bottom:10px} .dinc .inc-h{display:none}
   .mmeta a:hover{color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px}
   .mrep{font-size:12.5px;color:var(--muted)}
@@ -1422,6 +1424,7 @@
   .dp-bt b{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
   .dp-bt span{font-size:11.5px;color:var(--muted);white-space:nowrap} .dp-bt i{font-style:normal;color:var(--ifn-ink);font-weight:600}
   .dp-bt.top{border-color:color-mix(in srgb,var(--yes) 55%,var(--line));background:color-mix(in srgb,var(--yes) 12%,var(--card))} .dp-bt.top b{color:var(--yes-dark)}
+  .dp-bt.dp-dr{flex-direction:row;align-items:center;gap:4px;padding:1px 2px 1px 10px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--sel-bg)} .dp-dr b{color:var(--accent-ink)}
   .dp-leg .legend{margin:8px 0 0;font-size:11.5px}
   /* the people's answers: collapsible, header = "Answers 6" + counts in words */
   .dp-ans{margin-top:10px;border-top:1px solid var(--line)}
@@ -2373,7 +2376,7 @@
     .dp-h .qb{width:30px;height:30px} .dp-h .btn.sm{padding:0 10px;height:30px}
     .dpanel{--dpn:6.5em} .dp-rows{column-gap:8px} .dp-n{font-size:12.5px} .dp-best{flex-direction:column;align-items:stretch;gap:5px;margin-top:6px}
     .dpanel .bars{height:44px;background:var(--sunken)} .dpanel .barl span:nth-child(even):not(.in){visibility:hidden}
-    body.dsheet #body{padding-bottom:calc(var(--dsheet-h) + 8px)}
+    body.dsheet :is(#body,#mplan){padding-bottom:calc(var(--dsheet-h) + 8px)}
     body.dsheet .chatdock{bottom:calc(var(--dsheet-h) + 12px)}
     .savebar{flex-wrap:nowrap;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));margin-left:-4px;margin-right:-4px}
     .savebar #status{min-width:0;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -3661,6 +3664,7 @@ Object.assign(ICON,{
   repeat:svgI('<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11.5V10a4 4 0 0 1 4-4h13M7 21.5 3.5 18 7 14.5"/><path d="M20.5 12.5V14a4 4 0 0 1-4 4h-13"/>'),
   info:svgI('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/>'),
   more:svgI('<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>'),
+  month:svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9.2 10v10.5M14.8 10v10.5M3.5 15.2h17"/>'),
   day:svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="7.5" y="13" width="4" height="4" rx="1" fill="currentColor" stroke="none"/>'),
   chat:svgI('<path d="M4.5 5.5h15v10h-8l-4.5 4v-4h-2.5z"/>'),
   filter:svgI('<path d="M3.5 5h17l-6.5 7.5v5.5l-4 2v-7.5z"/>'),
@@ -4074,7 +4078,7 @@ async function demoPlan(alive){
     await K.to(run[0],420,true); for(const el of run){ await K.to(el,260,true); el.classList.add('dr'); } await K.w(250);
     addDraft(k,false,+run[0].dataset.h,+run[run.length-1].dataset.h+1); }
   else { const c=[...document.querySelectorAll('#pcal [data-pday]')].filter(tourVis); if(!c.length) return;
-    const el=c[Math.min(2,c.length-1)]; await K.to(el); tourTap(); addDraft(el.dataset.pday,true); }
+    const el=c[Math.min(2,c.length-1)]; await K.to(el); tourTap(); const k=el.dataset.pday; hourMode()?addDraft(k,false,...bestBlock(stats(k))):addDraft(k,true); }
   renderBody(); await K.w(700); await K.poke('#drafts .dft'); await K.poke('[data-savedrafts]',2); tourPtr(null);
 }
 // Quick Suggest: open it, weekdays, Suggest (drafts only; nothing is scheduled).
@@ -7433,7 +7437,7 @@ async function renderConnect(rid){
 // ================= POLL =================
 const P = { id:null, data:null, password:null, iid:null, mine:null, mineFor:null, myResp:null,
   tab:'mine', range:null, mode:'days', brush:'y', week:0, ovDay:null, dirty:false, saving:false,
-  hint:store.get('showOthers',false), hintOff:new Set(), hddOpen:false, bddOpen:false, who:null, whoOpen:false, pweek:0, pavail:true, ppage:0, prange:!!store.get('prange',0), arange:false, aanchor:null, panchor:null, hanchor:null, drafts:[], dmeta:null, atab:'answers' };
+  hint:store.get('showOthers',false), hintOff:new Set(), hddOpen:false, bddOpen:false, who:null, whoOpen:false, pweek:0, pavail:true, pmon:store.get('pmon',0)===1, ppage:0, prange:!!store.get('prange',0), arange:false, aanchor:null, panchor:null, hanchor:null, drafts:[], dmeta:null, atab:'answers' };
 
 // Personal link (#k=<pid>.<token> from an invite email): the guest it was made for. Sent as x-person-key, never when signed in.
 const plinkOf=()=>P.id&&!ME.user?store.get('plink:'+P.id,''):'';
@@ -7994,13 +7998,14 @@ function renderBody(){
   }
 }
 // Phones: the day panel is a sheet pinned to the bottom; pad the page by its height so everything above stays reachable.
+const DPANEL=':is(#body,#mplan) .dpanel'; // Results, and the planner's month view
 function syncDSheet(){
-  const p=document.querySelector('#body .dpanel'), on=!!p&&p.getClientRects().length>0&&matchMedia('(max-width:560px)').matches;
+  const p=document.querySelector(DPANEL), on=!!p&&p.getClientRects().length>0&&matchMedia('(max-width:560px)').matches;
   document.body.classList.toggle('dsheet',on); document.body.style.setProperty('--dsheet-h',on?p.offsetHeight+'px':'0px');
 }
-window.addEventListener('resize',()=>{ if(document.querySelector('#body .dpanel')) syncDSheet(); });
+window.addEventListener('resize',()=>{ if(document.querySelector(DPANEL)) syncDSheet(); });
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||!P.ovDay||!document.querySelector('#body .dpanel')) return;
+  if(e.key!=='Escape'||e.defaultPrevented||!P.ovDay||!document.querySelector(DPANEL)) return;
   if(document.querySelector('dialog[open],.pigeon-ov,.dmenu')||(P.data&&chatState().open)) return;
   P.ovDay=null; renderBody();
 });
@@ -10794,12 +10799,48 @@ function scheduleDay(k){
   if(!P.drafts.some(x=>x.date===k&&(x.allDay||(r&&x.start===r[0]&&x.end===r[1])))){
     if(!slotsOn) addDraft(k,true,null,null);
     else { const [st,en]=r||bestBlock(stats(k)); addDraft(k,false,st,Math.min(en,24)); } }
-  P.range=null; planShow(k); setMsub('plan',false);
+  const stay=planMonth()&&P.atab==='meetings';
+  P.range=null; if(planMonth()) P.ovDay=null; planShow(k); setMsub('plan',false);
   if(P.atab==='meetings') renderBody(); else setPollTab('meetings');
   toast(t('Time picked. Add the details below, then press Schedule.'));
+  if(stay) return; // keep the month in view, for the next day
   const tr=$('drafts'); if(tr) tr.closest('.asec').scrollIntoView({block:'start'});
 }
 
+// The open day (P.ovDay): hours everyone has, who is free; the organiser drags over the bars and schedules it.
+// Shared by Results and the planner's month view (there it adds a draft and lists the day's drafts).
+function dayPanel(S,tot){
+  // The day panel: icon row · summary (counts, overlaps, everyone's bars) · one line per person. A bottom sheet on phones.
+  const d=P.data, slotsOn=d.poll.answerMode!=='days', H=hours(), k=P.ovDay, s=S[k], pick=d.isAdmin&&slotsOn, sr=pickRange(), rg=sr?`${hh(sr[0])}–${hh(sr[1])}`:'';
+  const plan=P.atab==='meetings', addL=plan?t('Add'):t('Schedule'), dr=plan?P.drafts.filter(x=>onDay(x,k)):[];
+  const inR=hr=>sr&&hr>=sr[0]&&hr<sr[1], ix=d.dates.indexOf(k);
+  const nav=(dk,lb,ch)=>`<button type="button" class="qb dp-nav" ${dk?`data-ov="${dk}"`:'disabled'} title="${lb}" aria-label="${lb}">${ch}</button>`;
+  const chips=[['y','✓',s.full,t('whole day')],['i','◔',s.ifn,t('if needed')],['p','◐',s.part,t('certain hours')],['m','?',s.maybe,t('maybe')],['n','✕',s.no,t('can’t')]]
+    .filter(x=>x[2]||x[0]==='y').map(([c,ic,v,lb])=>`<span class="sc-${c}"><b>${ic} ${v}</b> ${lb}</span>`).join('');
+  // Best time cards: the hours when most people are free (time big, "3 of 6 free · 1 if needed" under it).
+  const ovl=slotsOn?overlapLevels(s,H,tot).map((o,j)=>`<div class="dp-bt${j?'':' top'}" title="${esc(freeTip(o.c,o.ifn,0,tot))}"><b>${esc(hoursText(o.hs))}</b><span>${t('{n} of {tot} free',{n:o.c,tot})}${o.ifn?` · <i>◔ ${t('{n} if needed',{n:o.ifn})}</i>`:''}</span></div>`).join(''):'';
+  // One line per person: name + hour strip (days-only polls: a status icon instead). The status text is in the tooltip.
+  const stIc={y:'✓',i:'◔',m:'?',part:'◐'};
+  const ansOpen=P.dpAnsOpen??(()=>{ try{ const v=localStorage.getItem('dpAns'); if(v!=null) return v==='1'; }catch(e){} return !matchMedia('(max-width:560px)').matches; })();
+  const rows=s.list.map(x=>({x,c:counts(x.v,k)})).sort((a,b)=>(b.c.y+b.c.i)-(a.c.y+a.c.i)||b.c.m-a.c.m).map(({x})=>{ const st=statusOf(x.v,k), tt=esc(x.name+' · '+(st.t||t('Not available')));
+    return `<div class="dp-r${st.cls?'':' no'}"><span class="dp-n" title="${tt}">${tile({img:x.avatarImg,emoji:x.avatar,text:x.name,seed:x.name},'avatar')}<span class="ell">${esc(x.name)}</span></span>${slotsOn?`<span class="dp-s" title="${tt}">${hourStrip(x.v,k,H)}</span>`:`<span class="dp-i sc-${st.cls||'n'}" title="${tt}" aria-label="${esc(st.t||t('Not available'))}">${stIc[st.cls]||'✕'}</span>`}</div>`; }).join('');
+  const bars=slotsOn?`<div class="dp-rows dp-allg"><div class="dp-r dp-all"><span class="dp-n">${t('Everyone')}${pick?tip(t('Drag across the bars to pick the meeting time.')):''}</span><div class="bars${pick?' pick':''}" id="ovbars">${s.cy.map((c,i)=>{ const m=s.cm[i], f=s.ci[i]; return `<div class="stack${inR(H[i])?' in':''}" data-bh="${H[i]}" title="${hh(H[i])} · ${esc(freeTip(c,f,m,tot))}"><div class="bar${s.peak&&c===s.peak&&f===s.peakIfn?' best':''}" style="height:${tot?(c-f)/tot*100:0}%"></div>${f?`<div class="bar ibar" style="height:${f/tot*100}%"></div>`:''}<div class="bar mbar" style="height:${tot?m/tot*100:0}%"></div></div>`; }).join('')}</div></div>
+    <div class="dp-r dp-hl"><span></span><div class="barl">${H.map(x=>`<span${inR(x)?' class="in"':''}>${x}</span>`).join('')}</div></div></div>`:'';
+  const anim=P.ovShown!==k; P.ovShown=k; // slide in only when a day opens, not on every redraw
+  return `<div class="dpanel${anim?' anim':''}" id="dpanel" role="region" aria-label="${esc(dLabel(k))}">
+    <div class="dp-h">${nav(d.dates[ix-1],t('Previous day'),'‹')}<h3>${lblLS(dLabel(k),new Date(k+'T12:00').toLocaleDateString(LOC,{weekday:'short',day:'numeric'}))}</h3>${nav(d.dates[ix+1],t('Next day'),'›')}<span class="ml-auto"></span>
+      ${d.isAdmin?`${sr?ib('x',t('Clear time'),'data-clearrange','sm ghost'):''}<button class="btn sm primary withic" data-schedule="${k}" title="${addL}${sr?` ${esc(rg)}`:''}" aria-label="${addL}${sr?` ${esc(rg)}`:''}">${plan?ICON.plus:'★'}<span class="bl">${addL}</span>${sr?lblLS(rg,`${sr[0]}–${sr[1]}`):''}</button>`:''}
+      ${chatRefBtn('d:'+k)}<button type="button" class="qb" data-ov="${k}" title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>
+    ${dr.length?`<div class="dp-best"><span class="dp-lbl">${t('Drafts')}</span><div class="dp-bts">${dr.map(x=>`<div class="dp-bt dp-dr"><b>${x.allDay?allDayText(x):`${hh(x.start)}–${hh24(x.end)}`}</b><button type="button" class="qb danger" data-deldraft="${x.key}" title="${t('Remove draft')}" aria-label="${t('Remove draft')}">${ICON.x}</button></div>`).join('')}</div></div>`:''}
+    ${ovl?`<div class="dp-best"><span class="dp-lbl">${t('Best time')}</span><div class="dp-bts">${ovl}</div></div>`:''}
+    ${slotsOn?`<div class="dp-leg">${legend('yes','best','ifn','maybe')}</div>`:''}${bars}
+    <details class="dp-ans" id="dpAns"${ansOpen?' open':''}><summary><span class="dp-at">${ICON.users||''}${t('Answers')}<span class="count">${s.list.length}</span></span><span class="dp-cnt">${chips}</span></summary>
+      <div class="dp-rows${slotsOn?'':' days'}">${rows}</div></details></div>`;
+}
+function wireDayPanel(){
+  const da=$('dpAns'); if(da) da.addEventListener('toggle',()=>{ P.dpAnsOpen=da.open; try{ localStorage.setItem('dpAns',da.open?'1':'0'); }catch(e){} });
+  if(P.data.isAdmin&&P.data.poll.answerMode!=='days') wireBars();
+}
 function renderGroup(el){
   const d=P.data, p=d.poll;
   if(!d.responses){ el.innerHTML=`<p class="help">${t('The organiser has chosen to keep answers private.')}</p>`; return; }
@@ -10822,32 +10863,7 @@ function renderGroup(el){
   h+=legend(d.dates.some(k=>S[k].peak===tot)?'allfree':'','heat','ifn','maybe','line',d.isAdmin||meetingDays().size?'meeting':'');
   h+=calendar(d.dates,(k,day)=>heatCell(k,day,S[k],tot,`data-ov="${k}"`,P.ovDay===k?' sel':''),{nav:false});
   if(!P.ovDay) P.ovShown=null;
-  if(P.ovDay && S[P.ovDay]){
-    // The day panel: icon row · summary (counts, overlaps, everyone's bars) · one line per person. A bottom sheet on phones.
-    const k=P.ovDay, s=S[k], pick=d.isAdmin&&slotsOn, sr=pickRange(), rg=sr?`${hh(sr[0])}–${hh(sr[1])}`:'';
-    const inR=hr=>sr&&hr>=sr[0]&&hr<sr[1], ix=d.dates.indexOf(k);
-    const nav=(dk,lb,ch)=>`<button type="button" class="qb dp-nav" ${dk?`data-ov="${dk}"`:'disabled'} title="${lb}" aria-label="${lb}">${ch}</button>`;
-    const chips=[['y','✓',s.full,t('whole day')],['i','◔',s.ifn,t('if needed')],['p','◐',s.part,t('certain hours')],['m','?',s.maybe,t('maybe')],['n','✕',s.no,t('can’t')]]
-      .filter(x=>x[2]||x[0]==='y').map(([c,ic,v,lb])=>`<span class="sc-${c}"><b>${ic} ${v}</b> ${lb}</span>`).join('');
-    // Best time cards: the hours when most people are free (time big, "3 of 6 free · 1 if needed" under it).
-    const ovl=slotsOn?overlapLevels(s,H,tot).map((o,j)=>`<div class="dp-bt${j?'':' top'}" title="${esc(freeTip(o.c,o.ifn,0,tot))}"><b>${esc(hoursText(o.hs))}</b><span>${t('{n} of {tot} free',{n:o.c,tot})}${o.ifn?` · <i>◔ ${t('{n} if needed',{n:o.ifn})}</i>`:''}</span></div>`).join(''):'';
-    // One line per person: name + hour strip (days-only polls: a status icon instead). The status text is in the tooltip.
-    const stIc={y:'✓',i:'◔',m:'?',part:'◐'};
-    const ansOpen=P.dpAnsOpen??(()=>{ try{ const v=localStorage.getItem('dpAns'); if(v!=null) return v==='1'; }catch(e){} return !matchMedia('(max-width:560px)').matches; })();
-    const rows=s.list.map(x=>({x,c:counts(x.v,k)})).sort((a,b)=>(b.c.y+b.c.i)-(a.c.y+a.c.i)||b.c.m-a.c.m).map(({x})=>{ const st=statusOf(x.v,k), tt=esc(x.name+' · '+(st.t||t('Not available')));
-      return `<div class="dp-r${st.cls?'':' no'}"><span class="dp-n" title="${tt}">${tile({img:x.avatarImg,emoji:x.avatar,text:x.name,seed:x.name},'avatar')}<span class="ell">${esc(x.name)}</span></span>${slotsOn?`<span class="dp-s" title="${tt}">${hourStrip(x.v,k,H)}</span>`:`<span class="dp-i sc-${st.cls||'n'}" title="${tt}" aria-label="${esc(st.t||t('Not available'))}">${stIc[st.cls]||'✕'}</span>`}</div>`; }).join('');
-    const bars=slotsOn?`<div class="dp-rows dp-allg"><div class="dp-r dp-all"><span class="dp-n">${t('Everyone')}${pick?tip(t('Drag across the bars to pick the meeting time.')):''}</span><div class="bars${pick?' pick':''}" id="ovbars">${s.cy.map((c,i)=>{ const m=s.cm[i], f=s.ci[i]; return `<div class="stack${inR(H[i])?' in':''}" data-bh="${H[i]}" title="${hh(H[i])} · ${esc(freeTip(c,f,m,tot))}"><div class="bar${s.peak&&c===s.peak&&f===s.peakIfn?' best':''}" style="height:${tot?(c-f)/tot*100:0}%"></div>${f?`<div class="bar ibar" style="height:${f/tot*100}%"></div>`:''}<div class="bar mbar" style="height:${tot?m/tot*100:0}%"></div></div>`; }).join('')}</div></div>
-      <div class="dp-r dp-hl"><span></span><div class="barl">${H.map(x=>`<span${inR(x)?' class="in"':''}>${x}</span>`).join('')}</div></div></div>`:'';
-    const anim=P.ovShown!==k; P.ovShown=k; // slide in only when a day opens, not on every redraw
-    h+=`<div class="dpanel${anim?' anim':''}" id="dpanel" role="region" aria-label="${esc(dLabel(k))}">
-      <div class="dp-h">${nav(d.dates[ix-1],t('Previous day'),'‹')}<h3>${lblLS(dLabel(k),new Date(k+'T12:00').toLocaleDateString(LOC,{weekday:'short',day:'numeric'}))}</h3>${nav(d.dates[ix+1],t('Next day'),'›')}<span class="ml-auto"></span>
-        ${d.isAdmin?`${sr?ib('x',t('Clear time'),'data-clearrange','sm ghost'):''}<button class="btn sm primary withic" data-schedule="${k}" title="${t('Schedule')}${sr?` ${esc(rg)}`:''}" aria-label="${t('Schedule')}${sr?` ${esc(rg)}`:''}">★<span class="bl">${t('Schedule')}</span>${sr?`<span>${esc(rg)}</span>`:''}</button>`:''}
-        ${chatRefBtn('d:'+k)}<button type="button" class="qb" data-ov="${k}" title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>
-      ${ovl?`<div class="dp-best"><span class="dp-lbl">${t('Best time')}</span><div class="dp-bts">${ovl}</div></div>`:''}
-      ${slotsOn?`<div class="dp-leg">${legend('yes','best','ifn','maybe')}</div>`:''}${bars}
-      <details class="dp-ans" id="dpAns"${ansOpen?' open':''}><summary><span class="dp-at">${ICON.users||''}${t('Answers')}<span class="count">${s.list.length}</span></span><span class="dp-cnt">${chips}</span></summary>
-        <div class="dp-rows${slotsOn?'':' days'}">${rows}</div></details></div>`;
-  }
+  if(P.ovDay&&S[P.ovDay]) h+=dayPanel(S,tot);
   h+='</div>';
   const md=meetingDays(), ranked=d.dates.map(k=>({k,s:S[k]})).filter(o=>o.s.peak>0).sort(rankCmp).slice(0,8);
   h+=`<div class="asec">${secH('star',t('Best days'))}<ul class="list best">${ranked.map(o=>bestLi(o.s,tot,
@@ -10859,10 +10875,8 @@ function renderGroup(el){
   if(canManage()) h+=`<details class="asec"${P.rOpen?' open':''} data-keep="rOpen">${secH('gear',t('Manage answers'),{count:all,summary:true})}<ul class="list">${d.responses.map(r=>
     `<li>${r.avatar||r.avatarImg?avatarOf(r):''}<span class="grow">${esc(r.name)}${r.email?` <span class="muted small">· ${esc(r.email)}</span>`:''}</span><span class="muted small">${esc(new Date(r.updatedAt).toLocaleDateString(LOC))}</span>${ib('trash',t('Delete'),`data-delresp="${esc(r.id)}"`,'sm ghost danger')}</li>`).join('')}</ul></details>`;
   el.innerHTML=h;
-  wireWho();
-  const da=$('dpAns'); if(da) da.addEventListener('toggle',()=>{ P.dpAnsOpen=da.open; try{ localStorage.setItem('dpAns',da.open?'1':'0'); }catch(e){} });
+  wireWho(); wireDayPanel();
   el.querySelectorAll('details[data-keep]').forEach(x=>x.addEventListener('toggle',()=>{ P[x.dataset.keep]=x.open; }));
-  if(d.isAdmin&&slotsOn) wireBars();
 }
 
 // ---- hour-range picking on the day bars (admin) ----
@@ -10919,6 +10933,7 @@ const pRange = () => P.prange&&!isWeekly();
 // One range mode (P.prange): the first tap marks the start (P.panchor), the next tap the end.
 function pickDays(a,b){
   let lo=a<b?a:b, hi=a<b?b:a; const anc=P.panchor;
+  if(lo===hi&&planMonth()&&!pRange()){ P.ovDay=P.ovDay===lo?null:lo; renderBody(); return; } // month view: open the day
   if(lo===hi&&pRange()&&anc){ P.panchor=null; lo=anc<lo?anc:lo; hi=anc>hi?anc:hi; }
   else if(lo===hi&&(hourMode()?P.drafts.some(x=>onDay(x,lo)):draftsAt(lo).length)){ renderBody(); draftMenu(lo,null); return; }
   else if(lo===hi&&pRange()){ P.panchor=lo; P.hanchor=null; renderBody(); toast(t('Now tap the last day')); return; }
@@ -10999,10 +11014,12 @@ function planPages(S){
   const pages=P.pavail?Array.from({length:Math.ceil(avail.length/PER)},(_,i)=>{ const pg=avail.slice(i*PER,i*PER+PER); while(pg.length<PER) pg.push(null); return pg; }):weeks(d.dates);
   return {avail,pages};
 }
+// The planner's month view (polls with hours; polls by days only have the month anyway).
+const planMonth=()=>!!P.pmon&&hourMode()&&!isWeekly();
 // Make sure the planner shows day k.
 function planShow(k){
   showMonth(k);
-  if(P.data.poll.answerMode==='days') return;
+  if(P.data.poll.answerMode==='days'||planMonth()) return;
   const S={}; P.data.dates.forEach(x=>S[x]=stats(x));
   let {pages}=planPages(S), i=pages.findIndex(pg=>pg.includes(k));
   if(i<0&&P.pavail){ P.pavail=false; pages=planPages(S).pages; i=pages.findIndex(pg=>pg.includes(k)); }
@@ -11013,17 +11030,27 @@ function pickSeg(){
   const b=(on,v,ic,l,tt)=>`<button data-prange="${v}" class="${on?'on':''}" title="${tt}" aria-label="${l}" aria-pressed="${on}"><span class="segic">${ICON[ic]}</span><span class="bl">${l}</span></button>`;
   return `<div class="seg iseg pick">${b(!P.prange,'0','tap',t('Separate days'),P.data.poll.answerMode!=='days'?t('Each tap or drag is its own meeting'):t('Each tapped day is its own all-day meeting'))}${b(P.prange,'1','brush',t('One range'),P.data.poll.answerMode!=='days'?t('Tap the first and the last hour: one meeting from there to there, within the poll’s hours. Whole days in between become all-day meetings.'):t('Tap the first and the last day: one meeting over all days in between'))}</div>`;
 }
+// The planner's month calendar: polls by days, and the Month view of polls with hours.
+function planCal(S,tot){
+  const d=P.data, hr=hourMode(), open=hr?P.ovDay:null;
+  if(!open) P.ovShown=null;
+  return legend(hr&&d.dates.some(k=>S[k].peak===tot)?'allfree':'','heat','ifn','maybe','line','draft','meeting')
+    +`<div id="pcal">`+calendar(d.dates,(k,day)=>{ const ds=P.drafts.filter(x=>onDay(x,k)), n=hr?ds.length:draftsAt(k).length;
+      return heatCell(k,day,S[k],tot,`data-pday="${k}"${n>1?` data-dn="${n}"`:''}`,(ds.length?' dr':'')+(P.panchor===k?' da':'')+(open===k?' sel':'')); },{nav:false})+'</div>';
+}
 function renderPlanner(S,who){
   const d=P.data, slotsOn=d.poll.answerMode!=='days', tot=sel().length, H=hours(), ms=inst().meetings;
   let h='';
   if(slotsOn){
-    const {avail,pages}=planPages(S);
-    if(!pages.length) return vrow(pickSeg(),who)+`<div class="empty-v"><b>${t('No free hours yet.')}</b><span class="muted small">${t('None of the selected people has marked any hours as available.')}</span></div>`;
+    const {avail,pages}=planPages(S), mon=planMonth(), on=mon?'month':P.pavail?'avail':'week';
+    const vb=(v,ic,l,tt)=>`<button data-pview="${v}" class="${on===v?'on':''}" title="${tt}" aria-label="${l}" aria-pressed="${on===v}"><span class="segic">${ICON[ic]}</span><span class="bl">${l}</span></button>`;
+    const viewSeg=`<div class="seg iseg pv">${vb('avail','filter',t('Free days'),t('Only days when someone is free ({n})',{n:avail.length}))}${vb('week','cal',t('Weeks'),t('Whole weeks'))}${isWeekly()?'':vb('month','month',t('Month'),t('Whole month'))}</div>`;
+    if(mon) return vrow(viewSeg+pickSeg(),who,monthPager(d.dates).html)+planCal(S,tot)+(P.ovDay&&S[P.ovDay]?dayPanel(S,tot):'');
+    if(!pages.length) return vrow(viewSeg+pickSeg(),who)+`<div class="empty-v"><b>${t('No free hours yet.')}</b><span class="muted small">${t('None of the selected people has marked any hours as available.')}</span></div>`;
     const pk=P.pavail?'ppage':'pweek'; P[pk]=Math.min(Math.max(0,P[pk]),pages.length-1); const wk=pages[P[pk]], real=wk.filter(Boolean);
     // One view row: free days / weeks + separate days / one range · ‹ dates › · who.
     const pager=`<div class="wknav pill"><button class="btn" data-pwk="-1" ${P[pk]===0?'disabled':''} aria-label="${t('Previous')}">‹</button>${lblLS(`${dLabel(real[0])} – ${dLabel(real[real.length-1])}`,shortRange(real[0],real[real.length-1]))}
       <button class="btn" data-pwk="1" ${P[pk]===pages.length-1?'disabled':''} aria-label="${t('Next')}">›</button></div>`;
-    const viewSeg=`<div class="seg iseg"><button data-pview="avail" class="${P.pavail?'on':''}" title="${t('Only days when someone is free ({n})',{n:avail.length})}" aria-label="${t('Free days ({n})',{n:avail.length})}"><span class="segic">${ICON.filter}</span><span class="bl">${t('Free days')}</span></button><button data-pview="week" class="${P.pavail?'':'on'}" title="${t('Whole weeks')}" aria-label="${t('Weeks')}"><span class="segic">${ICON.cal}</span><span class="bl">${t('Weeks')}</span></button></div>`;
     h+=vrow(viewSeg+pickSeg(),who,pager)+legend('allfree','heat','monly','mstripe','draft','meeting')+`
       <div class="grid pgrid" id="pgrid" style="grid-template-columns:42px repeat(${wk.length},1fr)"><div></div>`;
     wk.forEach((k,i)=>{ const nd=k?draftsAt(k).length:0;
@@ -11040,8 +11067,7 @@ function renderPlanner(S,who){
         h+=`<div class="${cls}"${nd>1?` data-dn="${nd}"`:''} style="--a:${Math.round(12+(c||m)/tot*55)}%" data-k="${k}" data-h="${hr}" title="${esc(dLabel(k))} ${hh(hr)} · ${esc(freeTip(c,f,m,tot))}">${c||(m?m+'?':'')}</div>`; }); });
     h+='</div>';
   } else {
-    h+=vrow(pickSeg(),who,monthPager(d.dates).html)+legend('heat','ifn','maybe','line','draft','meeting');
-    h+=`<div id="pcal">`+calendar(d.dates,(k,day)=>heatCell(k,day,S[k],tot,`data-pday="${k}"${draftsAt(k).length>1?` data-dn="${draftsAt(k).length}"`:''}`,(P.drafts.some(x=>onDay(x,k))?' dr':'')+(P.panchor===k?' da':'')),{nav:false})+'</div>';
+    h+=vrow(pickSeg(),who,monthPager(d.dates).html)+planCal(S,tot);
   }
   return h;
 }
@@ -11051,12 +11077,13 @@ function renderPlan(el){
   let h='';
   if(!rs.length){ el.innerHTML=h+`<div class="empty-v"><b>${t('No answers yet.')}</b><span class="muted small">${t("Once people answer, you can plan meetings around when they're free.")}</span><button class="btn sm mt-2" data-atab="people">${t('Share the poll')}</button></div>`; return; }
   const S={}, who=whoDropdown(); d.dates.forEach(k=>S[k]=stats(k));
-  const how=slotsOn?(TOUCH?t('<b>Press and hold, then drag down a day</b> to add a meeting (a tap adds one hour).'):t('<b>Drag down a day</b> to add a meeting.'))+' '+t('Tap a day name for an all-day one (hold and drag across day names for several days). Drafts may overlap: tap one to remove it or add another. Darker = more of them are free.')
+  const how=planMonth()?(TOUCH?t('<b>Tap a day</b> to see who is free, drag across its bars to pick the time, then add it. <b>Press and hold, then drag</b> across days for one meeting per day.'):t('<b>Click a day</b> to see who is free, drag across its bars to pick the time, then add it. <b>Drag across days</b> for one meeting per day.'))
+    :slotsOn?(TOUCH?t('<b>Press and hold, then drag down a day</b> to add a meeting (a tap adds one hour).'):t('<b>Drag down a day</b> to add a meeting.'))+' '+t('Tap a day name for an all-day one (hold and drag across day names for several days). Drafts may overlap: tap one to remove it or add another. Darker = more of them are free.')
     :(TOUCH?t('<b>Tap a day</b> to add or remove an all-day meeting, or <b>press and hold, then drag</b> across days for one meeting over several days (a trip, an offsite). Darker = more of them are free.'):t('<b>Tap a day</b> to add or remove an all-day meeting, or <b>drag across days</b> for one meeting over several days (a trip, an offsite). Darker = more of them are free.'));
   h+=`<div class="asec">${secH('cal',t('Pick the times'),{tip:(tot?how+' ':'')+t('Each meeting invites the people selected when you add it.'),extra:tot?histSeg('plan')+sugAiBtn()+sugButton():''})}`
     +(tot?sugAi()+sugPanel()+renderPlanner(S,who):vrow('',who)+`<div class="empty-v"><b>${t('Nobody selected.')}</b><span class="muted small">${t('Pick at least one person to see when they’re free.')}</span></div>`)+'</div>';
   h+=`<div class="asec">${secH('edit',t('Details'),{count:nd||null,tip:nd?'':t('Meetings you add above show up here. Set the details, then create them in one go.'),extra:nd?ib('trash',t('Clear all'),'data-cleardrafts','sm ghost danger'):''})}${draftTray()}</div>`;
-  el.innerHTML=h; wireWho(); wirePlanner();
+  el.innerHTML=h; wireWho(); wirePlanner(); wireDayPanel();
 }
 function draftTray(){
   const pt=P.data.poll.title, dm=P.dmeta||(P.dmeta={title:pt,location:P.data.poll.meetLocation||'',note:P.data.poll.meetNote||'',qs:dmQs()}), n=P.drafts.length;
@@ -12845,7 +12872,7 @@ function setPollTab(k){
   ['answers',...pollTabList().map(x=>x[0])].forEach(tb=>{ const el=$('pane-'+tb); if(el) el.classList.toggle('hide',tb!==k); });
   if(k==='people') loadParts();
   if(k==='docs') docsMount(); else if(was==='docs') docsFlushAll();
-  if((was==='meetings')!==(k==='meetings')) renderBody(); // the planner and the Group view share ids: render only the visible one
+  if((was==='meetings')!==(k==='meetings')){ if(planMonth()) P.ovDay=null; renderBody(); } // the planner and the Group view share ids: render only the visible one
   syncDSheet(); chatSync();
 }
 function adminPanes(){
@@ -13453,7 +13480,7 @@ document.addEventListener('click',async e=>{
   if(ds.whoall!==undefined){ setWho(new Set((P.data.responses||[]).map(r=>r.id))); return; }
   if(ds.whonone!==undefined){ setWho(new Set()); return; }
   if(ds.pwk){ P[P.pavail?'ppage':'pweek']+=+ds.pwk; renderBody(); return; }
-  if(ds.pview){ P.pavail=ds.pview==='avail'; P.panchor=P.hanchor=null; renderBody(); return; }
+  if(ds.pview){ P.pmon=ds.pview==='month'; store.set('pmon',P.pmon?1:0); if(!P.pmon) P.pavail=ds.pview==='avail'; P.ovDay=P.range=null; P.panchor=P.hanchor=null; renderBody(); return; }
   if(ds.prange){ P.prange=ds.prange==='1'; P.panchor=P.hanchor=null; store.set('prange',P.prange?1:0); renderBody(); return; }
   if(ds.pday){ if(!isWeekly()&&Date.now()-(P.pdayT||0)<600) return; pickDays(ds.pday,ds.pday); return; }
   if(ds.ddesc){ const x=P.drafts.find(y=>y.key===+ds.ddesc); if(x){ x.ownDesc=!x.ownDesc; renderBody(); } return; }
@@ -15557,6 +15584,9 @@ function germanText(){ return {
 "First month": "Erster Monat",
 "First period starts on": "Erster Zeitraum beginnt am",
 "Free days": "Freie Tage",
+"Drafts": "Entwürfe",
+"<b>Tap a day</b> to see who is free, drag across its bars to pick the time, then add it. <b>Press and hold, then drag</b> across days for one meeting per day.": "<b>Tippe einen Tag an</b>, um zu sehen, wer frei ist, ziehe über die Balken, um die Zeit zu wählen, und füge sie hinzu. <b>Gedrückt halten und ziehen</b> über mehrere Tage legt pro Tag ein Treffen an.",
+"<b>Click a day</b> to see who is free, drag across its bars to pick the time, then add it. <b>Drag across days</b> for one meeting per day.": "<b>Klicke auf einen Tag</b>, um zu sehen, wer frei ist, ziehe über die Balken, um die Zeit zu wählen, und füge sie hinzu. <b>Über mehrere Tage ziehen</b> legt pro Tag ein Treffen an.",
 "Free days ({n})": "Freie Tage ({n})",
 "Free hours on blank days are marked available; busy times stay blank. Nothing is sent until you press Send.": "Freie Stunden an leeren Tagen werden als verfügbar markiert; belegte Zeiten bleiben leer. Gesendet wird erst, wenn du auf „Senden“ drückst.",
 "Free · answering takes 20 seconds · works on any phone": "Kostenlos · Antworten dauert 20 Sekunden · läuft auf jedem Handy",

@@ -8,6 +8,11 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   Meetings are rows (`.mcd`: date tile, title, weekday + time, place, "n open" = `qMeetTodo`); one is open at a time (`mOpenId`: the last pick,
   `mop:<poll>`, '' = none, else the next meeting `mFocusId`, whose tile is blue); `mShow(id)` opens one from elsewhere. On phones a vote row's chat / ask / confirm / remove are in its ⋯.
   Select mode keeps the old cards (and Compact). Test: `e2e/poll-sections.spec.mjs`.
+- **Plan new views** (polls with hours; `data-pview`): Free days · Weeks (hour grid, `planPages`, `P.pavail`) · **Month** (`planMonth()`, `P.pmon`,
+  localStorage `pmon`; not for weekly polls). Month is the Results calendar (`planCal`, also what polls by days show): a tap opens Results' day panel
+  (`dayPanel` / `wireDayPanel`, `P.ovDay`), where you drag over the bars and **Add** a draft (no drag = the best hours); the panel lists the day's
+  drafts with ✕ each. Dragging across days adds one meeting per day; One range taps work as on the day names. Adding keeps the month in view.
+  Test: `e2e/plan-month.spec.mjs`.
 - **Meeting row** (`card()` in `renderMeetings`): the open row ends with Email invite and the icons chat · ✎ · ⋯ (email invite, share, .ics, delete) for organisers. A long
   description (+ this date only) is clamped with **Show more** (`mNotes`, `P.mmore`); **From the answers · live** folds under its own header
   (key `<meeting>:ans` in `mqf:<poll>`); questions fold under **Questions · n** (questions.md). One ✎ opens the **meeting editor** in the card
