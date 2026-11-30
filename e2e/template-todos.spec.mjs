@@ -32,6 +32,41 @@ test('To-dos template in Settings → Questions, to-do list on a phone', async (
   const poll = await (await owner.request.get(`/api/polls/${id}`)).json();
   expect(poll.poll.meetQuestions[0]).toMatchObject({ type: 'signup', options: [{ label: 'Drinks', slots: 2 }] });
 
+  // Reopened: the row is closed and says what it is; one row is open at a time; an option-less question opens its own row on Save.
+  for (const [w, lang] of [[375, 'en'], [360, 'de']]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.evaluate((l) => localStorage.setItem('lang', JSON.stringify(l)), lang);
+    await page.goto(`/?p=${id}&tab=settings`);
+    await page.locator('.atabs [data-atab="settings"]').click();
+    if (!await sec.evaluate((d) => d.open)) await sec.locator('summary').first().click();
+    const row = (i) => sec.locator(`#s_mqt [data-mqtopen="${i}"]`);
+    await expect(row(0)).toHaveAttribute('aria-expanded', 'false');
+    await expect(row(0)).toContainText(lang === 'de' ? /1\sEintrag/ : /1\sitem/);
+    await expect(sec.locator('#s_mqt [data-mqto]')).toHaveCount(0);
+    await row(0).click();
+    await expect(sec.locator('[data-mqto="0:0"]')).toHaveValue('Drinks');
+    await expect(row(0)).toBeFocused();
+    await sec.locator('.mqt-add > summary').click();
+    await sec.locator('[data-mqtadd="radio"]').click();
+    await expect(row(1)).toHaveAttribute('aria-expanded', 'true');
+    await expect(row(0)).toHaveAttribute('aria-expanded', 'false');
+    await expect(sec.locator('#s_mql_1')).toBeFocused();
+    await sec.locator('#s_mql_1').fill('A rather long question about which of the many restaurants we should go to');
+    await expect(row(1)).toContainText('A rather long question');
+    while (await sec.locator('[data-mqtorm^="1:"]').count()) await sec.locator('[data-mqtorm^="1:"]').first().click();
+    await row(0).click();
+    await sec.locator('summary').first().click(); // fold the section: Save has to show the problem
+    await page.locator('#sf .setbar .btn.primary').click();
+    await expect(sec.locator('#s_mql_1')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w);
+    // Removing the open row closes it and updates the count.
+    await sec.locator('#s_mqt').evaluate((b) => b.querySelector('[data-mqtopen="0"]').click());
+    await sec.locator('[data-mqtrm="0"]').click();
+    await expect(sec.locator('#s_mqt [data-mqtopen]')).toHaveCount(1);
+    await expect(sec.locator('#s_mqt_of')).toHaveText(lang === 'de' ? '1 von 5' : '1 of 5');
+  }
+  await page.evaluate(() => localStorage.setItem('lang', '"en"'));
+
   // A to-do list on a 375px phone: no sideways scrolling, the item text gets the whole row.
   const iid = poll.instance.id;
   const long = 'A very long to-do that would get squeezed on a small phone screen';
