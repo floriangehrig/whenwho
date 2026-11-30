@@ -113,6 +113,11 @@ test('guest pitch: iPhone gets its Home Screen steps; signing up in the page lan
   await expect(home.locator('.hs-ph')).toBeVisible();            // the drawn iPhone
   await expect(home.locator('[data-hsos]')).toHaveCount(4);      // device picker, on this device
   await expect(home.locator('[data-hsos="ios"]')).toHaveAttribute('aria-pressed', 'true');
+  // The drawing keeps its own left-aligned text (the pitch centres its own) and is shrunk without CSS zoom (Safari blows its labels up under zoom).
+  expect(await home.locator('.hs-sh-h b').evaluate((b) => getComputedStyle(b).textAlign)).toMatch(/left|start/);
+  expect(await home.locator('.hs-stage').evaluate((x) => getComputedStyle(x).zoom)).toBe('1');
+  const [ph, cap] = [await home.locator('.hs-ph').boundingBox(), await home.locator('.hs-cap').boundingBox()];
+  expect(ph.y + ph.height).toBeLessThanOrEqual(cap.y);
   // Another device's steps; kept when going back and forth.
   await home.locator('[data-hsos="android"]').click();
   await expect(home.locator('.hs-t')).toContainText('Chrome');

@@ -2866,6 +2866,7 @@
   .pt-d span{font-size:15px;font-weight:700;color:var(--ink)} .pt-d.more span{font-size:13px;color:var(--muted)}
   .pt-s.in .pt-d{animation:ptCell .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(450ms + var(--d,0)*70ms)}
   @keyframes ptCell{from{transform:translateY(12px) scale(.6);opacity:0}}
+  .pt-t,.pt-lead{text-wrap:balance}
   .pt-lead{margin:0;color:var(--ink-2);font-size:14px}
   .pt-demo{position:relative;width:100%;padding:var(--s3);border-radius:var(--r-lg);background:var(--sunken);border:1px solid var(--line)}
   .pt-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s1)}
@@ -2888,7 +2889,7 @@
   .pt-apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
   .pt-apps i,.pt-app{aspect-ratio:1;border-radius:8px;background:color-mix(in srgb,var(--on-brand) 30%,transparent)}
   .pt-app{position:relative;display:grid;place-items:center;background:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--on-brand) 70%,transparent)}
-  .pt-app svg{width:78%;height:auto}
+  .pt-app svg,.pt-brand svg{overflow:visible} .pt-app svg{width:78%;height:auto}
   .pt-phone .pt-app{animation:ptDrop .75s .45s cubic-bezier(.3,1.5,.5,1) both}
   @keyframes ptDrop{from{transform:translateY(-110px) scale(1.7);opacity:0}}
   .pt-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;font-size:10px;line-height:16px;font-weight:700;color:var(--on-brand);background:var(--no)}
@@ -2924,10 +2925,10 @@
   .pt-ctab{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)} .pt-cta .pt-phone{margin:var(--s2) 0}
   @media (prefers-reduced-motion:reduce){ .pt-phone *{animation:none!important} }
   /* The same phone in a tour bubble */
-  .tour-art{display:flex;justify-content:center;margin:var(--s3) 0 var(--s4)} .tour-act{display:flex;justify-content:center;margin-top:var(--s3)}
+  .tour-art{display:flex;justify-content:center;margin:var(--s3) 0 var(--s4)} .tour-b:has(.tour-art) :is(h3,p){text-align:center;text-wrap:balance} .tour-b:has(.tour-art) h3{margin-inline:28px} .tour-act{display:flex;justify-content:center;margin-top:var(--s3)}
   /* Page 5: the device guide (hsDraw) drawn into .pt-hs, smaller */
   .pt-hs{width:100%} .pt-hs .hs-emb{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:0}
-  .pt-hs .hs-stage{zoom:.78} .pt-hs .hs-cap{min-height:3em;margin:0;text-align:left}
+  .pt-hs{text-align:left} .pt-hs .hs-stage{--z:.78} .pt-hs .hs-cap{min-height:3em;margin:0}
   /* Page 6: the sign-up form in the page */
   .pt-acc{width:100%;text-align:left}
   .pt-acc .codef,.pt-acc .verifyf{display:flex;flex-direction:column;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--sunken)}
@@ -2936,15 +2937,18 @@
   .pt-f .btn[hidden],.pt-skip[hidden]{display:none}
   .pt-dots{display:flex;gap:6px} .pt-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line-strong);cursor:pointer;transition:width .25s,background .25s}
   .pt-dots button.on{width:22px;background:var(--accent)}
-  @media (max-width:560px){ .dlg.pitch{width:100vw;height:min(760px,94dvh);max-height:94dvh} .pt-body{display:flex;flex-direction:column;padding:var(--s2) var(--s4) var(--s3)} .pt-s{margin-block:auto} .pt-c{height:64px} .pt-hs .hs-stage{zoom:.7} }
-  @media (max-height:700px){ .pt-hs .hs-stage{zoom:.62} }
+  @media (max-width:560px){ .dlg.pitch{width:100vw;height:min(760px,94dvh);max-height:94dvh} .pt-body{display:flex;flex-direction:column;padding:var(--s2) var(--s4) var(--s3)} .pt-s{margin-block:auto} .pt-c{height:64px} .pt-hs .hs-stage{--z:.7} }
+  @media (max-height:700px){ .pt-hs .hs-stage{--z:.62} }
   @media (prefers-reduced-motion:reduce){ .pitch *,.pitch *::before,.pitch *::after{animation:none!important;transition:none!important}
     .pitch .pt-s.in{animation:hsoff .2s reverse both!important} }
   /* Add to Home Screen walkthrough (hsOpen): a drawn phone, light inside in both themes */
   @media (min-width:561px){ .hsdlg{width:400px} }
   .hs-b{align-items:center;gap:10px;border-bottom:0}
-  .hs-stage{position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
-  @media (max-height:760px){ .hs-stage{zoom:.84} } @media (max-height:640px){ .hs-stage{zoom:.7} }
+  .hs-stage{--w:212px;--h:436px;--z:1;flex:none;box-sizing:border-box;width:var(--w);height:var(--h);transform:scale(var(--z));transform-origin:top center;
+    margin:0 calc(var(--w)*(var(--z) - 1)/2) calc(var(--h)*(var(--z) - 1));position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+  /* Made smaller with a transform (its own size taken off with margins), not zoom: Safari keeps text readable under zoom, so labels came out too big. */
+  .hs-stage:has(.hs-mon){--w:494px;--h:322px}
+  @media (max-height:760px){ .hs-stage{--z:.84} } @media (max-height:640px){ .hs-stage{--z:.7} }
   .hs-ph{width:212px;height:436px;border-radius:34px;background:#0b0d12;padding:9px;box-shadow:0 10px 30px rgba(6,12,26,.3),inset 0 0 0 2px #2a2f3a;display:flex;flex-direction:column;position:relative;font-family:inherit;color:#0F172A}
   .hs-ph::before{content:"";position:absolute;inset:9px;border-radius:26px;background:#fff;transition:background .35s}
   .hs-sb{position:relative;z-index:9;height:24px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:10px;font-weight:700;color:#0F172A;transition:color .3s}
@@ -2982,7 +2986,7 @@
   .hs-tog i{width:28px;height:17px;border-radius:9px;background:#22C55E;position:relative} .hs-tog i::after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff}
   /* Android: Chrome's bar at the top, menu, install dialog */
   .hs-top{display:flex;align-items:center;gap:6px;padding:4px 6px 6px;background:#F8FAFC;border-bottom:1px solid #E2E8F0} .hs-top .hs-url{flex:1;text-align:left} .hs-top .hs-ib{width:26px;height:26px;color:#334155}
-  .hs-menu{position:absolute;top:4px;right:6px;z-index:4;width:150px;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(6,12,26,.25);padding:4px 0;display:flex;flex-direction:column;opacity:0;transform:scale(.85);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
+  .hs-menu{position:absolute;top:4px;right:6px;z-index:4;width:172px;background:#fff;border-radius:10px;box-shadow:0 6px 20px rgba(6,12,26,.25);padding:4px 0;display:flex;flex-direction:column;opacity:0;transform:scale(.85);transform-origin:top right;pointer-events:none;transition:opacity .2s,transform .25s}
   .hs-scr[data-v="menu"] .hs-menu{opacity:1;transform:none}
   .hs-menu span{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:10.5px;transition:background .12s,transform .12s}
   .hs-dlgm{position:absolute;left:14px;right:14px;top:34%;z-index:5;background:#fff;border-radius:16px;padding:12px;opacity:0;transform:scale(.9);transition:opacity .2s,transform .25s}
@@ -3013,7 +3017,7 @@
   .hs-ptr.tap::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--accent);animation:tourtap .45s ease-out forwards}
   .hs-cap{margin:0;min-height:3em;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--ink-2);width:100%}
   .hs-n{flex:none;font-size:11.5px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:8px;padding:2px 6px;margin-top:1px}
-  .hs-ctl{display:flex;align-items:center;gap:4px} .hs-pv{width:34px;padding:0;justify-content:center} .hs-pv svg{width:16px;height:16px}
+  .hs-ctl{display:flex;align-items:center;gap:4px} .hs-pv{width:34px;padding:0;justify-content:center} .hs-ctl .hs-pv{padding:0} .hs-pv svg{flex:none;width:16px;height:16px}
   .hs-dots{display:flex;gap:6px;padding:0 6px} .hs-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line-strong);cursor:pointer;transition:width .2s,background .2s}
   .hs-dots button.on{width:20px;background:var(--accent)}
   @media (max-width:560px){ .hs-b .seg{max-width:100%} .hs-b .seg button{padding-left:9px;padding-right:9px} }
@@ -3041,7 +3045,7 @@
   .hs-ph.push .hs-note{z-index:6} .hs-ph .hs-scr[data-v="pnote"] .hs-note{transform:none;opacity:1}
   /* The drawn computer (hsDesk): a screen with a browser window, Mac menu bar + Dock or Windows taskbar */
   @media (min-width:561px){ .hsdlg.desk{width:580px} }
-  .hsdlg.desk .hs-stage{zoom:1} @media (max-width:560px){ .hsdlg.desk .hs-stage{zoom:.66} }
+  .hsdlg.desk .hs-stage{--z:1} @media (max-width:560px){ .hsdlg.desk .hs-stage{--z:.66} }
   .hs-mon{position:relative;padding:7px;border-radius:14px;background:#0b0d12;box-shadow:0 10px 30px rgba(6,12,26,.3),inset 0 0 0 2px #2a2f3a;margin-bottom:18px}
   .hs-mon::after{content:"";position:absolute;left:50%;bottom:-18px;width:120px;height:14px;margin-left:-60px;border-radius:0 0 10px 10px;background:linear-gradient(#2a2f3a,#14171e)}
   .hs-dk{position:relative;width:480px;height:290px;border-radius:8px;overflow:hidden;background:linear-gradient(160deg,#3B5BDB,#7048E8 55%,#E8590C);color:#0F172A;font-size:10px;line-height:1.3}
@@ -12171,7 +12175,7 @@ function hsShow(i){
   // Wait for the view's slide-in, then move the finger onto the target and tap it.
   else later(450,()=>{ const el=scr.querySelector(s.at); if(!el) return;
     // Measured again just before the tap (the view may still be sliding in).
-    const aim=()=>{ const a=st.getBoundingClientRect(), r=el.getBoundingClientRect(), z=parseFloat(getComputedStyle(st).zoom)||1;
+    const aim=()=>{ const a=st.getBoundingClientRect(), r=el.getBoundingClientRect(), z=a.width/st.offsetWidth||1;
       ptr.style.left=Math.round((r.left-a.left+r.width/2)/z)+'px'; ptr.style.top=Math.round((r.top-a.top+r.height/2)/z)+'px'; };
     aim(); ptr.classList.remove('off'); later(450,aim);
     later(850,()=>{ ptr.classList.add('down'); el.classList.add('press'); void ptr.offsetWidth; ptr.classList.add('tap');

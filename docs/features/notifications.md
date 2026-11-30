@@ -16,6 +16,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   notifications); os `ios` / `android` = a drawn phone (`hsPhone`) where a fake finger taps, `chrome` (also Edge / Brave) / `safari` (Mac) = a drawn computer
   (`hsDesk`: browser window, Mac menu bar + Dock or Windows taskbar) where a mouse cursor clicks. Missing parts = `home` and this device (`hsDevice`); the seg
   switches device. Steps in `hsSteps()` (views via `data-v`, targets `data-hst`); `HS.fix` = notifications blocked on this computer → how to allow them again.
+  Drawings are made smaller with `--z` on `.hs-stage` (a transform; never `zoom`, Safari enlarges small text under it).
   Autoplays (not with reduced motion), tap the drawing / ‹ › / dots to step. Opened by `data-hsopen` buttons: Show me how next to the notification hints
   (chat ask bar, `ntDevice`, `pushSecDraw`), the account menu (Add to Home Screen on phones `hsCan`, Install app on computers `hsDeskInstall`), a `home` tour
   step and the nudge. Install now when the browser fired `beforeinstallprompt` (`HS.bip`); Turn on now for push on this device.
