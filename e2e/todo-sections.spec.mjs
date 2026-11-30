@@ -43,8 +43,8 @@ for (const lang of ['en', 'de']) {
     await expect(op.locator('.tk-sh')).toHaveCount(3);
     // Reopening the editor shows the header rows again.
     const card = op.locator('.qcard', { hasText: 'Who brings what?' });
-    await card.locator('.qmore > summary').click(); // on phones Edit sits in the ⋯ menu
-    await card.locator('.qm-mob[data-qedit]').click();
+    await card.locator('.qmore > summary').click(); // Edit sits in the ⋯ menu
+    await card.locator('.qmore [data-qedit]').click();
     await expect(op.locator('#qeForm [data-qesec]')).toHaveCount(2);
     await expect(op.locator('#qeForm [data-qesec]').first()).toHaveValue('Food');
     await op.locator('#qeForm [data-qecancel]').click();

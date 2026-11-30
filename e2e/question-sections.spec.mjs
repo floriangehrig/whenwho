@@ -48,7 +48,7 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await up.locator('[data-qopen]').click();
   await expect(up).toContainText('Opens after');
   await up.locator('.qmore summary').click();
-  await up.locator('.qm-mob[data-qedit]').click();
+  await up.locator('.qmore [data-qedit]').click();
   await expect(page.locator('#qeForm')).toBeVisible();
 
   // Meeting card: questions sit under the section header, each with a sub-line.

@@ -56,7 +56,7 @@ for (const lang of ['en', 'de']) {
     await expect(q('Starter')).toHaveAttribute('aria-expanded', 'true'); // answering doesn't fold it
     await page.locator('[data-qnext][data-send]').click();
     await expect(q('Need a lift')).toHaveAttribute('aria-expanded', 'true');
-    await expect(q('Starter')).toContainText(lang === 'de' ? 'Du: Soup' : 'You: Soup');
+    await expect(page.locator('#questions .qrw', { hasText: 'Starter' }).locator('.qmine')).toContainText(lang === 'de' ? 'Du: Soup' : 'You: Soup'); // its result stays open
     await expect(page.locator('#qs_poll .pill.need')).toContainText('1');
     const form = (await (await owner.request.get(`/api/polls/${id}`)).json()).form;
     expect(form.rows.map((r) => r.name)).toEqual(['Gus']);

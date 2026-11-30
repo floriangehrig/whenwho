@@ -44,7 +44,7 @@ Internal names avoid the existing To do card / strip (`todo*`, `td*`): the type 
 
 ## Page (`public/index.html`)
 Mockup: `docs/mockups/questions-and-todos.html`.
-- `qBody` → `qTasks(q)`: one live view for Fill in and Results. Each item row (`.qopt.tk`, a grid) shows:
+- `qBody` → `qTasks(q)`: one live view (also for organisers). Each item row (`.qopt.tk`, a grid) shows:
   - **I'll do it** / **Drop** as the box + text (`.qpick`; a lock instead of the tick on items the organiser gave me)
   - one status on the right (`.tk-st`): my **Done** toggle (`.tk-d`) on items I took, else "Done" when everyone ticked it, else the slots
     counter ("1 of 2 left" / "Full", `.tk-n`)

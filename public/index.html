@@ -1098,10 +1098,11 @@
   .qe-cntl{grid-column:1/-1;height:34px}
   .qe-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
   /* form view: You, Send bar, new controls */
-  .qws .ws-h .ws-views{margin-left:auto}
   .qgap{height:var(--s3)} .qnone{padding:12px 4px}
   .qyou{margin:0 0 10px} .qas{display:flex;align-items:center;gap:6px;margin:0 0 8px} .qas svg{width:14px;height:14px}
   .qsave{margin-top:4px} .qsave .ib .bl{display:none} .qtile .wd{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .qmine{display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:var(--s1) var(--s1) var(--s1) var(--s3);border-radius:var(--r);background:var(--yes-bg);color:var(--ink);font-size:13.5px} .qmine>svg{width:16px;height:16px;flex:none;color:var(--yes-dark)}
+  .qmine>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .qmine.full>span{white-space:normal;overflow-wrap:anywhere} .qmine>.qb{width:34px;height:34px;flex:none;background:var(--card);border:1px solid var(--line);color:var(--accent-ink)} .qas .qb{width:34px;height:34px;margin-left:auto}
   .qro{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)} .qro svg{width:14px;height:14px}
   .qsel{max-width:100%;min-height:40px;margin:0} .qshort{margin:0}
   .qstars{display:inline-flex;gap:4px} .qstar{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--line-strong);cursor:pointer}
@@ -1243,7 +1244,7 @@
     .qeopt.tkr .tk-sl input{width:50px;height:36px} .qeopt.tkr .tk-add{height:36px;min-width:36px} .qeopt.tkr>.qb{width:36px;height:36px}
     .qedit:not(.fold){display:block} .qicondd{margin-bottom:8px} .qg-h{gap:10px;padding:10px 8px 10px 10px} .qg-h .qtile{width:44px} .qg-b{padding:0 8px 10px} .qedit:not(.fold) .mbody{display:flex}
     .qe-acts .btn{flex:1 1 0;justify-content:center}
-    .qws-bar .qws-ai,.qws-bar .qaskdd>summary.btn{width:36px;padding:0;justify-content:center} .qws-bar .bl{display:none} .qws .ws-h{flex-wrap:wrap} .qws .ws-h .ws-views{margin-left:0;order:3;flex-basis:100%} .qws .ws-h .ws-views button{flex:1 1 0;justify-content:center}
+    .qws-bar .qws-ai,.qws-bar .qaskdd>summary.btn{width:36px;padding:0;justify-content:center} .qws-bar .bl{display:none} .qws .ws-h{flex-wrap:wrap}
     .qe-pick{grid-template-columns:minmax(0,1fr)} .qe-top{flex-wrap:wrap} .qe-top .qetyp{flex:1 1 100%} .qe-top .qetyp>summary{width:100%}
     .qstar{width:34px;height:34px} .qe-pick .qdd .ddp,.qe-top .qdd .ddp{left:0;right:0;min-width:0;max-width:none}
     /* a questionnaire is a section, not a box: a tinted banner, then its questions at full width along a thin accent rail */
@@ -6237,7 +6238,7 @@ function renderNew({edit=null}={}){
       try{ ME.polls=(await api('GET','/me/polls')).polls; }catch(e){} }).catch(ex=>{ toast(ex.message); location.reload(); }); return; }
   const mail=CONFIG.emailEnabled, NOPEN={details:1,when:1,answering:1}; // the rest start closed, with their current setting shown in the Preview
   // The Questions section is the Questions tab's editor on a stand-in poll (P.data.draft): saving keeps it on the page.
-  Object.assign(P,{id:'new',atab:'questions',qview:'results',qedit:null,qai:null,qdd:null,qfold:false,form:{extra:{},can:null},
+  Object.assign(P,{id:'new',atab:'questions',qedit:null,qai:null,qdd:null,qfold:false,form:{extra:{},can:null},
     data:{draft:true,isAdmin:true,poll:{kind:'single',title:''},instance:{id:'new',meetings:[],questions:[],groups:[]},instances:[]}});
   $app.innerHTML=`${appbar()}${band}
     <main class="wrap"><div class="card prs" id="prs" aria-label="${t('Start from')}"><div class="prs-tiles"><div id="prsF" class="prs-fw"></div>${CONFIG.aiFill?`<button type="button" class="prs-field prs-ai xai" id="npAiBtn" aria-expanded="false" aria-controls="npai"><span class="prs-ic">${ICON.spark}</span><span class="prs-tx"><span class="prs-l">${t('With AI')}</span><b>${t('Describe it')}</b><span class="prs-s">${t('Say what you need and AI fills in the form')}</span></span><span class="prs-go">${ICON.chevd}</span></button>`:''}</div><div id="npai"></div></div><form id="f" class="new-grid" novalidate>
@@ -8502,7 +8503,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-vote],[da
   confirmProposal(b.dataset.mconfirm,b); });
 // ---- questions (instance.questions): a small form per round, answered apart from the availability (…/instances/:iid/form).
 // P.form = { id, key, pid, name, extra: { a, add }, can: Set of question ids I may answer, mine: those meant for me (organisers' To do), dirty, saving } (guests keep id + key
-// in localStorage form:<poll>:<round>). Views: P.qview 'fill' (answer) | 'results'. The organiser edits inline (P.qedit).
+// in localStorage form:<poll>:<round>). sent = extra as last saved, chg = questions whose sent answer is being changed (pen).
+// Each question shows a form, its result or both (qMode). The organiser edits inline (P.qedit).
 const qList=()=>inst().questions||[];
 const Q_CHOICE=new Set(['radio','check','select']);
 const Q_KIND={radio:['radio','Multiple choice'],check:['check','Checkboxes'],select:['chevd','Dropdown'],rating:['star','Rating'],short:['edit','Short answer'],long:['note','Paragraph'],yesno:['users','Yes / no'],signup:['usercheck','To-dos']};
@@ -8515,13 +8517,13 @@ const fHeaders=()=>({...headers(),...(P.form&&P.form.key?{'x-form-key':P.form.ke
 function myExtra(){ P.form=P.form||{extra:{}}; const x=P.form.extra||(P.form.extra={}); x.a=x.a||{}; x.add=x.add||{}; return x; }
 // My answers and what I may answer (after a poll / round loads).
 async function loadForm(){
-  P.form={extra:{},can:null,dirty:false}; if(!qList().length){ renderQuestions(); return; }
+  P.form={extra:{},can:null,dirty:false}; store.del('qview:'+P.id); if(!qList().length){ renderQuestions(); return; }
   const st=store.get(formKey(),null), q=new URLSearchParams(); if(st&&st.id) q.set('fid',st.id); if(P.myResp) q.set('rid',P.myResp.id);
   if(st&&st.key) P.form.key=st.key;
   try{ const r=await api('GET',`/polls/${P.id}/instances/${inst().id}/form?${q}`,null,fHeaders());
     Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:r.extra||{},can:new Set(r.can),mine:r.mine?new Set(r.mine):null,occ:r.occ||{}}); }
   catch(e){}
-  qSaved(); renderQuestions(); qAfterPrompt();
+  qSaved(); qSentSet(); renderQuestions(); qAfterPrompt();
 }
 // ---- "How was it?": after-meeting questions pop up once a meeting I was in has happened (newest one in the last 14 days).
 // Skipped ones are remembered per poll (localStorage qskip:<poll>). A meeting of the round before opens that round.
@@ -8563,6 +8565,22 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-qps
 });
 // The options I suggested as last saved (the server's list still has them until the next load).
 function qSaved(){ P.qAddWas=new Set(Object.values(myExtra().add).flat().map(o=>o.id)); }
+// My answers as last sent, and whether what's on the page differs from them (one question, or any).
+function qSentSet(){ P.form.sent=JSON.parse(JSON.stringify(myExtra())); P.form.chg=new Set(); }
+function qSent(){ const x=P.form&&P.form.sent||{}; return {a:x.a||{},add:x.add||{}}; }
+const qUnsent=id=>['a','add'].some(k=>JSON.stringify(myExtra()[k][id])!==JSON.stringify(qSent()[k][id]));
+const qAnyUnsent=()=>['a','add'].some(k=>[...Object.keys(myExtra()[k]),...Object.keys(qSent()[k])].some(qUnsent));
+// Back to the sent answer (for the picked date) and own suggestions; unsent answers to other questions stay.
+function qUndoOne(q){ const x=JSON.parse(JSON.stringify(myExtra())), s=qSent(); qPut(x,q,qGet(q,s.a)); if(s.add[q.id]) x.add[q.id]=JSON.parse(JSON.stringify(s.add[q.id])); else delete x.add[q.id];
+  P.form.extra=x; P.form.dirty=qAnyUnsent(); if(P.form.chg) P.form.chg.delete(q.id); }
+// What a question shows in the Questions tab: 'form' (nothing sent yet, or being changed; no counts), 'result' (sent, or I can't answer it),
+// 'live' (organisers and to-do lists: controls and counts together).
+function qMode(q){
+  if(P.data.draft) return 'result';
+  if(q.type==='signup') return 'live';
+  if(!qMayFill(q)||qState(q).s!=='live'||qAfter(q)&&!qOccOpen(q,qDate(q))) return 'result';
+  if(P.data.isAdmin) return 'live';
+  return qEmpty(qGet(q,qSent().a))||qUnsent(q.id)||P.form.chg&&P.form.chg.has(q.id)?'form':'result'; }
 // After-meeting questions stay open in a closed round.
 const qMayFill=q=>(editable()||(qAfter(q)&&P.data&&!inviteLock()))&&(!q.closed||canManage())&&(canManage()||(P.form&&P.form.can?P.form.can.has(q.id):q.who.mode==='all'));
 // After-meeting questions (link.to 'after'): one answer per meeting that has ended (each date of a repeating one), key "<meeting id>:<date>".
@@ -8681,7 +8699,7 @@ function todoDo(x){
   setPollTab(x.tab);
   if(x.key==='tasks'){ qShow(x.q.id); renderQuestions(); flash($('tk_'+x.q.id+'_'+x.o.id)||$('q_'+x.q.id)); return; }
   if(x.key==='avail'){ if(P.tab!=='mine'){ P.tab='mine'; store.set('view:'+P.id,'mine'); } renderBody(); flash($('wsme')||$('pane-answers')); return; }
-  if(x.key==='req'){ P.qview='fill'; store.set('qview:'+P.id,'fill'); qShow(x.q.id); renderQuestions(); flash($('q_'+x.q.id)); return; }
+  if(x.key==='req'){ qShow(x.q.id); renderQuestions(); flash($('q_'+x.q.id)); return; }
   if(x.key==='vote'){ renderBody(); flash(secShow(document.querySelector(`[data-vg="${CSS.escape(vgKey(x.g))}"]`))); }
 }
 // Everyone's answers to q (for its picked date) — null when this person can't see them.
@@ -8716,7 +8734,7 @@ function qSummary(q){
   return as?t('{n} answers',{n:as.length}):v?esc(v):t('Not answered');
 }
 // ---- To-dos (type signup, docs/features/todos.md): people take items, add their own, organisers assign them.
-// One live view for Fill in and Results; every tap is saved at once (POST …/tasks, qTaskAct), not with Send.
+// One live view, also for organisers; every tap is saved at once (POST …/tasks, qTaskAct), not with Send.
 const tkTaken=(q,oid)=>((((P.data.form||{}).taken||{})[q.id])||{})[oid]||0;
 const tkMine=(q,k='a')=>new Set(((myExtra()[k]||{})[q.id])||[]);
 // Who took an item (null when this person can't see the answers).
@@ -8776,7 +8794,7 @@ async function qTaskAct(ds){
   let name='';
   if(act!=='assign'&&act!=='unassign'){ const st=store.get(formKey(),null); body.fid=P.form.id||(st&&st.id)||undefined; body.rid=P.myResp?P.myResp.id:undefined;
     if(!ME.user&&!P.form.pid&&!P.myResp){ name=((($('fq_name')||{}).value)||P.mine.name||'').trim();
-      if(!name){ toast(t('Enter your name first')); if(P.qview!=='fill'){ P.qview='fill'; renderQuestions(); } const f=$('fq_name'); if(f) f.focus(); return; }
+      if(!name){ toast(t('Enter your name first')); const f=$('fq_name'); if(f) f.focus(); return; }
       body.name=name; const em=((($('fq_email')||{}).value)||'').trim(); if(em) body.email=em; } }
   P.tkBusy=true;
   try{ const r=await api('POST',`/polls/${P.id}/instances/${inst().id}/tasks`,body,fHeaders());
@@ -8784,6 +8802,7 @@ async function qTaskAct(ds){
     if(r.extra){ // my to-do answers for this list; unsent answers to other questions stay as they are
       const x=JSON.parse(JSON.stringify(myExtra()));
       for(const k of ['a','by','done','add']){ const v=(r.extra[k]||{})[q.id]; x[k]=x[k]||{}; if(v===undefined) delete x[k][q.id]; else x[k][q.id]=v; }
+      const sn=P.form.sent=P.form.sent||{}; for(const k of ['a','by','done','add']){ sn[k]=sn[k]||{}; if(x[k][q.id]===undefined) delete sn[k][q.id]; else sn[k][q.id]=JSON.parse(JSON.stringify(x[k][q.id])); }
       Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:x});
       if(r.editKey){ P.form.key=r.editKey; store.set(formKey(),{id:r.id,key:r.editKey}); }
       if(name) store.set('myName',name); }
@@ -8891,9 +8910,9 @@ async function qToRoundList(q){ const p=P.data.poll, cur=mqtClone(p.roundQuestio
     await loadPoll(false); toast(t('Added to the questions for every round')); }
   catch(ex){ toast(ex.message); } }
 // A question as a row: icon tile, title and a sub-line (my answer, the leading answer or the meeting); the open one shows its body.
-// Fill in and Compact view open one at a time (P.qopen); Results start all open (P.qshut = the ones folded).
-const qRowOne=(q,fill)=>fill||!!P.qfold||qState(q).s==='upcoming'; // one open at a time (questions that open later too)
-const qRowOpen=(q,fill)=>qRowOne(q,fill)?P.qopen===q.id:!(P.qshut&&P.qshut.has(q.id));
+// Forms and Compact view open one at a time (P.qopen); results start all open (P.qshut = the ones folded).
+const qRowOne=q=>qMode(q)!=='result'||!!P.qfold||qState(q).s==='upcoming'; // one open at a time (questions that open later too)
+const qRowOpen=q=>qRowOne(q)?P.qopen===q.id:!(P.qshut&&P.qshut.has(q.id));
 const qPinKey=()=>P.id+':'+inst().id;
 // Opens q's row (and its questionnaire) for the next render.
 function qShow(id){ P.qopen=id; P.qopenOf=qPinKey(); if(P.qshut) P.qshut.delete(id); const q=qList().find(x=>x.id===id), c=qgcSet(), sec=store.get('qsec:'+P.id,{})||{};
@@ -8901,51 +8920,58 @@ function qShow(id){ P.qopen=id; P.qopenOf=qPinKey(); if(P.qshut) P.qshut.delete(
   if(qTkOwn(q)) sec['t_'+id]=true; else if(!qInGrp(q)) sec[qSecKey(q)]=true; store.set('qsec:'+P.id,sec); }
 const qTodoRows=()=>qList().filter(q=>q.type!=='signup'&&qState(q).s==='live'&&qMayFill(q)&&!qAnswered(q,myExtra().a));
 // My answer in a few words ('' = none).
-function qMineText(q){ const v=qGet(q,myExtra().a); if(qEmpty(v)) return '';
+function qMineText(q,x=myExtra()){ const v=qGet(q,x.a); if(qEmpty(v)) return '';
   if(Q_CHOICE.has(q.type)) return qOpts(q).filter(o=>v.includes(o.id)).map(o=>o.label).join(', ');
   if(q.type==='rating') return '★ '+v;
   if(q.type==='yesno') return (v.y?t('Yes'):t('No'))+(v.y&&v.n?` (+${v.n})`:'');
   return String(v); }
-// The button under an open row in Fill in: Send (and go on) once nothing required is missing elsewhere, else just go on.
+// The button under an open form: Send (and go on) once nothing required is missing elsewhere, else just go on.
 function qNextBtn(q){ const rest=qTodoRows().filter(x=>x.id!==q.id), miss=qReqOpen().some(x=>x.id!==q.id), send=P.form.dirty&&!miss&&qAnswered(q,myExtra().a);
   const l=send?(rest.length?t('Send and next'):P.form.id?t('Update'):t('Send')):rest.length?t('Next'):'';
   return l?`<button type="button" class="btn sm${send?' primary':''}" data-qnext="${q.id}"${send?' data-send':''}${P.form.saving?' disabled':''}>${l}</button>`:''; }
 const qXTile=(q,ok,ic)=>`<span class="xtile${ok?' ok':''}">${ok?ICON.check:ic?ICON[ic]:q.icon?`<span class="qemo-s">${esc(q.icon)}</span>`:ICON[q.place?'pin':(Q_KIND[q.type]||Q_KIND.radio)[0]]}</span>`;
-function qRow(q,fill,acts){
-  const d=P.data, adm=d.isAdmin, as=qAnswers(q), n=((d.form||{}).rows||[]).length, open=qRowOpen(q,fill), may=qMayFill(q);
-  const inh=q.grp&&!q.own&&qGroups().some(g=>g.id===q.grp), my=fill&&may?qMineText(q):'', link=inh||!qAfter(q)&&!qInGrp(q)&&qSecKey(q)!=='many'&&!qGrpState(qList()).g?'':esc(qLinkText(q)), st=qState(q), late=st.s==='upcoming', shut=st.s==='closed';
-  const sub=late?(st.at<Infinity?t('Opens {when}',{when:esc(qOpensWhen(st.at))}):t('Opens when a meeting is scheduled')):my&&!open?t('You: {x}',{x:esc(my)}):!fill&&!open?qSummary(q):link;
+// The buttons under a question being changed: Update, Cancel.
+const qChgBtns=q=>`<button type="button" class="btn sm primary" data-qsend${P.form.saving||!P.form.dirty?' disabled':''}>${t('Update')}</button><button type="button" class="btn sm ghost" data-qchgx="${q.id}"${P.form.saving?' disabled':''}>${t('Cancel')}</button>`;
+// The sent answer above its result, with the pen that opens the form again.
+const qMineStrip=(q,txt,full)=>`<div class="qmine${full?' full':''}">${ICON.check}<span title="${esc(txt)}">${t('You: {x}',{x:esc(txt)})}</span><button type="button" class="qb" data-qchg="${q.id}" title="${t('Change answer')}" aria-label="${t('Change answer')}">${ICON.edit}</button></div>`;
+function qRow(q,acts){
+  const d=P.data, adm=d.isAdmin, as=qAnswers(q), n=((d.form||{}).rows||[]).length, open=qRowOpen(q), may=qMayFill(q), mode=qMode(q), had=!qEmpty(qGet(q,qSent().a));
+  const inh=q.grp&&!q.own&&qGroups().some(g=>g.id===q.grp), my=qMineText(q,mode==='result'?qSent():myExtra()), link=inh||!qAfter(q)&&!qInGrp(q)&&qSecKey(q)!=='many'&&!qGrpState(qList()).g?'':esc(qLinkText(q)), st=qState(q), late=st.s==='upcoming', shut=st.s==='closed';
+  const sub=late?(st.at<Infinity?t('Opens {when}',{when:esc(qOpensWhen(st.at))}):t('Opens when a meeting is scheduled')):my&&!open?t('You: {x}',{x:esc(my)}):mode!=='form'&&!open?qSummary(q):link;
   const ds=qDates(q), dsel=ds.length?`<select class="qdsel" data-qdate="${q.id}" aria-label="${qAfter(q)?t('Meeting'):t('Date')}">${ds.map(x=>`<option value="${x}"${x===qDate(q)?' selected':''}>${esc(qDateLabel(q,x))}</option>`).join('')}</select>`:'';
   const chips=[q.link.each?`<span>${ICON.repeat}<span>${t('Each date')}</span></span>`:'',
     adm&&qEvery(q)?`<span class="qevery" title="${q.tpl?t('From the list in Settings → Questions'):t('Asked again in new rounds')}">${ICON.repeat}<span>${t('Every round')}</span></span>`:'',
     !inh&&q.who.mode!=='all'?`<span>${ICON[q.who.mode==='people'?'user':'users']}<span>${esc(qWhoText(q))}</span></span>`:'',
-    !fill&&as&&n?`<span>${ICON.check}<span>${t('{a}/{b} answered',{a:as.length,b:n})}</span></span>`:'',
+    mode!=='form'&&as&&n?`<span>${ICON.check}<span>${t('{a}/{b} answered',{a:as.length,b:n})}</span></span>`:'',
     q.vis==='owner'?`<span>${ICON.lock}<span>${adm?t('Only you see the answers'):t('Only the organiser sees the answers')}</span></span>`:''].filter(Boolean).join('');
   const nx=qAfter(q)&&!ds.length?qOccs(q).next:null;
   const wait=late?`<div class="qro">${ICON.clock}<span>${nx?(qBefore(q)||q.link.days?t('Opens {when} · {m}',{when:esc(qOpensWhen(nx.open)),m:esc(qOccLabel(nx))}):t('Opens after {m}',{m:esc(qOccLabel(nx))})):qBefore(q)?t('Opens before the meeting.'):t('Opens after the meeting.')}</span></div>`:'';
-  const ro=fill&&!may&&!late||shut&&qAfter(q)&&!ds.length?`<div class="qro">${ICON.lock}<span>${shut?t('Answers are closed.'):t('This question is for other people.')}</span></div>`:'';
-  const next=fill&&may&&!ro&&!wait&&q.type!=='signup'?qNextBtn(q):'';
-  const body=`${chips?`<div class="mmeta">${chips}</div>`:''}${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${dsel?`<div class="qdrow-h">${ICON[qAfter(q)?'clock':'cal']}${dsel}</div>`:''}${ro||wait||qBody(q,fill,'',true)}`;
+  const other=!may&&st.s==='live'&&editable()&&!!(P.form.can&&!P.form.can.has(q.id));
+  const ro=other||shut?`<div class="qro">${ICON.lock}<span>${shut?t('Answers are closed.'):t('This question is for other people.')}</span></div>`:'';
+  const next=q.type==='signup'||mode==='result'?'':mode==='form'&&had?qChgBtns(q):qNextBtn(q);
+  const res=()=>as||!had?qBody(q,false):'';
+  const main=mode==='form'?qBody(q,true):mode==='live'?qBody(q,true,'',true)+(q.type==='signup'||Q_CHOICE.has(q.type)&&q.type!=='select'?'':res()):(my&&may&&!adm?qMineStrip(q,my,!as):my&&!as?`<div class="qmine full">${ICON.check}<span>${t('You: {x}',{x:esc(my)})}</span></div>`:'')+ro+(shut&&qAfter(q)&&!ds.length?'':res());
+  const body=`${chips?`<div class="mmeta">${chips}</div>`:''}${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${dsel?`<div class="qdrow-h">${ICON[qAfter(q)?'clock':'cal']}${dsel}</div>`:''}${wait||main}`;
   const flags=`${q.req?`<span class="qreq" title="${t('Required')}">*</span>`:''}${shut?` <span class="tag x">${t('closed')}</span>`:''}`;
-  return `<div class="qcard qrw${open?' open':''}${shut?' closed':''}${late?' late':''}" id="q_${q.id}" data-qcard="${q.id}"><button type="button" class="qrw-h" data-qopen="${q.id}" aria-expanded="${open}">${qXTile(q,!!my&&!open&&!late&&!shut,late?'clock':shut?'lock':'')}<span class="qrw-t"><span class="mtitle">${esc(q.label)}${flags}</span>${sub?`<span class="qrw-s">${sub}</span>`:''}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>
+  return `<div class="qcard qrw${open?' open':''}${shut?' closed':''}${late?' late':''}" id="q_${q.id}" data-qcard="${q.id}"><button type="button" class="qrw-h" data-qopen="${q.id}" aria-expanded="${open}">${qXTile(q,had&&!qUnsent(q.id)&&!open&&!late&&!shut,late?'clock':shut?'lock':'')}<span class="qrw-t"><span class="mtitle">${esc(q.label)}${flags}</span>${sub?`<span class="qrw-s">${sub}</span>`:''}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>
     ${open?`<div class="qrw-b">${body}${next||acts?`<div class="qrw-a">${next}<span class="grow"></span>${acts}</div>`:''}</div>`:''}</div>`;
 }
 // A to-do list that isn't about one meeting is a section of its own (qTkOwn).
-function qTkSec(q,fill,acts){ const os=qOpts(q), left=os.reduce((s,o)=>s+(o.slots?Math.max(0,o.slots-tkTaken(q,o.id)):tkTaken(q,o.id)?0:1),0), meet=qMeets(q).length||qAfter(q);
+function qTkSec(q,acts){ const os=qOpts(q), left=os.reduce((s,o)=>s+(o.slots?Math.max(0,o.slots-tkTaken(q,o.id)):tkTaken(q,o.id)?0:1),0), meet=qMeets(q).length||qAfter(q);
   return pSec('q',{key:'t_'+q.id,cls:'qcard tksec',attr:` data-qcard="${q.id}"`,tone:'c-tk',icon:q.icon?`<span class="qemo">${esc(q.icon)}</span>`:ICON.usercheck,title:esc(q.label)+(q.req?`<span class="qreq" title="${t('Required')}">*</span>`:''),
     head:acts,sub:`<span class="sec-sub">${[left?t('{n} left',{n:left}):'',meet?esc(qLinkText(q)):''].filter(Boolean).join(' · ')||qSummary(q)}</span>`,
-    body:`<div id="q_${q.id}" class="tksec-b">${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${q.vis==='owner'||qEvery(q)&&P.data.isAdmin?`<div class="mmeta">${qEvery(q)&&P.data.isAdmin?`<span class="qevery">${ICON.repeat}<span>${t('Every round')}</span></span>`:''}${q.vis==='owner'?`<span>${ICON.lock}<span>${P.data.isAdmin?t('Only you see the answers'):t('Only the organiser sees the answers')}</span></span>`:''}</div>`:''}${qBody(q,fill)}</div>`}); }
-function qCard(q,fill,sec){
-  const d=P.data, adm=d.isAdmin, fold=!fill&&!!P.qfold&&P.qopen!==q.id, as=qAnswers(q), n=((d.form||{}).rows||[]).length;
-  const acts=adm?`<span class="macts"><button type="button" class="qb qgrip" data-qgrip="${q.id}" title="${t('Drag to reorder')}" aria-label="${t('Drag to reorder')}">${ICON.grip}</button><button type="button" class="qb" data-qedit="${q.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button>
+    body:`<div id="q_${q.id}" class="tksec-b">${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${q.vis==='owner'||qEvery(q)&&P.data.isAdmin?`<div class="mmeta">${qEvery(q)&&P.data.isAdmin?`<span class="qevery">${ICON.repeat}<span>${t('Every round')}</span></span>`:''}${q.vis==='owner'?`<span>${ICON.lock}<span>${P.data.isAdmin?t('Only you see the answers'):t('Only the organiser sees the answers')}</span></span>`:''}</div>`:''}${qBody(q,true)}</div>`}); }
+function qCard(q,sec){
+  const d=P.data, adm=d.isAdmin, fold=!!P.qfold&&P.qopen!==q.id, as=qAnswers(q), n=((d.form||{}).rows||[]).length;
+  const acts=adm?`<span class="macts"><button type="button" class="qb qgrip" data-qgrip="${q.id}" title="${t('Drag to reorder')}" aria-label="${t('Drag to reorder')}">${ICON.grip}</button>${d.draft?`<button type="button" class="qb" data-qedit="${q.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button>`:''}
     <details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
-      <button type="button" class="qm-mob" data-qedit="${q.id}">${ICON.edit}<span class="grow">${t('Edit question')}</span></button>
+      <button type="button" class="${d.draft?'qm-mob':''}" data-qedit="${q.id}">${ICON.edit}<span class="grow">${t('Edit question')}</span></button>
       <button type="button" data-qmv="${q.id}" data-d="-1">${ICON.up}<span class="grow">${t('Move up')}</span></button><button type="button" data-qmv="${q.id}" data-d="1">${ICON.down}<span class="grow">${t('Move down')}</span></button>
       <button type="button" data-qdup="${q.id}">${ICON.copy}<span class="grow">${t('Duplicate')}</span></button><button type="button" data-qprsq="${q.id}">${ICON.copy}<span class="grow">${t('Save as preset')}</span></button>${P.data.draft?'':`<button type="button" data-qclose="${q.id}">${ICON[q.closed?'unlock':'lock']}<span class="grow">${q.closed?t('Reopen answers'):t('Close answers')}</span></button>`}${qRemindOk()&&!q.closed?`<button type="button" data-qremind="${q.id}">${ICON.bell}<span class="grow">${t('Remind who hasn’t answered')}</span></button>`:''}
       ${qRepMenu(q)}
       ${qGroups().length?`<div class="menu-sep"></div><div class="qm-h">${t('Move to')}</div>${q.grp?`<button type="button" data-qmvto="${q.id}" data-g="">${ICON.x}<span class="grow">${t('No questionnaire')}</span></button>`:''}${qGroups().filter(g=>g.id!==q.grp).map(g=>`<button type="button" data-qmvto="${q.id}" data-g="${g.id}">${g.icon?`<span class="qemo-s">${esc(g.icon)}</span>`:ICON.note}<span class="grow">${esc(g.label)}</span></button>`).join('')}`:''}
       <div class="menu-sep"></div><button type="button" class="danger" data-qrm="${q.id}">${ICON.trash}<span class="grow">${t('Delete')}</span></button></div></details></span>`:'';
-  if(!d.draft) return sec?qTkSec(q,fill,acts):qRow(q,fill,acts);
+  if(!d.draft) return sec?qTkSec(q,acts):qRow(q,acts);
   const title=`<div class="mtitle">${esc(q.label)}${q.req?`<span class="qreq" title="${t('Required')}">*</span>`:''}${q.closed?` <span class="tag x">${t('closed')}</span>`:''}</div>`;
   if(fold) return `<div class="meet qcard fold" id="q_${q.id}" data-qcard="${q.id}">${qTile(q)}<div class="mbody"><div class="mhead"><button type="button" class="qfoldb" data-qopen="${q.id}" aria-expanded="false">${title}<span class="qsum">${qSummary(q)}</span></button>${acts}</div></div></div>`;
   const ds=qDates(q), dsel=ds.length?`<select class="qdsel" data-qdate="${q.id}" aria-label="${qAfter(q)?t('Meeting'):t('Date')}">${ds.map(x=>`<option value="${x}"${x===qDate(q)?' selected':''}>${esc(qDateLabel(q,x))}</option>`).join('')}</select>`:'';
@@ -8956,11 +8982,10 @@ function qCard(q,fill,sec){
     q.link.each?`<span>${ICON.repeat}<span>${t('Each date')}</span></span>`:'',
     adm&&qEvery(q)?`<span class="qevery" title="${q.tpl?t('From the list in Settings → Questions'):t('Asked again in new rounds')}">${ICON.repeat}<span>${t('Every round')}</span></span>`:'',
     !inh&&q.who.mode!=='all'?`<span>${ICON[q.who.mode==='people'?'user':'users']}<span>${esc(qWhoText(q))}</span></span>`:'',
-    !fill&&as&&n?`<span>${ICON.check}<span>${t('{a}/{b} answered',{a:as.length,b:n})}</span></span>`:'',
+    as&&n?`<span>${ICON.check}<span>${t('{a}/{b} answered',{a:as.length,b:n})}</span></span>`:'',
     q.vis==='owner'?`<span>${ICON.lock}<span>${adm?t('Only you see the answers'):t('Only the organiser sees the answers')}</span></span>`:''].filter(Boolean).join('');
-  const ro=fill&&!qMayFill(q)?`<div class="qro">${ICON.lock}<span>${q.closed?t('Answers are closed.'):t('This question is for other people.')}</span></div>`:'';
   return `<div class="meet qcard${q.closed?' closed':''}" id="q_${q.id}" data-qcard="${q.id}">${qTile(q)}<div class="mbody"><div class="mhead">${title}${acts}</div>
-    <div class="mmeta">${chips}</div>${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${dsel?`<div class="qdrow-h">${ICON[qAfter(q)?'clock':'cal']}${dsel}</div>`:''}${ro||wait||qBody(q,fill)}</div></div>`;
+    <div class="mmeta">${chips}</div>${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${dsel?`<div class="qdrow-h">${ICON[qAfter(q)?'clock':'cal']}${dsel}</div>`:''}${wait||qBody(q,false)}</div></div>`;
 }
 // Questions show in their tab and embedded in meeting cards: redraw both. The open editor is drawn in one place only:
 // in the meeting card when it was opened there (P.qedit.inMeet), else in the tab.
@@ -8970,57 +8995,55 @@ function renderQuestions(fresh){
   try{ renderQuestionsTab(); } finally{ if(away) P.qedit=E; }
   qMeetRefresh();
 }
-// The Questions tab: header (Fill in / Results, + Ask), "You" for guests, cards, the form's Send bar.
+// The Questions tab: header (+ Ask), "You" for guests, rows (form, result or both: qMode), the Send bar while something is unsent.
 function renderQuestionsTab(){
   const el=$('questions'); if(!el) return; todoSync();
   const back=keepFocus(el);
   if(!P.form) P.form={extra:{},can:null,dirty:false};
   const d=P.data, adm=d.isAdmin, qs=qList(), mayFill=qs.some(qMayFill);
   const tb=$('qtabn'); if(tb){ const n=adm?qs.length:qOpenN(); tb.textContent=n; tb.hidden=!n; }
-  if(!P.qview) P.qview=store.get('qview:'+P.id,'')||(mayFill&&!adm?'fill':'results');
-  const view=d.draft?'results':mayFill||adm?P.qview:'results', fill=view==='fill'; P.qfillNow=fill;
-  const seg=`<div class="seg ws-views" role="tablist" aria-label="${t('Questions')}"><button type="button" role="tab" data-qview="fill" class="${fill?'on':''}" aria-selected="${fill}"><span class="segic">${ICON.edit}</span>${t('Fill in')}${!adm&&qOpenN()?`<span class="count">${qOpenN()}</span>`:''}</button><button type="button" role="tab" data-qview="results" class="${fill?'':'on'}" aria-selected="${!fill}"><span class="segic">${ICON.users}</span>${t('Results')}</button></div>`;
-  const fold=!fill&&qs.length?`<button type="button" class="${d.draft?'qb':'btn ib2'}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`:'';
+  const anyRes=d.draft||qs.some(q=>qMode(q)==='result'&&qState(q).s!=='upcoming');
+  const fold=anyRes&&qs.length?`<button type="button" class="${d.draft?'qb':'btn ib2'}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`:'';
   const askDd=()=>`<details class="dd qmore qaskdd qws-add"><summary class="btn sm primary withic" title="${t('Ask')}" aria-label="${t('Ask')}">${ICON.plus}<span class="bl">${t('Ask')}</span></summary><div class="ddp right menu pickm"><button type="button" data-qnew>${ICON.ask}<span class="grow">${t('Question')}</span></button><button type="button" data-qtpl="signup">${ICON.usercheck}<span class="grow">${t('To-do list')}</span></button><button type="button" data-qgnew>${ICON.note}<span class="grow">${t('Questionnaire')}</span></button><div class="menu-sep"></div><button type="button" data-qprsadd>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>${qs.length?`<button type="button" data-qprsall>${ICON.copy}<span class="grow">${t('Save all as preset')}</span></button>`:''}</div></details>`;
   const tkAny=qs.some(q=>q.type==='signup'), gst=qGrpState(qs), gOn=tkAny&&(!!P.qgshow||!!gst.g||gst.f.size>0);
-  const head=!d.draft?`<div class="ws-h"><h2>${t('Questions')}</h2>${qs.length&&(mayFill||adm)?seg:''}<span class="ws-x">${tkAny&&qs.length>1?'':fold}${tkAny&&qs.length>1?`<button type="button" class="btn ib2${gOn?' on':''}" data-qgshow aria-expanded="${gOn}" title="${t('Filter to-dos')}" aria-label="${t('Filter to-dos')}">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}</button>`:''}${adm&&qAiOk()?`<button type="button" class="btn ib2 xai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}</button>`:''}${adm?askDd():''}</span></div>`:`<div class="ws-h"><h2>${t('Questions')}</h2></div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}${askDd()}</div>`:''}`;
+  const head=!d.draft?`<div class="ws-h"><h2>${t('Questions')}</h2><span class="ws-x">${tkAny&&qs.length>1?'':fold}${tkAny&&qs.length>1?`<button type="button" class="btn ib2${gOn?' on':''}" data-qgshow aria-expanded="${gOn}" title="${t('Filter to-dos')}" aria-label="${t('Filter to-dos')}">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}</button>`:''}${adm&&qAiOk()?`<button type="button" class="btn ib2 xai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}</button>`:''}${adm?askDd():''}</span></div>`:`<div class="ws-h"><h2>${t('Questions')}</h2></div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}${askDd()}</div>`:''}`;
   const aiP=qAiPanel();
   if(!qs.length&&!qGroups().length&&!P.qedit){
     const tpl=(k,ic,l)=>`<button type="button" class="btn sm withic" data-qtpl="${k}">${ICON[ic]}<span>${l}</span></button>`;
     if(aiP){ el.innerHTML=`${head}<div class="mcard">${aiP}</div>`; return; }
     el.innerHTML=`${head}<div class="mcard"><div class="empty-v"><span class="ev-ic">${ICON.ask}</span><b>${t('No questions yet')}</b>${adm?`<span class="muted small">${t('Ask people for more than the date: where to meet, a plus-one, dietary needs…')}</span>
       <div class="qtpls mt-2">${tpl('place','pin',t('Vote on the place'))}${tpl('radio','radio',t('Multiple choice'))}${tpl('rating','star',t('Rating'))}${tpl('long','note',t('Text'))}${tpl('yesno','users',t('Yes / no'))}${tpl('signup','usercheck',t('To-do list'))}${tpl('group','note',t('Questionnaire'))}<button type="button" class="btn sm withic" data-qprsadd>${ICON.copy}<span>${t('From a preset')}</span></button></div>`:''}</div></div>`; return; }
-  const shown=fill&&!adm?qs.filter(q=>qMayFill(q)||(P.form&&P.form.can&&!P.form.can.has(q.id)&&qAnswers(q))):qs;
-  const you=fill&&!ME.user&&!(P.form&&P.form.pid)&&!P.myResp?`<div class="me-box qyou"><div class="me-guest"><label class="me-f"><span class="me-ic">${ICON.user}</span><input type="text" id="fq_name" maxlength="60" placeholder="${t('Your name')}" aria-label="${t('Your name')}" value="${esc(P.mine.name||'')}"></label><label class="me-f"><span class="me-ic">${ICON.mail}</span><input type="email" id="fq_email" maxlength="200" autocomplete="email" placeholder="${d.poll.requireEmail?t('Email (required)'):t('Email (optional)')}" aria-label="${d.poll.requireEmail?t('Email (required, only the organiser sees it)'):t('Email (optional, only the organiser sees it)')}" value="${esc(P.mine.email||'')}"></label></div></div>`
-    :fill&&(P.form&&P.form.name||P.mine.name)?`<div class="qas muted small">${ICON.user}<span>${t('Answering as {name}',{name:esc((P.form&&P.form.name)||P.mine.name)})}</span></div>`:'';
-  const bar=fill&&mayFill?`<div class="savebar wsfoot qsave"><span class="sstat ${P.form.saving?'':P.form.dirty?'dirty':P.form.id?'ok':'idle'}">${P.form.id&&!P.form.dirty?ICON.check:'<i class="sdot"></i>'}<span>${P.form.saving?t('Sending…'):P.form.dirty?(P.form.id?t('Unsent changes'):t('Not sent')):P.form.id?t('Saved'):t('Not answered')}</span></span>${P.form.id?ib('trash',t('Remove my answers'),'data-qdelmine','ghost danger'):''}<button type="button" class="btn primary withic sendbtn" data-qsend${P.form.saving||!P.form.dirty?' disabled':''}>${ICON.send}<span>${P.form.id?t('Update'):t('Send')}</span></button></div>`:'';
-  const hide=!fill&&!d.draft&&!d.form?.rows?`<div class="qhide"><span class="qhide-ic">${ICON.lock}</span><span>${t('Only the organiser can see everyone’s answers.')}</span></div>`:'';
-  if(fill&&P.qopenOf!==qPinKey()&&!P.form.dirty){ const f=qTodoRows()[0]; P.qopen=f?f.id:null; if(P.form.can) P.qopenOf=qPinKey(); }
+  const shown=adm||!editable()?qs:qs.filter(q=>!(P.form.can&&!P.form.can.has(q.id))||qAnswers(q)||!qEmpty(qSent().a[q.id]));
+  const you=mayFill&&!d.draft&&!ME.user&&!(P.form&&P.form.pid)&&!P.myResp?`<div class="me-box qyou"><div class="me-guest"><label class="me-f"><span class="me-ic">${ICON.user}</span><input type="text" id="fq_name" maxlength="60" placeholder="${t('Your name')}" aria-label="${t('Your name')}" value="${esc(P.mine.name||'')}"></label><label class="me-f"><span class="me-ic">${ICON.mail}</span><input type="email" id="fq_email" maxlength="200" autocomplete="email" placeholder="${d.poll.requireEmail?t('Email (required)'):t('Email (optional)')}" aria-label="${d.poll.requireEmail?t('Email (required, only the organiser sees it)'):t('Email (optional, only the organiser sees it)')}" value="${esc(P.mine.email||'')}"></label></div></div>`
+    :mayFill&&!d.draft&&(P.form.id||!adm&&P.mine.name)?`<div class="qas muted small">${ICON.user}<span>${t('Answering as {name}',{name:esc(P.form.name||P.mine.name||t('Someone'))})}</span>${P.form.id?`<button type="button" class="qb" data-qdelmine title="${t('Remove my answers')}" aria-label="${t('Remove my answers')}">${ICON.trash}</button>`:''}</div>`:'';
+  const bar=mayFill&&!d.draft&&(P.form.dirty||P.form.saving)?`<div class="savebar wsfoot qsave"><span class="sstat dirty"><i class="sdot"></i><span>${P.form.saving?t('Sending…'):P.form.id?t('Unsent changes'):t('Not sent')}</span></span><button type="button" class="btn primary withic sendbtn" data-qsend${P.form.saving?' disabled':''}>${ICON.send}<span>${P.form.id?t('Update'):t('Send')}</span></button></div>`:'';
+  const hide=!d.draft&&!d.form?.rows?`<div class="qhide"><span class="qhide-ic">${ICON.lock}</span><span>${t('Only the organiser can see everyone’s answers.')}</span></div>`:'';
+  if(!d.draft&&P.qopenOf!==qPinKey()&&!P.form.dirty){ const f=qTodoRows()[0]; P.qopen=f?f.id:null; if(P.form.can) P.qopenOf=qPinKey(); }
   // One layout (qSections): General, each meeting by date, Several meetings, each with its questionnaires after it; then the to-do lists
   // that aren't about one meeting. Whether a question can be answered shows on its row (qRow). With to-do lists: filter chips and By person
   // (qGrpState, qgrp:<poll>). Section fold state per poll in qsec:<poll>.
   const gs=qGroups(), E=P.qedit, inG=new Set(gs.map(g=>g.id));
   const G=qGrpState(shown), fl=[...G.f], sh=fl.length&&!G.g?shown.filter(q=>fl.every(f=>Q_FLT[f](q))):shown;
   const ps=(k,ic,l,n,body,o={})=>!n?'':pSec('q',{key:k,icon:ICON[ic],title:l,pill:`<span class="pill">${n}</span>`,hattr:` data-qsec="${k}"`,body:`<div class="qrws">${body}</div>`,...o});
-  const rows=qs=>qs.map(q=>qCardOrEd(q,fill)).join('');
-  const gCards=(qs,gl=gs)=>gl.map(g=>{ const m=qs.filter(q=>q.grp===g.id); return fl.length&&!m.length?'':qGroupCard(g,m,fill); }).join('');
+  const rows=qs=>qs.map(q=>qCardOrEd(q)).join('');
+  const gCards=(qs,gl=gs)=>gl.map(g=>{ const m=qs.filter(q=>q.grp===g.id); return fl.length&&!m.length?'':qGroupCard(g,m); }).join('');
   let cards;
   if(d.draft) cards=rows(sh.filter(q=>!qInGrp(q)))+gCards(sh);
   else if(G.g==='person'){ const other=fl.length?[]:shown.filter(q=>q.type!=='signup');
     cards=qByPerson(shown,fl).map(([k,ic,l,rs])=>ps('p_'+k,ic,l,rs.length,`<div class="qtks">${rs.join('')}</div>`)).join('')
       +ps('other','ask',t('Other questions'),other.length,rows(other)); }
-  else { const def=qSecDef(shown,fill);
-    cards=qSections(sh).map(x=>{ const mine=fill?x.qs.filter(qMayFill):[], n=mine.filter(qTodo).length, ok=!n&&mine.some(q=>!qEmpty(myExtra().a[q.id]));
+  else { const def=qSecDef(shown);
+    cards=qSections(sh).map(x=>{ const mine=x.qs.filter(q=>qMayFill(q)&&qForMe(q)), n=mine.filter(qTodo).length, ok=!n&&mine.some(q=>!qEmpty(myExtra().a[q.id]));
       return ps(x.key,x.icon,x.title,x.qs.length,rows(x.qs),{shut:!!def[x.key],sub:x.when?`<span class="sec-sub">${x.when}</span>`:'',
         ...(n?{tone:'c-up',pill:`<span class="pill need">${t('{n} to answer',{n})}</span>`}:ok?{tone:'c-todo',pill:`<span class="pill g" title="${t('All answered')}" aria-label="${t('All answered')}">${ICON.check}</span>`}:{})})
         +gCards(sh,x.gs); }).join('')
-      +sh.filter(qTkOwn).map(q=>qCardOrEd(q,fill,true)).join(''); }
+      +sh.filter(qTkOwn).map(q=>qCardOrEd(q,true)).join(''); }
   if(!cards&&fl.length) cards=`<div class="muted small qnone">${t('Nothing matches these filters.')} <button type="button" class="btn sm ghost" data-qfclear>${t('Clear filters')}</button></div>`;
   const topEd=E&&E.isNew&&(E.type==='group'||!E.grp||!inG.has(E.grp))?qEditor():'';
-  el.innerHTML=`${head}<div class="mcard">${aiP}${hide}${you}${!d.draft&&gOn?qGrpBar(shown,G,fill):''}<div class="qlist${!fill&&P.qfold?' compact':''}">${topEd}${cards||`<div class="muted small qnone">${t('No questions for you in this round.')}</div>`}</div>${bar}</div>`;
+  el.innerHTML=`${head}<div class="mcard">${aiP}${hide}${you}${!d.draft&&gOn?qGrpBar(shown,G,anyRes):''}<div class="qlist${d.draft&&P.qfold?' compact':''}">${topEd}${cards||`<div class="muted small qnone">${t('No questions for you in this round.')}</div>`}</div>${bar}</div>`;
   qWire(el); back(); secAllSync();
 }
-const qCardOrEd=(q,fill,sec)=>P.qedit&&!P.qedit.isNew&&P.qedit.id===q.id?qEditor():qCard(q,fill,sec);
+const qCardOrEd=(q,sec)=>P.qedit&&!P.qedit.isNew&&P.qedit.id===q.id?qEditor():qCard(q,sec);
 // ---- Sections, By person and filters on the Questions tab (docs/features/questions.md). Saved per poll: qgrp:<poll> = { g, f:[…] }.
 const tkNeeds=(q,o)=>{ const n=tkTaken(q,o.id); return o.slots?n<o.slots:!n; };
 // Who took an item, as far as I may see (my own claim when the answers are hidden).
@@ -9053,12 +9076,11 @@ function qSections(qs){
     icon:m?'cal':key==='poll'?'ask':'clock', title:m?esc(meetTitle(m)):key==='poll'?t('General'):t('Several meetings'),
     when:m?esc((m.repeat?repeatText(m).split(' · ')[0]:meetWhen(m))+(m.proposed?' · '+t('Proposed'):'')):''})).filter(x=>x.qs.length||x.gs.length);
 }
-// Which sections start folded: nothing left to answer or still to open (Fill in), all closed (Results). Worked out once per round and
-// view, so a section doesn't fold while its last question is being answered. A single section never starts folded.
-function qSecDef(shown,fill){ const of=qPinKey()+(fill?':f':':r'); if(P.qsecDef&&P.qsecDef.of===of) return P.qsecDef.m;
+// Which sections start folded: all closed or still to open (answered ones show their results). Worked out once per round, so a section
+// doesn't fold under the reader. A single section never starts folded.
+function qSecDef(shown){ const of=qPinKey(); if(P.qsecDef&&P.qsecDef.of===of) return P.qsecDef.m;
   const l=qSections(shown).filter(x=>x.qs.length), m={};
-  if(l.length>1||l.some(x=>x.gs.length)||shown.some(qTkOwn)||shown.some(qInGrp)) for(const x of l) m[x.key]=x.qs.every(q=>{ const s=qState(q).s;
-    return s==='closed'||fill&&s==='live'&&(q.type==='signup'?!qOpts(q).some(o=>tkNeeds(q,o)):!qTodo(q)); });
+  if(l.length>1||l.some(x=>x.gs.length)||shown.some(qTkOwn)||shown.some(qInGrp)) for(const x of l) m[x.key]=x.qs.every(q=>qState(q).s!=='live');
   if(P.form&&P.form.can) P.qsecDef={of,m};
   return m; }
 // A question's place in the list it is shown in: same questionnaire, or same section outside one ('' on the New poll page).
@@ -9070,12 +9092,12 @@ function qGrpState(shown){ const v=store.get('qgrp:'+P.id,null)||{}, tk=shown.so
   return {g:tk&&v.g==='person'&&(P.data.form||{}).rows?'person':'',f:new Set(tk?(v.f||[]).filter(k=>Q_FLT[k]):[])}; }
 const qGrpSave=s=>store.set('qgrp:'+P.id,{g:s.g,f:[...s.f]});
 // Toolbar of polls with to-do lists: By person and filter chips (only those that match something, or are on).
-function qGrpBar(shown,G,fill){
+function qGrpBar(shown,G,anyRes){
   const person=G.g==='person', items=person?qTkItems(shown):null;
   const n=k=>person?items.filter(([q,o])=>TK_FLT[k](q,o)).length:shown.filter(Q_FLT[k]).length;
   const chip=(at,on,l,c)=>`<button type="button" class="qf${on?' on':''}" ${at} aria-pressed="${on}">${on?ICON.check:''}<span>${l}</span>${c}</button>`;
   const chips=((P.data.form||{}).rows?chip('data-qgrp="person"',person,t('By person'),''):'')+[['todo',person?t('To do'):t('To answer')],['mine',t('Mine')],['unas',t('Unassigned')],['done',t('Done')]].map(([k,l])=>{ const c=n(k), on=G.f.has(k);
-    return c||on?chip(`data-qflt="${k}"`,on,l,`<span class="qf-n">${c}</span>`):''; }).join('')+(fill?'':`<button type="button" class="qf${P.qfold?' on':''}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`);
+    return c||on?chip(`data-qflt="${k}"`,on,l,`<span class="qf-n">${c}</span>`):''; }).join('')+(!anyRes?'':`<button type="button" class="qf${P.qfold?' on':''}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`);
   return chips?`<div class="qgbar"><div class="qfs" role="group" aria-label="${t('Filter')}">${chips}</div></div>`:'';
 }
 // Person grouping: to-do items by who took them (Unassigned, You, then everyone else by name). A row jumps to the item in its list.
@@ -9149,11 +9171,11 @@ function qLwChips(x){ const ms=qMeets(x);
     x.link.each?`<span>${ICON.repeat}<span>${t('Each date')}</span></span>`:'',
     x.who.mode!=='all'?`<span>${ICON[x.who.mode==='people'?'user':'users']}<span>${esc(qWhoText(x))}</span></span>`:''].filter(Boolean).join(''); }
 // A questionnaire: header (icon, title, progress, actions, collapse) and its questions.
-function qGroupCard(g,qs,fill){
+function qGroupCard(g,qs){
   const adm=P.data.isAdmin; if(!adm&&!qs.length) return '';
   if(P.qedit&&!P.qedit.isNew&&P.qedit.id===g.id) return qEditor();
-  const col=qgcSet().has(g.id), mine=qs.filter(qMayFill), done=mine.filter(q=>qAnswered(q,myExtra().a)).length;
-  const sub=fill&&mine.length?t('{a}/{b} answered',{a:done,b:mine.length}):qs.length===1?t('1 question'):t('{n} questions',{n:qs.length});
+  const col=qgcSet().has(g.id), mine=P.data.draft?[]:qs.filter(q=>qMayFill(q)&&qForMe(q)), done=mine.filter(q=>qAnswered(q,myExtra().a)).length;
+  const sub=mine.length?t('{a}/{b} answered',{a:done,b:mine.length}):qs.length===1?t('1 question'):t('{n} questions',{n:qs.length});
   const acts=adm?`<span class="macts"><button type="button" class="qb qgrip" data-qggrip="${g.id}" title="${t('Drag to reorder')}" aria-label="${t('Drag to reorder')}">${ICON.grip}</button><button type="button" class="qb" data-qgedit="${g.id}" title="${t('Edit questionnaire')}" aria-label="${t('Edit questionnaire')}">${ICON.edit}</button>
     <details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
       <button type="button" class="qm-mob" data-qgedit="${g.id}">${ICON.edit}<span class="grow">${t('Edit questionnaire')}</span></button>
@@ -9162,9 +9184,9 @@ function qGroupCard(g,qs,fill){
       <button type="button" data-qgmv="${g.id}" data-d="-1">${ICON.up}<span class="grow">${t('Move up')}</span></button><button type="button" data-qgmv="${g.id}" data-d="1">${ICON.down}<span class="grow">${t('Move down')}</span></button>
       <div class="menu-sep"></div><button type="button" data-qgrm="${g.id}">${ICON.x}<span class="grow">${t('Ungroup (keep questions)')}</span></button><button type="button" class="danger" data-qgrmall="${g.id}">${ICON.trash}<span class="grow">${t('Delete with its questions')}</span></button></div></details></span>`:'';
   const newQ=P.qedit&&P.qedit.isNew&&P.qedit.type!=='group'&&P.qedit.grp===g.id?qEditor():'';
-  const done1=fill&&mine.length&&done===mine.length;
-  return `<section class="qgroup${col?' col':''}${done1?' done':''}" id="qg_${g.id}" data-qgcard="${g.id}"><div class="qg-h">${qTile(g)}<button type="button" class="qg-t" data-qgtog="${g.id}" aria-expanded="${!col}"><b>${esc(g.label)}</b><span class="qg-sub">${done1?ICON.check:''}${sub}</span>${fill&&mine.length?`<span class="qg-prog" style="--p:${Math.round(done/mine.length*100)}%"><i></i></span>`:''}</button>${acts}<button type="button" class="qb qg-chev" data-qgtog="${g.id}" aria-label="${col?t('Show'):t('Hide')}">${ICON.chevd}</button></div>
-    ${col&&!newQ?'':`<div class="qg-b">${g.help?`<div class="qhelp">${linkText(g.help)}</div>`:''}<div class="mmeta">${qLwChips(g)}</div><div class="qlist">${qs.map(q=>qCardOrEd(q,fill)).join('')}${newQ}${!qs.length&&!newQ?`<div class="muted small qnone">${t('No questions in it yet.')}</div>`:''}</div>${adm&&!newQ?`<button type="button" class="btn sm ghost withic qg-add" data-qgadd="${g.id}">${ICON.plus}<span>${t('Question')}</span></button>`:''}</div>`}</section>`;
+  const done1=mine.length&&done===mine.length;
+  return `<section class="qgroup${col?' col':''}${done1?' done':''}" id="qg_${g.id}" data-qgcard="${g.id}"><div class="qg-h">${qTile(g)}<button type="button" class="qg-t" data-qgtog="${g.id}" aria-expanded="${!col}"><b>${esc(g.label)}</b><span class="qg-sub">${done1?ICON.check:''}${sub}</span>${mine.length?`<span class="qg-prog" style="--p:${Math.round(done/mine.length*100)}%"><i></i></span>`:''}</button>${acts}<button type="button" class="qb qg-chev" data-qgtog="${g.id}" aria-label="${col?t('Show'):t('Hide')}">${ICON.chevd}</button></div>
+    ${col&&!newQ?'':`<div class="qg-b">${g.help?`<div class="qhelp">${linkText(g.help)}</div>`:''}<div class="mmeta">${qLwChips(g)}</div><div class="qlist">${qs.map(q=>qCardOrEd(q)).join('')}${newQ}${!qs.length&&!newQ?`<div class="muted small qnone">${t('No questions in it yet.')}</div>`:''}</div>${adm&&!newQ?`<button type="button" class="btn sm ghost withic qg-add" data-qgadd="${g.id}">${ICON.plus}<span>${t('Question')}</span></button>`:''}</div>`}</section>`;
 }
 // After-meeting questions about this meeting once it has happened: "Rate" jumps to its newest date.
 function qAfterChips(m){
@@ -9272,7 +9294,9 @@ async function qSend(){
     const had=!!P.form.id; Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:r.extra||{},dirty:false});
     if(r.editKey){ P.form.key=r.editKey; store.set(formKey(),{id:r.id,key:r.editKey}); }
     if(guest&&name&&!ME.user) store.set('myName',name);
-    ok=true; mqFoldAnswered(); qSaved(); toast(had?t('Answers updated'):t('Answers sent')); refreshResults(); if(!P.form.can) loadForm(); }
+    qSaved(); qSentSet(); // the result it turns into includes my answer
+    try{ const I=P.iid, d=await fetchPoll(); if(d.poll.id===P.id&&d.instance.id===P.iid&&I===P.iid) P.data=d; }catch(e){}
+    ok=true; mqFoldAnswered(); toast(had?t('Answers updated'):t('Answers sent')); refreshResults(); if(!P.form.can) loadForm(); }
   catch(e){ toast(e.message); }
   P.form.saving=false; renderQuestions(); return ok;
 }
@@ -9609,7 +9633,7 @@ document.addEventListener('toggle',e=>{ const d=e.target; if(!d.matches||!d.matc
 document.addEventListener('pointerdown',e=>{ document.querySelectorAll('.qdd[open],.qmore[open]').forEach(d=>{ if(!d.contains(e.target)){ d.open=false; if(P.qdd===d.dataset.qdd) P.qdd=null; } }); });
 document.addEventListener('input',e=>{ const s=e.target.closest&&e.target.closest('[data-qsearch]'); if(!s) return; const v=s.value.trim().toLowerCase();
   s.closest('.ddp').querySelectorAll('[data-qsi]').forEach(l=>{ l.hidden=!!v&&!l.dataset.qsi.includes(v); }); });
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[data-qflt],[data-qfclear],[data-qjump],[data-qgshow],[data-qnext],[data-qview],[data-qpick],[data-qyn],[data-qstep],[data-qrate],[data-qaddbtn],[data-qunadd],[data-quse],[data-qwho],[data-qall],[data-qfold],[data-qopen],[data-qtpl],[data-qnew],[data-qedit],[data-qrm],[data-qclose],[data-qrep],[data-qtoround],[data-qmv],[data-qdup],[data-qetype],[data-qelink],[data-qewho],[data-qepall],[data-qecancel],[data-qeoadd],[data-qeorm],[data-mqnew],[data-mqedit],[data-mqopen],[data-qgo],[data-qmeet],[data-qsend],[data-qdelmine],[data-qgnew],[data-qgedit],[data-qgadd],[data-qgtog],[data-qgmv],[data-qgrm],[data-qgrmall],[data-qmvto],[data-qegrp],[data-qeicon],[data-qeiconany]'); if(!b||!P.data) return;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[data-qflt],[data-qfclear],[data-qjump],[data-qgshow],[data-qnext],[data-qchg],[data-qchgx],[data-qpick],[data-qyn],[data-qstep],[data-qrate],[data-qaddbtn],[data-qunadd],[data-quse],[data-qwho],[data-qall],[data-qfold],[data-qopen],[data-qtpl],[data-qnew],[data-qedit],[data-qrm],[data-qclose],[data-qrep],[data-qtoround],[data-qmv],[data-qdup],[data-qetype],[data-qelink],[data-qewho],[data-qepall],[data-qecancel],[data-qeoadd],[data-qeorm],[data-mqnew],[data-mqedit],[data-mqopen],[data-qgo],[data-qmeet],[data-qsend],[data-qdelmine],[data-qgnew],[data-qgedit],[data-qgadd],[data-qgtog],[data-qgmv],[data-qgrm],[data-qgrmall],[data-qmvto],[data-qegrp],[data-qeicon],[data-qeiconany]'); if(!b||!P.data) return;
   const ds=b.dataset, qs=qList(), q=qs.find(x=>x.id===(ds.qpick||ds.qyn||ds.qstep||ds.qrate||ds.qaddbtn||ds.qunadd||ds.quse||ds.qedit||ds.qrm||ds.qclose||ds.qmv||ds.qdup||ds.qgo||ds.qopen||ds.qrep||ds.qtoround));
   const gs=qGroups(), g=gs.find(x=>x.id===(ds.qgedit||ds.qgadd||ds.qgtog||ds.qgmv||ds.qgrm||ds.qgrmall));
   if(b.closest('.qmore[open]')) b.closest('.qmore').open=false;
@@ -9625,7 +9649,9 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[da
   if(ds.qegrp!==undefined){ qeRead(); P.qedit.grp=ds.qegrp||undefined; P.qedit.own=false; P.qdd=null; qeRerender(); return; }
   if(ds.qeicon!==undefined){ qeRead(); P.qedit.icon=ds.qeicon||undefined; P.qdd=null; qeRerender(); return; }
   if(ds.qeiconany!==undefined){ const v=(($('qe_iconany')||{}).value||'').trim(); if(!/\p{Extended_Pictographic}/u.test(v)){ toast(t('Type or paste one emoji')); return; } qeRead(); P.qedit.icon=v; P.qdd=null; qeRerender(); return; }
-  if(ds.qview){ P.qview=ds.qview; store.set('qview:'+P.id,P.qview); renderQuestions(); return; }
+  if(ds.qchg||ds.qchgx){ const id=ds.qchg||ds.qchgx, z=qs.find(x=>x.id===id); if(!z||!P.form) return;
+    if(ds.qchg){ (P.form.chg=P.form.chg||new Set()).add(id); qShow(id); } else { qUndoOne(z); if(P.qshut) P.qshut.delete(id); }
+    keepTop(()=>$('q_'+id),()=>renderQuestions()); const f=document.querySelector(`#q_${CSS.escape(id)} ${ds.qchg?'.qrw-b :is([data-qpick],[data-qsel],[data-qrate],[data-qyn],[data-qtext])':'[data-qchg]'}`); if(f) f.focus({preventScroll:true}); return; }
   if(ds.qpick&&q){ qChange(x=>{ const cur=new Set(Array.isArray(qGet(q,x.a))?qGet(q,x.a):[]); const on=cur.has(ds.o);
     if(q.type==='check'){ on?cur.delete(ds.o):cur.add(ds.o); } else { cur.clear(); if(!on) cur.add(ds.o); } qPut(x,q,cur.size?[...cur]:undefined); }); return; }
   if(ds.qyn&&q){ const y=ds.v==='1'; qChange(x=>{ const old=qGet(q,x.a); qPut(x,q,old&&old.y===y?undefined:{y,...(y&&old&&old.n!=null?{n:old.n}:{})}); }); return; }
@@ -9644,7 +9670,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[da
     const r=$('tk_'+ds.qjump+'_'+ds.o)||$('q_'+ds.qjump); if(r){ r.scrollIntoView({block:'center'}); r.classList.add('flash'); setTimeout(()=>r.classList.remove('flash'),1600); } return; }
   if(ds.qfold!==undefined){ P.qfold=!P.qfold; P.qopen=null; store.set('qfold:'+P.id,P.qfold); renderQuestions(); return; }
   if(ds.qopen){ const id=ds.qopen; P.qopenOf=qPinKey();
-    const oq=qList().find(x=>x.id===id); if(P.data.draft||oq&&qRowOne(oq,P.qfillNow)) P.qopen=P.qopen===id?null:id; else { P.qshut=P.qshut||new Set(); P.qshut.has(id)?P.qshut.delete(id):P.qshut.add(id); }
+    const oq=qList().find(x=>x.id===id); if(P.data.draft||oq&&qRowOne(oq)) P.qopen=P.qopen===id?null:id; else { P.qshut=P.qshut||new Set(); P.qshut.has(id)?P.qshut.delete(id):P.qshut.add(id); }
     keepTop(()=>$('q_'+id),()=>renderQuestions()); const n=document.querySelector(`#questions [data-qopen="${CSS.escape(id)}"]`); if(n) n.focus({preventScroll:true}); return; }
   if(ds.qgshow!==undefined){ const s=qGrpState(qList()), on=!!P.qgshow||!!s.g||s.f.size>0; P.qgshow=!on; if(on){ qGrpSave({g:'',f:new Set()}); } renderQuestions(); return; }
   if(ds.qnext){ const id=ds.qnext, go=()=>{ const l=qList(), i=l.findIndex(x=>x.id===id), r=qTodoRows().filter(x=>x.id!==id), n=r.find(x=>l.indexOf(x)>i)||r[0]; if(n) qShow(n.id); else P.qopen=null;
@@ -9687,7 +9713,7 @@ document.addEventListener('change',e=>{ const x=e.target; if(!P.data) return;
     const sm=document.querySelector('[data-qdd="who"] .qdd-l'); if(sm) sm.textContent=qWhoText({who:P.qedit.who}); return; }
   if(['qe_place','qe_cnt','qe_priv','qe_each','qe_own','qe_last','qe_days'].includes(x.id)){ qeRead(); qeRerender(); return; }
   if(x.dataset.qsel){ const q=qList().find(z=>z.id===x.dataset.qsel); qChange(y=>qPut(y,q,x.value?[x.value]:undefined)); return; }
-  if(x.dataset.qdate){ P.qdate[x.dataset.qdate]=x.value; renderQuestions(); return; }
+  if(x.dataset.qdate){ P.qdate[x.dataset.qdate]=x.value; if(x.closest('#questions')) P.qopen=x.dataset.qdate; renderQuestions(); return; }
 });
 const qeSubmit=e=>{ if(e.target.id!=='qeForm') return; e.preventDefault();
   const q=qeRead(); if(!q.label.trim()){ toast(q.type==='group'?t('Give the questionnaire a title'):t('Type the question first')); $('qe_label').focus(); return; }
@@ -14850,7 +14876,6 @@ function germanText(){ return {
 "Each date": "Jeder Termin",
 "Answers are closed.": "Antworten sind geschlossen.",
 "This question is for other people.": "Diese Frage ist für andere.",
-"Fill in": "Ausfüllen",
 "A short form for this round: votes (also on places, with suggestions), checkboxes, dropdowns, ratings, text and yes / no. Link a question to the whole poll or to meetings, pick who may answer, and drag to reorder. 🔒 = only you see the answers.": "Ein kurzes Formular für diese Runde: Abstimmungen (auch über Orte, mit Vorschlägen), Kontrollkästchen, Auswahllisten, Bewertungen, Text und Ja / Nein. Verknüpfe eine Frage mit der ganzen Umfrage oder mit Terminen, wähle, wer antworten darf, und ziehe sie in die richtige Reihenfolge. 🔒 = nur du siehst die Antworten.",
 "Questions from the organiser, answered separately from your availability. 🔒 = only the organiser sees the answers.": "Fragen der Organisation, unabhängig von deiner Verfügbarkeit beantwortet. 🔒 = nur die Organisation sieht die Antworten.",
 "Multiple choice": "Einfachauswahl",
@@ -15304,6 +15329,7 @@ function germanText(){ return {
 "Your own marks are cleared; Quick fill stays": "Deine eigenen Markierungen sind gelöscht, Schnell ausfüllen bleibt",
 "Remove all Quick fill": "Schnell ausfüllen ganz entfernen",
 "Invalid quick fill": "Ungültiges Schnell ausfüllen",
+"Change answer": "Antwort ändern",
 "Change avatar": "Avatar ändern",
 "Only invited people can answer": "Nur eingeladene Personen können antworten",
 "Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.": "Nur Personen, die du im Tab <b>Personen</b> hinzugefügt hast, können antworten. Sie melden sich mit der E-Mail-Adresse an, die du eingetragen hast (sie bekommen einen 6-stelligen Code per E-Mail), so kann niemand sonst in ihrem Namen antworten.",

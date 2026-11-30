@@ -16,6 +16,7 @@ test('questions tab: by person, filters', async ({ browser, baseURL }) => {
     questions: [
       { type: 'radio', label: 'Starter', options: [{ label: 'Soup' }, { label: 'Salad' }], link: { to: 'meetings', ids: ['mtgA'] } },
       { type: 'yesno', label: 'Coming by car?', link: { to: 'poll' } },
+      { type: 'yesno', label: 'Already decided', closed: true, link: { to: 'poll' } },
       { type: 'signup', label: 'Who brings what', options: [{ label: 'Grill' }, { label: 'Drinks', slots: 2 }], link: { to: 'poll' } }] } });
   expect(put.status()).toBe(200);
   const q = (await (await owner.request.get(`/api/polls/${id}`)).json()).instance.questions.find((x) => x.type === 'signup');
@@ -43,9 +44,9 @@ test('questions tab: by person, filters', async ({ browser, baseURL }) => {
   await expect(list.locator('[data-qsec]').first()).toContainText('Unassigned');
   await expect(list.locator('.qtk-r', { hasText: 'Drinks' })).toContainText('2 left');
   await expect(list.locator('[data-qsec]', { hasText: 'You' })).toBeVisible();
-  await expect(list.locator('[data-qsec]', { hasText: 'Other questions' })).toContainText('2');
+  await expect(list.locator('[data-qsec]', { hasText: 'Other questions' })).toContainText('3');
 
-  // Compact view is in the bar (Results) and works there.
+  // Compact view is in the bar (a closed question shows its result) and works there.
   await bar.locator('[data-qfold]').click();
   await expect(bar.locator('[data-qfold]')).toHaveAttribute('aria-pressed', 'true');
   await bar.locator('[data-qfold]').click();

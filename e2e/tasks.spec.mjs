@@ -59,7 +59,8 @@ for (const lang of ['en', 'de']) {
     await expect(drinks.locator('.tk-p', { hasText: 'Gus' }).locator('.tk-by')).toBeVisible();
 
     // Assign while editing: a new item, given to Gus in the editor, is his once the list is saved.
-    await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('[data-qedit]').first().click();
+    await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('.qmore > summary').first().click();
+    await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('.qmore [data-qedit]').first().click();
     await expect(op.locator('#qeForm [data-qeas]').nth(1)).toHaveClass(/has/); // Drinks: Gus already
     await op.locator('#qeForm [data-qeoadd=""]').click();
     await op.locator('#qeForm [data-qeo]').nth(2).fill('Ice');

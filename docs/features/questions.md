@@ -14,8 +14,17 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   availability: `GET|PUT|DELETE /api/polls/:id/instances/:iid/form` (`fid` + `x-form-key`, or `rid` of their availability answer; accounts by
   session). `GET /api/polls/:id` sends `form = { added, rows }` (rows filtered by `extraFor`, same visibility as answers). Old 0022 shapes are
   normalised by `normQ`; `responses.extra` is no longer used.
-  Page: the **Questions** tab only (`renderQuestions`): **Fill in** (own Send bar, guests give a name) and **Results** (bars, rating averages,
-  text lists, compact view), organiser editor inline (`qEditor`, popup fields `qDd` for type / applies to / who; `qeRead` then `qeRerender`),
+  Page: the **Questions** tab only (`renderQuestions`), no Fill in / Results switch: each question shows what fits (`qMode(q)`):
+  - **form** (nothing sent yet, or being changed): controls without counts; guests give a name above the list.
+  - **result** (sent, closed, another date's window is over, or for other people): strip "You: …" with a pen (`.qmine`, `data-qchg` = Change answer, only when
+    it can be changed), then bars, rating averages or text lists. Answers I may not see: strip only. Change shows Update and Cancel (`data-qchgx`, `qUndoOne`:
+    only this question goes back, other unsent answers stay).
+  - **live** (organisers, `isAdmin`; to-do lists): controls and everyone's answers together, always. Organisers still use Send / Update.
+  Only **sent** answers count: `P.form.sent` (copy of `extra` from `loadForm` / `qSend` / `qTaskAct`), `P.form.chg` = questions being changed. A question with an
+  unsent change (also from a meeting card) is a form. `qSend` reloads the poll before the row flips, so the result includes the new answer. The Send bar shows
+  only while something is unsent; "Remove my answers" is next to "Answering as". Counts before answering are only hidden on the page (meeting cards show them).
+  The organiser's Edit question is in ⋯ (the pen is Change answer). Test: `e2e/question-merged.spec.mjs`.
+  Also in the tab: compact view, organiser editor inline (`qEditor`, popup fields `qDd` for type / applies to / who; `qeRead` then `qeRerender`),
   ⋯ menu and drag (`data-qgrip`) to reorder.
   **Questionnaires**: items `{ type: 'group', label, icon, help, link, who }` in the same list; a question joins one with `grp` and takes its
   `link` / `who` (resolved in `questionsOf`) unless `own: true`. `GET` sends `instance.groups`; the page saves `[...groups, ...questions]`
@@ -54,13 +63,13 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   only one. Questionnaires stay whole, as their own card after their section; live to-do lists not about one meeting are sections of their own after
   everything (`qTkOwn`, `qTkSec`, key `t_<qid>`). Rows keep the organiser's order and don't move when answered.
   **State is on the row** (`qRow` with `qState(q)` → live / upcoming / closed): ✓ and `You: …` (answered), clock and "Opens {when}" (upcoming, folded until
-  tapped), lock and `closed`. Headers show "n to answer" (amber) or ✓ in Fill in, else the count.
-  Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`). Default fold (`qSecDef`): nothing left to
-  answer or still to open (Fill in) / all closed (Results); worked out once per round and view (`P.qsecDef`), so answering the last question doesn't
-  fold its section. Inside, in Fill in (and Results → Compact: in the tab header, with to-do lists a chip in the filter bar) one row is open at a time (`P.qopen`, starts at the first unanswered,
-  `qShow(id)` opens one); Results start all open (`P.qshut`). Under an open row in Fill in
-  (`qNextBtn`): **Send and next** / Send (`qSend`, then the next unanswered), or **Next** without sending while a required question elsewhere is still empty.
-  Counts show while answering, as on meeting cards. Reordering (drag, arrow keys, ⋯ Move up / down: `qMoveBy`, `qGroupMoveBy`) stays within a section
+  tapped), lock and `closed`. Headers show "n to answer" (amber) or ✓ (for organisers: of the questions meant for them, `qForMe`), else the count.
+  Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`). Default fold (`qSecDef`): everything in it is closed or
+  still to open; worked out once per round (`P.qsecDef`). Forms and live rows (and every row in Compact: in the tab header, with to-do lists a chip in the
+  filter bar) open one at a time (`P.qopen`, starts at the first unanswered, `qShow(id)` opens one); results start all open (`P.qshut`). Under an open form
+  or live row (`qNextBtn`): **Send and next** / Send (`qSend`, then the next unanswered; the answered row stays open with its result), or **Next** without
+  sending while a required question elsewhere is still empty.
+  Reordering (drag, arrow keys, ⋯ Move up / down: `qMoveBy`, `qGroupMoveBy`) stays within a section
   (`qZone`) and never changes a link. The New poll page (`d.draft`) keeps the flat cards (`qCard`). Tests: `e2e/poll-sections.spec.mjs`, `e2e/question-sections.spec.mjs`.
   **By person + filters** (page only, only with to-do lists): the filter button (`data-qgshow`, `P.qgshow`; also shown pressed while a filter is on, tapping
   it again clears them) opens `qGrpBar`: **By person** (`data-qgrp`, when the rows are visible; `qByPerson`: to-do items as rows `.qtk-r` under
