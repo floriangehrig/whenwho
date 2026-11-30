@@ -26,8 +26,10 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   `sendAllMeetings`; text parts in `src/meeting-mail.js`): the meeting's open questions (`meetingQuestions`: linked to it, or asked
   before each meeting; not closed) as a call to action (`questionCta`: up to 5 labels, "(required)", "… and N more"), whose
   **Answer the questions** button (`?p=<id>&tab=meetings`) replaces Open poll. Below it `sendMail` (`pitch: 'full'`) adds the app card
-  (notifications.md → App card). The .ics makes these BCC emails, so recipients are grouped by card, one email per group; the organiser (To)
-  gets a copy, later groups of one go straight to that person.
+  (notifications.md → App card). An .ics can't go through
+  Resend's batch API: one group (by card; the organiser's if they're a recipient, else the biggest) goes as BCC with the organiser in To (their one
+  copy), everyone else gets a message each. More than `MAIL_SINGLES` (20) of those: one BCC to all, without the card. `sendInvite` mails account
+  holders at their account's address (not if the answer's address was removed); `sendEmail` retries Resend's per-second limit.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
   On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled row (plain while the "Meeting set" bar
   `tellBar` shows its own); calendar icons and ⓘ sit in the view row above (`.msec-h`). A meeting still to come and not emailed yet has a labelled,

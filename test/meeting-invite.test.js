@@ -147,6 +147,64 @@ describe('meeting invite emails', () => {
     expect(mine[0].html).toContain('guide=push');
   });
 
+  it('gives the organiser one email when several groups have more than one person', async () => {
+    const x = await setupAll(), base = `/api/polls/${x.p.id}`;
+    const second = await signIn(undefined, 'Mona');
+    await answerAs(second, x.p, allDays(x.p), { email: second.email });
+    await answerAsGuest(x.p, 'Gus', allDays(x.p), { email: 'gus@example.com' });
+    const all = [x.member.email, second.email, 'gina@example.com', 'gus@example.com', x.pushed.email];
+    const people = await api(`${base}/participants`, { as: x.owner });
+    const ids = (people.data.participants || people.data).filter((y) => y.name !== 'Owner').map((y) => y.id);
+    const check = (mails, want) => {
+      for (const e of want) expect(mails.filter((m) => rcpt(m).includes(e)).length, e).toBe(1);
+      for (const m of mails) { expect(m.to.length).toBe(1); if (want.includes(m.to[0]) && m.to[0] !== x.owner.email) expect(m.bcc || []).toEqual([]); }
+    };
+    const mails = catchMail();
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).data.sent).toBe(5);
+    check(mails, [...all, x.owner.email]);
+    mails.length = 0;
+    expect((await send(`${base}/meetings/send`, x.owner, { ids })).data.sent).toBe(5);
+    check(mails, [...all, x.owner.email]);
+    // The organiser is a recipient too.
+    vi.restoreAllMocks();
+    await answerAs(x.owner, x.p, allDays(x.p), { email: x.owner.email });
+    const again = catchMail();
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).data.sent).toBe(6);
+    check(again, [...all, x.owner.email]);
+  });
+
+  it('gives the organiser one email when their answer has another address than their account', async () => {
+    const x = await setupAll();
+    await answerAs(x.owner, x.p, allDays(x.p), {});
+    await env.DB.prepare("UPDATE responses SET email = 'alias@example.com' WHERE participant_id IN (SELECT id FROM participants WHERE user_id = ?)").bind(x.owner.id).run();
+    const mails = catchMail();
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).data.sent).toBe(4);
+    expect(mails.filter((m) => rcpt(m).includes(x.owner.email)).length).toBe(1);
+    expect(find(mails, 'alias@example.com')).toBeUndefined();
+  });
+
+  it('falls back to one email without a card when too many people would need their own', async () => {
+    const x = await setupAll();
+    await answerAs(x.owner, x.p, allDays(x.p), { email: x.owner.email });
+    for (let i = 0; i < 21; i++) await answerAsGuest(x.p, 'G' + i, allDays(x.p), { email: `g${i}@example.com` });
+    const mails = catchMail();
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).data.sent).toBe(25);
+    expect(mails.length).toBe(1);
+    expect(rcpt(mails[0]).length).toBe(25);
+    expect(mails[0].html + mails[0].text).not.toMatch(/guide=|<!--pitch/);
+  });
+
+  it('tries again when Resend says too many requests, without sending anyone two', async () => {
+    const x = await setupAll(), mails = [];
+    let n = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init) => {
+      if (n++ === 1) return new Response(JSON.stringify({ name: 'rate_limit_exceeded' }), { status: 429 });
+      mails.push(JSON.parse(init.body)); return new Response('{}');
+    });
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).status).toBe(200);
+    for (const e of [x.member.email, 'gina@example.com', x.pushed.email, x.owner.email]) expect(mails.filter((m) => rcpt(m).includes(e)).length, e).toBe(1);
+  });
+
   it('offers accounts nothing on a site without push', async () => {
     const x = await setupAll(), mails = catchMail();
     await send(`${x.base}/meetings/${x.m.id}/send`, x.owner, {}, { VAPID_PRIVATE_KEY: '' });

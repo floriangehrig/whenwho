@@ -3536,13 +3536,20 @@ async function sendEmail(env, m) {
     ...unsubHeaders(m.unsub),
     ...(m.attachments ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: b64(a.content) })) } : {}),
   };
-  const r = await fetch((env.RESEND_API_URL || 'https://api.resend.com') + '/emails', {
+  const post = () => fetch((env.RESEND_API_URL || 'https://api.resend.com') + '/emails', {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  let r = await post(), detail = '';
+  // Several in a row can hit Resend's per-second limit: wait and try again, so a run doesn't stop halfway (resending it = double emails).
+  for (let n = 0; !r.ok; n++) {
+    detail = await r.text().catch(() => '');
+    if (n >= 2 || r.status !== 429 || !detail.includes('rate_limit_exceeded')) break;
+    await new Promise((ok) => setTimeout(ok, 1100));
+    r = await post();
+  }
   if (r.ok) return;
-  const detail = await r.text().catch(() => '');
   console.error('resend', r.status, detail.slice(0, 300));
   if (r.status === 429) throw new HttpError(503, 'The site’s email limit is reached for now. Try again later (or tomorrow).');
   throw new HttpError(502, 'The email couldn’t be sent. Try again later.');
@@ -3698,6 +3705,7 @@ async function mailQuota(env, poll, count) {
   if (used + count > max) throw new HttpError(429, `Daily email limit reached (${max} recipients). Try again tomorrow.`);
   await env.DB.prepare('INSERT INTO mail_log (user_id, n, at) VALUES (?, ?, ?)').bind(key, count, now()).run();
 }
+const MAIL_SINGLES = 20; // most people who get a message of their own in an email with an attachment (sendMail)
 const ownerOf = (env, poll) => poll.owner_id ? env.DB.prepare('SELECT name, email FROM users WHERE id = ?').bind(poll.owner_id).first() : null;
 // `html` (optional): the email's own body HTML (already escaped); without it the text is shown with an Open poll button on top.
 // `links` (optional, Map email -> personal link, see personalLinks): those people get a message of their own in which the
@@ -3727,22 +3735,23 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
   const unsub = reply || env.CONTACT_EMAIL || '';
   const base = { fromName: sender, subject, ...(reply ? { replyTo: reply } : {}), unsub };
   // Emails with an attachment (.ics) can't go through the batch API: those still go as BCC, max 50 recipients per message.
-  // One body per BCC group, so people are grouped by the app card they get. The organiser (To) gets a copy; a later group of one goes straight to that person.
+  // One body per message, so people are grouped by the app card they get. Only one group goes as BCC, with the organiser in To (their
+  // copy); the others get a message each, since a second BCC message would reach the organiser twice. Too many for that: one BCC, no card.
   if (attachments) {
     const owner = (ownerMail || env.MAIL_FROM).toLowerCase(), groups = new Map();
     for (const e of list) { const k = audOf(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
-    // The organiser's own card first when they're a recipient, so the copy they get is theirs.
-    const order = [...groups.values()].sort((x, y) => y.includes(owner) - x.includes(owner));
-    let sent = 0;
-    for (const group of order) {
-      for (let i = 0; i < group.length; i += 49) {
-        const part = group.slice(i, i + 49), rest = part.filter((e) => e !== owner);
-        const direct = sent > 0 && part.length === 1;
-        await sendEmail(env, { ...base, to: [direct ? part[0] : owner], bcc: direct ? [] : rest, ...put(html, text, part[0]), attachments });
-        sent += part.length;
-      }
+    // The organiser's own group is the BCC one when they're a recipient, so the copy they get has their card; else the biggest.
+    const [main = [], ...others] = [...groups.values()].sort((x, y) => y.includes(owner) - x.includes(owner) || y.length - x.length);
+    const single = others.flat(), mixed = single.length > MAIL_SINGLES;
+    const bcc = (mixed ? list : main).filter((e) => e !== owner);
+    const body = mixed ? { html: html.replace(PITCH_SLOT, ''), text } : put(html, text, main[0]);
+    // Resend takes 50 recipients per message; MAIL_PER_DAY keeps real lists to one message.
+    if (list.length) for (let i = 0; i === 0 || i < bcc.length; i += 49) {
+      const part = bcc.slice(i, i + 49), alone = i > 0 && part.length === 1; // the 50th of 50: straight to them
+      await sendEmail(env, { ...base, to: [alone ? part[0] : owner], bcc: alone ? [] : part, ...body, attachments });
     }
-    return sent;
+    if (!mixed) for (const e of single) await sendEmail(env, { ...base, to: [e], ...put(html, text, e), attachments });
+    return list.length;
   }
   // Everything else: one message per person (their own To, personal link when they have one) in Resend batch calls,
   // since mass BCC mail lands in spam more often. The organiser gets one copy with the plain link.
@@ -3812,7 +3821,9 @@ async function sendInvite(request, env, url, id, iid, mid) {
   const mt = meetings.find((x) => x.id === mid);
   if (!mt) throw new HttpError(404, 'Meeting not found');
   if (mt.proposed) throw new HttpError(400, 'Confirm this meeting before sending it');
-  const { results } = await env.DB.prepare('SELECT id, name, email FROM responses WHERE instance_id = ?').bind(iid).all();
+  const { results } = await env.DB.prepare(`SELECT r.id, r.name, CASE WHEN r.email != '' THEN COALESCE(u.email, r.email) ELSE '' END AS email FROM responses r
+    LEFT JOIN participants p ON p.id = r.participant_id LEFT JOIN users u ON u.id = p.user_id WHERE r.instance_id = ?`).bind(iid).all();
+  // Account holders get it at their account's address, like everywhere else: an older address in the answer would be a second copy.
   const invited = mt.participants === 'all' ? results : results.filter((r) => mt.participants.some((p) => p.id === r.id));
   const withMail = invited.filter((r) => r.email);
   if (!withMail.length) throw new HttpError(400, 'None of the invited people left an email address');
