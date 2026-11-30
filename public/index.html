@@ -1354,6 +1354,7 @@
   .mb-acts .qb:disabled{opacity:.4;pointer-events:none}
   .mb-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;align-items:start}
   .mb-f .ifld>textarea{min-height:40px;height:40px;max-height:160px;resize:none;overflow-y:hidden;line-height:1.45;padding-top:9px;padding-bottom:9px}
+  .mb-title{grid-column:1/-1}
   .mb-move{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px;position:relative} .mb-move>.tip{position:static} /* bubble lines up with the row, so it stays on screen */
   .mb-ml{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted)} .mb-ml svg{width:16px;height:16px}
   .mb-stepper{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);overflow:hidden}
@@ -1365,6 +1366,7 @@
   .meet.chg{border-color:color-mix(in srgb,var(--accent) 70%,var(--line));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
   .meet.chg-when .mtile{background:var(--accent);color:#fff;box-shadow:none}
   .meet.chg-when .tm,.meet.chg-loc .mloc{color:var(--accent-ink);font-weight:650}
+  .meet.chg-title .mtitle{color:var(--accent-ink)}
   .meet.chg-desc .mnotes{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
   .meet.bad{border-color:color-mix(in srgb,var(--no) 60%,var(--line));box-shadow:0 0 0 2px color-mix(in srgb,var(--no) 15%,transparent)}
   .mwarn{font-size:12.5px;font-weight:600;color:var(--no)}
@@ -8112,8 +8114,8 @@ function renderMeetings(listOnly){
     const acts=full=>sel?'':d.isAdmin?`<span class="macts">${chatRefBtn('m:'+m.id)}${full&&!edit?qb('data-mdesc',m.id,'edit',t('Edit: place, description, questions, answers')):''}${more(full)}</span>`
       :`<span class="macts">${chatRefBtn('m:'+m.id)}${full?sendB:''}${shareB}${calB}</span>`;
     const tm=`<span class="tm">${ICON.clock}<span>${m.allDay?allDayText(m):`${hh(m.start)}–${hh(m.end)}`}</span></span>`;
-    // Compact: date, time and place plus the icon buttons; no title or description.
-    if(fold) return `<div class="meet${m.proposed?' prop':''}${on?' sel':''}${chc}" data-mtg="${m.id}"${sel?` data-mpick="${m.id}" role="checkbox" aria-checked="${!!on}" tabindex="0"`:''}>${sel?`<input type="checkbox" class="mchk" tabindex="-1" aria-hidden="true"${on?' checked':''}>`:''}${dateTile(m)}<div class="mbody"><div class="mhead"><div class="mmeta">${tm}${where}</div>${acts(false)}</div></div></div>`;
+    // Compact: date, time and place plus the icon buttons; no title (unless a batch edit is changing it) or description.
+    if(fold) return `<div class="meet${m.proposed?' prop':''}${on?' sel':''}${chc}" data-mtg="${m.id}"${sel?` data-mpick="${m.id}" role="checkbox" aria-checked="${!!on}" tabindex="0"`:''}>${sel?`<input type="checkbox" class="mchk" tabindex="-1" aria-hidden="true"${on?' checked':''}>`:''}${dateTile(m)}<div class="mbody">${ch&&ch.has('title')?`<div class="mtitle">${esc(m.title||d.poll.title)}</div>`:''}<div class="mhead"><div class="mmeta">${tm}${where}</div>${acts(false)}</div></div></div>`;
     return `<div class="meet${m.proposed?' prop':''}${on?' sel':''}${chc}" data-mtg="${m.id}"${sel?` data-mpick="${m.id}" role="checkbox" aria-checked="${!!on}" tabindex="0"`:''}>
       ${sel?`<input type="checkbox" class="mchk" tabindex="-1" aria-hidden="true"${on?' checked':''}>`:''}${dateTile(m)}
       <div class="mbody"><div class="mhead"><div class="mtitle">${esc(m.title||d.poll.title)}</div>${acts(true)}</div>
@@ -9527,7 +9529,7 @@ async function sendMailAll(btn){
     toast(t('Meetings sent to {n}',{n:plural(r.sent,t('person'),t('people'))})+(r.missing&&r.missing.length?' '+t('No email for {names}.',{names:r.missing.join(', ')}):'')); }
   catch(ex){ toast(ex.message); btn.disabled=false; }
 }
-// Batch tools for the selected meetings (select mode): location, description, move, delete.
+// Batch tools for the selected meetings (select mode): title, location, description, move, delete.
 // The cards below preview every pending change while you type; Update saves them and clears the fields; select mode stays until the Select icon is clicked again.
 function batchPanel(ms,n){
   const S=ms.filter(m=>P.msel.has(m.id)), same=f=>S.length&&S.every(m=>(m[f]||'')===(S[0][f]||''))?S[0][f]||'':'';
@@ -9535,12 +9537,13 @@ function batchPanel(ms,n){
   const step=(d,lb)=>`<button type="button" class="qb mb-step" data-mbstep="${d}" title="${lb}" aria-label="${lb}">${d<0?'−':'+'}</button>`;
   return `<div class="mbatch mb2">
     <div class="mb-f">
+      <label class="ifld mb-title">${ICON.edit}<input type="text" id="mb_title" maxlength="120" autocomplete="off" placeholder="${t('Title')}" aria-label="${t('Title')}" title="${t('Title')}" value="${esc(b.title??same('title'))}"></label>
       <div class="ifld locbox mb-loc">${ICON.pin}<input type="text" id="mb_loc" maxlength="200" autocomplete="off" placeholder="${t('Location')}" aria-label="${t('Location')}" title="${t('Location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="mb_loc_sug" value="${esc(b.loc??same('location'))}"><div class="locsug" id="mb_loc_sug" role="listbox" hidden></div></div>
       <label class="ifld mb-desc">${ICON.note}<textarea id="mb_desc" maxlength="1000" rows="1" placeholder="${t('Description')}" aria-label="${t('Description')}" title="${t('Description')}">${esc(b.desc??same('note'))}</textarea></label>
       <div class="mb-move"><span class="mb-ml">${ICON.clock}<span>${t('Move')}</span></span>
         <span class="mb-stepper">${step(-1,t('Move earlier'))}<input type="number" id="mb_n" step="1" min="-365" max="365" value="${esc(b.n??'')}" placeholder="0" inputmode="numeric" aria-label="${t('Move by')}">${step(1,t('Move later'))}</span>
         <div class="seg iseg mb-u" role="group" aria-label="${t('Unit')}"><button type="button" data-mbu="d" class="${u==='d'?'on':''}" aria-pressed="${u==='d'}">${t('days')}</button><button type="button" data-mbu="h" class="${u==='h'?'on':''}" aria-pressed="${u==='h'}">${t('hours')}</button></div>
-        ${tip(t('The selected meetings below show the changes as you type. An empty location or description clears it (extra descriptions stay). Minus moves earlier.'))}</div>
+        ${tip(t('The selected meetings below show the changes as you type. An empty title shows the poll’s title; an empty location or description clears it (extra descriptions stay). Minus moves earlier.'))}</div>
     </div></div>`;
 }
 // Sticky bar under the list in select mode: all · count · delete / cancel / update.
@@ -9558,10 +9561,11 @@ function batchBar(ms,n){
     </div>`;
 }
 // Pending batch edit applied to the meetings (used for the live preview and by Update, so both agree).
-// changed: id → fields changed ('loc','desc','when'); bad: ids that would run past midnight; ad: all-day ones an hour move skips.
+// changed: id → fields changed ('title','loc','desc','when'); bad: ids that would run past midnight; ad: all-day ones an hour move skips.
 function batchApply(ms,S,b){
   b=b||{}; let list=ms; const changed=new Map(), bad=new Set(), mark=(id,f)=>{ if(!changed.has(id)) changed.set(id,new Set()); changed.get(id).add(f); };
   const set=(key,field,v)=>{ list=list.map(m=>{ if(!S.has(m.id)||(m[field]||'')===v) return m; mark(m.id,key); return {...m,[field]:v}; }); };
+  if(b.title!==undefined) set('title','title',String(b.title).trim());
   if(b.loc!==undefined) set('loc','location',String(b.loc).trim());
   if(b.desc!==undefined) set('desc','note',String(b.desc).trim());
   const u=b.u==='h'?'h':'d', raw=String(b.n??'').trim(), k=raw===''?0:+raw; let err='', ad=0;
@@ -9632,7 +9636,7 @@ document.addEventListener('keydown',e=>{ const c=e.target.closest&&e.target.clos
 let batchTimer=0;
 function batchPreview(ms=120){ clearTimeout(batchTimer); batchTimer=setTimeout(()=>{ if(P.msel) renderMeetings(true); },ms); }
 const growTa=ta=>{ ta.style.height='auto'; const h=ta.scrollHeight+2; ta.style.height=Math.min(h,160)+'px'; ta.style.overflowY=h>160?'auto':'hidden'; };
-document.addEventListener('input',e=>{ const f={mb_loc:'loc',mb_desc:'desc',mb_n:'n'}[e.target.id]; if(f){ (P.mbatch||(P.mbatch={}))[f]=e.target.value; if(f==='desc') growTa(e.target); batchPreview(); }
+document.addEventListener('input',e=>{ const f={mb_title:'title',mb_loc:'loc',mb_desc:'desc',mb_n:'n'}[e.target.id]; if(f){ (P.mbatch||(P.mbatch={}))[f]=e.target.value; if(f==='desc') growTa(e.target); batchPreview(); }
   const g={mm_extra:'extra',mm_msg:'msg'}[e.target.id]; if(g&&P.mmail) P.mmail[g]=e.target.value; });
 // Inline editor for a meeting (✎ on its card): tabs Details (place, description, this date only) · Questions (this meeting's
 // questions, edited in place, + Ask) · From the answers. id '*' = every scheduled meeting of this round (description only).
@@ -15166,7 +15170,7 @@ function germanText(){ return {
 "{n} of {total}": "{n} von {total}",
 "{n} changed": "{n} geändert",
 "Would run past midnight": "Würde über Mitternacht gehen",
-"The selected meetings below show the changes as you type. An empty location or description clears it (extra descriptions stay). Minus moves earlier.": "Die ausgewählten Termine unten zeigen die Änderungen schon beim Tippen. Ein leerer Ort oder eine leere Beschreibung löscht sie (Zusatzbeschreibungen bleiben). Minus verschiebt nach vorne.",
+"The selected meetings below show the changes as you type. An empty title shows the poll’s title; an empty location or description clears it (extra descriptions stay). Minus moves earlier.": "Die ausgewählten Termine unten zeigen die Änderungen schon beim Tippen. Ein leerer Titel zeigt den Titel der Umfrage; ein leerer Ort oder eine leere Beschreibung löscht sie (Zusatzbeschreibungen bleiben). Minus verschiebt nach vorne.",
 "Change": "Ändern",
 "Change icon": "Symbol ändern",
 "Change it any time, then press <b>Update</b>.": "Ändere sie jederzeit und tippe dann auf <b>Aktualisieren</b>.",

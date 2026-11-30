@@ -8,6 +8,9 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   (`descEditor`, `P.mdesc`), tabs (`P.mtab`, switched in place so typed text stays): **Details** (place, description, this date only; ＋ Add place
   opens it; below them **From the answers** folds open, `#minc`, `P.mincOpen`) · **Questions** (`qMeetManage`). Save / Cancel save Details and
   From the answers; hidden while a question is edited.
+- **Multi-edit** (Select icon `data-mselect`, `P.msel` picked ids, `P.mbatch` pending edit; organisers): `batchPanel` sets title, location and
+  description or moves the picked meetings / vote options; `batchApply` feeds both the live preview on the cards and Update (`runBatch`).
+  Fields nobody typed in change nothing; an emptied title falls back to the poll's title. Compact cards show the title only while it is being changed.
 - **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's From the answers and
   Plan new → Details' (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) **From the answers** (`incPicker(inc, mid)` / `incRead(box)`) picks
   `{ who, comments, qs: [{ id, each }], noLink }` (who's coming at its time, answer comments, questions as Summary | Per person; `noLink` leaves
