@@ -26,6 +26,9 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   (notifications.md → App card). The .ics makes these BCC emails, so recipients are grouped by card, one email per group; the organiser (To)
   gets a copy, later groups of one go straight to that person.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
+  On the page (managers, email on): **Email all meetings** (`data-mailall`, `.mmailb`) is a filled button in the Scheduled header, full width on phones
+  (plain while the "Meeting set" bar `tellBar` shows its own). A meeting still to come and not emailed yet has a highlighted **Email invite** on its card
+  (`sendNew`, icon only on phones); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`
