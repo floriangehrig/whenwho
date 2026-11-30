@@ -6,6 +6,9 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 const pollOf = (u) => { try { return new URL(u).searchParams.get('p'); } catch (e) { return null; } };
 
+// Safari (and every browser on iPhone / iPad) revokes the subscription when a push shows no notification, even with the page open.
+const WEBKIT = /AppleWebKit/.test(self.navigator.userAgent) && !/Chrome|Chromium|Android/.test(self.navigator.userAgent);
+
 // App icon badge (iPhone / iPad Home Screen apps, installed desktop apps): unread chat messages + open to-dos, asked from
 // GET /api/me/badge after every push (the session cookie goes along); the number in the push (unread chat only) is the fallback.
 async function setBadge(fallback) {
@@ -19,22 +22,25 @@ async function setBadge(fallback) {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'when-who', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil((async () => {
-    await setBadge(d.badge);
+  // The badge runs next to the notification, so a slow answer never holds the notification back.
+  e.waitUntil(Promise.all([setBadge(d.badge), (async () => {
+    let seen = false;
     if (d.poll && d.kind !== 'test') {
       const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       const here = wins.filter((w) => pollOf(w.url) === d.poll);
       here.forEach((w) => w.postMessage(d.kind === 'chat' ? { type: 'chat', poll: d.poll } : { type: 'event', poll: d.poll, kind: d.kind }));
       // Someone is looking at this poll right now: the page shows the message / answer itself.
-      if (here.some((w) => w.focused && w.visibilityState === 'visible')) return;
+      seen = here.some((w) => w.focused && w.visibilityState === 'visible');
+      if (seen && !WEBKIT) return;
     }
     const who = d.name ? (d.av ? d.av + ' ' : '') + d.name : '';
     await self.registration.showNotification(d.title || 'when-who', {
       body: who ? who + ': ' + (d.body || '') : d.body || '',
       tag: d.tag || undefined, renotify: !!d.tag, icon: d.icon || '/apple-touch-icon.png', badge: '/apple-touch-icon.png',
-      timestamp: d.at ? Date.parse(d.at) : Date.now(), data: { url: d.url || '/', poll: d.poll || null, kind: d.kind || '' },
+      timestamp: d.at ? Date.parse(d.at) : Date.now(), data: { url: d.url || '/', poll: d.poll || null, kind: d.kind || '' }, ...(seen ? { silent: true } : {}),
     });
-  })());
+    if (seen) (await self.registration.getNotifications()).filter((n) => d.tag && n.tag === d.tag).forEach((n) => n.close());
+  })()]));
 });
 
 self.addEventListener('notificationclick', (e) => {

@@ -41,10 +41,12 @@ Uses `GET /api/me/todo`, `GET /api/me/upcoming`, `GET /api/me/polls`, `GET /api/
 `GET|POST /api/polls/:id/chat` and the calendar's existing sources.
 
 ## App icon badge
-The page sets it with `navigator.setAppBadge` (`appBadge`: unread messages + `ME.todo` items) whenever polls, chats or To do load.
+The installed page sets it with `navigator.setAppBadge` to the number from `GET /api/me/badge` (`badgeSync`): when its own counts change (`appBadge`)
+and when the app is opened or left. A failed request leaves the number alone. iPhone only shows it with notifications and Badges allowed in Settings.
 `public/sw.js` asks `GET /api/me/badge` after every push (`setBadge`, the push's chat-only `badge` as fallback), so answers, votes, new
 questions and rounds update it too. Works for Home Screen apps on iPhone / iPad (iOS 16.4+, notifications allowed) and installed desktop
-apps (Chrome, Edge, Safari). Android Chrome has no badge API: Android launchers show a dot while a notification is unread.
+apps (Chrome, Edge, Safari). Safari revokes a subscription after pushes that show nothing, so `sw.js` always shows one there (silent and closed
+right away when that poll is on screen), and `pushResync` subscribes again when the browser dropped it. Android Chrome has no badge API: Android launchers show a dot while a notification is unread.
 
 ## Data
 No new tables. Page state: `HOME.view` (`inbox` | `polls` | `calendar`), `HOME.chat` (open preview). localStorage: `spotsnooze`
@@ -70,6 +72,7 @@ Tests: `test/home.test.js` (Worker: `mentions`, own reply-by dates in Upcoming, 
 - [x] An open poll I own with a reply-by date within 14 days shows "Replies close on your poll" in To do; its Remind opens the Remind dialog.
 - [x] A poll with an unread chat message shows in Chats; opening its preview shows the message and clears its unread count; a reply sent there appears in the poll's chat.
 - [x] Polls tab: List shows compact rows; Sort → Title A–Z reorders the list and is kept after a reload.
+- [x] Opening a poll page keeps open to-dos in the icon badge (`e2e/app-badge.spec.mjs`).
 - [x] `GET /api/me/badge` = unread chat messages + open to-dos; 401 when signed out.
 - [x] Calendar tab shows Month / Week / List (and 3 days on phones) with the filter panel; the Upcoming / Next up Calendar button opens the tab.
 - [x] No horizontal scrolling at 375 px; works in light and dark mode; German text fits.

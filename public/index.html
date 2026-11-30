@@ -11341,14 +11341,27 @@ function chatUnreadBadges(n){
   const a=$('chatat'); if(a) a.hidden=!(n&&ch&&ch.mentions);
   appBadge();
 }
-// App icon badge (installed app, iPhone Home Screen / Chrome): my unread chat messages across polls, the open poll's live.
+// App icon badge (installed app, iPhone Home Screen / Chrome): the number comes from GET /api/me/badge (unread chat messages + open
+// to-dos, the same as after a push), because this page rarely has both: to-dos only load on the home page. Asked when something counted
+// here changed, and when the app is opened or left (what happened in between, what I just answered).
+const BADGE={key:null,tm:0};
 function appBadge(){
-  if(!navigator.setAppBadge||!ME.user) return;
+  if(!navigator.setAppBadge||!ME.user||!pushStandalone()) return;
   const ch=P.data&&!P.data.draft&&P.data.chat, ids=new Set(); let n=0;
   [...(ME.polls||[]),...(ME.answered||[])].forEach(p=>{ if(ids.has(p.id)) return; ids.add(p.id); if(ch&&p.id===P.id) p.unread=ch.unread||0; n+=p.unread||0; });
-  n+=ME.todo?ME.todo.items.length:0; // + open to-dos, like GET /api/me/badge (the service worker's number after a push)
-  (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
+  const key=n+'|'+(ME.todo?ME.todo.items.length:'');
+  if(key===BADGE.key) return;
+  BADGE.key=key; clearTimeout(BADGE.tm); BADGE.tm=setTimeout(badgeSync,300);
 }
+async function badgeSync(){
+  if(!navigator.setAppBadge||!ME.user||!pushStandalone()) return;
+  clearTimeout(BADGE.tm);
+  try{
+    const r=await fetch('/api/me/badge',{credentials:'same-origin',keepalive:true}); if(!r.ok) return; // unknown: leave the number as it is
+    const {n}=await r.json(); await (n?navigator.setAppBadge(n):navigator.clearAppBadge());
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',badgeSync);
 function chatSetOpen(on,ref){
   const c=chatState();
   if(ref!==undefined) c.ref=ref||null;
@@ -11808,7 +11821,11 @@ async function pushResync(){
   try{
     const r=await pushReg(), key=b64uBytes(CONFIG.push);
     let sub=await r.pushManager.getSubscription();
-    if(!sub){ store.set('pushOn',false); return; }
+    if(!sub){ // the browser dropped it (Safari revokes after silent pushes): permission is still granted, so subscribe again
+      try{ sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}); }
+      catch(e){ store.set('pushOn',false); pushRedraw(); return; }
+      store.set('pushSync','');
+    }
     // The site's key changed: drop the old subscription and make a new one (permission is already granted).
     // Some browsers (Safari) only subscribe from a tap: then notifications show as off and the ask bar offers Turn on again.
     if(!pushSameKey(sub,key)){
