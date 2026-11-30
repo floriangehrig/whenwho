@@ -216,6 +216,60 @@ test('guest pitch: Android starts on its own steps; the installed app has no Hom
   await app.close();
 });
 
+test('icon saved from a poll: opens that poll, and the intro goes on at Create an account', async ({ browser, baseURL }) => {
+  const owner = await makePoll(browser, baseURL);
+  const size = { viewport: { width: 375, height: 667 } };
+  // In the browser the page points at a manifest that starts at this poll.
+  const ctx = await browser.newContext(size);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`/?p=${owner.id}`);
+  await expect(page.locator('#pitchdlg')).toBeVisible();
+  const href = await page.locator('link[rel=manifest]').getAttribute('href');
+  expect(href).toBe(`/api/manifest?p=${owner.id}`);
+  const start = (await (await page.request.get(href)).json()).start_url;
+  // The address the icon opens, in a normal browser: nothing special, and it cleans up.
+  await page.goto(start);
+  await expect(page.locator('#pitchdlg .pt-s').nth(0)).toBeVisible();
+  expect(new URL(page.url()).search).toBe(`?p=${owner.id}`);
+  expect(errors).toEqual([]);
+  await ctx.close();
+
+  // The installed app has its own storage: nothing carries over but that address.
+  const app = await browser.newContext(size);
+  await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  const ap = await app.newPage();
+  const appErrors = watchErrors(ap);
+  const dlg = ap.locator('#pitchdlg');
+  const onAccount = async () => {
+    await expect(dlg.locator('.pt-accs')).toBeVisible();
+    await expect(dlg.locator('#pt_signup')).toBeVisible();
+    await expect(dlg.locator('.pt-dots button').nth(3)).toHaveClass('on');
+    expect(new URL(ap.url()).search).toBe(`?p=${owner.id}`);
+  };
+  await ap.goto(start);
+  await onAccount();
+  await ap.reload();
+  await onAccount();
+  await dlg.getByRole('button', { name: 'Go to the poll' }).click();
+  await expect(ap.getByText('E2E pitch picnic').first()).toBeVisible();
+  // Another invite opened in the app starts from the beginning.
+  const other = await makePoll(browser, baseURL);
+  await ap.goto(`/?p=${other.id}`);
+  await expect(dlg.locator('.pt-s').nth(0)).toBeVisible();
+  expect(appErrors).toEqual([]);
+  await app.close();
+
+  // Signed in: the icon opens the home page, and one saved from a poll does too.
+  const mine = await owner.ctx.newPage();
+  await mine.goto(`/?p=${owner.id}`);
+  await expect(mine.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest');
+  await mine.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await mine.goto(start);
+  await expect.poll(() => new URL(mine.url()).search).toBe('');
+  await mine.close();
+});
+
 test('guest tour: Add to Home Screen comes right before Create an account, with the device guide on top', async ({ browser, baseURL }) => {
   test.setTimeout(90_000);
   const owner = await makePoll(browser, baseURL);

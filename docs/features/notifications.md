@@ -9,7 +9,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   (30) per message (Free plan limits). Payload `{ kind, title, name, body, url, tag, poll, at }`, encrypted with WebCrypto only (RFC 8291 aes128gcm,
   VAPID RFC 8292); 404/410 deletes the sub. Keys: `VAPID_PUBLIC_KEY` (var) + `VAPID_PRIVATE_KEY` (secret), made by `node scripts/vapid-keys.mjs`;
   without them `GET /api/config` sends `push: null` and the UI is hidden. Page: `public/sw.js` (service worker, the one extra script file: shows the
-  notification unless a focused tab is on that poll, tap opens `?p=<id>&chat=1`) and `public/manifest.webmanifest` (iPhone: push only from the
+  notification unless a focused tab is on that poll, tap opens `?p=<id>&chat=1`) and `public/manifest.webmanifest` (poll pages: `/api/manifest?p=`, see page-ux; iPhone: push only from the
   Home Screen app). `pushEnable` / `pushDisable` / `pushResync` (daily), ask bar at the top of the chat (`pushAskHtml`, ✕ = `pushAsk`, 30 days),
   🔔/🔕 mute in the chat header (`chatMuteBtn`), Account → Summary → Notifications (`pushSecDraw`, Send a test). Signing out unsubscribes.
   **Device guides** (`hsOpen('<topic>:<os>')`, dialog `#hsdlg`, classes `hs-*`; `hsDraw` / `hsShow` / `hsClick` can also draw into another element via `HS.host`, with `HS.embed` = no header, as in the guest pitch): topic `home` (Add to Home Screen / install as an app) or `push` (turn on

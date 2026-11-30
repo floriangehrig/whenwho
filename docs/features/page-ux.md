@@ -16,7 +16,11 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
   "I have an account" closes it and opens the app-bar sign-in). Skip, Esc, the backdrop, a swipe down or Go to the poll land on the poll;
   swipe left / right or ← → change pages (not while typing). `pitchAuto()` runs from `render()` before `tourAuto()` and opens it **once per page load** (`PITCH.tried`; back / forward cache too):
   signed out, not a draft, not in `myPolls`, also for guests who answered (page 1 then drops "Say when you're free"). Deep links (`?todo=`, `?chat`)
-  skip it for that load (`PITCH.deep`). Nothing is remembered; localStorage `pitch` = `"off"` keeps it away (tests). Closing it starts the guest tour (first time only) without its Welcome step
+  skip it for that load (`PITCH.deep`). **Saved from a poll, the icon opens that poll**: the inline head script points `link[rel=manifest]` at
+  `GET /api/manifest?p=` (`pollManifest`: the static manifest with `start_url` `/?p=<poll>&app=1` and `id` `/`; no keys, no poll data); boot puts the
+  plain manifest back for signed-in people. Running as the installed app, boot takes `app=1` off the address: guests get the intro on its **create
+  your account** page (`pitchResume()`, sessionStorage `fromIcon` = the poll, so a refresh does the same; another invite starts at page 1),
+  signed-in people go to the home page. Guest keys don't travel (an iPhone app has its own storage). Nothing else is remembered; localStorage `pitch` = `"off"` keeps it away (tests). Closing it starts the guest tour (first time only) without its Welcome step
   (`PITCH.after`, step `welcome:1`); I have an account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`) shows it
   again for signed-out guests. The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only.
   Reduced motion: no animations, demos show their end state. Tests: `e2e/pitch.spec.mjs` (`quiet()` sets `pitch` to `"off"` so other specs skip it).

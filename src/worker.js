@@ -72,7 +72,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-5vhI5tG9efxvtdguLDKGa7Fl+wITn5FBeNzzIynY7yI=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-tts6cq92ipgRC0kNhgr/7RowbT9mNq83wqRU5qtxcP4=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -126,6 +126,18 @@ async function placeSearch(url, ctx) {
   return res;
 }
 
+// GET /api/manifest?p=<poll>: the app manifest with a start page, so an icon saved from a poll opens that poll (the plain one opens the
+// home page). &app=1 tells the page it was opened from the icon. Only the address goes in: no poll data and no keys. Same `id`, so it
+// stays one app.
+async function pollManifest(env, url) {
+  const p = url.searchParams.get('p') || '';
+  if (!/^[\w-]{1,40}$/.test(p)) throw new HttpError(400, 'Invalid poll');
+  const r = await env.ASSETS.fetch(new Request(new URL('/manifest.webmanifest', url)));
+  if (!r.ok) throw new HttpError(404, 'Not found');
+  const body = { ...(await r.json()), id: '/', start_url: `/?p=${p}&app=1` };
+  return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'public, max-age=3600' } });
+}
+
 async function route(request, env, ctx, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api','polls',id,...]
   const m = request.method;
@@ -139,6 +151,7 @@ async function route(request, env, ctx, url) {
   const rl = parts[1] === 'places' ? env.RL_PLACES : m !== 'GET' && m !== 'HEAD' ? env.RL_WRITE : null;
   if (rl && !(await rl.limit({ key: clientIp(request) })).success) throw new HttpError(429, 'Too many requests. Wait a minute and try again.');
   if (parts[1] === 'places' && m === 'GET') return placeSearch(url, ctx); // before the session lookup: it runs on every keystroke
+  if (parts[1] === 'manifest' && !parts[2] && m === 'GET') return pollManifest(env, url); // the browser asks without cookies
   if (parts[1] === 'feeds' && parts[2] && !parts[3] && (m === 'GET' || m === 'HEAD')) return feedRoute(request, env, url, parts[2], FEED_HELPERS); // calendar apps: no cookies (src/feeds.js)
   if (!INTERNAL.has(request)) USERS.set(request, await getUser(env, cookies)); // MCP tool calls come with their user set (callApi)
   if (parts[1] === 'config' && m === 'GET') return json({ emailEnabled: emailEnabled(env), turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || '' : '', calProviders: calProviders(env), aiFill: !!env.AI, help: !!env.AI, personalLinks: !!env.LINK_KEY, push: pushOn(env) ? env.VAPID_PUBLIC_KEY : null, operator: env.OPERATOR_NAME || '', contact: env.CONTACT_EMAIL || '', address: env.OPERATOR_ADDRESS || '', phone: env.OPERATOR_PHONE || '', dpa: env.DPA_NAME || '', uploads: uploadsConfig(env) });

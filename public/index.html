@@ -16,6 +16,11 @@
   d.dataset.theme = saved==='dark'||saved==='light' ? saved : saved==='system'&&mq.matches ? 'dark' : 'light';
   mq.addEventListener&&mq.addEventListener('change',function(e){ var s=null; try{ s=JSON.parse(localStorage.getItem('theme')); }catch(x){}
     if(s==='system'){ d.dataset.theme=e.matches?'dark':'light'; document.dispatchEvent(new Event('themechange')); } });
+  // Saved to the Home Screen from a poll, the icon opens that poll (the plain manifest opens the home page). Set this early because browsers
+  // read the manifest while the page loads; boot puts the plain one back for signed-in people.
+  var p=new URLSearchParams(location.search).get('p');
+  if(p&&/^[\w-]{1,40}$/.test(p)&&navigator.standalone!==true&&!matchMedia('(display-mode: standalone)').matches)
+    document.querySelector('link[rel=manifest]').href='/api/manifest?p='+p;
 })();
 </script>
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -4313,6 +4318,9 @@ function pitchCta(s){
     <div class="pt-ctab">${HS.bip?`<button type="button" class="btn primary withic" data-hsinst>${ICON.download}<span>${t('Install now')}</span></button>`:''}<button type="button" class="btn${HS.bip?'':' primary'} withic" data-ptgo="n">${ICON.tap}<span>${t('Show me how')}</span></button></div>`;
   [...s.children].forEach((c,k)=>c.style.setProperty('--d',k));
 }
+// Opened from the icon saved during the intro (?app=1, the manifest's start page): the intro goes on where it stopped, at Create an account.
+// Kept for this window (sessionStorage), so a refresh in the app does the same; the address itself stays clean for sharing.
+const pitchResume=()=>{ try{ return pushStandalone()&&sessionStorage.getItem('fromIcon')===P.id; }catch(e){ return false; } };
 // Opens once per page load (PITCH.tried): on every refresh or return, also for guests who answered. localStorage `pitch` = 'off' keeps it away (tests).
 // Deep links (a reminder's To do, a chat notification) set PITCH.tried at boot: they lead somewhere already.
 function pitchAuto(){
@@ -4410,12 +4418,13 @@ function pitchOpen(auto){
     d.addEventListener('touchend',e=>{ if(sx==null) return; const c=e.changedTouches[0], dx=c.clientX-sx, dy=c.clientY-sy; sx=null;
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) pitchGo(PITCH.i+(dx<0?1:-1)); },{passive:true}); }
   Object.assign(PITCH,{auto:!!auto,i:0,next:null,os:''});
+  const at=auto&&pitchResume()?1:0; // 1 = straight to the account page
   d.innerHTML=pitchHtml();
   // Stagger: each block of a page, each day and each list line comes in a beat after the one before.
   d.querySelectorAll('.pt-s').forEach(s=>[...s.children].forEach((c,k)=>c.style.setProperty('--d',k)));
   d.querySelectorAll('.pt-days,.pt-week,.pt-how,.pt-perks,.pt-ql').forEach(g=>[...g.children].forEach((c,k)=>c.style.setProperty('--d',k)));
   if(!d.open) d.showModal();
-  pitchGo(0); const nb=d.querySelector('.pt-f [data-ptgo="n"]'); if(nb) nb.focus({preventScroll:true});
+  pitchGo(at?PITCH.n-1:0); const nb=d.querySelector(at?'[data-ptlast]':'.pt-f [data-ptgo="n"]'); if(nb) nb.focus({preventScroll:true});
 }
 function pitchStop(){ PITCH.tm.forEach(clearTimeout); PITCH.tm=[]; if(HS.host){ hsStop(); HS.host=null; HS.embed=false; } }
 function pitchGo(i){
@@ -13788,7 +13797,13 @@ window.addEventListener('beforeunload',e=>{ if(RELOAD_OK) return; if(P.dirty||P.
   if(pid&&ak){ const list=store.get('myPolls',[]); if(!list.some(x=>x.id===pid)){ list.unshift({id:pid,adminKey:ak,title:t('Poll'),created:Date.now()}); store.set('myPolls',list); }
     history.replaceState(null,'',`?p=${encodeURIComponent(pid)}`); }
   try{ Object.assign(ME, await api('GET','/me')); }catch(e){}
+  if(qs.has('app')){ // opened from a saved icon: guests get their poll, people who have signed in since get their home page
+    qs.delete('app');
+    if(ME.user&&pushStandalone()){ location.replace('/'); return; }
+    if(pid&&pushStandalone()) try{ sessionStorage.setItem('fromIcon',pid); }catch(e){}
+    history.replaceState(null,'','?'+qs.toString()+location.hash); NAV_AT=location.search; }
   if(ME.user){
+    document.querySelector('link[rel=manifest]').href='/manifest.webmanifest'; // an icon saved from now on opens the home page
     pushResync(); pbLegacy();
     if(store.get('myPolls',[]).some(p=>p.adminKey)) await claimLocalPolls();
     if(guestItems().length) await claimGuestData();
