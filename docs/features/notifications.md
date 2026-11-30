@@ -21,6 +21,13 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   step and the nudge. Install now when the browser fired `beforeinstallprompt` (`HS.bip`); Turn on now for push on this device.
   **Onboarding** (`onboardNext`, localStorage `nudge.onb`): when an auto-started tour ends (`tourEnd`, `TOUR.auto`) and on the installed app's first start
   (`pushStandalone()`, in `nudgeAuto`), the device guide opens once per topic: phones not running the app → `home`, else `push` (Turn on now = the tap the permission needs).
+  **App card in emails** (`src/mail-pitch.js` `appPitch`, "Get more out of when-who", poll language): under the main button of meeting emails
+  (`full`: perks + steps per device) and poll invites, round-opened / reminder, question / Remind and assigned to-do emails (`compact`: one line each).
+  `sendMail({ pitch })` picks it per recipient with `mailAudience`: no account → Home Screen + Create free account; account without a
+  `push_subs` row → Home Screen + Turn on notifications; account with one (or a site without push) → none. HTML goes into `mailBlocks({ pitchSlot: true })`
+  (`PITCH_SLOT`), text above the footer (`withPitchText`). Not in sign-in, account, retention or digest emails. Its links (`mailLink` in the
+  page's boot, params stripped, no tour on top): `?guide=home|push` opens the device guide, `?account&signup` the sign-up form.
+  Tests: `test/mail-pitch.test.js`, `test/meeting-invite.test.js`, `e2e/mail-links.spec.mjs`.
   **Nudge** (`nudgeAuto` from `tourAuto`, `nudgePick` / `nudgeShow`, `#nudge`): signed-in people get a small card now and then suggesting install (first on
   iPhone, push needs it) or turning on notifications, with Show me how. localStorage `nudge`: from the 2nd visit day, at most every 5 days (`NUDGE_GAP`),
   a dismissed topic rests 21 days (`NUDGE_WAIT`), 3 dismissals or Don't show again end it; never while the tour, a dialog or the chat is open.

@@ -1,9 +1,9 @@
-// Meeting invitation emails: the meeting's open questions as a call to action, and the Home Screen / account pitch
-// only for people without an account. docs/features/meetings.md
+// Meeting invitation emails: the meeting's open questions as a call to action, and the app card (Home Screen + account for
+// guests, Home Screen + notifications for accounts without them). docs/features/meetings.md
 import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/worker.js';
-import { appPitch, meetingQuestions, questionCta } from '../src/meeting-mail.js';
+import { meetingQuestions, questionCta } from '../src/meeting-mail.js';
 import { ORIGIN, allDays, answerAs, answerAsGuest, api, day, makePoll, signIn } from './helpers.js';
 
 const mt = { id: 'm1' };
@@ -24,7 +24,7 @@ describe('meetingQuestions', () => {
   });
 });
 
-describe('questionCta / appPitch', () => {
+describe('questionCta', () => {
   it('lists up to 5 questions with a button to the Meetings tab', () => {
     const items = Array.from({ length: 7 }, (_, i) => ({ label: `Q${i}:`, req: i === 0 }));
     const c = questionCta('en', items, 'https://x/?p=1&tab=meetings');
@@ -36,19 +36,13 @@ describe('questionCta / appPitch', () => {
     expect(questionCta('en', [], 'x')).toBeNull();
     expect(questionCta('de', [{ label: 'Was bringst du mit?' }], 'x').button.label).toBe('Fragen beantworten');
   });
-  it('explains Home Screen and sign-up with steps', () => {
-    const p = appPitch('en', 'https://when.example');
-    expect(p.body).toContain('Add to Home Screen');
-    expect(p.body).toContain('https://when.example/?account');
-    expect(appPitch('de', 'https://when.example').body).toContain('Zum Home-Bildschirm');
-  });
 });
 
 // Sends through the real route with email switched on; Resend calls are caught by a fetch spy.
-async function send(path, as, body) {
+async function send(path, as, body, vars = {}) {
   const ctx = createExecutionContext();
   const res = await worker.fetch(new Request(ORIGIN + path, { method: 'POST', headers: { origin: ORIGIN, 'x-lang': 'en', cookie: as.cookie, 'content-type': 'application/json' }, body: JSON.stringify(body || {}) }),
-    { ...env, RESEND_API_KEY: 'test', MAIL_FROM: 'polls@example.com' }, ctx);
+    { ...env, RESEND_API_KEY: 'test', MAIL_FROM: 'polls@example.com', VAPID_PUBLIC_KEY: 'x', VAPID_PRIVATE_KEY: 'x', ...vars }, ctx);
   await waitOnExecutionContext(ctx);
   return { status: res.status, data: await res.json() };
 }
@@ -79,40 +73,85 @@ async function setup() {
 }
 
 describe('meeting invite emails', () => {
-  it('asks for the meeting questions and pitches the app only to guests', async () => {
-    const { owner, p, member, m, base } = await setup();
-    const mails = catchMail();
-    const r = await send(`${base}/meetings/${m.id}/send`, owner);
-    expect(r.status).toBe(200);
-    expect(r.data.sent).toBe(2);
-    const toOf = (mail) => (mail.bcc || []).concat(mail.to);
-    const acc = mails.find((x) => toOf(x).includes(member.email)), guest = mails.find((x) => toOf(x).includes('gina@example.com'));
-    expect(acc && guest && acc !== guest).toBe(true);
-    for (const mail of [acc, guest]) {
+  const rcpt = (mail) => (mail.bcc || []).concat(mail.to), find = (mails, e) => mails.find((x) => rcpt(x).includes(e));
+  const pushOnFor = (u) => env.DB.prepare("INSERT INTO push_subs (id, user_id, endpoint, p256dh, auth, created_at) VALUES (?, ?, ?, 'x', 'x', '')").bind('s' + u.id, u.id, 'https://push.example/' + u.id).run();
+  const checkCards = (mails, { member, pushed }) => {
+    const acc = find(mails, member.email), guest = find(mails, 'gina@example.com'), done = find(mails, pushed.email);
+    expect(new Set([acc, guest, done]).size).toBe(3);
+    for (const mail of [acc, guest, done]) {
       expect(mail.text).toContain('What will you bring? (required)');
-      expect(mail.text).not.toContain('Unrelated question');
-      expect(mail.html).toContain(`?p=${p.id}&amp;tab=meetings`);
       expect(mail.html).toContain('Answer the questions');
+      expect(mail.html).not.toContain('<!--pitch');
     }
-    expect(guest.text).toContain('Add to Home Screen');
-    expect(guest.text).toContain('/?account');
-    expect(acc.text).not.toContain('Add to Home Screen');
-    expect(acc.html).not.toContain('Keep when-who at hand');
+    for (const m of [acc, guest]) {
+      expect(m.html).toContain('href="http://localhost/?guide=home"');
+      expect(m.text).toContain('iPhone / iPad: in Safari');
+      // Below the main button, above the small print; in the text above the footer.
+      expect(m.html.indexOf('?guide=home')).toBeGreaterThan(m.html.lastIndexOf('>Answer the questions</a>'));
+      expect(m.text.indexOf('?guide=home')).toBeLessThan(m.text.lastIndexOf('\n\n—\n'));
+    }
+    expect(guest.html).toContain('href="http://localhost/?account&amp;signup"');
+    expect(guest.text).toContain('6-digit code');
+    expect(guest.html).not.toContain('guide=push');
+    expect(acc.html).toContain('href="http://localhost/?guide=push"');
+    expect(acc.html).not.toContain('&amp;signup');
+    expect(done.html + done.text).not.toContain('guide=');
+    expect(done.html + done.text).not.toContain('Get more out of');
+  };
+  async function setupAll() {
+    const x = await setup();
+    const pushed = await signIn(undefined, 'Pia');
+    await answerAs(pushed, x.p, allDays(x.p), { email: pushed.email });
+    await pushOnFor(pushed);
+    return { ...x, pushed };
+  }
+
+  it('asks for the meeting questions and gives each person the card they need', async () => {
+    const x = await setupAll(), mails = catchMail();
+    const r = await send(`${x.base}/meetings/${x.m.id}/send`, x.owner);
+    expect(r.status).toBe(200);
+    expect(r.data.sent).toBe(3);
+    expect(mails.every((m) => !m.text.includes('Unrelated question') && m.attachments.length === 1)).toBe(true);
+    checkCards(mails, x);
+    // Counted once against the daily limit.
+    const used = await env.DB.prepare('SELECT SUM(n) AS n, COUNT(*) AS c FROM mail_log WHERE user_id = ?').bind(x.owner.id).first();
+    expect(used).toEqual({ n: 3, c: 1 });
   });
 
   it('does the same in "Email all meetings"', async () => {
-    const { owner, p, member } = await setup();
-    const people = await api(`/api/polls/${p.id}/participants`, { as: owner });
-    const ids = (people.data.participants || people.data).filter((x) => ['Member', 'Gina'].includes(x.name)).map((x) => x.id);
+    const x = await setupAll();
+    const people = await api(`/api/polls/${x.p.id}/participants`, { as: x.owner });
+    const ids = (people.data.participants || people.data).filter((y) => ['Member', 'Gina', 'Pia'].includes(y.name)).map((y) => y.id);
     const mails = catchMail();
-    const r = await send(`/api/polls/${p.id}/meetings/send`, owner, { ids });
-    expect(r.status).toBe(200);
-    const all = mails.map((x) => ({ ...x, rcpt: (x.bcc || []).concat(x.to) }));
-    const acc = all.find((x) => x.rcpt.includes(member.email)), guest = all.find((x) => x.rcpt.includes('gina@example.com'));
-    expect(acc.text).toContain('What will you bring?');
-    expect(guest.html).toContain('Answer the questions');
-    expect(guest.text).toContain('Add to Home Screen');
-    expect(acc.text).not.toContain('Add to Home Screen');
+    const r = await send(`/api/polls/${x.p.id}/meetings/send`, x.owner, { ids });
+    expect(r.data.sent).toBe(3);
+    checkCards(mails, x);
+  });
+
+  it('never puts two recipients in sight of each other', async () => {
+    const x = await setupAll(), mails = catchMail();
+    await send(`${x.base}/meetings/${x.m.id}/send`, x.owner);
+    for (const m of mails) expect(m.to.length).toBe(1);
+    const guests = [x.member.email, 'gina@example.com', x.pushed.email];
+    for (const m of mails) if (guests.includes(m.to[0])) expect(m.bcc || []).toEqual([]);
+    for (const e of guests) expect(mails.filter((m) => rcpt(m).includes(e)).length).toBe(1);
+  });
+
+  it('sends an organiser who is also a recipient one email with their own card', async () => {
+    const x = await setupAll();
+    await answerAs(x.owner, x.p, allDays(x.p), { email: x.owner.email });
+    const mails = catchMail();
+    expect((await send(`${x.base}/meetings/${x.m.id}/send`, x.owner)).data.sent).toBe(4);
+    const mine = mails.filter((m) => rcpt(m).includes(x.owner.email));
+    expect(mine.length).toBe(1);
+    expect(mine[0].html).toContain('guide=push');
+  });
+
+  it('offers accounts nothing on a site without push', async () => {
+    const x = await setupAll(), mails = catchMail();
+    await send(`${x.base}/meetings/${x.m.id}/send`, x.owner, {}, { VAPID_PRIVATE_KEY: '' });
+    expect(find(mails, x.member.email).html).not.toContain('guide=');
+    expect(find(mails, 'gina@example.com').html).toContain('guide=home');
   });
 });
 

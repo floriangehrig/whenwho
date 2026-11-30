@@ -1,5 +1,5 @@
-// Extra parts of meeting invitation emails (docs/features/meetings.md): the meeting's open questions as a call to action,
-// and a short pitch (Home Screen + free account, with steps) for people who don't have an account yet. Pure text, no imports.
+// Extra parts of meeting invitation emails (docs/features/meetings.md): the meeting's open questions as a call to action.
+// Pure text, no imports. The Home Screen / account card is in mail-pitch.js.
 
 const MAX_SHOWN = 5;
 
@@ -29,32 +29,4 @@ export function questionCta(lang, items, href) {
   const body = `${ask}\n${lines.join('\n')}`;
   const button = { href, label: de ? 'Fragen beantworten' : 'Answer the questions' };
   return { label, body, button, text: `❓ ${label}\n${body}\n${button.label}: ${href}` };
-}
-
-// For people without an account: why to keep when-who at hand, and how. site = the site's address.
-export function appPitch(lang, site) {
-  const de = lang === 'de', signup = `${site}/?account`;
-  const label = de ? 'when-who immer dabei' : 'Keep when-who at hand';
-  const body = de ? [
-    'Leg when-who auf deinen Home-Bildschirm und erstell ein kostenloses Konto: Dann bekommst du eine Nachricht, wenn sich der Termin ändert oder jemand im Chat schreibt, siehst alle deine Termine in einem Kalender und beantwortest Fragen direkt aus deinem Posteingang. Kostenlos, ohne App Store.',
-    '',
-    '1. Öffne die Umfrage auf deinem Handy.',
-    '   iPhone / iPad: in Safari auf Teilen ⬆️ → Zum Home-Bildschirm.',
-    '   Android: in Chrome auf ⋮ → Zum Startbildschirm hinzufügen (oder App installieren).',
-    '   Computer: das Installieren-Symbol in der Adressleiste (Chrome / Edge) oder Ablage → Zum Dock hinzufügen (Safari).',
-    `2. Melde dich mit dieser E-Mail-Adresse an: ${signup}`,
-    '   Wir schicken dir einen Code, kein Passwort nötig. Deine Antworten mit dieser Adresse landen in deinem Konto.',
-    '3. Schalte Benachrichtigungen ein, wenn when-who fragt.',
-  ] : [
-    'Save when-who to your Home Screen and create a free account: you get a message when the meeting changes or someone writes in the chat, see all your meetings in one calendar, and answer questions right from your Inbox. Free, no app store.',
-    '',
-    '1. Open the poll on your phone.',
-    '   iPhone / iPad: in Safari tap Share ⬆️ → Add to Home Screen.',
-    '   Android: in Chrome tap ⋮ → Add to Home screen (or Install app).',
-    '   Computer: the install icon in the address bar (Chrome / Edge) or File → Add to Dock (Safari).',
-    `2. Sign up with this email address: ${signup}`,
-    "   We email you a code, no password needed. Your answers with this address move into your account.",
-    '3. Turn on notifications when when-who asks.',
-  ];
-  return { label, body: body.join('\n'), text: `📱 ${label}\n${body.join('\n')}` };
 }

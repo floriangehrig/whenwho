@@ -175,7 +175,7 @@ async function notifyAssigned(env, h, poll, inst, part, label, actor, base) {
   const link = `${base}/?p=${poll.id}`, tab = '&tab=questions';
   const pl = (await h.personalLinks(env, poll, [p])).get(p.mail_to.toLowerCase());
   const { subject, text, html } = taskMail(h, poll, name, { label, link: pl ? pl.replace('#', tab + '#') : link + tab });
-  await h.sendMail(env, poll, { to: [p.mail_to], subject, text, html, quota: true });
+  await h.sendMail(env, poll, { to: [p.mail_to], subject, text, html, quota: true, pitch: 'compact' });
 }
 function taskMail(h, poll, name, { label, link }) {
   const de = poll.lang === 'de', title = poll.title, who = name || (de ? 'Die Organisation' : 'The organiser');
@@ -190,6 +190,6 @@ function taskMail(h, poll, name, { label, link }) {
   };
   const facts = [[L.k, label]];
   const text = [L.intro, '', `${L.k}: ${label}`, '', link].join('\n') + `\n\n—\n${L.foot}`;
-  const html = h.mailBlocks({ title, icon: poll.icon, intro: L.intro, facts, button: { href: link, label: L.button }, orLink: L.orLink, foot: L.foot });
+  const html = h.mailBlocks({ title, icon: poll.icon, intro: L.intro, facts, button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
   return { subject: L.subject, text, html };
 }

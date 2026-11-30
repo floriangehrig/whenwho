@@ -23,7 +23,8 @@
 import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertStmts } from './notes.js';
 import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
 import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.js';
-import { meetingQuestions, questionCta, appPitch } from './meeting-mail.js';
+import { meetingQuestions, questionCta } from './meeting-mail.js';
+import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -71,7 +72,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-zNo5CLsE87o20DqIHCvqP4x4ugWg6GhIv1QeLidvE+A=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-Oj3uvXq69ArbY39pGovS1YnziZRWGq8i0+q5fssWv6E=' 'sha256-/NfvlO+rtR8Vqzk3by9jmle9VH3dNSQDg3dFk++7mYY=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -3627,7 +3628,8 @@ const linkify = (escaped) => escaped.replace(/(https?:\/\/[^\s<]+)/g, '<a href="
 // The designed email body (inside emailHtml's frame), the same look for every email. Everything is plain text and escaped here.
 //   title (+ icon), intro (string or list of paragraphs), facts [[label, value, href?]], boxes [{ label, body, tone: 'note' | 'info' }],
 //   sections [{ label, body }] (small heading + text), cards [{ title, facts, sections }] (one per meeting), after (paragraphs after
-//   the cards), button { href, label } (+ orLink: "Or open this link:" with the address), foot (grey small print at the bottom).
+//   the cards), button { href, label } (+ orLink: "Or open this link:" with the address), pitchSlot (room for sendMail's app card),
+//   foot (grey small print at the bottom).
 const mailP = (s, extra = '') => `<p style="margin:0 0 16px;color:#334155${extra}">${linkify(escHtml(s))}</p>`;
 function mailFacts(facts) {
   if (!facts || !facts.length) return '';
@@ -3646,7 +3648,7 @@ const mailSection = ({ label, body }) => body ? `<div style="margin:0 0 16px">
     <div style="white-space:pre-wrap;color:#0F172A">${linkify(escHtml(body))}</div></div>` : '';
 const mailButton = (b) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px"><tr><td style="border-radius:8px;background:#1F5EFF">
       <a href="${escHtml(b.href)}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px">${escHtml(b.label)}</a></td></tr></table>`;
-function mailBlocks({ title, icon, intro, facts, boxes, sections, cards, after, button, orLink, foot }) {
+function mailBlocks({ title, icon, intro, facts, boxes, sections, cards, after, button, orLink, pitchSlot, foot }) {
   // Paragraphs; an { label, body, tone } item is drawn as a box.
   const paras = (x) => (Array.isArray(x) ? x : [x]).filter(Boolean).map((s) => (typeof s === 'object' ? mailBox(s.label, s.body, s.tone) : mailP(s))).join('');
   const card = (c) => `<div style="margin:0 0 16px;padding:16px 18px;border:1px solid #E2E8F0;border-radius:10px">
@@ -3662,6 +3664,7 @@ function mailBlocks({ title, icon, intro, facts, boxes, sections, cards, after, 
     after ? paras(after) : '',
     button ? mailButton(button) : '',
     button && orLink ? `<p style="margin:0 0 24px;font-size:13px;color:#5B6578">${escHtml(orLink)} ${linkify(escHtml(button.href))}</p>` : button ? '<div style="height:12px"></div>' : '',
+    pitchSlot ? PITCH_SLOT : '',
     foot ? `<p style="margin:0;padding-top:16px;border-top:1px solid #E2E8F0;font-size:13px;color:#5B6578;white-space:pre-wrap">${linkify(escHtml(foot))}</p>` : '',
   ].join('\n');
 }
@@ -3699,7 +3702,8 @@ const ownerOf = (env, poll) => poll.owner_id ? env.DB.prepare('SELECT name, emai
 // `html` (optional): the email's own body HTML (already escaped); without it the text is shown with an Open poll button on top.
 // `links` (optional, Map email -> personal link, see personalLinks): those people get a message of their own in which the
 // poll's plain link (`${site}/?p=<id>`) is their personal one, sent in one Resend batch call; everyone gets a message of their own (BCC only with attachments).
-async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links }) {
+// `pitch` ('full' | 'compact', html made with mailBlocks' pitchSlot): each recipient's Home Screen / account card (src/mail-pitch.js).
+async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links, pitch }) {
   if (!emailEnabled(env)) throw new HttpError(400, 'Email isn’t set up for this site');
   const list = [...new Set(to.map((e) => e.toLowerCase()))].filter((e) => EMAIL_RE.test(e));
   if (quota) await mailQuota(env, poll, list.length);
@@ -3711,6 +3715,11 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
   const ownerMail = (owner && owner.email) || poll.admin_email || '';
   const reply = replyTo || ownerMail;
   const pollLink = bodyHtml ? null : (text.match(/https?:\/\/[^\s]+\?p=[^\s]+/) || [])[0];
+  const site = siteUrl(env, ''), lang = langOf(poll.lang);
+  const audience = pitch ? await mailAudience(env, [...list, ownerMail.toLowerCase()].filter(Boolean)) : new Map();
+  const audOf = (e) => audience.get(e) || 'none';
+  const cards = { guest: pitch ? appPitch(lang, site, 'guest', pitch) : null, account: pitch ? appPitch(lang, site, 'account', pitch) : null };
+  const put = (h, t, e) => { const c = cards[audOf(e)] || null; return { html: h.replace(PITCH_SLOT, () => (c ? c.html : '')), text: withPitchText(t, c) }; };
   const html = emailHtml(bodyHtml || `<div style="white-space:pre-wrap">${linkify(escHtml(text))}</div>`, {
     preheader: subject, button: pollLink ? { href: pollLink, label: poll.lang === 'de' ? 'Umfrage öffnen' : 'Open poll' } : null,
     site: siteUrl(env, ''), lang: langOf(poll.lang),
@@ -3718,13 +3727,20 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
   const unsub = reply || env.CONTACT_EMAIL || '';
   const base = { fromName: sender, subject, ...(reply ? { replyTo: reply } : {}), unsub };
   // Emails with an attachment (.ics) can't go through the batch API: those still go as BCC, max 50 recipients per message.
+  // One body per BCC group, so people are grouped by the app card they get. The organiser (To) gets a copy; a later group of one goes straight to that person.
   if (attachments) {
+    const owner = (ownerMail || env.MAIL_FROM).toLowerCase(), groups = new Map();
+    for (const e of list) { const k = audOf(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+    // The organiser's own card first when they're a recipient, so the copy they get is theirs.
+    const order = [...groups.values()].sort((x, y) => y.includes(owner) - x.includes(owner));
     let sent = 0;
-    for (let i = 0; i < list.length; i += 49) {
-      const bcc = list.slice(i, i + 49);
-      const to = (ownerMail || env.MAIL_FROM).toLowerCase();
-      await sendEmail(env, { ...base, to: [to], bcc: bcc.filter((e) => e !== to), text, html, attachments });
-      sent += bcc.length;
+    for (const group of order) {
+      for (let i = 0; i < group.length; i += 49) {
+        const part = group.slice(i, i + 49), rest = part.filter((e) => e !== owner);
+        const direct = sent > 0 && part.length === 1;
+        await sendEmail(env, { ...base, to: [direct ? part[0] : owner], bcc: direct ? [] : rest, ...put(html, text, part[0]), attachments });
+        sent += part.length;
+      }
     }
     return sent;
   }
@@ -3737,12 +3753,12 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
   }) : null;
   const msgs = list.map((e) => {
     const link = links && links.get(e);
-    if (!link) return { ...base, to: [e], text, html };
-    const put = (x) => x.replace(plain, () => link);
-    return { ...base, to: [e], text: put(text), html: put(html0).replace('\u0000', escHtml(link)) };
+    if (!link) return { ...base, to: [e], ...put(html, text, e) };
+    const own = (x) => x.replace(plain, () => link);
+    return { ...base, to: [e], ...put(own(html0).replace('\u0000', escHtml(link)), own(text), e) };
   });
   const om = ownerMail.toLowerCase();
-  if (om && list.length && !list.includes(om)) msgs.push({ ...base, to: [om], text, html });
+  if (om && list.length && !list.includes(om)) msgs.push({ ...base, to: [om], ...put(html, text, om) });
   if (msgs.length) await sendEmailBatch(env, msgs);
   return list.length;
 }
@@ -3753,38 +3769,37 @@ const seriesFooter = (poll) => poll.lang === 'de'
   ? `\n\n—\nDu bekommst diese E-Mail, weil du an der Umfrage „${poll.title}“ teilnimmst. Um keine E-Mails mehr zu bekommen, entferne deine E-Mail-Adresse aus deiner Antwort in der Umfrage oder antworte auf diese E-Mail und bitte die Organisatorin oder den Organisator, dich von der Liste zu nehmen.`
   : `\n\n—\nYou're getting this because you're a participant in the poll “${poll.title}”. To stop these emails, remove your email from your answer in the poll, or reply to ask the organiser to take you off the list.`;
 
-// Addresses that belong to an account vs the rest (lower-cased), for emails where only guests get the app pitch.
-async function splitByAccount(env, emails) {
-  const list = [...new Set(emails.map((e) => String(e).toLowerCase()))], have = new Set();
-  for (let i = 0; i < list.length; i += 50) {
-    const part = list.slice(i, i + 50);
-    const { results } = await env.DB.prepare(`SELECT email AS e FROM users WHERE email IN (${part.map(() => '?').join(',')})`).bind(...part).all();
-    for (const r of results) have.add(r.e);
-  }
-  return { accounts: list.filter((e) => have.has(e)), guests: list.filter((e) => !have.has(e)) };
+// Which app card each address gets (Map, lower-cased): 'guest' (no account), 'account' (has one, notifications on no device yet) or
+// 'none' (notifications are on somewhere, or this site has no push).
+async function mailAudience(env, emails) {
+  const list = [...new Set(emails.map((e) => String(e).toLowerCase()))], out = new Map(list.map((e) => [e, 'guest']));
+  if (!list.length) return out;
+  const { results } = await env.DB.prepare(`SELECT email AS e, EXISTS (SELECT 1 FROM push_subs s WHERE s.user_id = users.id) AS push FROM users
+    WHERE email IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(list)).all();
+  for (const r of results) out.set(r.e.toLowerCase(), r.push || !pushOn(env) ? 'none' : 'account');
+  return out;
 }
 // The open questions of meeting mt as { label, req } (round placeholders filled in).
 const meetingQuestionItems = (poll, inst, mt) => meetingQuestions(questionsOf(inst), mt).map((q) => ({ label: roundText(q.label, poll, inst), req: !!q.req }));
 // The invitation email for one confirmed meeting: when / where, description, the meeting's open questions (call to action,
-// links to the Meetings tab) and, with pitch, a short Home Screen + account pitch for people without an account.
-function meetingInviteMail(poll, inst, mt, ans, { link, site, pitch = false }) {
+// links to the Meetings tab); sendMail adds the app card.
+function meetingInviteMail(poll, inst, mt, ans, { link }) {
   const de = poll.lang === 'de', when = meetingWhen(mt, poll.lang), lang = de ? 'de' : 'en';
   const L = de ? { when: 'Wann', where: 'Wo', map: 'Karte',
     ics: 'Die Kalenderdatei ist angehängt. Öffne sie, um den Termin in deinen Kalender zu übernehmen.' }
     : { when: 'When', where: 'Where', map: 'Map',
       ics: 'The calendar file is attached. Open it to add the meeting to your calendar.' };
   const cta = questionCta(lang, meetingQuestionItems(poll, inst, mt), `${link}&tab=meetings`);
-  const pt = pitch ? appPitch(lang, site) : null;
   const text = [`${mt.title || poll.title}`, '', `${L.when}: ${when}`, mt.location ? `${L.where}: ${mt.location}\n${L.map}: https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}` : null,
     cta ? '' : null, cta ? cta.text : null,
-    '', meetingDescText(poll, mt, ans, { link }), '', L.ics, pt ? '' : null, pt ? pt.text : null].filter((x) => x !== null).join('\n') + footer(poll);
+    '', meetingDescText(poll, mt, ans, { link }), '', L.ics].filter((x) => x !== null).join('\n') + footer(poll);
   const mapUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
   const html = mailBlocks({ title: mt.title || poll.title, icon: poll.icon,
     facts: [[L.when, when], mt.location && [L.where, mt.location, mapUrl(mt.location)]].filter(Boolean),
     boxes: [cta && { label: `❓ ${cta.label}`, body: cta.body }],
     sections: meetingSections(poll, mt, ans),
-    after: [L.ics, pt && { label: `📱 ${pt.label}`, body: pt.body, tone: 'note' }],
-    button: cta ? cta.button : { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' }, foot: footOf(footer(poll)) });
+    after: L.ics,
+    button: cta ? cta.button : { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' }, pitchSlot: true, foot: footOf(footer(poll)) });
   return { subject: `${mt.title || poll.title}: ${when}`, text, html };
 }
 
@@ -3805,14 +3820,8 @@ async function sendInvite(request, env, url, id, iid, mid) {
   const ans = hasAnswers(mt.inc) ? meetingAnswerText(poll, inst, mt, await answerData(env, inst)) : '', texts = new Map(ans ? [[mt.id, ans]] : []);
   const ics = buildIcs(poll, [mt], link, texts);
   const attachments = [{ content: enc.encode(ics), filename: 'invite.ics', type: 'text/calendar', disposition: 'attachment' }];
-  // People with an account get it without the Home Screen / account pitch (BCC: one body per group).
-  const { accounts, guests } = await splitByAccount(env, withMail.map((r) => r.email));
-  let sent = 0;
-  for (const [to, pitch] of [[accounts, false], [guests, true]]) {
-    if (!to.length) continue;
-    const { subject, text, html } = meetingInviteMail(poll, inst, mt, ans, { link, site: base, pitch });
-    sent += await sendMail(env, poll, { to, subject, text, html, attachments, quota: true });
-  }
+  const { subject, text, html } = meetingInviteMail(poll, inst, mt, ans, { link });
+  const sent = await sendMail(env, poll, { to: withMail.map((r) => r.email), subject, text, html, attachments, quota: true, pitch: 'full' });
   mt.sentAt = now();
   await env.DB.prepare('UPDATE instances SET meetings = ? WHERE id = ?').bind(JSON.stringify(meetings), iid).run();
   return json({ ok: true, sent, missing: invited.filter((r) => !r.email).map((r) => r.name) });
@@ -3873,11 +3882,10 @@ async function sendAllMeetings(request, env, url, id) {
       .filter((x) => x !== null).join('\n'); };
   const anyQ = [...ctaOf.values()].some(Boolean);
   const shown = upcoming.length ? upcoming : sorted;
-  const pt = appPitch(de ? 'de' : 'en', base);
-  const build = (pitch) => ({
+  const mail = {
     text: [message || null, message ? '' : null, L.head(sorted.length), '', shown.map(block).join('\n\n'),
       upcoming.length && past ? '\n' + L.past(past) : null, anyQ ? '' : null, anyQ ? `${de ? 'Fragen beantworten' : 'Answer the questions'}: ${qhref}` : null,
-      '', L.ics, '', L.sub, feed.replace(/^https?:/, 'webcal:'), `${L.google}: ${feed}`, '', `${L.poll}: ${link}`, pitch ? '' : null, pitch ? pt.text : null]
+      '', L.ics, '', L.sub, feed.replace(/^https?:/, 'webcal:'), `${L.google}: ${feed}`, '', `${L.poll}: ${link}`]
       .filter((x) => x !== null).join('\n') + L.footer,
     html: mailBlocks({ title: poll.title, icon: poll.icon, intro: L.head(sorted.length),
       boxes: [message && { label: de ? 'Nachricht' : 'Message', body: message, tone: 'note' }],
@@ -3887,20 +3895,13 @@ async function sendAllMeetings(request, env, url, id) {
             mt.location && [L.where, mt.location, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mt.location)}`]].filter(Boolean),
           sections: [...meetingSections(poll, mt, texts.get(mt.id), { pollDesc: false }), cta && { label: `❓ ${cta.label}`, body: cta.body }].filter(Boolean) }; }),
       after: [upcoming.length && past ? L.past(past) : null, L.ics,
-        { label: de ? 'Abonnieren' : 'Subscribe', body: `${L.sub}\n${feed.replace(/^https?:/, 'webcal:')}\n\n${L.google}:\n${feed}` },
-        pitch && { label: `📱 ${pt.label}`, body: pt.body, tone: 'note' }],
+        { label: de ? 'Abonnieren' : 'Subscribe', body: `${L.sub}\n${feed.replace(/^https?:/, 'webcal:')}\n\n${L.google}:\n${feed}` }],
       button: anyQ ? { href: qhref, label: de ? 'Fragen beantworten' : 'Answer the questions' } : { href: link, label: de ? 'Umfrage öffnen' : 'Open poll' },
-      foot: footOf(L.footer) }),
-  });
+      pitchSlot: true, foot: footOf(L.footer) }),
+  };
   const name = poll.title.replace(/[^\w\- ]+/g, '').trim() || 'meetings';
   const attachments = [{ content: enc.encode(buildIcs(poll, sorted, link, texts)), filename: `${name}.ics` }];
-  // People with an account get it without the Home Screen / account pitch (BCC: one body per group).
-  const { accounts, guests } = await splitByAccount(env, to);
-  let sent = 0;
-  for (const [list, pitch] of [[accounts, false], [guests, true]]) {
-    if (!list.length) continue;
-    sent += await sendMail(env, poll, { to: list, subject: L.subject, quota: true, attachments, ...build(pitch) });
-  }
+  const sent = await sendMail(env, poll, { to, subject: L.subject, quota: true, attachments, pitch: 'full', ...mail });
   return json({ ok: true, sent, missing });
 }
 
@@ -3989,7 +3990,7 @@ function inviteMail(poll, inst, name, { again = false, message = '', link }) {
   ].filter((x) => x !== null).join('\n') + `\n\n—\n${L.foot}`;
   const html = mailBlocks({ title, icon: poll.icon, intro: L.intro, facts,
     boxes: [message && { label: L.msg, body: message, tone: 'note' }, poll.description && { label: L.about, body: poll.description }],
-    after: L.how, button: { href: link, label: L.button }, orLink: L.orLink, foot: L.foot });
+    after: L.how, button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
   return { subject: L.subject, text, html };
 }
 // Sends the invite (or reminder) email to `emails` and marks participants `pids` as invited.
@@ -3999,7 +4000,7 @@ async function sendPollInvite(env, url, poll, user, emails, pids, { again, messa
   const { subject, text, html } = inviteMail(poll, inst, user.name, { again, message, link });
   const want = new Set(pids);
   const links = pids.length && env.LINK_KEY ? await personalLinks(env, poll, (await participantRows(env, poll.id, null)).filter((p) => want.has(p.id))) : null;
-  const sent = await sendMail(env, poll, { to: emails, subject, text, html, quota: true, links });
+  const sent = await sendMail(env, poll, { to: emails, subject, text, html, quota: true, links, pitch: 'compact' });
   if (pids.length) {
     const at = now();
     await env.DB.batch(pids.map((pid) => env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ?').bind(at, pid)));
@@ -4048,7 +4049,7 @@ async function sendQuestionReminders(env, base, poll, inst, { qid = null, messag
     const { subject, text, html } = questionsMail(poll, inst, name, { message, q: qid ? roundText(qs[0].label, poll, inst) : '', link });
     const personal = await personalLinks(env, poll, guests), links = new Map();
     for (const p of guests) { const e = p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
-    out.emailed = await sendMail(env, poll, { to: guests.map((p) => p.mail_to), subject, text, html, quota, links });
+    out.emailed = await sendMail(env, poll, { to: guests.map((p) => p.mail_to), subject, text, html, quota, links, pitch: 'compact' });
   } else out.missing.push(...guests.map((p) => p.name));
   return out;
 }
@@ -4161,7 +4162,7 @@ async function remindRound(request, env, url, id, iid, preview) {
     const { subject, text, html } = todoMail(poll, inst, user.name || '', { kinds: x.kinds, n: { questions: x.open.questions, after: x.open.after }, message, link: link + tab });
     const personal = await personalLinks(env, poll, xs.map((y) => y.p)), links = new Map();
     for (const y of xs) { const e = y.p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
-    out.emailed += await sendMail(env, poll, { to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links });
+    out.emailed += await sendMail(env, poll, { to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links, pitch: 'compact' });
     mailed.push(...xs.map((y) => y.p.id));
   }
   if (mailed.length) { const at = now(); await env.DB.batch(mailed.map((pid) => env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ?').bind(at, pid))); }
@@ -4193,7 +4194,7 @@ function todoMail(poll, inst, name, { kinds, n, message = '', link }) {
   const text = [L.intro, ...items.map((s) => `• ${cap(s)}`), '', deadline ? `${L.by}: ${deadline}\n` : null, message ? `${L.msg}:\n${message}\n` : null, link]
     .filter((x) => x !== null).join('\n') + `\n\n—\n${L.foot}`;
   const html = mailBlocks({ title, icon: poll.icon, intro: L.intro, facts, boxes: [message && { label: L.msg, body: message, tone: 'note' }],
-    button: { href: link, label: L.button }, orLink: L.orLink, foot: L.foot });
+    button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
   return { subject: L.subject, text, html };
 }
 // The question reminder email for guests: who asks, which poll, the question (one) or "the questions", by when, the message.
@@ -4216,7 +4217,7 @@ function questionsMail(poll, inst, name, { message = '', q = '', link }) {
   const text = [L.intro, '', ...facts.map(([k, v]) => `${k}: ${v}`), facts.length ? '' : null, message ? `${L.msg}:\n${message}\n` : null, link]
     .filter((x) => x !== null).join('\n') + `\n\n—\n${L.foot}`;
   const html = mailBlocks({ title, icon: poll.icon, intro: L.intro, facts, boxes: [message && { label: L.msg, body: message, tone: 'note' }],
-    button: { href: link, label: L.button }, orLink: L.orLink, foot: L.foot });
+    button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
   return { subject: L.subject, text, html };
 }
 
@@ -4575,7 +4576,7 @@ async function notifyOpened(env, poll, inst, origin) {
     : `The poll for ${period} is open.\n\nPlease mark when you're available${by ? ` by ${by}` : ''}:\n${link}`) + seriesFooter(poll);
   const html = roundMail(poll, { intro: de ? `Die Umfrage für ${period} ist offen. Bitte trag ein, wann du Zeit hast.` : `The poll for ${period} is open. Please mark when you're available.`,
     period, by, link });
-  await sendMail(env, poll, { to, subject: de ? `${poll.title}: Wann hast du Zeit (${period})?` : `${poll.title}: when are you free in ${period}?`, text, html, links });
+  await sendMail(env, poll, { to, subject: de ? `${poll.title}: Wann hast du Zeit (${period})?` : `${poll.title}: when are you free in ${period}?`, text, html, links, pitch: 'compact' });
 }
 // Body of the round-opened and reminder emails. The button has the plain poll link, so sendMail swaps in personal links.
 function roundMail(poll, { intro, period, by, link }) {
@@ -4583,7 +4584,7 @@ function roundMail(poll, { intro, period, by, link }) {
   return mailBlocks({ title: poll.title, icon: poll.icon, intro,
     facts: [[de ? 'Zeitraum' : 'Dates', period], by && [de ? 'Bitte antworte bis' : 'Please answer by', by]].filter(Boolean),
     button: { href: link, label: de ? 'Eintragen, wann ich Zeit habe' : "Mark when I'm free" }, orLink: de ? 'Oder öffne diesen Link:' : 'Or open this link:',
-    foot: footOf(seriesFooter(poll)) });
+    pitchSlot: true, foot: footOf(seriesFooter(poll)) });
 }
 async function remind(env, poll, inst) {
   const claim = await env.DB.prepare('UPDATE instances SET reminded = 1 WHERE id = ? AND reminded = 0').bind(inst.id).run();
@@ -4597,7 +4598,7 @@ async function remind(env, poll, inst) {
     : `Reminder: please mark when you're available for ${period} by ${fmtDay(inst.deadline)}.`;
   const text = intro + `\n\n${base}/?p=${poll.id}` + seriesFooter(poll);
   const html = roundMail(poll, { intro, period, by: fmtDay(inst.deadline.slice(0, 10), poll.lang), link: `${base}/?p=${poll.id}` });
-  await sendMail(env, poll, { to, subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title} (${period})`, text, html, links });
+  await sendMail(env, poll, { to, subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title} (${period})`, text, html, links, pitch: 'compact' });
 }
 // Settings → Email → Reminder + "also the questions": on the reminder day, once per round (q_reminded), no mail quota (like remind).
 async function remindQuestionsDue(env, poll, t) {

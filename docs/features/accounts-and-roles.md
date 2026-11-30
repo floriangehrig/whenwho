@@ -6,6 +6,7 @@ Sign-in by code, changing the email, roles and capabilities, tabs per role, invi
   Changing the account email (`POST /api/me/email`, then `.../email/verify`) sends a code to the new address, stored in
   `login_codes` as `change:<user id>:<address>` (so it can't sign anyone in); on success it updates `users.email` and the copies
   in `participants` / `responses` (the account's), owned polls' legacy `admin_email` and `friends.to_email`, and notifies the old address.
+  `?account&signup` opens the sign-up form when signed out (linked from emails, notifications.md → App card in emails).
   Guest answers made in the same browser without an email are moved in on sign-in by their edit keys (`POST /api/me/claim-guest`, guest-mode.md).
   Only the owning account can manage a poll, unless it gives people **roles** (0026, `participants.role` = `admin` | `editor` | `viewer`,
   accounts only, set by the owner in the People tab's role menu via `PUT /api/polls/:id/participants/:pid/role`). The Worker checks

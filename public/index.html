@@ -6942,7 +6942,7 @@ function renderAccount(){
     $app.innerHTML=`${appbar()}<section class="band"><div class="wrap"><div class="eyebrow">${t('Account')}</div><h1>${t('Your account')}</h1>
       <p class="lead">${t('Sign in with your email to see your profile and polls.')}</p></div></section>
       <main class="wrap"><div class="card"><div class="empty"><p class="help mt-0">${t('No password needed: we email you a 6-digit code.')}</p>
-      <button type="button" class="btn primary" data-opensignin>${t('Sign in')}</button></div></div>
+      <div class="row"><button type="button" class="btn primary" data-opensignin>${t('Sign in')}</button><button type="button" class="btn" data-opensignin="signup">${t('Create account')}</button></div></div></div>
       ${guestDataCard()}</main>${siteFoot()}`; guestDataWire(); return;
   }
   const u=ME.user, polls=ME.polls||[], ownN=polls.length, open=polls.filter(x=>x.current&&x.current.status==='open').length;
@@ -7996,8 +7996,9 @@ function meetQsText(m){
   return [`❓ ${t('Please answer before the meeting:')}`, ...qs.slice(0,5).map(q=>`• ${String(q.label||'').replace(/:$/,'')}${q.req?' ('+t('required')+')':''}`),
     qs.length>5?t('… and {n} more',{n:qs.length-5}):'', `${t('Answer here:')} ${shareLink(P.id)}&tab=meetings`].filter(Boolean).join('\n');
 }
-// One line for people who don't use when-who yet.
-const appTipText=()=>t('Tip: save when-who to your Home Screen and sign up free with your email to get notified when this changes: {url}',{url:`${origin}?account`});
+// For people who don't use when-who yet: what it's good for, with links to the device guide and the sign-up form (the same as the card in emails).
+const appTipText=()=>[`📱 ${t('Get more out of when-who')}`, t('Save it to your Home Screen: {url}',{url:`${origin}?guide=home`}),
+  t('Create a free account and turn on notifications to hear when a meeting changes: {url}',{url:`${origin}?account&signup`})].join('\n');
 function inviteText(m){
   return joinLines([...meetingLines(m), '', meetQsText(m), '', `${t('Add to your calendar:')} ${icsUrl(m.id,true)}`, m.inc&&m.inc.noLink?null:`${t('Poll:')} ${shareLink(P.id)}`, '', appTipText()].filter(x=>x!==null));
 }
@@ -13531,8 +13532,18 @@ window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.for
   else if(qs.has('imprint')) renderImprint();
   else if(qs.has('rules')) renderRules();
   else { renderHome(); if(qs.has('deleted')){ history.replaceState(null,'',location.pathname); toast(t('Your account and its data were deleted.')); } }
-  if(!pid) tourAuto();
+  if(!pid&&!mailLink(qs)) tourAuto();
 })();
+// Links in emails: ?guide=home|push opens the device guide, ?account&signup the sign-up form (signed out). True = opened, so no tour or nudge on top.
+function mailLink(qs){
+  const g=qs.get('guide'), su=qs.has('signup'); if(g===null&&!su) return false;
+  qs.delete('guide'); qs.delete('signup');
+  const q=[...qs].map(([k,v])=>v?`${k}=${encodeURIComponent(v)}`:k).join('&');
+  history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash); NAV_AT=location.search;
+  if(['home','push'].includes(g)){ hsOpen(g); return true; }
+  if(su&&!ME.user){ openSignin('signup'); return true; }
+  return false;
+}
 
 // German texts for t(): English text → German. Add an entry for every new t('…') string.
 // Personal links: copy / renew in the People tab, "Not you?" in My answer.
@@ -14893,7 +14904,9 @@ function germanText(){ return {
 "required": "Pflicht",
 "… and {n} more": "… und {n} weitere",
 "Answer here:": "Hier beantworten:",
-"Tip: save when-who to your Home Screen and sign up free with your email to get notified when this changes: {url}": "Tipp: Leg when-who auf deinen Home-Bildschirm und melde dich kostenlos mit deiner E-Mail-Adresse an, dann bekommst du Bescheid, wenn sich etwas ändert: {url}",
+"Get more out of when-who": "Mehr aus when-who herausholen",
+"Save it to your Home Screen: {url}": "Leg es auf deinen Home-Bildschirm: {url}",
+"Create a free account and turn on notifications to hear when a meeting changes: {url}": "Erstell ein kostenloses Konto und schalte Benachrichtigungen ein, um zu erfahren, wenn sich ein Termin ändert: {url}",
 "Subscribe (stays up to date):": "Abonnieren (bleibt aktuell):",
 "Write all meetings in my own email app": "Alle Termine in meiner eigenen E-Mail-App schreiben",
 "Copy all meetings as text": "Alle Termine als Text kopieren",
