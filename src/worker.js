@@ -72,7 +72,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-tts6cq92ipgRC0kNhgr/7RowbT9mNq83wqRU5qtxcP4=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-kJEzhSes96UZEw71NczSdjXwf4pjil0Vtrucf1hNpZQ=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",

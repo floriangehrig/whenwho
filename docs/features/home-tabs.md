@@ -11,7 +11,8 @@ People open when-who to answer something or catch up on a chat. The old overview
 - **Band:** greeting (`Good morning, {name}` by time of day) + one line ("N things need you today, M chats have news"), New poll, and the
   tab switch under the greeting: **Inbox** (badge = open to-dos + unread chats, green), **Polls** (badge = polls not hidden), **Calendar**
   (badge = meetings today, only when > 0). Address per tab: `/` = Inbox, `/?view=polls`, `/?view=calendar`; switching uses `history.pushState`,
-  so Back / Forward move between tabs. Phones: the switch fills the width, only Inbox keeps its badge.
+  so Back / Forward move between tabs. Phones: the switch fills the width, only Inbox keeps its badge. Up to 400 px wide, Next up drops its Calendar
+  button (the Calendar tab is right above); up to 350 px, the Inbox cards also drop their icon tile.
 - **Inbox**, top to bottom:
   - **Spotlight:** the most urgent to-do: the first `ME.todo` item due today / tomorrow (`tdGroup` `soon`). It shows what to do, the poll and
     when replies close, with **Answer now** (same link as its To do row) and **Remind me later** (hides that item from the spotlight
@@ -26,7 +27,8 @@ People open when-who to answer something or catch up on a chat. The old overview
     toggle kept in localStorage `ichat`). A row shows the poll tile, the writer's avatar, the newest message (`last`), time (`chatWhen`), unread count
     and an @ badge when it tags me (`mentions`). Tapping a row opens a preview: the last 3 messages (`GET /api/polls/:id/chat`, which marks them read),
     a reply field (`POST /api/polls/:id/chat { body }`) and Open chat (`?p=<id>&chat=1`). The open chat stays listed under Unread after it's been read.
-  - Wide screens: To do and Chats side by side. Phones: a To do / Chats switch above them (localStorage `ipane`).
+  - Wide screens: To do and Chats side by side. Phones: a To do / Chats switch above them (localStorage `ipane`): icon (`IB_ICON`, shared with
+    the cards), label and count per half; the count of unread chats is always green.
 - **Polls:** the existing list (search, sort, filter popup with Poll groups, Mine / Invited, Open / Closed groups) and a **Cards / List** switch
   in the toolbar (localStorage `hpview`; wide screens only). Phones always get rows. In row view (`#hp_polls.pcrow`: List, or phones) a card's chat
   is one line under the row: avatar, "Name: message", time, unread count (`.pcc-tr`), no bubble.

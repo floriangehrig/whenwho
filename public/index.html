@@ -1945,12 +1945,28 @@
     .spot-a{grid-column:1/-1} .spot-a .btn{flex:1;justify-content:center}
     .spot-t{font-size:16.5px}
     .ipane{display:block}
-    .ipane .seg{display:flex;width:100%} .ipane .seg button{flex:1;justify-content:center;gap:6px;display:inline-flex;align-items:center}
-    .ipane .hbadge{background:var(--empty);color:var(--muted)} .ipane .on .hbadge.g{background:var(--yes);color:var(--on-brand)} .ipane .on .hbadge.y{background:var(--accent);color:var(--on-brand)}
+    .ipane .seg{display:flex;flex-wrap:nowrap;width:100%;gap:4px;padding:4px;border-radius:14px}
+    .ipane .seg button{flex:1 1 0;min-width:0;height:42px;padding:0 8px;gap:8px;justify-content:center;border-radius:10px;font-size:14.5px}
+    .ip-ic{display:grid;flex:none;transition:color .15s} .ip-ic svg{width:18px;height:18px}
+    .ipane .on .ip-ic{color:var(--accent)} .ipane [data-ipane="chat"].on .ip-ic{color:var(--yes-dark)}
+    .ipane .hbadge{flex:none;background:var(--card);color:var(--ink-2)} .ipane .hbadge.g{background:var(--yes);color:var(--on-brand)} .ipane .on .hbadge.y{background:var(--accent);color:var(--on-brand)}
+    #hp_chat .hsc-tl .pill{display:none} #hp_chat .hsc-tl{gap:6px} .ch-seg{flex:none;flex-wrap:nowrap} .seg.ch-seg button{padding-inline:7px}
     .ib-cols[data-pane="todo"]>#hp_chat,.ib-cols[data-pane="chat"]>#hp_todo{display:none}
     .ch-pv{margin-left:var(--hp-x)}
     .hp-vseg{display:none}
     .card.cvtab{height:calc(100dvh - 210px);min-height:480px}
+  }
+  /* Small phones: the home card headers and the tab switch keep to one row. The Calendar tab is one tap away, so Next up drops its button. */
+  @media (max-width:400px){
+    #hp_upc .up-cal{display:none} #hp_upc .hsc-tl{gap:6px} #hp_chat>.hsc-h{gap:var(--s2)} #hp_chat .hsc-tl{gap:2px}
+    :is(#hp_upc,#hp_todo,#hp_chat) .hsc-tl h2{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .htabs{gap:2px} .htabs a{flex:1 1 auto;padding:0 4px}
+  }
+  @media (max-width:350px){
+    :is(#hp_upc,#hp_todo,#hp_chat) .hsc-ic{display:none} :is(#hp_upc,#hp_todo,#hp_chat)>.hsc-h{gap:var(--s2)}
+    #hp_chat .hsc-tl,#hp_upc .hsc-tl{gap:2px}
+    .seg.ch-seg{gap:0;padding:2px} .seg.ch-seg button{padding-inline:6px}
+    .htabs a{font-size:13px;gap:4px}
   }
 
 
@@ -5531,8 +5547,11 @@ function tdDraw(){
   if(sm) sm.textContent=[first?tdText(first)+(fp?` · ${fp.title}`:''):t('All done. Nice!'),n>1?t('+{n} more',{n:n-1}):'',soon?t('{n} due soon',{n:soon}):''].filter(Boolean).join(' · ');
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-tdmore]')) return; TD.all=!TD.all; tdDraw(); });
+// Icons of the To do / Chats cards and of the phone switch above them (ipaneSeg).
+const IB_ICON={todo:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+  chat:svgI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>')};
 const todoCard=()=>hsCard({key:'todo',id:'hp_todo',tone:'c-todo',hidden:true,title:t('To do'),
-  icon:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>'),
+  icon:IB_ICON.todo,
   tip:tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).'),'right'),
   pill:'<span class="pill"></span>', sub:'<span class="td-wk hsc-x" hidden></span>', body:'<div id="hp_td"></div>'});
 // Poll card chip: how many things are open for me there.
@@ -5636,7 +5655,7 @@ document.addEventListener('click',e=>{ const a=e.target.closest('[data-hgo]'); i
 
 // Phones: To do and Chats share the width, so a switch shows one of them (localStorage `ipane`).
 const ipaneSeg=()=>`<div class="seg" role="group" aria-label="${t('Show')}">${[['todo',t('To do')],['chat',t('Chats')]].map(([k,l])=>
-  `<button type="button" data-ipane="${k}" class="${HOME.pane===k?'on':''}" aria-pressed="${HOME.pane===k}">${esc(l)}<b class="hbadge${k==='chat'?' g':' y'}" data-ipaneb="${k}" hidden></b></button>`).join('')}</div>`;
+  `<button type="button" data-ipane="${k}" class="${HOME.pane===k?'on':''}" aria-pressed="${HOME.pane===k}"><span class="ip-ic" aria-hidden="true">${IB_ICON[k]}</span><span class="ell">${esc(l)}</span><b class="hbadge${k==='chat'?' g':' y'}" data-ipaneb="${k}" hidden></b></button>`).join('')}</div>`;
 function ipaneBadges(){ const set=(k,n)=>{ const b=document.querySelector(`[data-ipaneb="${k}"]`); if(b){ b.textContent=n||''; b.hidden=!n; } };
   set('todo',homeTodoN()); set('chat',homeUnreadChats()); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-ipane]'); if(!b) return; HOME.pane=b.dataset.ipane; store.set('ipane',HOME.pane);
@@ -5665,7 +5684,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-spotsnooz
 // the last 3 messages (GET /api/polls/:id/chat, which marks them read) and a reply field (POST /api/polls/:id/chat).
 const CH_ALL=10;
 const chatsCard=()=>hsCard({key:'chat',id:'hp_chat',tone:'c-chat',title:t('Chats'),
-  icon:svgI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>'),
+  icon:IB_ICON.chat,
   tip:tip(t('The newest message of your polls’ chats. Tap one to read the last messages and reply right here; that marks them as read.'),'right'),
   pill:'<span class="pill g" hidden></span>',
   head:`<div class="seg hsc-x ch-seg" role="group" aria-label="${t('Show')}">${[['unread',t('Unread')],['all',t('All')]].map(([k,l])=>`<button type="button" data-chmode="${k}" class="${HOME.chats===k?'on':''}" aria-pressed="${HOME.chats===k}">${esc(l)}</button>`).join('')}</div>`,
