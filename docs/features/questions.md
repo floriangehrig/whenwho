@@ -48,21 +48,25 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   unanswered one of the last 14 days in a sheet (Skip = localStorage `qskip:<poll>`); `GET /api/polls/:id` sends `prevAfter` (the round
   before) so a meeting there opens that round. Ended meetings get a Rate chip; rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
-  **Sections in the Questions tab** (`renderQuestionsTab`, `qState(q)` → live / upcoming / closed): **Open now** (cards and questionnaires),
-  **Coming up** (after / before-meeting questions whose window hasn't opened, slim hatched rows `qUpRow` sorted by opening time, with the date and
-  "People can't answer these yet" for organisers) and **Closed** (`q.closed` or a before-meeting window that's over; folded by default).
-  Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`); in Status each to-do list is its own
-  section (`qTkSec`, key `t_<qid>`) and Open now shows a progress bar in Fill in. Inside, a question is a row (`qRow`, `.qrw`): in Fill in (and Results → Compact)
-  one is open at a time (`P.qopen`, starts at the first unanswered, `qShow(id)` opens one); Results start all open (`P.qshut`). Under an open row in Fill in
+  **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **General** (whole poll, or the linked meeting is gone),
+  one section per meeting by date (also before / after questions about it, and to-do lists linked to it; key `m_<id>`), **Several meetings** (`many`).
+  `qLinkKey(link)` decides, with the questionnaire's link via `qLinkOf`; before / after *every* meeting counts as the one confirmed meeting when there is
+  only one. Questionnaires stay whole, as their own card after their section; live to-do lists not about one meeting are sections of their own after
+  everything (`qTkOwn`, `qTkSec`, key `t_<qid>`). Rows keep the organiser's order and don't move when answered.
+  **State is on the row** (`qRow` with `qState(q)` → live / upcoming / closed): ✓ and `You: …` (answered), clock and "Opens {when}" (upcoming, folded until
+  tapped), lock and `closed`. Headers show "n to answer" (amber) or ✓ in Fill in, else the count.
+  Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`). Default fold (`qSecDef`): nothing left to
+  answer or still to open (Fill in) / all closed (Results); worked out once per round and view (`P.qsecDef`), so answering the last question doesn't
+  fold its section. Inside, in Fill in (and Results → Compact: in the tab header, with to-do lists a chip in the filter bar) one row is open at a time (`P.qopen`, starts at the first unanswered,
+  `qShow(id)` opens one); Results start all open (`P.qshut`). Under an open row in Fill in
   (`qNextBtn`): **Send and next** / Send (`qSend`, then the next unanswered), or **Next** without sending while a required question elsewhere is still empty.
-  Counts show while answering, as on meeting cards. The New poll page (`d.draft`) keeps the flat cards (`qCard`). Test: `e2e/poll-sections.spec.mjs`.
-  **Group by + filters** (page only, mockup `docs/mockups/questions-and-todos.html` option A): with 2+ questions the filter button (`data-qgshow`, `P.qgshow`; also shown while a
-  grouping or filter is on, tapping it again clears them) opens a toolbar (`qGrpBar`) that offers **Status** (the sections above, default) · **Questionnaire** (when there are any) · **Meeting** (`qByMeeting`: one section per
-  linked meeting, then Several meetings / After each meeting / Whole poll; uses the questionnaire's link via `qLinkOf`) · **Person** (when
-  there are to-do lists and the rows are visible; `qByPerson`: to-do items as rows `.qtk-r` under Unassigned / You / each person, then
-  Other questions; a row jumps to the item in Status). Filter chips (`Q_FLT` on questions, `TK_FLT` on items in Person): To answer (To do
-  in Person) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` = `{ g, f }`.
-  Test: `e2e/question-groupby.spec.mjs`.
+  Counts show while answering, as on meeting cards. Reordering (drag, arrow keys, ⋯ Move up / down: `qMoveBy`, `qGroupMoveBy`) stays within a section
+  (`qZone`) and never changes a link. The New poll page (`d.draft`) keeps the flat cards (`qCard`). Tests: `e2e/poll-sections.spec.mjs`, `e2e/question-sections.spec.mjs`.
+  **By person + filters** (page only, only with to-do lists): the filter button (`data-qgshow`, `P.qgshow`; also shown pressed while a filter is on, tapping
+  it again clears them) opens `qGrpBar`: **By person** (`data-qgrp`, when the rows are visible; `qByPerson`: to-do items as rows `.qtk-r` under
+  Unassigned / You / each person, then Other questions; a row jumps to the item in its list) and filter chips (`Q_FLT` on questions, `TK_FLT` on items
+  By person): To answer (To do) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` =
+  `{ g: 'person' | '', f }`; ignored in polls without to-do lists. Test: `e2e/question-groupby.spec.mjs`.
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
   `[data-mqx]`). On a card (`.mqx.c`) they sit under one **Questions · n** header, each as its own block (title, summary sub-line, answers;
   no box around it) (badge "n to answer") that folds them all (key `<meeting>:*`);

@@ -57,9 +57,14 @@ for (const lang of ['en', 'de']) {
     await page.locator('[data-qnext][data-send]').click();
     await expect(q('Need a lift')).toHaveAttribute('aria-expanded', 'true');
     await expect(q('Starter')).toContainText(lang === 'de' ? 'Du: Soup' : 'You: Soup');
-    await expect(page.locator('#questions .sec-pr')).toHaveAttribute('value', '1');
+    await expect(page.locator('#qs_poll .pill.need')).toContainText('1');
     const form = (await (await owner.request.get(`/api/polls/${id}`)).json()).form;
     expect(form.rows.map((r) => r.name)).toEqual(['Gus']);
+    // Answering the last one doesn't fold its section; the header shows it's done.
+    await page.locator('#questions .qrw.open [data-qyn]').first().click();
+    await page.locator('[data-qnext][data-send]').click();
+    await expect(page.locator('#qs_poll .pill.g')).toBeVisible();
+    await expect(page.locator('#qs_poll')).not.toHaveClass(/shut/);
     await noSpill(page, width);
     expect(errs).toEqual([]);
   });
