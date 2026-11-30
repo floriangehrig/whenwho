@@ -24,7 +24,16 @@ for (const lang of ['en', 'de']) test(`multi-edit renames the selected meetings 
   await page.goto(`/?p=${id}&tab=meetings`);
   const title = page.locator('#mb_title'), upd = page.locator('#mb_upd');
   const card = (m) => page.locator(`.meet[data-mtg="${m}"]`);
-  await page.locator('[data-mselect]').click();
+  // The toolbar buttons keep their look and place in select mode; Compact takes the place of fold / open all.
+  const select = page.locator('#mtools > [data-mselect].ib2'), foldAll = page.locator('#mtools > [data-secall]'), compact = page.locator('#mtools > [data-mfold].ib2');
+  const box = await select.boundingBox();
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  await select.click();
+  await expect(select).toHaveAttribute('aria-pressed', 'true');
+  expect(await select.boundingBox()).toEqual(box);
+  expect((await compact.boundingBox()).y).toBe(box.y);
+  await expect(foldAll).toHaveCount(0);
+  await expect(page.locator('#meetings .selecting .card-h .hsc-ic')).toBeVisible();
   await card('mtgA').click();
   await expect(title).toHaveValue('First'); // one selected: its own name
   await card('mtgB').click();
@@ -52,5 +61,9 @@ for (const lang of ['en', 'de']) test(`multi-edit renames the selected meetings 
   await upd.click();
   await expect.poll(titles).toEqual({ mtgA: '', mtgB: '', mtgC: 'Third' });
   if (SHOTS) { await page.locator('[data-mfold]').click(); await page.setViewportSize({ width: 1200, height: 800 }); await page.screenshot({ path: `${SHOTS}/batch-wide-${lang}.png` }); }
+  await select.click();
+  await expect(compact).toHaveCount(0);
+  await expect(page.locator('#meetings .selecting')).toHaveCount(0);
+  await expect(foldAll).toBeVisible();
   expect(errs).toEqual([]);
 });

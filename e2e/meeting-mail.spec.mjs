@@ -8,7 +8,7 @@ const L = { de: { all: 'Alle mailen', one: 'Einladung mailen' }, en: { all: 'Ema
 
 for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']]) {
   const phone = width < 560, name = `${width}-${lang}`;
-  test(`emailing scheduled meetings is prominent and compact (${name})`, async ({ browser, baseURL }) => {
+  test(`emailing scheduled meetings is easy to find and compact (${name})`, async ({ browser, baseURL }) => {
     const owner = await browser.newContext({ viewport: { width, height: 812 }, ...(phone ? { hasTouch: true, isMobile: true } : {}) });
     await signIn(owner, baseURL, 'Olga');
     await quiet(owner);
@@ -53,10 +53,13 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     expect((await all.boundingBox()).height).toBeLessThanOrEqual(40);
     await page.locator('#ms_cal > .hsc-h h2').click();
     await expect(page.locator('#ms_cal .mcal')).toBeVisible();
-    // Each meeting not emailed yet: a labelled button in its open row.
+    // Each meeting not emailed yet: a labelled, quiet button in its open row (no fill, the same colour as the icons).
     await expect(send).toBeVisible();
     await expect(send).toHaveText(L[lang].one);
     await expect(send.locator('span')).toBeVisible();
+    await expect(send).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const colour = (l) => l.evaluate((e) => getComputedStyle(e).color);
+    expect(await colour(send)).toBe(await colour(card.locator('.mcd-a [data-mdesc]')));
     expect(await fits(send)).toBe(true);
     expect(Math.abs(await mid(send) - await mid(card.locator('.mcd-a .macts')))).toBeLessThan(8);
     if (phone) expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(32);

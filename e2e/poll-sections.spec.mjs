@@ -43,6 +43,7 @@ for (const lang of ['en', 'de']) {
     await page.locator('[data-secall="meetings"]').click();
     await expect(row('mtgB')).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#subbar')).toBeVisible();
+    await expect(page.locator('#subbar .mcal > .btn.ib2')).toHaveCount(3);
     await noSpill(page, width);
 
     // Questions: the first unanswered one is open, its button sends and opens the next one; to-dos have their own section.

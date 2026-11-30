@@ -7,7 +7,8 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   `{ key: open }`; `#mtools` beside Meetings | Plan new holds Select and fold / open all (`secAllBtn`). `secShow(el)` opens what hides an element.
   Meetings are rows (`.mcd`: date tile, title, weekday + time, place, "n open" = `qMeetTodo`); one is open at a time (`mOpenId`: the last pick,
   `mop:<poll>`, '' = none, else the next meeting `mFocusId`, whose tile is blue); `mShow(id)` opens one from elsewhere. On phones a vote row's chat / ask / confirm / remove are in its ⋯.
-  Select mode keeps the old cards (and Compact). Test: `e2e/poll-sections.spec.mjs`.
+  Select mode keeps the old cards, with the same section tiles, date tiles and `#mtools` buttons (Select pressed, Compact instead of fold / open all).
+  The calendar section's subscribe / download / share icons (`.mcal`) are the same `.btn.ib2` buttons. Test: `e2e/poll-sections.spec.mjs`.
 - **Plan new views** (polls with hours; `data-pview`): Free days · Weeks (hour grid, `planPages`, `P.pavail`) · **Month** (`planMonth()`, `P.pmon`,
   localStorage `pmon`; not for weekly polls). Month is the Results calendar (`planCal`, also what polls by days show): a tap opens Results' day panel
   (`dayPanel` / `wireDayPanel`, `P.ovDay`), where you drag over the bars and **Add** a draft (no drag = the best hours); the panel lists the day's
@@ -44,7 +45,7 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
   On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled header (plain while the "Meeting set" bar
   `tellBar` shows its own); calendar icons and ⓘ sit in the In your calendar section. A meeting still to come and not emailed yet has a labelled,
-  tinted **Email invite** in its open row (`sendNew` in `.mcd-a`); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
+  quiet (ghost, muted like the icons) **Email invite** in its open row (`sendNew` in `.mcd-a`); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`
