@@ -9,6 +9,10 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   `mop:<poll>`, '' = none, else the next meeting `mFocusId`, whose tile is blue); `mShow(id)` opens one from elsewhere. On phones a vote row's chat / ask / confirm / remove are in its ⋯.
   Select mode keeps the old cards, with the same section tiles, date tiles and `#mtools` buttons (Select pressed, Compact instead of fold / open all).
   The calendar section's subscribe / download / share icons (`.mcal`) are the same `.btn.ib2` buttons. Test: `e2e/poll-sections.spec.mjs`.
+- **Top place of a vote** (organisers; `topPlaces` / `topPlaceBox`, `[data-vplc]`, kept live by `qMeetRefresh`): under a date vote's options and in the
+  "Meeting set" bar, one row per leading place of the place questions (`q.place`, choice types, not per date) with **Use as place**, which sets it as the
+  location of the meetings it belongs to. A meeting's own place questions count; only without any do whole-round ones. Ties give a row each;
+  no votes = no row; a meeting that already has a leading place is left out. Nothing is set without the tap. Test: `e2e/vote-place.spec.mjs`.
 - **Plan new views** (polls with hours; `data-pview`): Free days · Weeks (hour grid, `planPages`, `P.pavail`) · **Month** (`planMonth()`, `P.pmon`,
   localStorage `pmon`; not for weekly polls). Month is the Results calendar (`planCal`, also what polls by days show): a tap opens Results' day panel
   (`dayPanel` / `wireDayPanel`, `P.ovDay`), where you drag over the bars and **Add** a draft (no drag = the best hours); the panel lists the day's

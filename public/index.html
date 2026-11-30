@@ -1169,7 +1169,7 @@
   @media (prefers-reduced-motion:reduce){.mqx-cv svg{transition:none}}
   @media (max-width:560px){.mqx .mqx-t b{white-space:normal;overflow-wrap:anywhere;line-height:1.3}}
   .mqx-t{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:13.5px} .mqx-t b{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mqx-t>svg{width:15px;height:15px;flex:none;color:var(--accent)}
-  .mqx-s{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap} .mqx-s svg{width:13px;height:13px;color:var(--accent)}
+  .mqx-s{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap} .mqx-s svg{flex:none;width:13px;height:13px;color:var(--accent)} .vmore,.vmore .mqx,.vmore :is(.mqx-q,.mqx-r){min-width:0} .vmore .mqx-s{flex:0 99 auto;min-width:0} .vmore .mqx-s>span{min-width:0;overflow:hidden;text-overflow:ellipsis} .vmore .mqx-t{flex:none;max-width:60%}
   .mqx .macts{margin-left:auto} .mqx-h+.macts{margin-left:0} .mqx .qopt{min-height:38px} .mqx .qedit{margin:0}
   .mqx-go{align-self:flex-start}
   /* meeting card: questions fold under one header; the editor's Questions tab lists them (.mqm) */
@@ -3222,6 +3222,10 @@
   .vsec .vopt .mtile{width:44px;padding:5px 0 6px;background:none;color:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line-strong)} .vsec .vopt .mtile .dn{font-size:18px} .vsec .vopt .mtile:not(.rep,.span) .wd{display:none} .vsec .vopt.on .mtile{background:var(--card)}
   .vsec .vpick{padding:8px 6px 8px 8px} .vsec .vtm{font-size:15px;white-space:normal;overflow:visible} .vsec .vtm b{display:block;margin:0} .vsec .vopt::before{display:none} .vsec .vwhen::after{content:'';height:4px;margin-top:5px;border-radius:4px;background:linear-gradient(var(--line-strong) 0 0) 0/var(--p,0%) 100% no-repeat,var(--empty)} .vsec .vopt.lead .vwhen::after{background:linear-gradient(var(--accent) 0 0) 0/var(--p,0%) 100% no-repeat,var(--empty)} .vsec .vopt:not(:has(.qn)) .vwhen::after{display:none}
   .vsec .vacts>details{margin:0} .vsec .vacts>.vadm-m{display:none}
+  /* top place of a vote (also in the Meeting set bar) */
+  .vplc:empty{display:none} .vplc-r{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s3);border-top:1px solid var(--line)} .vplc-r>svg{flex:none;width:16px;height:16px;color:var(--muted)}
+  .vplc-t{flex:1;min-width:0;font-size:15px} .vplc-t>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .vplc-t>span{font-size:13px;color:var(--muted)} .vplc-r>.btn{flex:none;white-space:nowrap}
+  .tellbar>.vplc{order:4;flex:1 0 100%;min-width:0} .tellbar .vplc-r{padding:var(--s2) 0 0;border-color:color-mix(in srgb,var(--yes) 40%,transparent)} .vsec .vopts:has(+.vplc:not(:empty)) .vopt:last-child{border-radius:0}
   /* to-do lists, the calendar section */
   .tksec-b{display:flex;flex-direction:column;gap:var(--s2);padding-bottom:var(--s3)} .tksec-b>:is(.qhelp,.mmeta){padding:10px 16px 0} .tksec-b .qopts{gap:0;margin:0} .tksec-b .qopt.tk{min-height:56px;padding:4px 10px 4px 8px;border:0;border-radius:0;background:none} .tksec-b .qopt.tk+.qopt.tk{border-top:1px solid var(--line)} .tksec-b .qopt.tk.on{background:var(--accent-weak)}
   .tksec-b .mfoot{margin:0 16px;padding-top:var(--s3)} .tksec-b .tk-secs{padding:12px 0 0} .tksec-b :is(.tk-flt,.tk-sh){margin-left:16px;margin-right:16px;width:auto} .tksec-b .tk-sh{width:calc(100% - 32px)}
@@ -8321,6 +8325,23 @@ const vgKey=g=>g.id||'_', vgOf=k=>voteGroups().find(g=>vgKey(g)===k);
 function voteGroups(){ const map=new Map();
   for(const m of proposals()){ const k=m.vote||''; if(!map.has(k)) map.set(k,{id:k,one:false,opts:[]}); const g=map.get(k); g.opts.push(m); if(m.one) g.one=true; }
   return [...map.values()].map(g=>({...g,title:g.opts[0].title||P.data.poll.title})); }
+// Top place: what the place questions of these meetings (their own, else whole-round ones) are leading with, one row per leading
+// place with Use as place (organiser; ties give a row each). Meetings that already have that place are left out.
+function topPlaces(ms){ const out=new Map(), qs=qList().filter(q=>q.place&&Q_CHOICE.has(q.type)&&!qPer(q));
+  for(const m of ms){ const own=qs.filter(q=>(q.link.ids||[]).includes(m.id)), lead=q=>{ const tl=qTally(q); if(!tl) return []; const top=Math.max(0,...[...tl.values()].map(x=>x.length));
+      return top?qOpts(q).filter(o=>tl.get(o.id).length===top).map(o=>({q,o,n:top})):[]; };
+    let L=own.flatMap(lead); if(!own.length) L=qs.filter(q=>q.link.to==='poll').flatMap(lead);
+    if(L.some(x=>x.o.label.slice(0,200)===(m.location||''))) continue;
+    for(const x of L){ const k=x.q.id+':'+x.o.id; if(!out.has(k)) out.set(k,{...x,ms:[]}); out.get(k).ms.push(m); } }
+  return [...out.values()]; }
+function topPlaceRows(ms){ if(!P.data.isAdmin||P.data.draft) return '';
+  return topPlaces(ms).map(x=>{ const sub=x.ms.length<ms.length?x.ms.map(m=>dLabel(m.date)).join(', '):x.q.label, n=plural(x.n,t('vote'),t('votes'));
+    return `<div class="vplc-r">${ICON.pin}<span class="vplc-t"><b>${esc(x.o.label)}</b><span>${esc(n)} · ${esc(sub)}</span></span><button type="button" class="btn sm" data-vplace="${x.q.id}" data-o="${x.o.id}" data-ms="${x.ms.map(m=>m.id).join(',')}" title="${esc(t('Set the place with the most votes as the location'))}">${t('Use as place')}</button></div>`; }).join(''); }
+const topPlaceBox=(key,ms)=>`<div class="vplc" data-vplc="${key}">${topPlaceRows(ms)}</div>`;
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-vplace]'); if(!b||!P.data) return; e.preventDefault();
+  const q=qList().find(x=>x.id===b.dataset.vplace), o=q&&qOpts(q).find(x=>x.id===b.dataset.o); if(!o) return;
+  const ids=new Set(b.dataset.ms.split(',')); b.disabled=true;
+  if(await saveMeetings(inst().meetings.map(m=>ids.has(m.id)?{...m,location:o.label.slice(0,200)}:m))) toast(t('Place set')); else b.disabled=false; });
 function votePanel(g,fold,selRows){
   const d=P.data, adm=d.isAdmin, mine=myVotes(), canVote=!!P.myResp, key=vgKey(g), ids=new Set(g.opts.map(m=>m.id));
   const counts=g.opts.map(m=>{ const v=votersOf(m); return v?v.length:null; }), top=Math.max(0,...counts.map(n=>n||0));
@@ -8347,7 +8368,7 @@ function votePanel(g,fold,selRows){
   if(selRows==null){ const need=canVote&&!g.opts.some(m=>mine.has(m.id)), li=counts.findIndex(n=>n&&n===top);
     return pSec('m',{key:'v_'+key,cls:'vsec',attr:` data-vg="${key}"`,tone:need?'c-up':'',icon:ICON.check,title:esc(g.title),tip:tip(help),pill:need?`<span class="pill need">${t('Vote')}</span>`:'',head:menu,
       sub:`<span class="sec-sub">${g.one?t('Pick one'):t('Pick any')}${voters?` · <span title="${t('People who voted')}">${voters.length}/${total}</span>`:''}</span>`,
-      sum:li>=0?`${dLabel(g.opts[li].date)} · ${top}`:'',body:`<div class="qopts vopts">${rows}</div>`}); }
+      sum:li>=0?`${dLabel(g.opts[li].date)} · ${top}`:'',body:`<div class="qopts vopts">${rows}</div>${topPlaceBox(key,g.opts)}`}); }
   return `<div class="vpanel" data-vg="${key}"><div class="vpanel-h"><h3><span class="hsc-ic" aria-hidden="true">${ICON.check}</span><span class="vt">${esc(g.title)}</span><span class="count" title="${voters?t('People who voted'):t('Options')}">${voters?`${voters.length}/${total}`:g.opts.length}</span></h3><span class="vmode">${g.one?t('Pick one'):t('Pick any')}</span></div>
     <div class="mlist${fold?' compact':''}" data-vlist="${key}">${selRows}</div></div>`;
 }
@@ -8443,7 +8464,7 @@ function hsCalDraw(d){
 }
 function tellBar(){ const ms=tellMeets(); if(!ms.length||!P.data.isAdmin) return ''; const n=ms.length, mail=P.data.emailEnabled&&canManage();
   return `<div class="tellbar" role="status">${ICON.check}<div class="grow minw"><b>${n===1?t('Meeting set.'):t('{n} meetings set.',{n})}</b> ${t('Let people know, so it lands in their calendars.')}</div>
-    <div class="row tight">${mail?`<button type="button" class="btn sm primary withic" data-tellmail>${ICON.send}<span>${t('Email invite')}</span></button>`:''}<button type="button" class="btn sm withic" data-tellshare>${ICON[navigator.share?'share':'copy']}<span>${navigator.share?t('Share'):t('Copy message')}</span></button></div>${pqb('x',t('Close'),'data-tellx=""')}</div>`; }
+    <div class="row tight">${mail?`<button type="button" class="btn sm primary withic" data-tellmail>${ICON.send}<span>${t('Email invite')}</span></button>`:''}<button type="button" class="btn sm withic" data-tellshare>${ICON[navigator.share?'share':'copy']}<span>${navigator.share?t('Share'):t('Copy message')}</span></button></div>${pqb('x',t('Close'),'data-tellx=""')}${topPlaceBox('*',ms)}</div>`; }
 document.addEventListener('click',async e=>{ const b=e.target.closest('[data-tellmail],[data-tellshare],[data-tellx]'); if(!b) return; e.preventDefault();
   const ms=tellMeets();
   if(b.hasAttribute('data-tellx')){ P.tell=null; renderMeetings(); return; }
@@ -9178,7 +9199,7 @@ function qMeetBlock(m,vote){
     if(E&&!E.isNew&&E.id===q.id) return qEditor();
     const can=qMayFill(q), ans=can&&!qEmpty(qGet(q,myExtra().a)), key=m.id+':'+q.id;
     const ic=q.icon?`<span class="qemo-s">${esc(q.icon)}</span>`:ICON[q.place?'pin':(Q_KIND[q.type]||Q_KIND.radio)[0]];
-    const sum=`<span class="mqx-s">${ans?ICON.check:''}${qSummary(q)}</span>`;
+    const sum=`<span class="mqx-s">${ans?ICON.check:''}<span>${qSummary(q)}</span></span>`;
     const menu=adm?`<span class="macts"><button type="button" class="qb" data-mqedit="${q.id}" data-m="${m.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button><details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
       <button type="button" data-qgo="${q.id}">${ICON.ask}<span class="grow">${t('Open in Questions')}</span></button>${d.draft?'':`<button type="button" data-qclose="${q.id}">${ICON[q.closed?'unlock':'lock']}<span class="grow">${q.closed?t('Reopen answers'):t('Close answers')}</span></button>`}
       <div class="menu-sep"></div><button type="button" class="danger" data-qrm="${q.id}">${ICON.trash}<span class="grow">${t('Delete')}</span></button></div></details></span>`:'';
@@ -9227,6 +9248,7 @@ function qMeetAsk(m,big){ if(!P.data.isAdmin||P.data.draft) return '';
 // Redraw only the embedded question blocks of the meeting cards (keeps the rest of the cards, e.g. an open details editor).
 function qMeetRefresh(){ const root=$('meetings'); if(!root||!P.data) return;
   root.querySelectorAll('[data-mcdn]').forEach(x=>{ const m=(inst().meetings||[]).find(y=>y.id===x.dataset.mcdn), n=m&&!x.closest('.mcd').classList.contains('open')?qMeetTodo(m):0; x.hidden=!n; x.textContent=t('{n} open',{n}); });
+  root.querySelectorAll('[data-vplc]').forEach(x=>{ const k=x.dataset.vplc, g=k==='*'?null:vgOf(k); x.innerHTML=topPlaceRows(k==='*'?tellMeets():g?g.opts:[]); });
   if(!root.querySelector('[data-mqx]')) return;
   const back=keepFocus(root), ms=inst().meetings||[];
   root.querySelectorAll('[data-mqx]').forEach(el=>{ const m=ms.find(x=>x.id===el.dataset.mqx); el.outerHTML=m?el.dataset.v==='e'?qMeetManage(m):qMeetBlock(m,el.dataset.v==='1'):''; });
@@ -14911,6 +14933,9 @@ function germanText(){ return {
 "Delete question": "Frage löschen",
 "Set this as the place of the linked meetings": "Als Ort der verknüpften Termine eintragen",
 "Use as place": "Als Ort nehmen",
+"votes": "Stimmen",
+"vote": "Stimme",
+"Set the place with the most votes as the location": "Den Ort mit den meisten Stimmen als Ort eintragen",
 "The Meetings planner starts with this location, description and these questions. You can still change them before creating meetings. Meetings you already made stay as they are.": "Der Termin-Planer startet mit diesem Ort, dieser Beschreibung und diesen Fragen. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind.",
 "Questions in every new meeting": "Fragen in jedem neuen Termin",
 "Asked in each meeting you create in the planner, e.g. a vote on the place or a to-do list. People answer them right in the meeting. With Apply to all meetings (under Meetings) every meeting gets them.": "Werden in jedem Termin gestellt, den du im Planer erstellst, z. B. eine Abstimmung über den Ort oder eine To-do-Liste. Beantwortet wird direkt im Termin. Mit „Für alle Termine übernehmen“ (unter Termine) bekommt sie jeder Termin.",
