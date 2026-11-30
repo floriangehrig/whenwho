@@ -2,7 +2,13 @@
 
 Answers in a meeting, place search, Quick Suggest and Suggest with AI.
 
-- **Meeting card** (`card()` in `renderMeetings`): header icons chat · ✎ · ⋯ (email invite, share, .ics, delete) for organisers. A long
+- **Sections** (mockup option B, 2026-11-30; `pSec` = `hsCard` with a fold state per poll): one per vote (`.vsec`, `votePanel`), **Scheduled** (`#ms_sched`,
+  Email all in its header) and **In your calendar** (`#ms_cal`, `subBar`: subscribe buttons, download / share all; folded by default). State `msec:<poll>`
+  `{ key: open }`; `#mtools` beside Meetings | Plan new holds Select and fold / open all (`secAllBtn`). `secShow(el)` opens what hides an element.
+  Meetings are rows (`.mcd`: date tile, title, weekday + time, place, "n open" = `qMeetTodo`); one is open at a time (`mOpenId`: the last pick,
+  `mop:<poll>`, '' = none, else the next meeting `mFocusId`, whose tile is blue); `mShow(id)` opens one from elsewhere. On phones a vote row's chat / ask / confirm / remove are in its ⋯.
+  Select mode keeps the old cards (and Compact). Test: `e2e/poll-sections.spec.mjs`.
+- **Meeting row** (`card()` in `renderMeetings`): the open row ends with Email invite and the icons chat · ✎ · ⋯ (email invite, share, .ics, delete) for organisers. A long
   description (+ this date only) is clamped with **Show more** (`mNotes`, `P.mmore`); **From the answers · live** folds under its own header
   (key `<meeting>:ans` in `mqf:<poll>`); questions fold under **Questions · n** (questions.md). One ✎ opens the **meeting editor** in the card
   (`descEditor`, `P.mdesc`), tabs (`P.mtab`, switched in place so typed text stays): **Details** (place, description, this date only; ＋ Add place
@@ -31,9 +37,9 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   copy), everyone else gets a message each. More than `MAIL_SINGLES` (20) of those: one BCC to all, without the card. `sendInvite` mails account
   holders at their account's address (not if the answer's address was removed); `sendEmail` retries Resend's per-second limit.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
-  On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled row (plain while the "Meeting set" bar
-  `tellBar` shows its own); calendar icons and ⓘ sit in the view row above (`.msec-h`). A meeting still to come and not emailed yet has a labelled,
-  tinted **Email invite** on its card's people row (`sendNew` in `.mwho`); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
+  On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled header (plain while the "Meeting set" bar
+  `tellBar` shows its own); calendar icons and ⓘ sit in the In your calendar section. A meeting still to come and not emailed yet has a labelled,
+  tinted **Email invite** in its open row (`sendNew` in `.mcd-a`); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`

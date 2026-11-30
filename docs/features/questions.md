@@ -51,19 +51,23 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   **Sections in the Questions tab** (`renderQuestionsTab`, `qState(q)` → live / upcoming / closed): **Open now** (cards and questionnaires),
   **Coming up** (after / before-meeting questions whose window hasn't opened, slim hatched rows `qUpRow` sorted by opening time, with the date and
   "People can't answer these yet" for organisers) and **Closed** (`q.closed` or a before-meeting window that's over; folded by default).
-  Headers only when more than one section has questions; fold state in localStorage `qsec:<poll>`.
-  **Group by + filters** (page only, mockup `docs/mockups/questions-and-todos.html` option A): with 2+ questions a toolbar (`qGrpBar`) above the
-  list offers **Status** (the sections above, default) · **Questionnaire** (when there are any) · **Meeting** (`qByMeeting`: one section per
+  Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`); in Status each to-do list is its own
+  section (`qTkSec`, key `t_<qid>`) and Open now shows a progress bar in Fill in. Inside, a question is a row (`qRow`, `.qrw`): in Fill in (and Results → Compact)
+  one is open at a time (`P.qopen`, starts at the first unanswered, `qShow(id)` opens one); Results start all open (`P.qshut`). Under an open row in Fill in
+  (`qNextBtn`): **Send and next** / Send (`qSend`, then the next unanswered), or **Next** without sending while a required question elsewhere is still empty.
+  Counts show while answering, as on meeting cards. The New poll page (`d.draft`) keeps the flat cards (`qCard`). Test: `e2e/poll-sections.spec.mjs`.
+  **Group by + filters** (page only, mockup `docs/mockups/questions-and-todos.html` option A): with 2+ questions the filter button (`data-qgshow`, `P.qgshow`; also shown while a
+  grouping or filter is on, tapping it again clears them) opens a toolbar (`qGrpBar`) that offers **Status** (the sections above, default) · **Questionnaire** (when there are any) · **Meeting** (`qByMeeting`: one section per
   linked meeting, then Several meetings / After each meeting / Whole poll; uses the questionnaire's link via `qLinkOf`) · **Person** (when
   there are to-do lists and the rows are visible; `qByPerson`: to-do items as rows `.qtk-r` under Unassigned / You / each person, then
   Other questions; a row jumps to the item in Status). Filter chips (`Q_FLT` on questions, `TK_FLT` on items in Person): To answer (To do
   in Person) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` = `{ g, f }`.
   Test: `e2e/question-groupby.spec.mjs`.
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
-  `[data-mqx]`). On a card (`.mqx.c`) they sit under one **Questions · n** header, each as its own block (icon tile, title, summary sub-line,
-  answers indented under the title) (badge "n to answer") that folds them all (key `<meeting>:*`);
+  `[data-mqx]`). On a card (`.mqx.c`) they sit under one **Questions · n** header, each as its own block (title, summary sub-line, answers;
+  no box around it) (badge "n to answer") that folds them all (key `<meeting>:*`);
   each question also folds to one line by tapping its head (`data-mqopen`, choices kept in `mqf:<poll>`); untouched
-  ones start folded, except in the card of the focus meeting (`mFocusId`: next one that hasn't ended, else the last one). People answer there with the counts showing (`qBody(q, true, px, live)`,
+  ones start open in a meeting's open row and folded in vote rows. People answer there with the counts showing (`qBody(q, true, px, live)`,
   `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
   Meeting invitation emails and copy / share texts list a meeting's open linked and before-meeting questions with an Answer link (meetings.md).
   On a meeting card the organiser edits them in the card's editor (one ✎, see meetings.md), **Questions** tab (`qMeetManage`, `[data-mqx][data-v=e]`):

@@ -34,7 +34,7 @@ test('questions tab: open now, coming up, closed', async ({ browser, baseURL }) 
   await expect(up).toContainText('After Dinner');
   await expect(list.locator('[data-qsec="up"]')).toContainText('People can’t answer these yet');
   // Closed starts folded; tapping the header shows it, and that sticks after a reload.
-  await expect(list.locator('.qcard', { hasText: 'Which weekend?' })).toHaveCount(0);
+  await expect(list.locator('.qcard', { hasText: 'Which weekend?' })).toBeHidden();
   await list.locator('[data-qsec="closed"]').click();
   await expect(list.locator('.qcard', { hasText: 'Which weekend?' })).toBeVisible();
   await page.reload();
@@ -44,12 +44,12 @@ test('questions tab: open now, coming up, closed', async ({ browser, baseURL }) 
   await page.locator('#questions .qup-r [data-qedit]').click();
   await expect(page.locator('#qeForm')).toBeVisible();
 
-  // Meeting card: questions sit under the section header, each with its icon tile and a sub-line.
+  // Meeting card: questions sit under the section header, each with a sub-line.
   await page.goto(`/?p=${id}&tab=meetings`);
   const card = page.locator('[data-mtg="mtgA"]');
   const sec = card.locator('.mqx-sec[data-mqopen="mtgA:*"]');
   if (await sec.getAttribute('aria-expanded') !== 'true') await sec.click();
-  await expect(card.locator('.mqx-l .mqx-q .mqx-ic')).toHaveCount(1);
+  await expect(card.locator('.mqx-l .mqx-q')).toHaveCount(1);
   await expect(card.locator('.mqx-l .mqx-sub')).toContainText('2 options');
   expect(errs).toEqual([]);
 });

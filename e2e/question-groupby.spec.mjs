@@ -29,19 +29,21 @@ test('questions tab: group by meeting / person, filters', async ({ browser, base
   await page.goto(`/?p=${id}&tab=questions`);
   const bar = page.locator('#questions .qgbar');
   const list = page.locator('#questions .qlist');
+  await expect(bar).toHaveCount(0); // folded behind the filter button
+  await page.locator('[data-qgshow]').click();
   await expect(bar.locator('[data-qgrp]')).toHaveText(['Status', 'Meeting', 'Person']);
 
   // Meeting: Starter under Dinner, the rest under Whole poll.
   await bar.locator('[data-qgrp="meet"]').click();
-  await expect(list.locator('.qsec-h').first()).toContainText('Dinner');
-  await expect(list.locator('.qsec-h', { hasText: 'Whole poll' })).toContainText('2');
+  await expect(list.locator('[data-qsec]').first()).toContainText('Dinner');
+  await expect(list.locator('[data-qsec]', { hasText: 'Whole poll' })).toContainText('2');
 
   // Person: Drinks is unassigned, Grill is mine; other questions after them.
   await bar.locator('[data-qgrp="person"]').click();
-  await expect(list.locator('.qsec-h').first()).toContainText('Unassigned');
+  await expect(list.locator('[data-qsec]').first()).toContainText('Unassigned');
   await expect(list.locator('.qtk-r', { hasText: 'Drinks' })).toContainText('2 left');
-  await expect(list.locator('.qsec-h', { hasText: 'You' })).toBeVisible();
-  await expect(list.locator('.qsec-h', { hasText: 'Other questions' })).toContainText('2');
+  await expect(list.locator('[data-qsec]', { hasText: 'You' })).toBeVisible();
+  await expect(list.locator('[data-qsec]', { hasText: 'Other questions' })).toContainText('2');
 
   // Filter Mine: only Grill; it sticks after a reload; Clear brings everything back.
   await bar.locator('[data-qflt="mine"]').click();
@@ -58,6 +60,7 @@ test('questions tab: group by meeting / person, filters', async ({ browser, base
   await expect(page.locator('.qopt.tk', { hasText: 'Grill' })).toBeInViewport();
 
   // Status + To answer: only the two unanswered questions.
+  if (await page.locator('[data-qgshow]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-qgshow]').click();
   await page.locator('#questions [data-qflt="todo"]').click();
   await expect(page.locator('#questions .qlist [data-qcard]')).toHaveCount(2);
   expect(errs).toEqual([]);

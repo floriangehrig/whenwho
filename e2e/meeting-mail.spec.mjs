@@ -29,9 +29,9 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     const page = await owner.newPage(), errors = watchErrors(page);
     const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/meet-${name}${n}.png` }); };
     await page.goto(`/?p=${id}&tab=meetings`);
-    const all = page.locator('[data-mailall]'), card = page.locator('[data-mtg="mtgA"]'), send = card.locator('.mmeta [data-sendinvite]');
+    const all = page.locator('[data-mailall]'), card = page.locator('[data-mtg="mtgA"]'), send = card.locator('.mcd-a > [data-sendinvite]');
     await expect(card).toBeVisible();
-    await page.locator('.msec-h').evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
+    await page.locator('#ms_sched').evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
     await shot('');
     if (SHOTS) {
       await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
@@ -44,31 +44,31 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     const fits = (l) => l.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && [...e.querySelectorAll('span')].every((s) => s.getClientRects().length <= 1));
     const mid = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
 
-    // Email all: a filled, labelled pill on the same row as "Scheduled"; the calendar icons sit in the view row above.
+    // Email all: a filled, labelled pill on the same row as "Scheduled"; the calendar icons sit in the In your calendar section.
     await expect(all).toHaveClass(/primary/);
     await expect(all).toHaveText(L[lang].all);
     await expect(all.locator('span')).toBeVisible();
     expect(await fits(all)).toBe(true);
-    expect(Math.abs(await mid(all) - await mid(page.locator('.mfh')))).toBeLessThan(8);
+    expect(Math.abs(await mid(all) - await mid(page.locator('#ms_sched h2')))).toBeLessThan(8);
     expect((await all.boundingBox()).height).toBeLessThanOrEqual(40);
-    await expect(page.locator('.msec-h .mcal')).toBeVisible();
-    // Each meeting not emailed yet: a labelled button on the people row.
+    await page.locator('#ms_cal > .hsc-h h2').click();
+    await expect(page.locator('#ms_cal .mcal')).toBeVisible();
+    // Each meeting not emailed yet: a labelled button in its open row.
     await expect(send).toBeVisible();
     await expect(send).toHaveText(L[lang].one);
     await expect(send.locator('span')).toBeVisible();
     expect(await fits(send)).toBe(true);
-    expect(Math.abs(await mid(send) - await mid(card.locator('.mwho-t')))).toBeLessThan(8);
+    expect(Math.abs(await mid(send) - await mid(card.locator('.mcd-a .macts')))).toBeLessThan(8);
     if (phone) expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(32);
     const cb = await card.boundingBox(), sb = await send.boundingBox();
     expect(sb.x + sb.width).toBeLessThanOrEqual(cb.x + cb.width);
     await noSpill();
 
-    // A short title stays beside the icons; the ⓘ tip stays inside the screen.
+    // Closed rows: title above the time; the ⓘ tip stays inside the screen.
     expect(await mid(page.locator('[data-mtg="mtgB"] .mtitle'))).toBeLessThan((await page.locator('[data-mtg="mtgB"] .tm').boundingBox()).y);
-    if (phone) expect(Math.abs(await mid(page.locator('[data-mtg="mtgB"] .mtitle')) - await mid(page.locator('[data-mtg="mtgB"] .macts')))).toBeLessThan(6);
-    await page.locator('.msec-h .tip').click();
+    await page.locator('#ms_cal .mlegend').click();
     await page.waitForTimeout(250);
-    const tb = await page.locator('.msec-h .tipb').boundingBox();
+    const tb = await page.locator('#ms_cal .mlegend .tipb').boundingBox();
     expect(tb.x).toBeGreaterThanOrEqual(0); expect(tb.x + tb.width).toBeLessThanOrEqual(width);
     await page.evaluate(() => document.activeElement.blur());
 
@@ -100,7 +100,8 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     await send.click();
     await expect(card.locator('.msent')).toBeVisible();
     await expect(send).toHaveCount(0);
-    await expect(page.locator('[data-mtg="mtgB"] .mmeta [data-sendinvite]')).toBeVisible();
+    await page.locator('[data-mcd="mtgB"]').click();
+    await expect(page.locator('[data-mtg="mtgB"] .mcd-a > [data-sendinvite]')).toBeVisible();
     await shot('-sent');
     expect(errors).toEqual([]);
     await owner.close();

@@ -49,13 +49,13 @@ test('meeting card: clamp, folding questions, one editor with tabs', async ({ br
   await expect(card.locator('.mqx-q')).toHaveCount(2);
   // No per-question edit buttons or Ask menu on the card: one ✎ in the header.
   await expect(card.locator('[data-mqedit], .mqask')).toHaveCount(0);
-  await expect(card.locator('.mhead [data-mdesc]')).toHaveCount(1);
+  await expect(card.locator('.macts [data-mdesc]')).toHaveCount(1);
   if (SHOTS) await card.screenshot({ path: `${SHOTS}/card-phone.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 
   // ✎ opens the editor on Details; Questions lists this meeting's questions; From the answers offers only this meeting's
   // and whole-round questions, with Summary | Per person once ticked.
-  await card.locator('.mhead [data-mdesc]').click();
+  await card.locator('.macts [data-mdesc]').click();
   const ed = card.locator('.mdesc');
   await expect(ed.locator('#mdesc_t')).toBeVisible();
   await ed.locator('[data-mtabb="q"]').click();
@@ -95,13 +95,13 @@ test('meeting card: clamp, folding questions, one editor with tabs', async ({ br
   await expect(card.locator('[data-mansopen="mtgA:ans"]')).toBeVisible();
   if (SHOTS) {
     await page.setViewportSize({ width: 1200, height: 900 });
-    await card.locator('.mhead [data-mdesc]').click();
+    await card.locator('.macts [data-mdesc]').click();
     await card.locator('#minc > summary').click();
     await card.screenshot({ path: `${SHOTS}/editor-desktop.png` });
     await page.setViewportSize({ width: 375, height: 812 });
     await page.evaluate(() => localStorage.setItem('lang', '"de"'));
     await page.reload();
-    await card.locator('.mhead [data-mdesc]').click();
+    await card.locator('.macts [data-mdesc]').click();
     await card.locator('#minc > summary').click();
     await card.screenshot({ path: `${SHOTS}/editor-de.png` });
     await card.locator('[data-mdesccancel]').click();

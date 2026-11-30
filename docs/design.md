@@ -20,6 +20,8 @@ The look and feel every screen should share. Check new UI against this list befo
 
 ## Controls and text
 - Icon-first, compact controls that fit in one row: chips (`.chip`), segmented controls (`.seg`), ⋯ menus, collapsible cards (`hsCard`).
+- Sections that fold use `hsCard` (home) / `pSec` (poll tabs): icon tile, title, count, summary when folded. Inside, rows with hairlines instead of boxes in boxes.
+  Text levels: section 17 px, item 15 px, details 13 px. Blue = action, selected or next; amber = needs you.
 - Put explanations in ⓘ tips (`tip()`), not in help paragraphs on the page.
 - Wording is short and plain, in sentence case. Every string goes through `t()` and gets a German entry in `germanText()`.
 - Escape all user content with `esc()`.
