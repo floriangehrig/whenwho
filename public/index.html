@@ -2887,13 +2887,13 @@
   .pt-apps i,.pt-app{aspect-ratio:1;border-radius:8px;background:color-mix(in srgb,var(--on-brand) 30%,transparent)}
   .pt-app{position:relative;display:grid;place-items:center;background:var(--brand);box-shadow:0 0 0 2px color-mix(in srgb,var(--on-brand) 70%,transparent)}
   .pt-app svg{width:78%;height:auto}
-  .pt-s.in .pt-app{animation:ptDrop .75s .45s cubic-bezier(.3,1.5,.5,1) both}
+  .pt-phone .pt-app{animation:ptDrop .75s .45s cubic-bezier(.3,1.5,.5,1) both}
   @keyframes ptDrop{from{transform:translateY(-110px) scale(1.7);opacity:0}}
   .pt-badge{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;font-size:10px;line-height:16px;font-weight:700;color:var(--on-brand);background:var(--no)}
-  .pt-s.in .pt-badge{animation:ptPop .4s 1.25s cubic-bezier(.3,1.6,.5,1) both}
+  .pt-phone .pt-badge{animation:ptPop .4s 1.25s cubic-bezier(.3,1.6,.5,1) both}
   .pt-note{position:absolute;left:var(--s2);right:var(--s2);bottom:var(--s3);display:flex;align-items:center;gap:6px;padding:6px var(--s2);border-radius:var(--r);background:var(--card);color:var(--ink);font-size:11px;font-weight:600;text-align:left;box-shadow:var(--shadow)}
   .pt-note svg{flex:none;width:14px;height:14px;color:var(--accent)}
-  .pt-s.in .pt-note{animation:ptIn .5s 1.65s cubic-bezier(.2,.8,.2,1) both}
+  .pt-phone .pt-note{animation:ptIn .5s 1.65s cubic-bezier(.2,.8,.2,1) both}
   /* Page 3: questions, to-dos and a "Your part" strip like the real one (todoSync) */
   .pt-qbox{width:100%;text-align:left;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);overflow:hidden}
   .pt-qh{display:flex;align-items:center;gap:6px;padding:var(--s2) var(--s3);font-size:13px;border-bottom:1px solid var(--line);background:var(--sunken)}
@@ -2919,10 +2919,14 @@
   .pt-st.now{background:var(--card);color:var(--ink);font-weight:600}
   .pt-st.done>svg:first-child{display:block;animation:ptPop .4s cubic-bezier(.3,1.6,.5,1)} .pt-st.done>svg+svg{display:none} .pt-st.done>span{text-decoration:line-through}
   .pt-sep{color:var(--on-brand-muted);font-size:12px}
-  /* Page 4: the device guide (hsDraw) drawn into .pt-hs, smaller */
+  .pt-ctab{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--s2)} .pt-cta .pt-phone{margin:var(--s2) 0}
+  @media (prefers-reduced-motion:reduce){ .pt-phone *{animation:none!important} }
+  /* The same phone in a tour bubble */
+  .tour-art{display:flex;justify-content:center;margin:var(--s3) 0 var(--s4)} .tour-act{display:flex;justify-content:center;margin-top:var(--s3)}
+  /* Page 5: the device guide (hsDraw) drawn into .pt-hs, smaller */
   .pt-hs{width:100%} .pt-hs .hs-emb{display:flex;flex-direction:column;align-items:center;gap:var(--s2);padding:0}
-  .pt-hs .hs-stage{zoom:.78} .pt-hs .hs-cap{min-height:3em;margin:0}
-  /* Page 5: the sign-up form in the page */
+  .pt-hs .hs-stage{zoom:.78} .pt-hs .hs-cap{min-height:3em;margin:0;text-align:left}
+  /* Page 6: the sign-up form in the page */
   .pt-acc{width:100%;text-align:left}
   .pt-acc .codef,.pt-acc .verifyf{display:flex;flex-direction:column;padding:var(--s3);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--sunken)}
   .pt-acc [hidden]{display:none} .pt-acc .codef>.btn{justify-content:center;margin-top:var(--s3)} .pt-acc .help{margin-bottom:0}
@@ -2931,6 +2935,7 @@
   .pt-dots{display:flex;gap:6px} .pt-dots button{width:8px;height:8px;padding:0;border:0;border-radius:4px;background:var(--line-strong);cursor:pointer;transition:width .25s,background .25s}
   .pt-dots button.on{width:22px;background:var(--accent)}
   @media (max-width:560px){ .dlg.pitch{width:100vw;height:min(760px,94dvh);max-height:94dvh} .pt-body{display:flex;flex-direction:column;padding:var(--s2) var(--s4) var(--s3)} .pt-s{margin-block:auto} .pt-c{height:64px} .pt-hs .hs-stage{zoom:.7} }
+  @media (max-height:700px){ .pt-hs .hs-stage{zoom:.62} }
   @media (prefers-reduced-motion:reduce){ .pitch *,.pitch *::before,.pitch *::after{animation:none!important;transition:none!important}
     .pitch .pt-s.in{animation:hsoff .2s reverse both!important} }
   /* Add to Home Screen walkthrough (hsOpen): a drawn phone, light inside in both themes */
@@ -3754,7 +3759,7 @@ function tourButton(){
     <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchCan()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a>${ME.user?'':`<a href="#" data-forgetme title="${t('Remove what this browser remembers about your answers')}">${ICON.trash}${t('Forget this browser')}</a>`}</div></details>`; }
 // ? menu → Reset info popups: forget which tours, nudges, hint bars and prompts were seen / dismissed on this device.
 function tipReset(){
-  store.del('tour'); store.del('pushAsk'); store.del('pitch'); PITCH.tried=false;
+  store.del('tour'); store.del('pushAsk');
   const n=store.get('nudge',null); if(n&&typeof n==='object'){ delete n.home; delete n.push; delete n.onb; delete n.at; store.set('nudge',n); }
   try{ Object.keys(localStorage).filter(k=>/^(subbar|qskip|pmergeNo):/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
   try{ Object.keys(sessionStorage).filter(k=>k.startsWith('peek:')).forEach(k=>sessionStorage.removeItem(k)); }catch(e){}
@@ -3859,7 +3864,9 @@ function tourSteps(key){
     S('[data-sset="email"]',t('Email'),t('Reminders before the deadline and emails when a new round opens.'),{go:tgTab('settings'),when:()=>man}),
     S('#savePreset',t('Save as preset'),t('Start your next poll from this one’s settings and questions.'),{go:tgTab('settings'),when:()=>man}),
     S('#chatdock',t('Chat'),guest?t('People who are signed in chat here. You see what happens in the poll: answers, meetings and rounds.'):t('Chat with everyone in the poll. Tag people with @ and reply to a day or a meeting.'),{go:guest?tgView(editable()?'mine':'group'):tgChatDemo,demo:guest?null:demoChat,when:()=>chatOn}),
-    S('.su-btn',t('Create an account (optional)'),t('Your answers follow you to every device, and you can make polls of your own.'),{when:()=>guest}),
+    S(null,hsTitle(),t('It opens like an app, and can tell you when the time is set.'),{when:()=>guest&&pitchHome(),art:hsArt(),
+      act:`<button type="button" class="btn sm withic" data-hsopen="home:${pitchOs()}">${ICON.tap}<span>${t('Show me how')}</span></button>`}),
+    S('.su-btn,#signin>summary',t('Create an account (optional)'),t('Your answers follow you to every device, and you can make polls of your own.'),{when:()=>guest}),
     help,end];
 }
 // ---- tour demos: a fake finger shows a feature on the real page (opens its panel, paints marks, drafts meetings). Nothing is
@@ -4127,7 +4134,7 @@ async function tourShow(i,dir){
   const first=i===0, last=i===n-1;
   b.classList.toggle('center',!el);
   b.innerHTML=`<button type="button" class="tour-x" data-tourgo="x" title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button>
-    <h3 id="tourt">${esc(s.title)}</h3><p>${s.body}</p>
+    <h3 id="tourt">${esc(s.title)}</h3>${s.art?`<div class="tour-art">${s.art}</div>`:''}<p>${s.body}</p>${s.act?`<div class="tour-act">${s.act}</div>`:''}
     <div class="tour-f">${first?`<span class="grow"></span>`:`<span class="grow"></span><button type="button" class="btn sm ghost" data-tourgo="-1">${t('Back')}</button>`}
       ${first?`<button type="button" class="btn sm ghost" data-tourgo="x">${t('Not now')}</button>`:''}
       ${s.demo&&el?`<button type="button" class="btn sm ghost withic" data-tourgo="r" title="${t('Show again')}" aria-label="${t('Show again')}">${ICON.redo}</button>`:''}
@@ -4193,7 +4200,8 @@ document.addEventListener('click',e=>{
 });
 // While the tour is open: → / Enter next, ← back, Esc closes; other shortcuts (undo, day panel) are held back.
 document.addEventListener('keydown',e=>{
-  if(!TOUR.on) return; const inB=e.target.closest&&e.target.closest('#tourb');
+  if(!TOUR.on||document.querySelector('#hsdlg[open]')) return; // the device guide, opened from a step, has its own keys
+  const inB=e.target.closest&&e.target.closest('#tourb');
   if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); tourEnd(); return; }
   if(e.key==='ArrowRight'||(e.key==='Enter'&&!inB)){ e.preventDefault(); e.stopImmediatePropagation(); tourShow(TOUR.i+1,1); return; }
   if(e.key==='ArrowLeft'){ e.preventDefault(); e.stopImmediatePropagation(); tourShow(TOUR.i-1,-1); return; }
@@ -4203,19 +4211,35 @@ window.addEventListener('resize',()=>tourPlace());
 window.addEventListener('scroll',()=>tourPlace(),{passive:true});
 // ---------- Guest pitch: a short animated intro for signed-out people opening an invite ----------
 // Pages: this poll (who invited you, dates, deadline) · how it works (animated example) · questions and to-dos ·
-// Add to Home Screen (this device's steps, only where it can) · create an account (form in the page). Once per device (localStorage `pitch`), before the guest tour; Skip, Esc, a swipe down or Go to the poll
+// Add to Home Screen: animated call-to-action · its steps per device · create an account (form in the page). On every page load, before the guest tour; Skip, Esc, a swipe down or Go to the poll
 // land on the poll, and the tour then starts without its own Welcome card. ? menu → What is when-who? shows it again.
-const PITCH={i:0,n:4,tm:[],tried:false,after:false,auto:false,next:null};
+const PITCH={i:0,n:4,tm:[],tried:false,deep:false,after:false,auto:false,next:null};
 const pitchCan=()=>{ const d=P.data; return !ME.user&&new URLSearchParams(location.search).has('p')&&!!(d&&!d.draft&&d.poll); };
-// The Home Screen page only shows on devices that can add / install the site (and aren't running it as the app already).
-const pitchHome=()=>hsCan()||hsDeskInstall();
+// The Home Screen pages show to everyone who isn't running the installed app already.
+const pitchHome=()=>!pushStandalone();
+// Whose steps to start on: this device's, or the iPhone's on a computer that can't install the site.
+const pitchOs=()=>hsCan()||hsDeskInstall()?hsDevice():'ios';
+const hsTitle=()=>hsPhoneOs(pitchOs())?t('Add when-who to your Home Screen'):t('Install when-who on this computer');
+// The call-to-action's drawing: the icon drops onto a Home Screen, gets a badge, and a notification slides in.
+const hsArt=()=>`<div class="pt-phone" aria-hidden="true"><div class="pt-apps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span class="pt-app">${ICON.logo}<b class="pt-badge">1</b></span></div>
+  <div class="pt-note">${ICON.bell}<span>${t('Meeting set: Thursday')}</span></div></div>`;
+// Redrawn each time it shows: the browser may offer to install (HS.bip) only after the pitch has opened.
+function pitchCta(s){
+  s.innerHTML=`${hsArt()}<h2 class="pt-t">${esc(hsTitle())}</h2><p class="pt-lead">${t('It opens like an app, and can tell you when the time is set.')}</p>
+    <div class="pt-ctab">${HS.bip?`<button type="button" class="btn primary withic" data-hsinst>${ICON.download}<span>${t('Install now')}</span></button>`:''}<button type="button" class="btn${HS.bip?'':' primary'} withic" data-ptgo="n">${ICON.tap}<span>${t('Show me how')}</span></button></div>`;
+  [...s.children].forEach((c,k)=>c.style.setProperty('--d',k));
+}
+// Opens once per page load (PITCH.tried): on every refresh or return, also for guests who answered. localStorage `pitch` = 'off' keeps it away (tests).
+// Deep links (a reminder's To do, a chat notification) set PITCH.tried at boot: they lead somewhere already.
 function pitchAuto(){
-  if(PITCH.tried||store.get('pitch')||!pitchCan()) return;
-  // Not for the poll's own creator (admin-link polls in this browser), someone who already answered, or a deep link.
-  if(P.myResp||P.data.isAdmin||store.get('myPolls',[]).some(x=>x.id===P.id)) return;
-  if(TODO_GO||chatState().open||document.querySelector('dialog[open],.pigeon-ov')) return;
+  if(PITCH.tried||store.get('pitch')==='off'||!pitchCan()) return;
+  // Not for the poll's own creator (admin-link polls in this browser).
+  if(P.data.isAdmin||store.get('myPolls',[]).some(x=>x.id===P.id)) return;
+  if(document.querySelector('dialog[open],.pigeon-ov')) return;
   PITCH.tried=true; pitchOpen(true);
 }
+// Back / forward can bring the page back without loading it: that counts as coming back too.
+window.addEventListener('pageshow',e=>{ if(e.persisted&&!PITCH.deep){ PITCH.tried=false; pitchAuto(); } });
 // Page 3: this poll's own questions and to-dos when it has some, else a marked example; plus the "Your part" strip.
 function pitchQHtml(){
   const qs=qList().filter(q=>q.type!=='group'&&!q.tpl&&!q.mtpl), ask=qs.filter(q=>q.type!=='signup'), tk=qs.filter(q=>q.type==='signup');
@@ -4233,7 +4257,7 @@ function pitchQHtml(){
       <div class="pt-part" data-n="${steps.length}"><div class="pt-ph"><b>${t('Your part')}</b><span class="pt-bar" aria-hidden="true"><i></i></span><span class="pt-pn"></span></div><div class="pt-sts">${strip}</div></div>
       <p class="pt-lead">${t('What’s still open for you shows at the top of the poll. Tap a step to go there.')}</p>`;
 }
-// Page 5: perks and the sign-up form right in the page. The page-wide sign-in submit handler runs it (.codef / .verifyf
+// Page 6: perks and the sign-up form right in the page. The page-wide sign-in submit handler runs it (.codef / .verifyf
 // side by side in one box); a correct code reloads this poll signed in.
 function pitchAccHtml(){
   const nm=(P.mine&&P.mine.name||'').trim(), em=(P.mine&&P.mine.email||'').trim();
@@ -4261,8 +4285,8 @@ function pitchHtml(){
   const chips=[when&&chip('cal',esc(when)), i.deadline&&chip('deadline',t('Reply by {date}',{date:esc(dayLabel(i.deadline))})),
     pc?chip('users',pc===1?t('1 person so far'):t('{n} people so far',{n:pc})):'', chip(ansMode()==='days'?'day':'clock',ANS[ansMode()]||ANS.days)].filter(Boolean).join('');
   const day=k=>`<div class="pt-d"><b>${esc(wk?WD[wdOf(k)]:parseD(k).toLocaleDateString(LOC,{weekday:'short'}))}</b>${wk?'':`<span>${parseD(k).getDate()}</span>`}</div>`;
-  const home=pitchHome(), desk=!hsPhoneOs(hsDevice());
-  PITCH.n=home?5:4;
+  const home=pitchHome();
+  PITCH.n=home?6:4;
   return `<div class="dlg-h pt-h"><span class="pt-brand">${ICON.logo}<span>when-who</span></span><span class="grow"></span><button type="button" class="btn sm ghost pt-skip" data-ptskip>${t('Skip')}</button></div>
   <div class="pt-body">
     <section class="pt-s" aria-label="${esc(t('This poll'))}">
@@ -4272,7 +4296,7 @@ function pitchHtml(){
       ${p.description?`<p class="pt-desc">${esc(p.description)}</p>`:''}
       <div class="pt-chips">${chips}</div>
       ${ds.length?`<div class="pt-days">${ds.map(day).join('')}${all.length>7?`<div class="pt-d more"><span>+${all.length-7}</span></div>`:''}</div>`:''}
-      <p class="pt-lead">${t('Say when you’re free. It takes about 20 seconds, no account needed.')}</p>
+      ${P.myResp?'':`<p class="pt-lead">${t('Say when you’re free. It takes about 20 seconds, no account needed.')}</p>`}
     </section>
     <section class="pt-s" hidden aria-label="${esc(t('How it works'))}">
       <h2 class="pt-t">${t('Finding a time, without the back-and-forth')}</h2>
@@ -4282,11 +4306,8 @@ function pitchHtml(){
       <ol class="pt-how"><li>${ICON.tap}<span>${t('Tap the days you’re free')}</span></li><li>${ICON.users}<span>${t('Everyone’s answers add up')}</span></li><li>${ICON.star}<span>${t('The best time shows at a glance')}</span></li></ol>
     </section>
     <section class="pt-s pt-qs" hidden aria-label="${esc(t('Questions and to-dos'))}">${pitchQHtml()}</section>
-    ${home?`<section class="pt-s pt-home" hidden aria-label="${esc(desk?t('Install when-who'):t('Add to Home Screen'))}">
-      <h2 class="pt-t">${desk?t('Install when-who on this computer'):t('Add when-who to your Home Screen')}</h2>
-      <p class="pt-lead">${t('It opens like an app, and can tell you when the time is set.')}</p>
-      <div class="pt-hs"></div>
-    </section>`:''}
+    ${home?`<section class="pt-s pt-cta" hidden aria-label="${esc(t('Add to Home Screen'))}"></section>
+    <section class="pt-s pt-home" hidden aria-label="${esc(t('How to add it'))}"><h2 class="pt-t">${t('How to add it')}</h2><div class="pt-hs"></div></section>`:''}
     <section class="pt-s pt-accs" hidden aria-label="${esc(t('Create your free account'))}">${pitchAccHtml()}</section>
   </div>
   <div class="pt-f"><div class="pt-dots">${Array.from({length:PITCH.n},(_,k)=>`<button type="button" data-ptgo="${k}" aria-label="${esc(t('Step {n}',{n:k+1}))}"></button>`).join('')}</div><span class="grow"></span>
@@ -4304,30 +4325,30 @@ function pitchOpen(auto){
     d.addEventListener('touchstart',e=>{ sx=e.touches.length===1&&!e.target.closest('input,form')?e.touches[0].clientX:null; sy=sx==null?0:e.touches[0].clientY; },{passive:true});
     d.addEventListener('touchend',e=>{ if(sx==null) return; const c=e.changedTouches[0], dx=c.clientX-sx, dy=c.clientY-sy; sx=null;
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) pitchGo(PITCH.i+(dx<0?1:-1)); },{passive:true}); }
-  Object.assign(PITCH,{auto:!!auto,i:0,next:null});
-  store.set('pitch',1); // seen once = done on this device (also when signing up from it reloads the page)
+  Object.assign(PITCH,{auto:!!auto,i:0,next:null,os:''});
   d.innerHTML=pitchHtml();
   // Stagger: each block of a page, each day and each list line comes in a beat after the one before.
   d.querySelectorAll('.pt-s').forEach(s=>[...s.children].forEach((c,k)=>c.style.setProperty('--d',k)));
   d.querySelectorAll('.pt-days,.pt-week,.pt-how,.pt-perks,.pt-ql').forEach(g=>[...g.children].forEach((c,k)=>c.style.setProperty('--d',k)));
   if(!d.open) d.showModal();
-  pitchGo(0); const nb=d.querySelector('[data-ptgo="n"]'); if(nb) nb.focus({preventScroll:true});
+  pitchGo(0); const nb=d.querySelector('.pt-f [data-ptgo="n"]'); if(nb) nb.focus({preventScroll:true});
 }
 function pitchStop(){ PITCH.tm.forEach(clearTimeout); PITCH.tm=[]; if(HS.host){ hsStop(); HS.host=null; HS.embed=false; } }
 function pitchGo(i){
   const d=$('pitchdlg'); if(!d) return; i=Math.max(0,Math.min(PITCH.n-1,i));
   const back=i<PITCH.i, last=i===PITCH.n-1; PITCH.i=i; pitchStop();
   const ss=[...d.querySelectorAll('.pt-s')];
+  if(ss[i].classList.contains('pt-cta')) pitchCta(ss[i]);
   ss.forEach((s,k)=>{ s.hidden=k!==i; s.classList.remove('in','back'); if(k===i){ void s.offsetWidth; s.classList.add('in'); s.classList.toggle('back',back); } });
   d.querySelectorAll('.pt-dots button').forEach((b,k)=>{ b.classList.toggle('on',k===i); b.setAttribute('aria-current',k===i?'step':'false'); });
-  d.querySelector('[data-ptgo="p"]').hidden=i===0; d.querySelector('[data-ptgo="n"]').hidden=last;
+  d.querySelector('.pt-f [data-ptgo="p"]').hidden=i===0; d.querySelector('.pt-f [data-ptgo="n"]').hidden=last;
   d.querySelector('[data-ptlast]').hidden=!last; d.querySelector('.pt-skip').hidden=last;
   const b=d.querySelector('.pt-body'); if(b) b.scrollTop=0;
   const s=ss[i];
   if(i===1) pitchDemo(d);
   else if(s.classList.contains('pt-qs')) pitchTodo(s);
-  else if(s.classList.contains('pt-home')){ // this device's Add to Home Screen / Install steps, playing on their own
-    Object.assign(HS,{topic:'home',os:hsDevice(),i:0,play:!tourRM(),host:s.querySelector('.pt-hs'),embed:true}); hsDraw(); }
+  else if(s.classList.contains('pt-home')){ // the Add to Home Screen / Install steps, playing on their own (this device's, or the one picked)
+    Object.assign(HS,{topic:'home',os:PITCH.os||pitchOs(),i:0,play:!tourRM(),host:s.querySelector('.pt-hs'),embed:true}); hsDraw(); }
   else if(s.classList.contains('pt-accs')) showTurnstile('pt_ts');
 }
 // Page 2: a finger taps Mon, Thu and Fri, then everyone's answers rise as bars and Thursday lights up. Loops while open.
@@ -4364,13 +4385,14 @@ function pitchClick(e){
   const d=$('pitchdlg'); if(!d) return;
   if(e.target===d||e.target.closest('[data-ptskip]')){ d.close(); return; }   // backdrop or Skip
   const g=e.target.closest('[data-ptgo]'); if(g){ const v=g.dataset.ptgo; pitchGo(v==='n'?PITCH.i+1:v==='p'?PITCH.i-1:+v); return; }
-  if(HS.host&&HS.host.contains(e.target)){ hsClick(e); return; }   // the embedded Home Screen steps
+  if(HS.host&&HS.host.contains(e.target)){ if(hsClick(e)) PITCH.os=HS.os; return; }   // the embedded Home Screen steps
+  if(e.target.closest('[data-hsinst]')){ hsInstall(()=>{ const s=d.querySelector('.pt-cta:not([hidden])'); if(s) pitchCta(s); }); return; }
   if(e.target.closest('[data-ptsignin]')){ e.preventDefault(); PITCH.next='signin'; d.close(); return; }
   if(e.target.closest('[data-ptsiback]')){ e.preventDefault(); const a=d.querySelector('.pt-acc');
     a.querySelector('.verifyf').hidden=true; const f=a.querySelector('.codef'); f.hidden=false; f.querySelector('.err').textContent=''; f.querySelector('input[type=email]').focus(); }
 }
 function pitchClosed(){
-  pitchStop(); store.set('pitch',1);
+  pitchStop();
   const nx=PITCH.next, auto=PITCH.auto; PITCH.next=null; PITCH.auto=false;
   // I have an account: open the sign-in box in the app bar (signing in reloads this poll); no tour on top of it.
   if(nx==='signin'){ TOUR.autoTried=true; setTimeout(()=>openSignin('signin'),60); return; }
@@ -12078,13 +12100,15 @@ function hsOpen(spec){
   hsDraw(); if(!d.open) d.showModal();
   if(document.activeElement&&d.contains(document.activeElement)) document.activeElement.blur();
 }
+// The browser's own install prompt (works once per offer); then(accepted) runs when it's answered.
+function hsInstall(then){ const p=HS.bip; if(!p) return; HS.bip=null; p.prompt(); p.userChoice.then(c=>then(!!c&&c.outcome==='accepted')).catch(()=>{}); }
 // Clicks inside the guide, wherever it's drawn (#hsdlg, or embedded in the guest pitch via HS.host). True when handled.
 function hsClick(e){
   const host=HS.host||$('hsdlg'), dlg=!HS.host;
   const o=e.target.closest('[data-hsos]'); if(o){ HS.os=o.dataset.hsos; HS.i=0; hsDraw(); return true; }
   const g=e.target.closest('[data-hsgo]'); if(g){ HS.play=false; hsShow(g.dataset.hsgo==='p'?HS.i-1:g.dataset.hsgo==='n'?HS.i+1:+g.dataset.hsgo); return true; }
   if(e.target.closest('[data-hsplay]')){ HS.play=!HS.play; hsShow(HS.play&&HS.i===hsSteps().length-1?0:HS.i); return true; }
-  if(e.target.closest('[data-hsinst]')&&HS.bip){ const p=HS.bip; HS.bip=null; p.prompt(); p.userChoice.then(c=>{ if(c&&c.outcome==='accepted'&&dlg) host.close(); else hsDraw(); }).catch(()=>{}); return true; }
+  if(e.target.closest('[data-hsinst]')&&HS.bip){ hsInstall(ok=>{ if(ok&&dlg) host.close(); else if(dlg||HS.host===host) hsDraw(); }); return true; }
   if(dlg&&e.target.closest('[data-hsnow]')){ host.close(); pushEnable(); return true; }
   if(e.target.closest('[data-hsfirst]')){ HS.topic='home'; HS.i=0; hsDraw(); return true; }
   if(e.target.closest('.hs-stage')){ HS.play=false; hsShow(HS.i+1); return true; }
@@ -12100,9 +12124,9 @@ function hsDraw(){
   if(!push&&me&&HS.bip) acts.push(`<button type="button" class="btn primary withic" data-hsinst>${ICON.download}<span>${t('Install now')}</span></button>`);
   if(push&&me&&(a==='default'||(a==='granted'&&!pushIsOn()))) acts.push(`<button type="button" class="btn primary withic" data-hsnow>${ICON.bell}<span>${t('Turn on now')}</span></button>`);
   if(push&&HS.os==='ios'&&!(pushIos()&&pushStandalone())) acts.push(`<button type="button" class="btn withic" data-hsfirst>${ICON.tap}<span>${t('Add to Home Screen first')}</span></button>`);
-  // Embedded (guest pitch): no header and no device picker, just this device's steps.
+  // Embedded (guest pitch): no header.
   d.innerHTML=`${HS.embed?'':`<div class="dlg-h"><h2 id="hs_h">${push?t('Turn on notifications'):desk?t('Install when-who'):t('Add to Home Screen')}</h2>${ib('x',t('Close'),'data-hsclose','sm ghost')}</div>`}
-    <div class="${HS.embed?'hs-b hs-emb':'dlg-b hs-b'}">${HS.embed?'':`<div class="seg" role="group" aria-label="${esc(t('Device'))}">${[['ios','iPhone'],['android','Android'],['chrome','Chrome',t('Chrome, Edge, Brave')],['safari','Safari',t('Safari on a Mac')]].map(([k,l,ti])=>`<button type="button" data-hsos="${k}" class="${HS.os===k?'on':''}" aria-pressed="${HS.os===k}"${ti?` title="${esc(ti)}"`:''}>${l}</button>`).join('')}</div>`}
+    <div class="${HS.embed?'hs-b hs-emb':'dlg-b hs-b'}"><div class="seg" role="group" aria-label="${esc(t('Device'))}">${[['ios','iPhone'],['android','Android'],['chrome','Chrome',t('Chrome, Edge, Brave')],['safari','Safari',t('Safari on a Mac')]].map(([k,l,ti])=>`<button type="button" data-hsos="${k}" class="${HS.os===k?'on':''}" aria-pressed="${HS.os===k}"${ti?` title="${esc(ti)}"`:''}>${l}</button>`).join('')}</div>
       <div class="hs-stage" role="img" aria-label="${esc(desk?t('Animation: where to click on the computer'):t('Animation: where to tap on the phone'))}">${desk?hsDesk(HS.os):hsPhone(HS.os)}<div class="hs-ptr${desk?' cur':''} off" aria-hidden="true">${desk?HSI.cursor:''}</div></div>
       <p class="hs-cap" aria-live="polite"><span class="hs-n"></span><span class="hs-t"></span></p>
       <div class="hs-ctl"><button type="button" class="btn sm ghost hs-pv" data-hsgo="p" aria-label="${esc(t('Back'))}">${HSI.back}</button>
@@ -13537,8 +13561,8 @@ window.addEventListener('beforeunload',e=>{ if(P.dirty||P.saving||(P.form&&P.for
     const pk=/^#k=([\w-]{1,40}\.[\w-]{22})$/.exec(location.hash);
     if(pk){ store.set('plink:'+pid,pk[1]); history.replaceState(null,'',location.pathname+location.search); }
     if(['meetings','questions'].includes(qs.get('tab'))){ store.set('atab:'+pid,qs.get('tab')); qs.delete('tab'); history.replaceState(null,'','?'+qs.toString()+location.hash); }
-    if(TD_TAB[qs.get('todo')]!==undefined){ const k=qs.get('todo'); TODO_GO={kind:k,at:Date.now()+4000}; if(TD_TAB[k]) store.set('atab:'+pid,TD_TAB[k]); qs.delete('todo'); history.replaceState(null,'','?'+qs.toString()+location.hash); } // from the overview's To do card
-    if(qs.has('chat')){ store.set('chatOpen:'+pid,true); qs.delete('chat'); history.replaceState(null,'','?'+qs.toString()+location.hash); } // from a notification
+    if(TD_TAB[qs.get('todo')]!==undefined){ const k=qs.get('todo'); TODO_GO={kind:k,at:Date.now()+4000}; PITCH.tried=PITCH.deep=true; if(TD_TAB[k]) store.set('atab:'+pid,TD_TAB[k]); qs.delete('todo'); history.replaceState(null,'','?'+qs.toString()+location.hash); } // from the overview's To do card
+    if(qs.has('chat')){ PITCH.tried=PITCH.deep=true; store.set('chatOpen:'+pid,true); qs.delete('chat'); history.replaceState(null,'','?'+qs.toString()+location.hash); } // from a notification
     const rmd=qs.has('remind'); if(rmd){ qs.delete('remind'); history.replaceState(null,'','?'+qs.toString()+location.hash); } // home To do: Replies close → Remind
     await openPoll(pid); await contactsReturn(qs);
     if(rmd&&P.data&&canManage()) remindOpen();
@@ -13746,6 +13770,7 @@ function germanText(){ return {
 "I have an account": "Ich habe schon ein Konto",
 "Questions and to-dos": "Fragen und To-dos",
 "Install when-who on this computer": "Installiere when-who auf diesem Computer",
+"How to add it": "So fügst du es hinzu",
 "Add when-who to your Home Screen": "Lege when-who auf deinen Home-Bildschirm",
 "It opens like an app, and can tell you when the time is set.": "Es öffnet sich wie eine App und kann dir Bescheid geben, sobald der Termin steht.",
 "You’re invited": "Du bist eingeladen",

@@ -1,4 +1,4 @@
-// Guest pitch (docs/features/page-ux.md): signed-out people opening an invite get a short intro first (this poll, how it works, questions and to-dos, Home Screen where possible, sign-up), once per device.
+// Guest pitch (docs/features/page-ux.md): signed-out people opening an invite get a short intro first (this poll, how it works, questions and to-dos, Home Screen where possible, sign-up), on every page load.
 import { expect, test } from '@playwright/test';
 import { signIn, watchErrors } from './helpers.mjs';
 import { MAIL_PORT } from './serve-ports.mjs';
@@ -21,7 +21,7 @@ async function makePoll(browser, baseURL) {
 }
 test.afterAll(async () => { if (OWNER) await OWNER.close(); OWNER = null; });
 
-test('guest pitch: shows the poll, walks through, Skip lands on the poll, once per device', async ({ browser, baseURL }) => {
+test('guest pitch: shows the poll, walks through, Skip lands on the poll, again on every visit', async ({ browser, baseURL }) => {
   const owner = await makePoll(browser, baseURL);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
@@ -51,8 +51,14 @@ test('guest pitch: shows the poll, walks through, Skip lands on the poll, once p
   await expect(qs.locator('.pt-ex')).toHaveCount(0);
   await expect(qs.locator('.pt-st')).toHaveText(['Availability', 'Questions', 'To-dos']);
   await expect(qs.locator('.pt-pn')).toHaveText('3 of 3 done', { timeout: 6000 });
-  // A desktop-sized browser that can't install the site: no Home Screen page, so 4 pages and the next one is the account.
-  await expect(dlg.locator('.pt-dots button')).toHaveCount(4);
+  // A computer that can't install the site: the Home Screen pages still show, on the iPhone's steps, before the account.
+  await expect(dlg.locator('.pt-dots button')).toHaveCount(6);
+  await page.keyboard.press('ArrowRight');
+  await expect(dlg.locator('.pt-cta .pt-phone')).toBeVisible();
+  await expect(dlg.locator('.pt-cta')).toContainText('Add when-who to your Home Screen');
+  await page.keyboard.press('ArrowRight');
+  await expect(dlg.locator('.pt-home [data-hsos="ios"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dlg.locator('.pt-home .hs-ph')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect(dlg.locator('.pt-accs')).toBeVisible();
   await expect(dlg.locator('#pt_signup')).toBeVisible();
@@ -64,11 +70,20 @@ test('guest pitch: shows the poll, walks through, Skip lands on the poll, once p
   await expect(page.locator('#tourb')).not.toContainText('Welcome to when-who');
   await page.keyboard.press('Escape');
 
-  // Once per device: not again after a reload, but the ? menu brings it back.
-  await page.reload();
-  await expect(page.getByText('E2E pitch picnic').first()).toBeVisible();
+  // Again on every refresh and when coming back, also with the chat left open and on a device that saw it before.
+  await page.evaluate((id) => { localStorage.setItem('pitch', '1'); localStorage.setItem('chatOpen:' + id, 'true'); }, owner.id);
+  for (const again of [() => page.reload(), async () => { await page.goto('/'); await page.goto(`/?p=${owner.id}`); }]) {
+    await again();
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole('button', { name: 'Skip' }).click();
+    await expect(dlg).toBeHidden();
+  }
+  // Only once per load, and the ? menu brings it back.
   await page.waitForTimeout(900);
   await expect(dlg).toBeHidden();
+  await page.evaluate((id) => localStorage.removeItem('chatOpen:' + id), owner.id);
+  await page.reload();
+  await dlg.getByRole('button', { name: 'Skip' }).click();
   await page.locator('.helpdd > summary').click();
   await page.locator('[data-pitch]').click();
   await expect(dlg).toBeVisible();
@@ -88,18 +103,30 @@ test('guest pitch: iPhone gets its Home Screen steps; signing up in the page lan
   await page.goto(`/?p=${owner.id}`);
   const dlg = page.locator('#pitchdlg');
   await expect(dlg).toBeVisible();
-  await expect(dlg.locator('.pt-dots button')).toHaveCount(5);
+  await expect(dlg.locator('.pt-dots button')).toHaveCount(6);
+  // The animated call-to-action, then the steps.
   await dlg.locator('[data-ptgo="3"]').click();
+  await expect(dlg.locator('.pt-cta')).toContainText('Add when-who to your Home Screen');
+  await expect(dlg.locator('.pt-cta .pt-phone')).toBeVisible();
+  await dlg.locator('.pt-cta').getByRole('button', { name: 'Show me how' }).click();
   const home = dlg.locator('.pt-home');
-  await expect(home).toContainText('Add when-who to your Home Screen');
   await expect(home.locator('.hs-ph')).toBeVisible();            // the drawn iPhone
-  await expect(home.locator('[data-hsos]')).toHaveCount(0);      // no device picker
+  await expect(home.locator('[data-hsos]')).toHaveCount(4);      // device picker, on this device
+  await expect(home.locator('[data-hsos="ios"]')).toHaveAttribute('aria-pressed', 'true');
+  // Another device's steps; kept when going back and forth.
+  await home.locator('[data-hsos="android"]').click();
+  await expect(home.locator('.hs-t')).toContainText('Chrome');
+  await dlg.getByRole('button', { name: 'Back', exact: true }).last().click();
+  await expect(dlg.locator('.pt-cta')).toBeVisible();
+  await dlg.locator('.pt-f [data-ptgo="n"]').click();
+  await expect(home.locator('[data-hsos="android"]')).toHaveAttribute('aria-pressed', 'true');
+  await home.locator('[data-hsos="ios"]').click();
   await expect(home.locator('.hs-t')).toContainText('Share');
   await home.locator('[data-hsgo="n"]').click();
   await expect(home.locator('.hs-n')).toHaveText('2/5');
 
   // Last page: the sign-up form is in the page; the emailed code signs in and reloads this poll.
-  await dlg.locator('[data-ptgo="n"]').click();
+  await dlg.locator('.pt-f [data-ptgo="n"]').click();
   const email = `pitch-${Date.now()}@example.com`;
   await dlg.locator('#pt_su_name').fill('Pia');
   await dlg.locator('#pt_su_email').fill(email);
@@ -118,7 +145,7 @@ test('guest pitch: iPhone gets its Home Screen steps; signing up in the page lan
   await ctx.close();
 });
 
-test('guest pitch: not for signed-in people or guests who already answered; German', async ({ browser, baseURL }) => {
+test('guest pitch: not for signed-in people or deep links, also for guests who answered; German', async ({ browser, baseURL }) => {
   const owner = await makePoll(browser, baseURL);
   // The owner (signed in) never sees it.
   const op = await owner.ctx.newPage();
@@ -127,7 +154,7 @@ test('guest pitch: not for signed-in people or guests who already answered; Germ
   await op.waitForTimeout(900);
   await expect(op.locator('#pitchdlg')).toHaveCount(0);
 
-  // A guest who already answered on this device.
+  // A guest who already answered on this device still gets it, without the invitation to answer.
   const g = await browser.newContext();
   const poll = await (await g.request.get(`/api/polls/${owner.id}`)).json();
   const r = await g.request.post(`/api/polls/${owner.id}/instances/${poll.instance.id}/responses`, {
@@ -137,6 +164,10 @@ test('guest pitch: not for signed-in people or guests who already answered; Germ
   await g.addInitScript(([k, v]) => localStorage.setItem(k, v), [`resp:${owner.id}:${poll.instance.id}`, JSON.stringify({ id: resp.id, editKey: resp.editKey })]);
   const gp = await g.newPage();
   await gp.goto(`/?p=${owner.id}`);
+  await expect(gp.locator('#pitchdlg')).toBeVisible();
+  await expect(gp.locator('#pitchdlg')).not.toContainText('20 seconds');
+  // A chat notification's link goes straight to the chat.
+  await gp.goto(`/?p=${owner.id}&chat`);
   await expect(gp.getByText('E2E pitch picnic').first()).toBeVisible();
   await gp.waitForTimeout(900);
   await expect(gp.locator('#pitchdlg')).toHaveCount(0);
@@ -149,4 +180,69 @@ test('guest pitch: not for signed-in people or guests who already answered; Germ
   await expect(dp.locator('#pitchdlg')).toContainText('Olga hat dich eingeladen');
   await expect(dp.locator('#pitchdlg')).toContainText('Weiter');
   await g.close(); await de.close();
+});
+
+test('guest pitch: Android starts on its own steps; the installed app has no Home Screen pages', async ({ browser, baseURL }) => {
+  const owner = await makePoll(browser, baseURL);
+  const userAgent = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true, userAgent });
+  const page = await ctx.newPage();
+  await page.goto(`/?p=${owner.id}`);
+  const dlg = page.locator('#pitchdlg');
+  await dlg.locator('.pt-dots [data-ptgo="4"]').click();
+  await expect(dlg.locator('.pt-home [data-hsos="android"]')).toHaveAttribute('aria-pressed', 'true');
+  // Fits a small phone: nothing sticks out sideways.
+  await expect.poll(() => dlg.locator('.pt-body').evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0); // once it has slid in
+  // The browser offers to install: both pages get Install now, and it opens the browser's prompt once.
+  await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); window.prompts = 0;
+    e.prompt = () => { window.prompts++; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); window.dispatchEvent(e); });
+  await dlg.locator('.pt-dots [data-ptgo="3"]').click();
+  await dlg.locator('.pt-cta').getByRole('button', { name: 'Install now' }).click();
+  expect(await page.evaluate(() => window.prompts)).toBe(1);
+  await expect(dlg.locator('.pt-cta [data-hsinst]')).toHaveCount(0);
+  await ctx.close();
+
+  const app = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent });
+  await app.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  const ap = await app.newPage();
+  await ap.goto(`/?p=${owner.id}`);
+  await expect(ap.locator('#pitchdlg .pt-dots button')).toHaveCount(4);
+  await expect(ap.locator('#pitchdlg .pt-cta')).toHaveCount(0);
+  await app.close();
+});
+
+test('guest tour: Add to Home Screen comes right before Create an account, with the device guide on top', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const owner = await makePoll(browser, baseURL);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  await ctx.addInitScript(() => { localStorage.setItem('pitch', '"off"'); localStorage.setItem('tour', '{"answer":1}'); });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`/?p=${owner.id}`);
+  await expect(page.getByText('E2E pitch picnic').first()).toBeVisible();
+  await page.locator('.helpdd > summary').click();
+  await page.locator('[data-tour]').first().click();
+  const b = page.locator('#tourb');
+  await expect(b).toBeVisible();
+  // Click through to it (steps whose element isn't there are skipped).
+  const title = b.locator('h3');
+  for (let k = 0; k < 40 && !(await b.locator('.tour-art').count()); k++) {
+    const was = await title.textContent();
+    await b.locator('[data-tourgo="1"]').click();
+    await expect(title).not.toHaveText(was, { timeout: 15000 });
+  }
+  await expect(b).toContainText('Add when-who to your Home Screen');
+  await expect(b.locator('.pt-phone')).toBeVisible();
+  await b.getByRole('button', { name: 'Show me how' }).click();
+  const guide = page.locator('#hsdlg');
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('[data-hsos="ios"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');       // closes the guide only
+  await expect(guide).toBeHidden();
+  await expect(b).toContainText('Add when-who to your Home Screen');
+  await b.locator('[data-tourgo="1"]').click();
+  await expect(title).toHaveText('Create an account (optional)');
+  expect(errors, errors.join('\n')).toEqual([]);
+  await ctx.close();
 });

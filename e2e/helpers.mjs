@@ -24,7 +24,7 @@ export const quiet = (context) => context.addInitScript(() => {
     const at = new Date().toISOString();
     localStorage.setItem('tour', JSON.stringify({ home: 1, new: 1, account: 1, answer: 1, edit: 1, manage: 1 }));
     localStorage.setItem('nudge', JSON.stringify({ at, onb: { home: at, push: at } }));
-    localStorage.setItem('pitch', '1');
+    localStorage.setItem('pitch', '"off"');
   } catch { /* storage blocked */ }
 });
 

@@ -12,7 +12,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   notification unless a focused tab is on that poll, tap opens `?p=<id>&chat=1`) and `public/manifest.webmanifest` (iPhone: push only from the
   Home Screen app). `pushEnable` / `pushDisable` / `pushResync` (daily), ask bar at the top of the chat (`pushAskHtml`, ✕ = `pushAsk`, 30 days),
   🔔/🔕 mute in the chat header (`chatMuteBtn`), Account → Summary → Notifications (`pushSecDraw`, Send a test). Signing out unsubscribes.
-  **Device guides** (`hsOpen('<topic>:<os>')`, dialog `#hsdlg`, classes `hs-*`; `hsDraw` / `hsShow` / `hsClick` can also draw into another element via `HS.host`, with `HS.embed` = no header or device picker, as in the guest pitch): topic `home` (Add to Home Screen / install as an app) or `push` (turn on
+  **Device guides** (`hsOpen('<topic>:<os>')`, dialog `#hsdlg`, classes `hs-*`; `hsDraw` / `hsShow` / `hsClick` can also draw into another element via `HS.host`, with `HS.embed` = no header, as in the guest pitch): topic `home` (Add to Home Screen / install as an app) or `push` (turn on
   notifications); os `ios` / `android` = a drawn phone (`hsPhone`) where a fake finger taps, `chrome` (also Edge / Brave) / `safari` (Mac) = a drawn computer
   (`hsDesk`: browser window, Mac menu bar + Dock or Windows taskbar) where a mouse cursor clicks. Missing parts = `home` and this device (`hsDevice`); the seg
   switches device. Steps in `hsSteps()` (views via `data-v`, targets `data-hst`); `HS.fix` = notifications blocked on this computer → how to allow them again.
