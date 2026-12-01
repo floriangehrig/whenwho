@@ -12,6 +12,7 @@
 //   CAL_TOKEN_KEY (optional secret) encrypts stored calendar tokens; needed for Google / Outlook calendar sign-in, plus
 //   GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET and / or MS_CLIENT_ID + MS_CLIENT_SECRET (secrets). Each provider shows up only when set.
 //   AI        (optional) Workers AI binding: "fill my answer from text" (typed or spoken). Without it the ✨ button is hidden.
+//   STATS_EMAIL (optional secret) account email that may open the usage stats (?stats, src/stats.js); unset = nobody
 //   RETAIN_MONTHS (optional) delete polls with no activity for this many months, default 12; "0" turns it off
 //   AI_MODEL  (optional) Workers AI text model, default AI_MODEL below. AI_PER_DAY (optional) text fills per person per day, default 20. HELP_PER_DAY (optional) help assistant questions per day, default 40
 //
@@ -24,6 +25,7 @@ import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertSt
 import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
 import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.js';
 import { meetingQuestions, questionCta } from './meeting-mail.js';
+import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 
 const MAX_RANGE_DAYS = 365;
@@ -72,7 +74,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-my/t1uV24hs1ItBYecXyy/5qwbj+SCGiKoQxepcy1Sc=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-TLiDbi9xjsJJV3Qc6lGljU3LQ2jSLhWWjqaVUcMd24E=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -156,6 +158,7 @@ async function route(request, env, ctx, url) {
   if (!INTERNAL.has(request)) USERS.set(request, await getUser(env, cookies)); // MCP tool calls come with their user set (callApi)
   if (parts[1] === 'config' && m === 'GET') return json({ emailEnabled: emailEnabled(env), turnstileSiteKey: env.TURNSTILE_SECRET ? env.TURNSTILE_SITE_KEY || '' : '', calProviders: calProviders(env), aiFill: !!env.AI, help: !!env.AI, personalLinks: !!env.LINK_KEY, push: pushOn(env) ? env.VAPID_PUBLIC_KEY : null, operator: env.OPERATOR_NAME || '', contact: env.CONTACT_EMAIL || '', address: env.OPERATOR_ADDRESS || '', phone: env.OPERATOR_PHONE || '', dpa: env.DPA_NAME || '', uploads: uploadsConfig(env) });
   if (parts[1] === 'help' && !parts[2]) { if (m === 'POST') return helpAsk(request, env); throw new HttpError(405, 'Method not allowed'); }
+  if (parts[1] === 'stats' && !parts[2] && m === 'GET') return statsRoute(request, env, url, STATS_HELPERS);
   if (parts[1] === 'oauth' && OAUTH[parts[2]] && m === 'GET') {
     if (parts[3] === 'start') return oauthStart(request, env, url, parts[2]);
     if (parts[3] === 'callback') return oauthCallback(request, env, url, parts[2]);
@@ -847,7 +850,7 @@ async function sendLoginCode(request, env, url) {
     : `Enter this code on <a href="${escHtml(site)}" style="color:#1F5EFF">${escHtml(host)}</a> to sign in. It is valid for ${mins} minutes.`;
   if (emailEnabled(env)) {
     await sendEmail(env, {
-      fromName: 'when-who', to: [addr],
+      fromName: 'when-who', kind: 'code', to: [addr],
       subject: de ? `Dein Anmeldecode: ${code}` : `Your sign-in code: ${code}`, text,
       html: emailHtml(`<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:#0B1F3A">${de ? 'Dein Anmeldecode' : 'Your sign-in code'}</h1>
         <p style="margin:0 0 20px;color:#334155">${intro}</p>
@@ -888,7 +891,8 @@ async function verifyLoginCode(request, env, url) {
   // Sign-up sends a name: it becomes the profile name of a new account (an existing account keeps its own).
   await env.DB.prepare('INSERT INTO users (id, email, name, created_at, last_login_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET last_login_at = excluded.last_login_at')
     .bind('u_' + randomId(16), addr, signupName, t, t).run();
-  const user = await env.DB.prepare('SELECT id, email FROM users WHERE email = ?').bind(addr).first();
+  const user = await env.DB.prepare('SELECT id, email, created_at FROM users WHERE email = ?').bind(addr).first();
+  await countStat(env, { login: 1, ...(user.created_at === t ? { signup: 1 } : {}) });
   await claimGuestRows(env, user).catch((e) => console.error('claimGuestRows', e)); // never blocks signing in
   return json({ user: { email: user.email } }, 200, { 'set-cookie': await startSession(env, url, user.id) });
 }
@@ -914,7 +918,7 @@ async function me(request, env) {
   // Feed URLs are secrets: the page only learns which host the first one points at.
   return json({ user: { name: u.name, email: u.email, avatar: u.avatar, avatarImg: img || '', bio: u.bio, since: u.created,
     calendar: cal.url ? icalHost(cal.url) : '', calendars: cal.n || 0, calendarsAuto: cal.auto || 0, busyPolls: !!u.busyPolls, contactNames: u.contactNames || 'mine',
-    friendRequests: (await friendRequestCount(env, u)) || 0 } });
+    friendRequests: (await friendRequestCount(env, u)) || 0, ...(isStatsOwner(env, u) ? { stats: true } : {}) } });
 }
 // Body: { name?, bio? (one line, shown only to the person), avatar? (emoji or ''), avatarImg? (data URL or ''), icalUrl? (iCal feed or ''), busyPolls? (grey out busy hours from my other polls), contactNames? ('mine' | 'theirs': which name saved contacts show under) }. A new name also renames the account's answers.
 async function updateProfile(request, env) {
@@ -954,7 +958,7 @@ async function mailCode(env, url, key, to, de, { title, intro, ignore }) {
   const text = `${intro}\n\n    ${code}\n\n${ignore}`;
   if (!emailEnabled(env)) { console.log(`[dev] code for ${key} -> ${to}: ${code}`); return; }
   await sendEmail(env, {
-    fromName: 'when-who', to: [to], subject: `${title}: ${code}`, text,
+    fromName: 'when-who', kind: 'code', to: [to], subject: `${title}: ${code}`, text,
     html: emailHtml(`<h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:#0B1F3A">${escHtml(title)}</h1>
       <p style="margin:0 0 20px;color:#334155">${escHtml(intro)}</p>
       <div style="margin:0 0 24px;padding:18px;background:#E8EFFF;border-radius:10px;text-align:center;font-size:32px;font-weight:700;letter-spacing:10px;color:#0B1F3A;font-family:ui-monospace,Menlo,Consolas,monospace">${code}</div>
@@ -1046,7 +1050,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0045';
+const USER_DATA_REVIEWED = '0046';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1092,6 +1096,7 @@ const USER_DATA = {
     del: 'DELETE FROM mcp_grants WHERE user_id = ?' }, // AI assistants connected with MCP (token hashes stay out of the export)
   mcp_requests: { skip: 'MCP sign-ins in progress (deleted after 10 minutes)', del: 'DELETE FROM mcp_requests WHERE user_id = ?' },
   mcp_clients: { skip: 'names and return addresses of apps that registered for MCP, not linked to a person' },
+  daily_stats: { skip: 'anonymous daily totals, not linked to a person' },
   mail_log: { rows: 'SELECT * FROM mail_log WHERE user_id = ?', del: 'DELETE FROM mail_log WHERE user_id = ?' },
   sessions: { skip: 'sign-in tokens', del: 'DELETE FROM sessions WHERE user_id = ?' },
   login_codes: { skip: 'one-time codes (expire after 10 minutes)',
@@ -1376,7 +1381,7 @@ async function addFriend(request, env, url) {
     : `${who} (${user.email}) would like to add you as a friend on when-who, so you can easily invite each other to polls.\n\nSign in with this email address to accept or decline:\n${link}\n\n—\nYou're getting this because ${who} entered your address. If you do nothing, nothing happens.`;
   if (emailEnabled(env)) {
     await mailQuota(env, { owner_id: user.id }, 1);
-    await sendEmail(env, { fromName: user.name || 'when-who', to: [addr], replyTo: user.email, subject, text,
+    await sendEmail(env, { fromName: user.name || 'when-who', kind: 'invite', to: [addr], replyTo: user.email, subject, text,
       html: emailHtml(mailBlocks({ title: subject,
         intro: [de ? `${who} (${user.email}) möchte dich auf when-who als Freund*in hinzufügen. Dann könnt ihr euch gegenseitig ganz einfach zu Umfragen einladen.`
           : `${who} (${user.email}) would like to add you as a friend on when-who, so you can easily invite each other to polls.`,
@@ -2923,6 +2928,7 @@ async function createPoll(request, env) {
   const seq = p.kind === 'series' ? currentSeq(p) : 0;
   await insertInstance(env, p, seq, { ...(first || seriesFields(p, seq)), ...(qs.length ? { questions: JSON.stringify(qs) } : {}) }, true);
   if (notes.length) await env.DB.batch(noteInsertStmts(env, id, user.id, notes, t, NOTE_HELPERS));
+  await countStat(env, { poll: 1 });
   return json({ id }, 201);
 }
 
@@ -3562,6 +3568,7 @@ async function sendEmail(env, m) {
     await new Promise((ok) => setTimeout(ok, 1100));
     r = await post();
   }
+  await countMail(env, [m], r.ok);
   if (r.ok) return;
   console.error('resend', r.status, detail.slice(0, 300));
   if (r.status === 429) throw new HttpError(503, 'The site’s email limit is reached for now. Try again later (or tomorrow).');
@@ -3581,6 +3588,7 @@ async function sendEmailBatch(env, msgs) {
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    await countMail(env, msgs.slice(i, i + 100), r.ok);
     if (r.ok) continue;
     const detail = await r.text().catch(() => '');
     console.error('resend batch', r.status, detail.slice(0, 300));
@@ -3724,7 +3732,7 @@ const ownerOf = (env, poll) => poll.owner_id ? env.DB.prepare('SELECT name, emai
 // `links` (optional, Map email -> personal link, see personalLinks): those people get a message of their own in which the
 // poll's plain link (`${site}/?p=<id>`) is their personal one, sent in one Resend batch call; everyone gets a message of their own (BCC only with attachments).
 // `pitch` ('full' | 'compact', html made with mailBlocks' pitchSlot): each recipient's Home Screen / account card (src/mail-pitch.js).
-async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links, pitch }) {
+async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links, pitch, kind = 'other' }) {
   if (!emailEnabled(env)) throw new HttpError(400, 'Email isn’t set up for this site');
   const list = [...new Set(to.map((e) => e.toLowerCase()))].filter((e) => EMAIL_RE.test(e));
   if (quota) await mailQuota(env, poll, list.length);
@@ -3746,24 +3754,26 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
     site: siteUrl(env, ''), lang: langOf(poll.lang),
   });
   const unsub = reply || env.CONTACT_EMAIL || '';
-  const base = { fromName: sender, subject, ...(reply ? { replyTo: reply } : {}), unsub };
+  const base = { fromName: sender, subject, kind, ...(reply ? { replyTo: reply } : {}), unsub };
   // Emails with an attachment (.ics) can't go through the batch API: those still go as BCC, max 50 recipients per message.
   // One body per message, so people are grouped by the app card they get. Only one group goes as BCC, with the organiser in To (their
   // copy); the others get a message each, since a second BCC message would reach the organiser twice. Too many for that: one BCC, no card.
   if (attachments) {
-    const owner = (ownerMail || env.MAIL_FROM).toLowerCase(), groups = new Map();
+    const owner = (ownerMail || env.MAIL_FROM).toLowerCase(), groups = new Map(), tally = {};
     for (const e of list) { const k = audOf(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
     // The organiser's own group is the BCC one when they're a recipient, so the copy they get has their card; else the biggest.
     const [main = [], ...others] = [...groups.values()].sort((x, y) => y.includes(owner) - x.includes(owner) || y.length - x.length);
     const single = others.flat(), mixed = single.length > MAIL_SINGLES;
     const bcc = (mixed ? list : main).filter((e) => e !== owner);
     const body = mixed ? { html: html.replace(PITCH_SLOT, ''), text } : put(html, text, main[0]);
-    // Resend takes 50 recipients per message; MAIL_PER_DAY keeps real lists to one message.
-    if (list.length) for (let i = 0; i === 0 || i < bcc.length; i += 49) {
-      const part = bcc.slice(i, i + 49), alone = i > 0 && part.length === 1; // the 50th of 50: straight to them
-      await sendEmail(env, { ...base, to: [alone ? part[0] : owner], bcc: alone ? [] : part, ...body, attachments });
-    }
-    if (!mixed) for (const e of single) await sendEmail(env, { ...base, to: [e], ...put(html, text, e), attachments });
+    try {
+      // Resend takes 50 recipients per message; MAIL_PER_DAY keeps real lists to one message.
+      if (list.length) for (let i = 0; i === 0 || i < bcc.length; i += 49) {
+        const part = bcc.slice(i, i + 49), alone = i > 0 && part.length === 1; // the 50th of 50: straight to them
+        await sendEmail(env, { ...base, tally, to: [alone ? part[0] : owner], bcc: alone ? [] : part, ...body, attachments });
+      }
+      if (!mixed) for (const e of single) await sendEmail(env, { ...base, tally, to: [e], ...put(html, text, e), attachments });
+    } finally { await countStat(env, tally); }
     return list.length;
   }
   // Everything else: one message per person (their own To, personal link when they have one) in Resend batch calls,
@@ -3845,7 +3855,7 @@ async function sendInvite(request, env, url, id, iid, mid) {
   const ics = buildIcs(poll, [mt], link, texts);
   const attachments = [{ content: enc.encode(ics), filename: 'invite.ics', type: 'text/calendar', disposition: 'attachment' }];
   const { subject, text, html } = meetingInviteMail(poll, inst, mt, ans, { link });
-  const sent = await sendMail(env, poll, { to: withMail.map((r) => r.email), subject, text, html, attachments, quota: true, pitch: 'full' });
+  const sent = await sendMail(env, poll, { kind: 'invite', to: withMail.map((r) => r.email), subject, text, html, attachments, quota: true, pitch: 'full' });
   mt.sentAt = now();
   await env.DB.prepare('UPDATE instances SET meetings = ? WHERE id = ?').bind(JSON.stringify(meetings), iid).run();
   return json({ ok: true, sent, missing: invited.filter((r) => !r.email).map((r) => r.name) });
@@ -3925,7 +3935,7 @@ async function sendAllMeetings(request, env, url, id) {
   };
   const name = poll.title.replace(/[^\w\- ]+/g, '').trim() || 'meetings';
   const attachments = [{ content: enc.encode(buildIcs(poll, sorted, link, texts)), filename: `${name}.ics` }];
-  const sent = await sendMail(env, poll, { to, subject: L.subject, quota: true, attachments, pitch: 'full', ...mail });
+  const sent = await sendMail(env, poll, { kind: 'invite', to, subject: L.subject, quota: true, attachments, pitch: 'full', ...mail });
   return json({ ok: true, sent, missing });
 }
 
@@ -4024,7 +4034,7 @@ async function sendPollInvite(env, url, poll, user, emails, pids, { again, messa
   const { subject, text, html } = inviteMail(poll, inst, user.name, { again, message, link });
   const want = new Set(pids);
   const links = pids.length && env.LINK_KEY ? await personalLinks(env, poll, (await participantRows(env, poll.id, null)).filter((p) => want.has(p.id))) : null;
-  const sent = await sendMail(env, poll, { to: emails, subject, text, html, quota: true, links, pitch: 'compact' });
+  const sent = await sendMail(env, poll, { kind: again ? 'reminder' : 'invite', to: emails, subject, text, html, quota: true, links, pitch: 'compact' });
   if (pids.length) {
     const at = now();
     await env.DB.batch(pids.map((pid) => env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ?').bind(at, pid)));
@@ -4073,7 +4083,7 @@ async function sendQuestionReminders(env, base, poll, inst, { qid = null, messag
     const { subject, text, html } = questionsMail(poll, inst, name, { message, q: qid ? roundText(qs[0].label, poll, inst) : '', link });
     const personal = await personalLinks(env, poll, guests), links = new Map();
     for (const p of guests) { const e = p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
-    out.emailed = await sendMail(env, poll, { to: guests.map((p) => p.mail_to), subject, text, html, quota, links, pitch: 'compact' });
+    out.emailed = await sendMail(env, poll, { kind: 'reminder', to: guests.map((p) => p.mail_to), subject, text, html, quota, links, pitch: 'compact' });
   } else out.missing.push(...guests.map((p) => p.name));
   return out;
 }
@@ -4186,7 +4196,7 @@ async function remindRound(request, env, url, id, iid, preview) {
     const { subject, text, html } = todoMail(poll, inst, user.name || '', { kinds: x.kinds, n: { questions: x.open.questions, after: x.open.after }, message, link }); // plain link: sendMail swaps in each person's, with the tab
     const personal = await personalLinks(env, poll, xs.map((y) => y.p)), links = new Map();
     for (const y of xs) { const e = y.p.mail_to.toLowerCase(), pl = personal.get(e); links.set(e, pl ? pl.replace('#', tab + '#') : link + tab); }
-    out.emailed += await sendMail(env, poll, { to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links, pitch: 'compact' });
+    out.emailed += await sendMail(env, poll, { kind: 'reminder', to: xs.map((y) => y.p.mail_to), subject, text, html, quota: true, links, pitch: 'compact' });
     mailed.push(...xs.map((y) => y.p.id));
   }
   if (mailed.length) { const at = now(); await env.DB.batch(mailed.map((pid) => env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ?').bind(at, pid))); }
@@ -4547,6 +4557,7 @@ async function notifyDigests(env) {
       }
     }
     let sent = 0;
+    const tally = {};
     for (const [, p] of people) {
       if (sent >= DIGESTS_PER_RUN) break;
       const de = p.lang === 'de', total = p.polls.reduce((n, x) => n + x.evs.length, 0);
@@ -4576,8 +4587,9 @@ async function notifyDigests(env) {
         cards: sections.map((x) => ({ title: one ? '' : (x.poll.icon ? x.poll.icon + ' ' : '') + x.poll.title, href: one ? null : `${base}/?p=${x.poll.id}`, sections: [{ body: x.lines.join('\n') }] })),
         button: one ? { href: `${base}/?p=${one.id}`, label: de ? 'Umfrage öffnen' : 'Open poll' } : null, foot }),
         { preheader: subject, site: base, lang: langOf(p.lang) });
-      try { await sendEmail(env, { fromName: 'when-who', to: [p.email], subject, text, html, unsub: `${base}/?account` }); sent++; } catch (e) { console.error('digest', e); }
+      try { await sendEmail(env, { fromName: 'when-who', kind: 'digest', tally, to: [p.email], subject, text, html, unsub: `${base}/?account` }); sent++; } catch (e) { console.error('digest', e); }
     }
+    await countStat(env, tally);
   }
   await env.DB.prepare('UPDATE poll_events SET digested = 1 WHERE digested = 0 AND id <= ?').bind(maxId).run();
 }
@@ -4600,7 +4612,7 @@ async function notifyOpened(env, poll, inst, origin) {
     : `The poll for ${period} is open.\n\nPlease mark when you're available${by ? ` by ${by}` : ''}:\n${link}`) + seriesFooter(poll);
   const html = roundMail(poll, { intro: de ? `Die Umfrage für ${period} ist offen. Bitte trag ein, wann du Zeit hast.` : `The poll for ${period} is open. Please mark when you're available.`,
     period, by, link });
-  await sendMail(env, poll, { to, subject: de ? `${poll.title}: Wann hast du Zeit (${period})?` : `${poll.title}: when are you free in ${period}?`, text, html, links, pitch: 'compact' });
+  await sendMail(env, poll, { kind: 'invite', to, subject: de ? `${poll.title}: Wann hast du Zeit (${period})?` : `${poll.title}: when are you free in ${period}?`, text, html, links, pitch: 'compact' });
 }
 // Body of the round-opened and reminder emails. The button has the plain poll link, so sendMail swaps in personal links.
 function roundMail(poll, { intro, period, by, link }) {
@@ -4622,7 +4634,7 @@ async function remind(env, poll, inst) {
     : `Reminder: please mark when you're available for ${period} by ${fmtDay(inst.deadline)}.`;
   const text = intro + `\n\n${base}/?p=${poll.id}` + seriesFooter(poll);
   const html = roundMail(poll, { intro, period, by: fmtDay(inst.deadline.slice(0, 10), poll.lang), link: `${base}/?p=${poll.id}` });
-  await sendMail(env, poll, { to, subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title} (${period})`, text, html, links, pitch: 'compact' });
+  await sendMail(env, poll, { kind: 'reminder', to, subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title} (${period})`, text, html, links, pitch: 'compact' });
 }
 // Settings → Email → Reminder + "also the questions": on the reminder day, once per round (q_reminded), no mail quota (like remind).
 async function remindQuestionsDue(env, poll, t) {
@@ -4649,6 +4661,7 @@ async function runScheduled(env) {
       env.DB.prepare('DELETE FROM mcp_clients WHERE created_at < ? AND id NOT IN (SELECT client_id FROM mcp_grants)').bind(new Date(Date.now() - 30 * 86400000).toISOString()),
     ]);
   } catch (e) { console.error('cleanup', e); }
+  if (new Date().getUTCHours() === 23) { try { await snapshot(env); } catch (e) { console.error('snapshot', e); } }
   if (new Date().getUTCHours() === 3) { try { await deleteStalePolls(env); } catch (e) { console.error('retention', e); } }
   if (new Date().getUTCHours() === 4) { try { await mergeEmailDupesAll(env); } catch (e) { console.error('dupes', e); } }
   try { await notifyQuestionOpens(env); } catch (e) { console.error('qopen', e); }
@@ -4960,6 +4973,7 @@ async function aiQuota(request, env, user, kind = 'ai') {
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND kind = ? AND at > ?').bind(key, kind, since).first('n');
   if (n >= max) throw new HttpError(429, help ? `You can ask the help assistant ${max} questions a day. Try again tomorrow.` : `You can fill from text ${max} times a day. Try again tomorrow.`);
   await recordFail(env, request, kind, key);
+  await countStat(env, { ai: 1 });
 }
 // Runs the model with a JSON schema and returns the parsed object (or null).
 // text = the user's text, or a list of chat turns [{ role, content }].
@@ -5524,6 +5538,7 @@ async function createResponse(request, env, ctx, id, iid) {
   await env.DB.prepare('INSERT INTO responses (id, poll_id, instance_id, name, email, comment, entries, edit_hash, participant_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
     .bind(rid, id, iid, part.name, mail, comment, JSON.stringify(entries), await sha256('edit:' + editKey), part.id, t, t).run();
   if (fill) await env.DB.prepare('UPDATE responses SET fill = ? WHERE id = ?').bind(fill, rid).run(); // column from migration 0015
+  await countStat(env, { answer: 1 });
   fireEvent(ctx, env, poll, { kind: 'answer', iid, actor: user && user.id, name: part.name, ref: part.id });
   return json({ id: rid, editKey, name: part.name }, 201);
 }
@@ -6819,3 +6834,5 @@ const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256
 // Worker helpers handed to src/feeds.js (calendar links).
 const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeEqual, now, addDays, isDate, jsonList, effStatus, inMeeting, siteUrl,
   checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };
+// Worker helpers handed to src/stats.js (usage stats).
+const STATS_HELPERS = { HttpError, json, userOf, addDays };

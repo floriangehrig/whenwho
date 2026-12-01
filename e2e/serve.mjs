@@ -35,7 +35,7 @@ createServer((req, res) => {
   res.statusCode = 404; res.end();
 }).listen(MAIL_PORT);
 
-const vars = { TURNSTILE_SECRET: '', RESEND_API_KEY: 'test', RESEND_API_URL: `http://localhost:${MAIL_PORT}`, SITE_URL: `http://localhost:${PORT}` };
+const vars = { TURNSTILE_SECRET: '', RESEND_API_KEY: 'test', RESEND_API_URL: `http://localhost:${MAIL_PORT}`, SITE_URL: `http://localhost:${PORT}`, STATS_EMAIL: 'stats-owner@example.com' };
 const dev = spawn('npx', ['wrangler', 'dev', '--local', '--port', String(PORT), '--persist-to', STATE,
   ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { stdio: 'inherit' });
 const stop = () => { dev.kill('SIGTERM'); process.exit(0); };

@@ -2807,6 +2807,16 @@
   .pickm{min-width:190px} .pickm button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-align:left}
   .pickm button:hover{background:var(--sunken)} .pickm button svg{width:16px;height:16px;flex:none;color:var(--muted)} .pickm button[aria-checked="true"]{font-weight:650}
   .pickm button[aria-checked="true"]>svg:last-child{color:var(--accent)}
+  .st-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap}
+  .st-tiles,.st-charts{display:grid;gap:var(--s3);margin-top:var(--s3);grid-template-columns:repeat(2,minmax(0,1fr))} .st-tiles .card,.st-charts .card{margin:0;padding:var(--s4);min-width:0}
+  @media (min-width:760px){ .st-tiles{grid-template-columns:repeat(4,minmax(0,1fr))} } @media (max-width:559px){ .st-charts{grid-template-columns:minmax(0,1fr)} }
+  .st-k{font-size:13px;color:var(--muted)} .st-v{font-size:28px;font-weight:700;line-height:1.2;letter-spacing:-.02em} .st-d{font-size:13px;color:var(--ink-2)}
+  .st-h{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s2)} .st-h h2{font-size:15px;margin:0;min-width:0} .st-h span{font-size:13px;color:var(--muted);white-space:nowrap}
+  .st-plot{position:relative;display:flex;align-items:flex-end;height:96px;margin-top:var(--s4);border-top:1px solid var(--line);border-bottom:1px solid var(--line-strong);cursor:default;outline:none;touch-action:pan-y} .st-plot:focus-visible{box-shadow:var(--ring)}
+  .st-plot i{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 1px} .st-plot i::before{content:"";width:100%;max-width:24px;height:var(--h);min-height:var(--mh,0px);background:var(--accent);border-radius:4px 4px 0 0}
+  .st-plot.d90 i{padding:0 .5px} .st-plot.d90 i::before{border-radius:2px 2px 0 0} .st-plot i.nz{--mh:2px} .st-plot i.nd{background:var(--sunken)} .st-plot i.on{background:var(--accent-weak)}
+  .st-max{position:absolute;bottom:100%;left:0;font-size:11px;line-height:var(--s4);color:var(--muted)} .st-ax{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:var(--s1)}
+  .st-more{margin-top:var(--s3);padding:var(--s4)} .st-more summary{padding:0} .st-more summary{cursor:pointer;font-weight:600} .st-tbl{overflow-x:auto;margin-top:var(--s3)} .st-tbl table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums} .st-tbl th,.st-tbl td{text-align:right;padding:var(--s1) var(--s2);border-top:1px solid var(--line);white-space:nowrap} .st-tbl th:first-child,.st-tbl td:first-child{text-align:left}
   .legal{max-width:760px} .legal h2{font-size:18px;margin:26px 0 6px} .legal h2:first-child{margin-top:0}
   .legal p,.legal li{color:var(--ink-2);line-height:1.6} .legal ul{padding-left:20px;margin:6px 0}
   .site-foot{max-width:1100px;margin:40px auto 28px;padding:0 16px;display:flex;gap:16px;justify-content:center;font-size:13px}
@@ -3862,7 +3872,7 @@ const TOUR_LV={answer:['answer'],edit:['answer','edit'],manage:['answer','edit',
 function tourKey(){
   const qs=new URLSearchParams(location.search);
   if(qs.has('p')) return P.data&&!P.data.draft&&P.data.poll?(canManage()?'manage':P.data.isAdmin?'edit':'answer'):null;
-  if(qs.has('privacy')||qs.has('imprint')||qs.has('rules')||!ME.user) return null;
+  if(qs.has('privacy')||qs.has('imprint')||qs.has('rules')||qs.has('stats')||!ME.user) return null;
   return qs.has('account')?'account':qs.has('new')?'new':'home';
 }
 // ? in the app bar: a menu with Ask for help (the AI help assistant) and Take the tour; just one of them when only one applies.
@@ -4683,7 +4693,7 @@ document.addEventListener('change',async e=>{
 function accountBar(){
   if(ME.user) return `<details class="dd me"><summary aria-label="${t('Account menu')}">${avatarOf(ME.user)}<span class="nm hide-sm">${esc(displayName(ME.user))}</span></summary>
     <div class="ddp right menu"><div class="menu-h">${avatarOf(ME.user,'lg')}<div class="grow"><b>${esc(displayName(ME.user))}</b><span>${esc(ME.user.email)}</span></div></div>
-    <a href="?account">${t('Account')}</a><a href="${esc(origin)}">${t('Your polls')}</a>${CONFIG.help?`<a href="#" data-helpopen>${t('Ask for help')}</a>`:''}${tourKey()?`<a href="#" data-tour>${t('Take the tour')}</a>`:''}${hsCan()||hsDeskInstall()?`<a href="#" data-hsopen>${hsCan()?t('Add to Home Screen'):t('Install app')}</a>`:''}
+    <a href="?account">${t('Account')}</a><a href="${esc(origin)}">${t('Your polls')}</a>${ME.user.stats?`<a href="?stats">${t('Stats')}</a>`:''}${CONFIG.help?`<a href="#" data-helpopen>${t('Ask for help')}</a>`:''}${tourKey()?`<a href="#" data-tour>${t('Take the tour')}</a>`:''}${hsCan()||hsDeskInstall()?`<a href="#" data-hsopen>${hsCan()?t('Add to Home Screen'):t('Install app')}</a>`:''}
     <div class="menu-sep"></div><a href="#" data-logout>${t('Sign out')}</a><a href="#" data-logout="all" title="${t('Sign out on every device')}">${t('Sign out everywhere')}</a></div></details>`;
   // Two separate forms so password managers (Proton Pass etc.) tell a login from a sign-up; both send an emailed code.
   return `<button type="button" class="btn ghost hide-sm su-btn" data-opensignin="signup">${t('Sign up')}</button><details class="dd" id="signin"><summary>${t('Sign in')}</summary><div class="ddp signin right">
@@ -5793,7 +5803,7 @@ function renderHome(){
   tdLoad(); upLoad(); hsAllBtn();
 }
 
-const PRIVACY_UPDATED='2026-11-29';
+const PRIVACY_UPDATED='2026-12-01';
 const siteFoot = () => `<footer class="site-foot"><a href="?imprint">${t('Legal notice')}</a><a href="?privacy">${t('Privacy policy')}</a><a href="?rules">${t('Rules')}</a></footer>`;
 // Shared pieces of the legal pages. Values come from OPERATOR_NAME / OPERATOR_ADDRESS / OPERATOR_PHONE / CONTACT_EMAIL / DPA_NAME (wrangler.toml, via /api/config).
 const legalMail = () => CONFIG.contact?`<a href="mailto:${esc(CONFIG.contact)}">${esc(CONFIG.contact)}</a>`:'';
@@ -5839,13 +5849,63 @@ function renderRules(){
     ${legalSec(t('Contact point'),`<p>${t('Authorities, the European Commission and users can reach us at {email}, in German or English.',{email:mail})}</p>`)}`);
 }
 
+// ================= USAGE STATS (?stats, the site's owner only) =================
+// Data from GET /api/stats (src/stats.js): one number per day, null = not counted yet.
+const ST={days:30,d:null};
+const stNum=n=>n.toLocaleString(LOC), stSum=a=>(a||[]).reduce((x,y)=>x+(y||0),0);
+const stDay=k=>parseD(k).toLocaleDateString(LOC,{day:'numeric',month:'short'});
+const stMail=m=>ST.d.days.map((_,i)=>{ const v=Object.keys(m).filter(k=>k.startsWith('mail.')).map(k=>m[k][i]); return v.every(x=>x===null)?null:stSum(v); });
+function stSeries(){ const m=ST.d.metrics; return [['signup',t('New accounts'),m.signup],['login',t('Sign-ins'),m.login],['mail',t('Emails sent'),stMail(m)],
+  ['fail',t('Emails failed'),m.mail_fail],['poll',t('New polls'),m.poll],['answer',t('New answers'),m.answer],['ai',t('AI uses'),m.ai],['users',t('All accounts'),m.users]]; }
+function stChart([k,title,a]){
+  const days=ST.d.days, max=Math.max(1,...a.map(v=>v||0)), last=k==='users', sum=last?a[a.length-1]:stSum(a);
+  return `<div class="card"><div class="st-h"><h2>${title}</h2><span data-stout>${stNum(sum)}</span></div>
+    <div class="st-plot d${ST.days}" tabindex="0" role="img" data-st="${k}" aria-label="${esc(title)}: ${stNum(sum)}">${a.map(v=>`<i class="${v===null?'nd':v?'nz':''}" data-h="${Math.round((v||0)/max*100)}"></i>`).join('')}<span class="st-max">${stNum(max)}</span></div>
+    <div class="st-ax"><span>${stDay(days[0])}</span><span>${stDay(days[days.length-1])}</span></div></div>`;
+}
+async function renderStats(){
+  document.title=t('Stats')+' · when-who';
+  const frame=b=>{ $app.innerHTML=`${appbar()}<section class="band"><div class="wrap"><div class="eyebrow">when-who</div><h1>${t('Stats')}</h1><p class="lead">${t('Whole website, anonymous daily totals')}</p></div></section><main class="wrap">${b}</main>${siteFoot()}`; };
+  if(!ST.d) frame('');
+  const want=ST.days;
+  try{ const d=await api('GET','/stats?days='+want); if(want!==ST.days) return; ST.d=d; }
+  catch(e){ frame(`<div class="card"><div class="empty"><p class="help mt-0">${e.status===404?t('This page is only for the site’s owner.'):esc(e.message)}</p></div></div>`); return; }
+  const d=ST.d, m=d.metrics, series=stSeries(), per=n=>t('Last {n} days',{n}), tile=(k,v,x)=>`<div class="card"><div class="st-k">${k}</div><div class="st-v">${stNum(v)}</div><div class="st-d">${x}</div></div>`;
+  const mails=[['code',t('Sign-in codes')],['invite',t('Invitations')],['reminder',t('Reminders')],['digest',t('Updates')],['other',t('Other')]];
+  const days=d.days.map((k,i)=>i).reverse();
+  frame(`<div class="card"><div class="st-top"><div class="seg" role="group" aria-label="${t('Period')}">${[7,30,90].map(n=>`<button type="button" data-stdays="${n}" class="${n===ST.days?'on':''}" aria-pressed="${n===ST.days}">${t('{n} days',{n})}</button>`).join('')}</div>
+      <span class="row tight"><a class="btn" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">${t('Traffic')}</a><a class="btn" href="https://resend.com/emails" target="_blank" rel="noopener">${t('Emails')}</a>${tip(t('Traffic opens Cloudflare: choose the domain, then Analytics. Emails opens Resend (delivered, bounced). Days are in UTC. Grey days were not counted yet. A sign-in lasts 30 days, so sign-ins are not the number of active people.'),'right')}</span></div></div>
+    <div class="st-tiles">${tile(t('Accounts'),d.total.users,t('+{n} new',{n:stNum(stSum(m.signup))}))}${tile(t('Sign-ins'),stSum(m.login),per(ST.days))}${tile(t('Emails sent'),stSum(series[2][2]),t('{n} failed',{n:stNum(stSum(m.mail_fail))}))}${tile(t('Polls'),d.total.polls,t('+{n} new',{n:stNum(stSum(m.poll))}))}</div>
+    <div class="st-charts">${series.map(stChart).join('')}</div>
+    <div class="card st-more"><div class="st-h"><h2>${t('Emails by type')}</h2><span>${per(ST.days)}</span></div><ul class="list">${mails.map(([k,l])=>`<li><span class="grow">${l}</span><b>${stNum(stSum(m['mail.'+k]))}</b></li>`).join('')}</ul></div>
+    <details class="card st-more"><summary>${t('Show as table')}</summary><div class="st-tbl"><table><thead><tr><th>${t('Day')}</th>${series.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead>
+      <tbody>${days.map(i=>`<tr><td>${stDay(d.days[i])}</td>${series.map(x=>`<td>${x[2][i]===null?'–':stNum(x[2][i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`);
+  $app.querySelectorAll('.st-plot i').forEach(b=>b.style.setProperty('--h',b.dataset.h+'%'));
+}
+// The day under the pointer (or chosen with the arrow keys) is shown next to the chart's title.
+function stPick(pl,i){
+  const bars=[...pl.querySelectorAll('i')], out=pl.closest('.card').querySelector('[data-stout]'), s=stSeries().find(x=>x[0]===pl.dataset.st);
+  if(out.dataset.sum===undefined) out.dataset.sum=out.textContent;
+  bars.forEach((b,j)=>b.classList.toggle('on',j===i)); pl._i=i;
+  const v=i===null?null:s[2][i];
+  out.textContent=i===null?out.dataset.sum:`${stDay(ST.d.days[i])}: ${v===null?t('not counted'):stNum(v)}`;
+  pl.setAttribute('aria-label',`${s[1]}: ${out.textContent}`);
+}
+const stAt=e=>{ const pl=e.target.closest&&e.target.closest('.st-plot'); if(!pl) return; const b=pl.getBoundingClientRect(), n=ST.d.days.length; stPick(pl,Math.min(n-1,Math.max(0,Math.floor((e.clientX-b.left)/b.width*n)))); };
+document.addEventListener('pointermove',stAt); document.addEventListener('pointerdown',stAt);
+document.addEventListener('pointerout',e=>{ const pl=e.target.closest&&e.target.closest('.st-plot'); if(pl&&e.pointerType==='mouse'&&!pl.contains(e.relatedTarget)) stPick(pl,null); });
+document.addEventListener('focusout',e=>{ if(e.target.matches&&e.target.matches('.st-plot')) stPick(e.target,null); });
+document.addEventListener('keydown',e=>{ const pl=e.target; if(!pl.matches||!pl.matches('.st-plot')||!['ArrowLeft','ArrowRight'].includes(e.key)) return; e.preventDefault();
+  const n=ST.d.days.length; stPick(pl,Math.min(n-1,Math.max(0,(pl._i==null?n:pl._i)+(e.key==='ArrowLeft'?-1:1)))); });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-stdays]'); if(!b) return; ST.days=Number(b.dataset.stdays); renderStats(); });
+
 // ================= PRIVACY POLICY (?privacy) =================
 // Linked from the footer and the Calendars card; also the policy URL given to Google / Microsoft for calendar sign-in.
 function renderPrivacy(){
   const op=esc(CONFIG.operator||''), mail=legalMail(), addr=legalAddr();
   const dpa=CONFIG.dpa?esc(CONFIG.dpa):'';
   legalPage(t('Privacy policy'),PRIVACY_UPDATED,`
-      ${legalSec(t('Short version'),`<p>${t('when-who stores only what it needs to run your polls. There are no ads, no tracking and no analytics. Your data is never sold. Calendar events are read only to grey out busy hours and to show them to you in your calendar view, and are never stored.')} ${t('If you share your busy times with a poll, only the hours you’re busy (no titles) are stored for that poll, until you switch sharing off.')}</p>`)}
+      ${legalSec(t('Short version'),`<p>${t('when-who stores only what it needs to run your polls. There are no ads and no tracking of people; when-who only counts anonymous daily totals. Your data is never sold. Calendar events are read only to grey out busy hours and to show them to you in your calendar view, and are never stored.')} ${t('If you share your busy times with a poll, only the hours you’re busy (no titles) are stored for that poll, until you switch sharing off.')}</p>`)}
       ${legalSec(t('Who is responsible'),`<p>${op?t('when-who is run by {name}.',{name:op}):''}${addr?'<br>'+addr:''}</p>
         <p>${mail?t('For questions about your data or to have it deleted, write to {email}.',{email:mail}):t('For questions about your data or to have it deleted, reply to any email from when-who.')} ${t('See also the <a href="?imprint">legal notice</a>.')}</p>`)}
       ${legalSec(t('What we store'),legalUl([
@@ -5868,6 +5928,7 @@ function renderPrivacy(){
         t('<b>To-dos:</b> in a to-do list (“who brings what”), which items you took, which an organiser gave you and which you ticked done, stored with your answers to that round’s questions. When an organiser gives you a to-do, you get a notification, or, without an account, an email with your personal link.'),
         t('<b>Personal links:</b> invitation emails to people without an account contain a link made just for them. Opening it answers as that person, so anyone they forward it to can answer in their name. Nothing extra is stored for it; the organiser can replace the link, and the old one then stops working.'),
         t('<b>Security:</b> your IP address, to limit failed sign-in attempts and AI fills (deleted after 24 hours), and a log of who sent invitation emails, to enforce a daily limit (deleted after 2 days).'),
+        t('<b>Usage totals:</b> how many accounts, sign-ins, polls, answers, emails and AI uses there were per day, as plain numbers. They contain no names, addresses, IP addresses or account ids.'),
         t('<b>Answering without an account:</b> the name and, if you give one, the email address you enter, your answers and answers to questions, stored with the poll. Your browser keeps a secret key for each answer so you can change it. If you later create an account or sign in in that browser, those answers move into your account. You can delete your data in a poll from your answer there, and everything entered under your email address without an account on the Account page (we email you a code first); “Forget this browser” in the ? menu removes the keys from your device.'),
         t('<b>In your browser:</b> your language, your name for answering without an account, the keys of polls you answered and which guided tours you’ve seen. This stays on your device.'),
       ]))}
@@ -12317,7 +12378,7 @@ const HELP={msgs:null,busy:false};
 function helpPage(){
   const qs=new URLSearchParams(location.search);
   if(qs.has('p')) return P.data&&!P.data.draft&&P.data.poll?(canManage()?'poll-manage':P.data.isAdmin?'poll-edit':'poll-answer'):'other';
-  if(qs.has('privacy')||qs.has('imprint')||qs.has('rules')) return 'other';
+  if(qs.has('privacy')||qs.has('imprint')||qs.has('rules')||qs.has('stats')) return 'other';
   return qs.has('account')?'account':qs.has('new')?'new':'home';
 }
 function helpLoad(){ if(HELP.msgs) return; try{ HELP.msgs=JSON.parse(sessionStorage.getItem('help')||'[]').filter(m=>m&&typeof m.content==='string').slice(-16); }catch{ HELP.msgs=[]; } }
@@ -12495,7 +12556,7 @@ function nudgePick(s){
 // Runs with tourAuto (home, account, poll pages), once per page load, after the tour had its chance.
 function nudgeAuto(){
   if(NUDGE.tried||!ME.user) return;
-  const qs=new URLSearchParams(location.search); if(['privacy','imprint','rules','connect'].some(k=>qs.has(k))) return;
+  const qs=new URLSearchParams(location.search); if(['privacy','imprint','rules','stats','connect'].some(k=>qs.has(k))) return;
   NUDGE.tried=true;
   setTimeout(()=>{
     const s=nudgeState(), day=isoL(new Date());
@@ -13910,6 +13971,7 @@ window.addEventListener('beforeunload',e=>{ if(RELOAD_OK) return; if(P.dirty||P.
   } else if(qs.has('connect')) renderConnect(qs.get('connect'));
   else if(qs.has('account')){ renderAccount(); calReturn(qs); }
   else if(qs.has('new')) renderNew({edit:history.state&&history.state.np||null});
+  else if(qs.has('stats')) renderStats();
   else if(qs.has('privacy')) renderPrivacy();
   else if(qs.has('imprint')) renderImprint();
   else if(qs.has('rules')) renderRules();
@@ -13938,6 +14000,34 @@ document.addEventListener('click',async e=>{
     await copy(r.url); }catch(err){ toast(err.message); }
 });
 function germanText(){ return {
+"<b>Usage totals:</b> how many accounts, sign-ins, polls, answers, emails and AI uses there were per day, as plain numbers. They contain no names, addresses, IP addresses or account ids.": "<b>Nutzungszahlen:</b> wie viele Konten, Anmeldungen, Umfragen, Antworten, E-Mails und KI-Nutzungen es pro Tag gab, als reine Zahlen. Sie enthalten keine Namen, Adressen, IP-Adressen oder Kontokennungen.",
+"Stats": "Statistik",
+"Whole website, anonymous daily totals": "Gesamte Website, anonyme Tagessummen",
+"This page is only for the site’s owner.": "Diese Seite ist nur für den Betreiber der Website.",
+"New accounts": "Neue Konten",
+"Sign-ins": "Anmeldungen",
+"Emails sent": "Gesendete E-Mails",
+"Emails failed": "Fehlgeschlagene E-Mails",
+"New polls": "Neue Umfragen",
+"New answers": "Neue Antworten",
+"AI uses": "KI-Nutzungen",
+"All accounts": "Alle Konten",
+"Accounts": "Konten",
+"Traffic": "Zugriffe",
+"Emails by type": "E-Mails nach Art",
+"Sign-in codes": "Anmeldecodes",
+"Invitations": "Einladungen",
+"Reminders": "Erinnerungen",
+"Updates": "Neuigkeiten",
+"Show as table": "Als Tabelle anzeigen",
+"Period": "Zeitraum",
+"Last {n} days": "Letzte {n} Tage",
+"+{n} new": "+{n} neu",
+"{n} failed": "{n} fehlgeschlagen",
+"not counted": "nicht gezählt",
+"Day": "Tag",
+"Emails": "E-Mails",
+"Traffic opens Cloudflare: choose the domain, then Analytics. Emails opens Resend (delivered, bounced). Days are in UTC. Grey days were not counted yet. A sign-in lasts 30 days, so sign-ins are not the number of active people.": "Zugriffe öffnet Cloudflare: Domain wählen, dann Analytics. E-Mails öffnet Resend (zugestellt, abgewiesen). Tage in UTC. Graue Tage wurden noch nicht gezählt. Eine Anmeldung gilt 30 Tage, daher sind Anmeldungen nicht die Zahl aktiver Personen.",
 "Other": "Sonstiges",
 "Section": "Abschnitt",
 "Still open": "Noch offen",
@@ -15342,7 +15432,7 @@ function germanText(){ return {
 "Privacy policy": "Datenschutzerklärung",
 "Last updated {date}": "Zuletzt aktualisiert am {date}",
 "Short version": "Kurzfassung",
-"when-who stores only what it needs to run your polls. There are no ads, no tracking and no analytics. Your data is never sold. Calendar events are read only to grey out busy hours and to show them to you in your calendar view, and are never stored.": "when-who speichert nur, was für deine Umfragen nötig ist. Keine Werbung, kein Tracking, keine Analyse. Deine Daten werden nie verkauft. Kalendertermine werden nur gelesen, um belegte Zeiten auszugrauen und sie dir in deiner Kalenderansicht zu zeigen, und nie gespeichert.",
+"when-who stores only what it needs to run your polls. There are no ads and no tracking of people; when-who only counts anonymous daily totals. Your data is never sold. Calendar events are read only to grey out busy hours and to show them to you in your calendar view, and are never stored.": "when-who speichert nur, was für deine Umfragen nötig ist. Keine Werbung und kein Tracking von Personen; when-who zählt nur anonyme Tagessummen. Deine Daten werden nie verkauft. Kalendertermine werden nur gelesen, um belegte Zeiten auszugrauen und sie dir in deiner Kalenderansicht zu zeigen, und nie gespeichert.",
 "Who is responsible": "Verantwortlich",
 "when-who is run by {name}.": "when-who wird betrieben von {name}.",
 "For questions about your data or to have it deleted, write to {email}.": "Bei Fragen zu deinen Daten oder um sie löschen zu lassen, schreib an {email}.",

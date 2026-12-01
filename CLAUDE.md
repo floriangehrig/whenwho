@@ -28,6 +28,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [ai](docs/features/ai.md): Fill with AI, Generate a poll, Help assistant (`HELP_DOC`)
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets
 - [notes](docs/features/notes.md): Docs tab: Markdown notes per poll (`src/notes.js`), file uploads to R2 (built, off)
+- [stats](docs/features/stats.md): usage stats (`?stats`, owner only via `STATS_EMAIL`, `src/stats.js`): daily totals, email kinds
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
 - [guest-mode](docs/features/guest-mode.md): using the app without an account, claiming guest answers on sign-up, guest data delete / export
 - [page-ux](docs/features/page-ux.md): guest pitch on invites, guided tour + demos, To do strip, swipe to close, undo / redo
@@ -61,6 +62,7 @@ General practices (check before done, feature specs, two-option proposals, no pu
   privacy policy (`renderPrivacy`, bump `PRIVACY_UPDATED`): that includes any new outside service (a `fetch` to a new host, a new CSP entry,
   a new email or AI use). Load nothing from third parties on page load (the Inter font is self-hosted in `public/fonts/`).
 - Production config (custom domain, `MAIL_FROM`, `SITE_URL`, `TURNSTILE_SITE_KEY`) is in `wrangler.toml`; `RESEND_API_KEY` and `TURNSTILE_SECRET` are secrets.
+  Usage stats page (optional): secret `STATS_EMAIL` = the owner's account email.
   Personal invite links (optional): secret `LINK_KEY` (any long random string; changing it kills all personal links).
   Calendar sign-in (optional): secrets `CAL_TOKEN_KEY` plus `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and/or `MS_CLIENT_ID`/`MS_CLIENT_SECRET`;
   redirect URI `<site>/api/oauth/{google|microsoft}/callback`. Without them the Connect buttons are hidden and only iCal links work.
