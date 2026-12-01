@@ -22,9 +22,17 @@ The look and feel every screen should share. Check new UI against this list befo
 - Icon-first, compact controls that fit in one row: chips (`.chip`), segmented controls (`.seg`), ⋯ menus, collapsible cards (`hsCard`).
 - Sections that fold use `hsCard` (home) / `pSec` (poll tabs): icon tile, title, count, summary when folded. Inside, rows with hairlines instead of boxes in boxes.
   Text levels: section 17 px, item 15 px, details 13 px. Blue = action, selected or next; amber = needs you.
+- Inside a Settings section: `setHead` (icon, title, ⓘ, pill) above a row list: `.mrows` with `srow()` for single settings, `.mqt` for items that fold out one at a time.
 - Put explanations in ⓘ tips (`tip()`), not in help paragraphs on the page.
 - Wording is short and plain, in sentence case. Every string goes through `t()` and gets a German entry in `germanText()`.
 - Escape all user content with `esc()`.
+
+## Motion
+- **Tokens:** `--m1` (hover / press, .12s), `--m2` (tabs, menus, .2s), `--m3` (folds, sheets, .28s), `--ease`, `--spring` (pops). In JS: `MO`.
+- **Helpers** (next to `swReduce`): `moOff()` is the one reduced-motion check; `moRun` (one running animation per element), `moSlide` (pane slides in by
+  direction), `moGrid` (month / week pagers), `moFlip` (rows glide to their new places; `qFlip` uses it). Markers of `.atabs`, `.htabs` and `.seg` glide by themselves.
+- **Rule:** start an animation in the click handler, never in a render function, so refreshes and redraws stay still. Nothing waits for an animation.
+- Sideways moves are at most 12 px (no sideways scroll on phones). A transform on a pane re-anchors `position:fixed` children: fade only while `body.dsheet`.
 
 ## Before calling UI done
 - Check it at phone width (375 px) and desktop width, in light and dark mode.

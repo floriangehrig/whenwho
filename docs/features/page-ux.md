@@ -57,3 +57,5 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
 - **Reload from the header** (page only): the poll's title and icon in the poll header are links to the poll (`.ph-re`, `data-preload`); a plain click
   reloads the page, ⌘ / Ctrl / Shift click opens the link as usual. Unsent marks come back after the reload (`unsentKeep`); unsent question answers,
   an answer being sent or an unsaved note ask first (own `confirm`, then `RELOAD_OK` skips the `beforeunload` question). Tests: `e2e/header-reload.spec.mjs`.
+- **Motion** (rules and helpers: [design](../design.md)): the marker of poll tabs, home tabs and segmented controls glides to the new choice, the pane slides in
+  by direction, and month / week pagers slide. Only on a click, never with reduced motion. Tests: `e2e/motion.spec.mjs`.

@@ -48,6 +48,7 @@
     --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
     --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
     --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
+    --m1:.12s; --m2:.2s; --m3:.28s; --ease:cubic-bezier(.2,.8,.3,1); --spring:cubic-bezier(.3,1.6,.6,1);
   }
   :root[data-theme="dark"]{ color-scheme:dark;
       --brand:#0A1830; --brand-2:#12284A; --on-brand-muted:#8FA0BF;
@@ -388,6 +389,7 @@
   .seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;transition:background .12s,color .12s;display:inline-flex;align-items:center}
   .seg button:hover{color:var(--ink)}
   .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+  .mo-glide{isolation:isolate} .mo-glide:not(.card){position:relative} .mo-thumb{position:absolute;z-index:-1;pointer-events:none}
   .seg .segic{display:inline-flex;margin-right:6px} .seg .segic svg{width:15px;height:15px}
   .seg .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
 
@@ -1776,10 +1778,10 @@
   .hsc-chev{width:32px;height:32px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;transition:transform .22s,background .15s,color .15s}
   .hsc-chev:hover{color:var(--ink);background:color-mix(in srgb,var(--muted) 12%,transparent)} .hsc-chev svg{width:18px;height:18px}
   .hsc.shut .hsc-chev{transform:rotate(-90deg)}
-  .hsc-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows .25s ease}
+  .hsc-b{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--m3) var(--ease)}
   .hsc-b>div{min-width:0;min-height:0}
   .hsc.anim .hsc-b>div,.hsc.shut .hsc-b>div{overflow:hidden}
-  .hsc.shut .hsc-b{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .25s ease,visibility 0s .25s}
+  .hsc.shut .hsc-b{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--m3) var(--ease),visibility 0s var(--m3)}
   .hero-me .hsc-all{color:var(--on-brand-muted);border-color:transparent;background:none;padding:0;width:38px}
   .hero-me .hsc-all:hover{color:#fff;background:rgba(255,255,255,.1)} .hero-me .hsc-all svg{width:18px;height:18px}
   @media (max-width:560px){ .hsc{--hp-y:18px;--hp-x:16px} .hsc>.hsc-h{gap:10px} .hsc-ic{width:32px;height:32px} }
@@ -3599,7 +3601,57 @@ const SHEETS=[
     close:el=>{ const b=el.querySelector('.dp-h [data-ov]:not(.dp-nav)'); if(b) b.click(); }},
   {sel:'.chatdrawer.open', head:'.cd-h', on:()=>isPhone()&&!document.body.classList.contains('kbopen'), close:()=>chatSetOpen(false), own:true}];
 let SW=null;
-const swReduce=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// ---- Motion (docs/design.md): started by the user's click, never by a render function, so refreshes and redraws stay still. ----
+const MO={ease:'cubic-bezier(.2,.8,.3,1)',m2:200,m3:280,run:new WeakMap()}; // --ease, --m2, --m3
+const moOff=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+// One running animation per element (and pseudo-element): a new one replaces it.
+function moRun(el,frames,o={}){ if(!el||moOff()) return null; const k=o.pseudoElement||'', m=MO.run.get(el)||{}; if(m[k]) m[k].cancel(); MO.run.set(el,m);
+  return m[k]=el.animate(frames,{duration:MO.m2,easing:MO.ease,...o}); }
+// A pane comes in from the side moved towards (dir 1 = right, -1 = left). A transform would re-anchor the phone's fixed day sheet: fade only then.
+function moSlide(el,dir){ if(!el) return; const x=document.body.classList.contains('dsheet')&&el.querySelector('.dpanel')?0:dir*12;
+  moRun(el,[{opacity:.2,...(x?{transform:`translateX(${x}px)`}:{})},{opacity:1,...(x?{transform:'none'}:{})}]); }
+// FLIP: note where every keyed element is, run fn (a DOM move or a re-render), then slide each one from its old place.
+function moFlip(find,sel,key,fn,{skip,parent}={}){ const root=find(); if(!root||moOff()) return fn();
+  const old=new Map(); root.querySelectorAll(sel).forEach(el=>old.set(key(el),el.getBoundingClientRect().top));
+  const r=fn(), root2=find(); if(!root2) return r;
+  const els=[...root2.querySelectorAll(sel)].filter(el=>el!==skip), dy=new Map();
+  els.forEach(el=>{ const o=old.get(key(el)); if(o===undefined) return; el.getAnimations().forEach(a=>a.cancel()); dy.set(el,o-el.getBoundingClientRect().top); });
+  els.forEach(el=>{ let v=dy.get(el); if(v===undefined) return; const p=parent&&el.parentElement&&el.parentElement.closest(parent); if(p&&dy.has(p)) v-=dy.get(p);
+    if(Math.abs(v)>=1) el.animate([{transform:`translateY(${v}px)`},{transform:'none'}],{duration:240,easing:MO.ease}); });
+  return r; }
+// Tab bars and segmented controls: the marker of the chosen one (underline, pill, thumb) glides from the old to the new button.
+// Read before the click's own handlers run, animated right after them (before the next paint). Bars redrawn by the click are found again.
+const MO_BARS='.atabs,.htabs,.seg', moOn=b=>[...b.children].filter(x=>x.classList.contains('on'));
+document.addEventListener('click',e=>{
+  const bar=e.target.closest&&e.target.closest(MO_BARS); if(!bar||moOff()||e.metaKey||e.ctrlKey||e.shiftKey) return;
+  const was=moOn(bar); if(was.length!==1) return; // toggles and multi-select
+  const r0=was[0].getBoundingClientRect(), b0=bar.getBoundingClientRect(), i0=[...bar.children].indexOf(was[0]), n=bar.children.length, cls=bar.className;
+  const host=bar.parentElement.closest('[id]'), id=host&&host.id, all=()=>[...((id&&$(id))||document).querySelectorAll(MO_BARS)], at=all().indexOf(bar);
+  requestAnimationFrame(()=>{
+    const b=bar.isConnected?bar:all()[at]; if(!b||b.children.length!==n||b.className!==cls) return;
+    const on=moOn(b), to=on[0]; if(on.length!==1||[...b.children].indexOf(to)===i0) return;
+    const r1=to.getBoundingClientRect(), b1=b.getBoundingClientRect(); if(!r1.width||!r0.width) return;
+    const dx=(r0.left-b0.left)-(r1.left-b1.left), dy=(r0.top-b0.top)-(r1.top-b1.top);
+    if(b.matches('.atabs')){ moRun(to,[{transform:`translateX(${dx}px) scaleX(${r0.width/r1.width})`,transformOrigin:'0 50%'},{transform:'none',transformOrigin:'0 50%'}],{pseudoElement:'::after',duration:MO.m3}); return; }
+    moThumb(b,to,r1,b1,dx,dy,r0.width); });
+},true);
+// The chosen button's own background is hidden while a copy of it moves behind the labels.
+function moThumb(b,to,r1,b1,dx,dy,w0){
+  b.querySelectorAll(':scope>.mo-thumb').forEach(x=>x.remove());
+  // One marker, not two: end the buttons' own background fades (the label's colour keeps fading).
+  [...b.children].forEach(x=>x.getAnimations().forEach(a=>{ if(/^(background|box-shadow)/.test(a.transitionProperty||'')) a.finish(); }));
+  const cs=getComputedStyle(to), bs=getComputedStyle(b), g=document.createElement('i'); g.className='mo-thumb'; g.setAttribute('aria-hidden','true');
+  Object.assign(g.style,{left:(r1.left-b1.left-parseFloat(bs.borderLeftWidth)+b.scrollLeft)+'px',top:(r1.top-b1.top-parseFloat(bs.borderTopWidth)+b.scrollTop)+'px',width:r1.width+'px',height:r1.height+'px',
+    background:cs.backgroundColor,boxShadow:cs.boxShadow,borderRadius:cs.borderRadius});
+  b.classList.add('mo-glide'); b.append(g);
+  moRun(to,[{backgroundColor:'transparent',boxShadow:'none'},{backgroundColor:'transparent',boxShadow:'none'}],{duration:MO.m2});
+  const end=()=>{ g.remove(); if(!b.querySelector(':scope>.mo-thumb')) b.classList.remove('mo-glide'); };
+  const a=moRun(g,[{transform:`translate(${dx}px,${dy}px)`,width:w0+'px'},{transform:'none',width:r1.width+'px'}]); if(a) a.onfinish=a.oncancel=end; else end();
+}
+// Which way the chosen index moved, for moSlide: bar's children, from → to.
+const moDir=(list,a,b)=>list.indexOf(b)<list.indexOf(a)?-1:1;
+const moGrid=dir=>moSlide(document.querySelector(':is(#body,#mplan) :is(.cal,#grid,#pgrid)'),dir); // month / week pagers
+const swReduce=()=>moOff();
 document.addEventListener('touchstart',e=>{
   SW=null; if(e.touches.length!==1) return;
   const tg=e.target; if(!tg||!tg.closest||tg.closest('input,textarea,select,[contenteditable],[data-qgrip],.qfl-g,.bars.pick')) return;
@@ -3998,7 +4050,7 @@ function tourSteps(key){
 // saved and no AI request is sent (the AI demos play an example). A demo step's go() saves what the demo may change with
 // tourKeep; it is all put back whenever the step is left or replayed, or the tour ends (tourDemoRestore).
 const tsleep=ms=>new Promise(r=>setTimeout(r,ms));
-const tourRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tourRM=()=>moOff();
 const tourOnPoll=()=>new URLSearchParams(location.search).has('p')&&!!P.data&&!P.data.draft;
 let NEWDEMO=null; // set by renderNew: fills the New poll form like Describe it (from a preset) and puts it back
 // snap() saves the state and returns what puts it back; once per key until the next restore.
@@ -5599,7 +5651,7 @@ function hsCard(o){ const shut=o.st?!!o.shut:!!HS_SHUT[o.key];
 function hsSet(c,shut,anim=true){
   const k=c.dataset.sec, st=c.dataset.sst;
   if(st){ const v=store.get(st,{})||{}; v[k]=!shut; store.set(st,v); } else if(shut) HS_SHUT[k]=1; else delete HS_SHUT[k];
-  if(anim&&!matchMedia('(prefers-reduced-motion:reduce)').matches){ c.classList.add('anim'); clearTimeout(c._hsT); c._hsT=setTimeout(()=>c.classList.remove('anim'),300); }
+  if(anim&&!moOff()){ c.classList.add('anim'); clearTimeout(c._hsT); c._hsT=setTimeout(()=>c.classList.remove('anim'),300); }
   c.classList.toggle('shut',shut); const b=c.querySelector('.hsc-b'); if(b) b.inert=shut;
   const ch=c.querySelector('[data-sectog]'); if(ch){ ch.setAttribute('aria-expanded',String(!shut)); ch.title=shut?t('Expand'):t('Collapse'); }
 }
@@ -5668,8 +5720,9 @@ function homeShowView(){
 function homeGo(v,day){
   if(!['inbox','polls','calendar'].includes(v)) v='inbox';
   if(v!==HOME.view){ history.pushState(null,'',v==='inbox'?location.pathname:'?view='+v); NAV_AT=location.search; }
-  HOME.view=v; if(v==='calendar'&&day) CALV.anchor=day;
+  const was=HOME.view; HOME.view=v; if(v==='calendar'&&day) CALV.anchor=day;
   homeShowView(); window.scrollTo(0,0);
+  if(was!==v) moSlide(document.querySelector(`.hv[data-hv="${v}"]`),moDir(['inbox','polls','calendar'],was,v));
 }
 document.addEventListener('click',e=>{ const a=e.target.closest('[data-hgo]'); if(!a||e.metaKey||e.ctrlKey||e.shiftKey) return; e.preventDefault(); homeGo(a.dataset.hgo); });
 
@@ -6018,7 +6071,7 @@ function startLandingDemo(){
   clearTimeout(demoTimer);
   const demo=$('demo'); if(!demo) return;
   const n=DEMO_PEOPLE.length, cal=$('demoCal'), bl=$('demoBl'), cnt=$('demoCount');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce=moOff();
   // Same counting as stats(): free = available + if needed; peakIfn = how many of those only "if needed".
   const S=()=>WD.map(()=>({peak:0,peakIfn:0,peakMaybe:0}));
   let st=S();
@@ -9630,18 +9683,8 @@ function qMove(from,to,grp){ const qs=[...qList()]; if(from<0||to<0||to>qs.lengt
   if(from===to&&ng===x.grp) return false; qs.splice(from,1); qs.splice(Math.min(to,qs.length),0,{...x,grp:ng,own:ng?(ng===x.grp?x.own:false):undefined}); qFlip(()=>saveQuestions(qs,qGroups(),{fast:true})); return true; }
 const qGroupEnd=gid=>{ const qs=qList(); let i=-1; qs.forEach((q,k)=>{ if(q.grp===gid) i=k; }); return i<0?qs.length:i+1; };
 function qGroupMove(from,to){ const gs=[...qGroups()]; if(from<0||to<0||to>=gs.length||from===to) return false; const [x]=gs.splice(from,1); gs.splice(to,0,x); qFlip(()=>saveQuestions(qList(),gs,{fast:true})); return true; }
-const qRM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const QEASE='cubic-bezier(.2,.8,.3,1)';
-// FLIP: note where every card / questionnaire is, run fn (a DOM move or a re-render), then slide each one from its old place.
-function qFlip(fn,skip){ const root=$('questions'); if(!root||qRM()) return fn();
-  const sel='[data-qcard],[data-qgcard]', key=el=>el.dataset.qcard?'q'+el.dataset.qcard:'g'+el.dataset.qgcard, old=new Map();
-  root.querySelectorAll(sel).forEach(el=>old.set(key(el),el.getBoundingClientRect().top));
-  const r=fn(), root2=$('questions'); if(!root2) return r;
-  const els=[...root2.querySelectorAll(sel)].filter(el=>el!==skip), dy=new Map();
-  els.forEach(el=>{ const o=old.get(key(el)); if(o===undefined) return; el.getAnimations().forEach(a=>a.cancel()); dy.set(el,o-el.getBoundingClientRect().top); });
-  els.forEach(el=>{ let v=dy.get(el); if(v===undefined) return; const p=el.parentElement&&el.parentElement.closest('[data-qgcard]'); if(p&&dy.has(p)) v-=dy.get(p);
-    if(Math.abs(v)>=1) el.animate([{transform:`translateY(${v}px)`},{transform:'none'}],{duration:240,easing:QEASE}); });
-  return r; }
+const qRM=()=>moOff();
+function qFlip(fn,skip){ return moFlip(()=>$('questions'),'[data-qcard],[data-qgcard]',el=>el.dataset.qcard?'q'+el.dataset.qcard:'g'+el.dataset.qgcard,fn,{skip,parent:'[data-qgcard]'}); }
 const qDropClear=()=>document.querySelectorAll('#questions .dropin').forEach(x=>x.classList.remove('dropin'));
 // Keep the lifted card under the pointer (its place in the layout changes as it moves through the list).
 function qDragPlace(){ const d=qDrag, lt=d.c.getBoundingClientRect().top-d.ty; d.ty=d.y-d.grab-lt; d.c.style.transform=`translateY(${d.ty}px)`; }
@@ -9675,7 +9718,7 @@ document.addEventListener('pointerdown',e=>{ const g=e.target.closest&&e.target.
 document.addEventListener('pointermove',e=>{ if(!qDrag||e.pointerId!==qDrag.pid) return; e.preventDefault(); qDrag.x=e.clientX; qDrag.y=e.clientY; qDragMove(); },{passive:false});
 // Where it landed → qMove / qGroupMove (which re-render with a slide); otherwise slide it back into its slot.
 function qDragEnd(drop){ if(!qDrag) return; const d=qDrag; qDrag=null; cancelAnimationFrame(d.raf); qDropClear(); document.body.classList.remove('qdragging');
-  const c=d.c, settle=()=>{ if(!c.isConnected) return; const ty=d.ty; c.style.transform=''; c.classList.remove('lift'); if(ty&&!qRM()) c.animate([{transform:`translateY(${ty}px)`},{transform:'none'}],{duration:220,easing:QEASE}); };
+  const c=d.c, settle=()=>{ if(!c.isConnected) return; const ty=d.ty; c.style.transform=''; c.classList.remove('lift'); if(ty&&!qRM()) c.animate([{transform:`translateY(${ty}px)`},{transform:'none'}],{duration:220,easing:MO.ease}); };
   if(!drop||d.from<0){ if(c.parentElement!==d.parent||c.nextSibling!==d.next) qFlip(()=>d.parent.insertBefore(c,d.next&&d.next.parentElement===d.parent?d.next:null),c); return settle(); }
   let moved=false;
   if(d.kind==='g'){ const ids=[...document.querySelectorAll('#questions [data-qgcard]')].map(x=>x.dataset.qgcard), gs=qGroups(), k=g=>P.data.draft?'':qLinkKey(g.link), me=gs[d.from];
@@ -13235,7 +13278,7 @@ function pollTabs(){
   if(!pollTabList().some(x=>x[0]===P.atab)) P.atab='answers';
   return `<nav class="card tabs atabs" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${pollTabList().map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden title="${t('Something to do here')}"></span>${k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:''}${k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(P.data.isAdmin?qList().length:qOpenN()):''}${k==='docs'?(n=>`<span class="count" id="dtabn"${n?'':' hidden'}>${n}</span>`)(P.data.notes.n):''}</button>`).join('')}</nav>`;
 }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-msub]'); if(!b||!P.data) return; e.preventDefault(); if(b.dataset.msub!==P.msub) setMsub(b.dataset.msub); });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-msub]'); if(!b||!P.data) return; e.preventDefault(); if(b.dataset.msub!==P.msub){ setMsub(b.dataset.msub); moSlide($(P.msub==='plan'?'mplan':'meetings'),P.msub==='plan'?1:-1); } });
 // Meetings tab sub-view: 'list' (scheduled meetings) or 'plan' (the scheduler). Remembered per poll;
 // without a saved choice it opens the list when there are meetings, else the scheduler.
 function msub(){ if(!P.msub) P.msub=store.get('msub:'+P.id,'')||(P.data&&inst()&&inst().meetings.length?'list':'plan'); return P.msub; }
@@ -13842,7 +13885,8 @@ function wireAdmin(){
 document.addEventListener('click',async e=>{
   const tg=e.target.closest('[data-prole],[data-prange],[data-arange],[data-copy],[data-forget],[data-tab],[data-mode],[data-brush],[data-wk],[data-mon],[data-bulk],[data-ov],[data-delresp],[data-schedule],[data-clearrange],[data-mail],[data-copyinvite],[data-delmeet],[data-sendinvite],[data-inst],[data-istatus],[data-iedit],[data-isave],[data-sroundgo],[data-idel],[data-nextinst],[data-whoall],[data-whonone],[data-pwk],[data-pview],[data-pday],[data-deldraft],[data-ddesc],[data-mdesc],[data-mdescsave],[data-mdesccancel],[data-suggest],[data-savedrafts],[data-cleardrafts],[data-logout],[data-recall],[data-pedit],[data-psave],[data-pcancel],[data-pdel],[data-padd],[data-pinvite],[data-pmailsel],[data-pmailapp],[data-pselnone],[data-atab]'); if(!tg) return;
   const ds=tg.dataset;
-  if(ds.atab){ e.preventDefault(); if(ds.msubgo) setMsub(ds.msubgo,false); setPollTab(ds.atab); if(ds.msubgo&&P.atab==='meetings') renderBody(); return; }
+  if(ds.atab){ e.preventDefault(); const was=P.atab; if(ds.msubgo) setMsub(ds.msubgo,false); setPollTab(ds.atab); if(ds.msubgo&&P.atab==='meetings') renderBody();
+    if(was!==P.atab) moSlide($('pane-'+P.atab),moDir(pollTabList().map(x=>x[0]),was,P.atab)); return; }
   if(ds.copy!==undefined){ e.preventDefault(); copy(ds.copy); return; }
   if(ds.logout!==undefined){ e.preventDefault(); if(store.get('pushOn',false)) await pushDisable(true); try{ await api('POST','/auth/logout',{everywhere:ds.logout==='all'}); }catch(ex){} location.reload(); return; }
   if(ds.recall!==undefined){ recallMine(); return; }
@@ -13876,7 +13920,7 @@ document.addEventListener('click',async e=>{
     try{ const r=await api('POST',`/polls/${P.id}/instances`,{},headers()); toast(t('Opened')); await switchInstance(r.id); }catch(ex){ toast(ex.message); } return; }
   if(ds.whoall!==undefined){ setWho(new Set((P.data.responses||[]).map(r=>r.id))); return; }
   if(ds.whonone!==undefined){ setWho(new Set()); return; }
-  if(ds.pwk){ P[P.pavail?'ppage':'pweek']+=+ds.pwk; renderBody(); return; }
+  if(ds.pwk){ P[P.pavail?'ppage':'pweek']+=+ds.pwk; renderBody(); moGrid(+ds.pwk); return; }
   if(ds.pview){ P.pmon=ds.pview==='month'; store.set('pmon',P.pmon?1:0); if(!P.pmon) P.pavail=ds.pview==='avail'; P.ovDay=P.range=null; P.panchor=P.hanchor=null; renderBody(); return; }
   if(ds.prange){ P.prange=ds.prange==='1'; P.panchor=P.hanchor=null; store.set('prange',P.prange?1:0); renderBody(); return; }
   if(ds.pday){ if(!isWeekly()&&Date.now()-(P.pdayT||0)<600) return; pickDays(ds.pday,ds.pday); return; }
@@ -13885,12 +13929,12 @@ document.addEventListener('click',async e=>{
   if(ds.cleardrafts!==undefined){ P.drafts=[]; renderBody(); return; }
   if(ds.suggest!==undefined){ suggestDrafts(); return; }
   if(ds.savedrafts!==undefined){ saveDrafts(tg); return; }
-  if(ds.tab){ if(tg.disabled) return; P.tab=ds.tab; P.aanchor=null; store.set('view:'+P.id,P.tab); renderBody(); return; }
+  if(ds.tab){ if(tg.disabled) return; const was=P.tab; P.tab=ds.tab; P.aanchor=null; store.set('view:'+P.id,P.tab); renderBody(); if(was!==P.tab) moSlide($('body'),P.tab==='group'?1:-1); return; }
   if(ds.mode){ P.mode=ds.mode; P.aanchor=null; renderBody(); return; }
   if(ds.brush){ P.brush=ds.brush; renderBody(); return; }
   if(ds.arange){ P.arange=ds.arange==='1'; P.aanchor=null; renderBody(); return; } // not remembered: every visit starts in tap mode
-  if(ds.wk){ P.week+=+ds.wk; renderBody(); return; }
-  if(ds.mon){ P.month+=+ds.mon; renderBody(); return; }
+  if(ds.wk){ P.week+=+ds.wk; renderBody(); moGrid(+ds.wk); return; }
+  if(ds.mon){ P.month+=+ds.mon; renderBody(); moGrid(+ds.mon); return; }
   if(ds.schedule){ scheduleDay(ds.schedule); return; }
   if(ds.ov){ P.ovDay=P.ovDay===ds.ov?null:ds.ov; if(P.ovDay) showMonth(P.ovDay); renderBody(); return; }
   if(ds.clearrange!==undefined){ P.range=null; renderBody(); return; }
@@ -13935,7 +13979,7 @@ const Pigeon=(()=>{
   const OVER=["Plans cancelled. Rain check?","Double-booked!","Stuck in a time zone","Overslept. Again.","Nobody is free. Ever.","Rescheduled to \"sometime\"","Fashionably late (very)"];
   const pick=a=>a[Math.random()*a.length|0];
   const GROUND=22, R=17, OW=72, PH=58, SPACING=270, INTRO=1.9;
-  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM=moOff();
   const spring=t=>t<=0?0:1-Math.exp(-6*t)*Math.cos(11*t);
   let ov=null,cv,cx,raf=0,last=0,W=0,H=0,C={},s=null,audio=null,muted=true,lastTap=0,prevOverflow='',spr=null,org=null,closing=false;
   const touch=()=>matchMedia('(pointer:coarse)').matches;
