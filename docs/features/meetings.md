@@ -18,22 +18,27 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   (`dayPanel` / `wireDayPanel`, `P.ovDay`), where you drag over the bars and **Add** a draft (no drag = the best hours); the panel lists the day's
   drafts with ✕ each. Dragging across days adds one meeting per day; One range taps work as on the day names. Adding keeps the month in view.
   Test: `e2e/plan-month.spec.mjs`.
-- **Meeting row** (`card()` in `renderMeetings`): the open row ends with Email invite and the icons chat · ✎ · ⋯ (email invite, share, .ics, delete) for organisers. A long
-  description (+ this date only) is clamped with **Show more** (`mNotes`, `P.mmore`); **From the answers · live** folds under its own header
-  (key `<meeting>:ans` in `mqf:<poll>`); questions fold under **Questions · n** (questions.md). One ✎ opens the **meeting editor** in the card
-  (`descEditor`, `P.mdesc`), tabs (`P.mtab`, switched in place so typed text stays): **Details** (place, description, this date only; ＋ Add place
-  opens it; below them **From the answers** folds open, `#minc`, `P.mincOpen`) · **Questions** (`qMeetManage`). Save / Cancel save Details and
-  From the answers; hidden while a question is edited.
+- **Meeting row** (`card()` in `renderMeetings`; design: mockup option B, 2026-12-01): the open row has two tabs, **Details** (place, who,
+  description, From the answers · live) and **Questions** (`qMeetBlock`; count = still to answer in amber, else all), the same while reading and editing
+  (`mTabs` / `mTab`, `data-mtabb`, switched in place so typed text stays). The picked tab is kept per meeting while the page is open (`P.mtabOf`);
+  untouched it is Questions when you still have some to answer. No Questions tab when there is nothing in it and you can't ask. In Questions only the
+  first unanswered one starts open (`mqFirst`, `P.mqfirst`, picked again after sending). A long description is clamped with **Show more** (`mNotes`,
+  `P.mmore`). Icons chat · Email invite · ✎ · ⋯ (email again, share, .ics, delete) sit below, on wide screens in the row's header line.
+  ✎ (`data-mdesc`, `mEditOpen`, `P.mdesc`) edits the tab you are on (`descEditor`): Details = place, description, ＋ Text just for this date
+  (`P.mxOpen`) and the row **In the invite** (`incOpen`, dialog `#incdlg`; Apply keeps the pick in `P.mincD` until Save) · Questions = `qMeetManage`
+  with **Done** (saves Details too if they changed). Tapping a question there (or Ask / ✎ in a vote row) opens it in a sheet, `#qedlg` (`qeSheet`, open
+  while `P.qedit.inMeet` is set): ✕, Esc and swipe ask before dropping changes (`qeClose`, `P.qedit0`), the toast moves into it. In it (`.qedit.inm`) note,
+  applies to, who and the switches fold into **Settings** with a one-line summary (`qeSum`, `P.qemore`).
 - **Multi-edit** (Select icon `data-mselect`, `P.msel` picked ids, `P.mbatch` pending edit; organisers): `batchPanel` sets title, location and
   description or moves the picked meetings / vote options; `batchApply` feeds both the live preview on the cards and Update (`runBatch`).
   Fields nobody typed in change nothing; an emptied title falls back to the poll's title. Compact cards show the title only while it is being changed.
-- **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's From the answers and
-  Plan new → Details' (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) **From the answers** (`incPicker(inc, mid)` / `incRead(box)`) picks
+- **Answers in a meeting** (meeting field `inc`, no table): the meeting editor's **In the invite** and
+  Plan new → Details' one (`#dm_inc`, `P.dmeta.inc`, set on every new meeting) (`incPicker(inc, mid)` / `incRead(box)`) pick
   `{ who, comments, qs: [{ id, each }], noLink }` (who's coming at its time, answer comments, questions as Summary | Per person; `noLink` leaves
-  the 🔗 poll link out of the .ics / email text description and the copied invite text, it is in by default). The picker folds into sections
-  (`.inc-sec`, open ones kept in `P.incSec`): Links · People · This meeting · Whole round, each with a count of what is ticked; the header count
-  (`incCount`) counts answer parts only, not the link. The Worker only reads answers when `hasAnswers(inc)`.
-  It offers only questions that belong there (`incQs`): this meeting's own (grouped "This meeting") and whole-round ones (`link.to === 'poll'`),
+  the 🔗 poll link out of the .ics / email text description and the copied invite text, it is in by default). One list of switches: general parts, then
+  answers to this meeting's questions; general (whole-round) questions fold at the end (`.inc-sec`, `P.incGen`, open when one is picked).
+  `incSum` = the pick in one line; `incCount` counts answer parts only, not the link. The Worker only reads answers when `hasAnswers(inc)`.
+  It offers only questions that belong there (`incQs`): this meeting's own and whole-round ones (`link.to === 'poll'`),
   not other meetings' or after-meeting ones; Plan new only whole-round ones.
   The Worker renders it live (`meetingAnswerText`, data from `answerData`, `meetingAnswerTexts` for several rounds) into the .ics DESCRIPTION,
   the invite / Email all emails and `answersText` on meetings in `GET /api/polls/:id` (card block, `descOf` for copy/share, MCP `from_answers`).
@@ -48,8 +53,8 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   holders at their account's address (not if the answer's address was removed); `sendEmail` retries Resend's per-second limit.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
   On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled header (plain while the "Meeting set" bar
-  `tellBar` shows its own); calendar icons and ⓘ sit in the In your calendar section. A meeting still to come and not emailed yet has a labelled,
-  quiet (ghost, muted like the icons) **Email invite** in its open row (`sendNew` in `.mcd-a`); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
+  `tellBar` shows its own); calendar icons and ⓘ sit in the In your calendar section. A meeting still to come and not emailed yet has an
+  **Email invite** icon beside chat and ✎ (`sendNew`; it asks before sending); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`

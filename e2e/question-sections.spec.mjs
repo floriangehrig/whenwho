@@ -51,11 +51,10 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await up.locator('.qmore [data-qedit]').click();
   await expect(page.locator('#qeForm')).toBeVisible();
 
-  // Meeting card: questions sit under the section header, each with a sub-line.
+  // Meeting card: questions sit in the Questions tab, each with a sub-line.
   await page.goto(`/?p=${id}&tab=meetings`);
   const card = page.locator('[data-mtg="mtgA"]');
-  const sec = card.locator('.mqx-sec[data-mqopen="mtgA:*"]');
-  if (await sec.getAttribute('aria-expanded') !== 'true') await sec.click();
+  await card.locator('[data-mtabb="q"]').click();
   await expect(card.locator('.mqx-l .mqx-q')).toHaveCount(1);
   await expect(card.locator('.mqx-l .mqx-sub')).toContainText('2 options');
   expect(errs).toEqual([]);

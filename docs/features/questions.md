@@ -77,16 +77,15 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   By person): To answer (To do) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` =
   `{ g: 'person' | '', f }`; ignored in polls without to-do lists. Test: `e2e/question-groupby.spec.mjs`.
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
-  `[data-mqx]`). On a card (`.mqx.c`) they sit under one **Questions · n** header, each as its own block (title, summary sub-line, answers;
-  no box around it) (badge "n to answer") that folds them all (key `<meeting>:*`);
-  each question also folds to one line by tapping its head (`data-mqopen`, choices kept in `mqf:<poll>`); untouched
-  ones start open in a meeting's open row and folded in vote rows. People answer there with the counts showing (`qBody(q, true, px, live)`,
+  `[data-mqx]`). On a card (`.mqx.c`) they are the row's **Questions** tab (meetings.md), each with title,
+  summary sub-line and answers, separated by hairlines; a question folds to one line by tapping its head (`data-mqopen`, choices kept in
+  `mqf:<poll>`). Untouched: only the first one still to answer is open (`mqFirst`), all folded in vote rows. People answer there with the counts showing (`qBody(q, true, px, live)`,
   `px` = id prefix so the tab and the card don't share ids) and Send (`qSend`); guests with no name yet get Answer → Questions tab.
   Meeting invitation emails and copy / share texts list a meeting's open linked and before-meeting questions with an Answer link (meetings.md).
   On a meeting card the organiser edits them in the card's editor (one ✎, see meetings.md), **Questions** tab (`qMeetManage`, `[data-mqx][data-v=e]`):
-  ✎ / ⋯ per question and **+ Ask something** (`qMeetAsk(m, true)`: place vote, choice, yes/no, text, rating, from a preset via `qPresetAdd(pr, mid)`).
-  Vote option rows keep Ask ▾ and ✎ in the row. Both open the editor in place (`qOpenEditor(q, mid)` → `P.qedit.inMeet`; for a card it also opens
-  the card's editor on that tab). `renderQuestions` draws the tab (`renderQuestionsTab`, without the editor when it's in a card) and then
+  one row per question (tap to edit, ⋯) and **+ Ask something** (`qMeetAsk(m, true)`: place vote, choice, yes/no, text, rating, from a preset via `qPresetAdd(pr, mid)`).
+  Vote option rows keep Ask ▾ and ✎ in the row. Both open the editor in a sheet (`qOpenEditor(q, mid)` → `P.qedit.inMeet` → `qeSheet`, meetings.md).
+  `renderQuestions` draws the tab (`renderQuestionsTab`, without the editor when it's in the sheet), then `qeSheet` and
   `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
   **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 5 templates (questions without
   link / who, with a stable id, `meetQuestionTpls` in the Worker, sent as `meetQuestions`, editors only; also in presets). Edited with one small engine
@@ -101,7 +100,7 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   edited or answered. Runs on settings changes (`updatePoll`), `resyncAutoMeetings`, `insertInstance` and `updateInstance` meeting saves.
   Then the planner starts without the templates (`dmQs`) so they aren't added twice.
   **Questions in every round** (series): a question with `repeat !== false` is copied into the next round (`insertInstance`; editor switch
-  `qe_rep` at the top, ⋯ Ask in every round / Only this round, 🔁 Every round tag `qEvery`). 0035 `polls.round_questions` = up to 10 templates
+  `qe_rep` “Ask again in the next round”, off for new questions asked in a meeting (`data-mqnew`); ⋯ Ask in every round / Only this round; no tag on the rows). 0035 `polls.round_questions` = up to 10 templates
   with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions (below the meeting
   questions) and New poll → Questions (Recurring) with the same mqt engine (prefix `r` / `nr`, `roundQsRows`). Every new round gets fresh copies marked `tpl` = template id
   (`roundQuestionCopies`, skips ones the round has by `tpl` or same label); `tpl` copies aren't repeat-copied, so changing or deleting one

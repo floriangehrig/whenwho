@@ -29,7 +29,7 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     const page = await owner.newPage(), errors = watchErrors(page);
     const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/meet-${name}${n}.png` }); };
     await page.goto(`/?p=${id}&tab=meetings`);
-    const all = page.locator('[data-mailall]'), card = page.locator('[data-mtg="mtgA"]'), send = card.locator('.mcd-a > [data-sendinvite]');
+    const all = page.locator('[data-mailall]'), card = page.locator('[data-mtg="mtgA"]'), send = card.locator('.mcd-a .macts > [data-sendinvite]');
     await expect(card).toBeVisible();
     await page.locator('#ms_sched').evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 70));
     await shot('');
@@ -53,15 +53,15 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     expect((await all.boundingBox()).height).toBeLessThanOrEqual(40);
     await page.locator('#ms_cal > .hsc-h h2').click();
     await expect(page.locator('#ms_cal .mcal')).toBeVisible();
-    // Each meeting not emailed yet: a labelled, quiet button in its open row (no fill, the same colour as the icons).
+    // Each meeting not emailed yet: an icon like its neighbours (chat, edit, ⋯), named for screen readers and on hover.
     await expect(send).toBeVisible();
-    await expect(send).toHaveText(L[lang].one);
-    await expect(send.locator('span')).toBeVisible();
-    await expect(send).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    const colour = (l) => l.evaluate((e) => getComputedStyle(e).color);
-    expect(await colour(send)).toBe(await colour(card.locator('.mcd-a [data-mdesc]')));
-    expect(await fits(send)).toBe(true);
-    expect(Math.abs(await mid(send) - await mid(card.locator('.mcd-a .macts')))).toBeLessThan(8);
+    await expect(send).toHaveText('');
+    await expect(send).toHaveAttribute('aria-label', L[lang].one);
+    await expect(send).toHaveAttribute('title', L[lang].one);
+    const colour = (l) => l.evaluate((e) => getComputedStyle(e).color), edit = card.locator('.mcd-a [data-mdesc]');
+    expect(await colour(send)).toBe(await colour(edit));
+    expect(Math.abs(await mid(send) - await mid(edit))).toBeLessThan(2);
+    expect((await send.boundingBox()).width).toBe((await edit.boundingBox()).width);
     if (phone) expect((await send.boundingBox()).height).toBeGreaterThanOrEqual(32);
     const cb = await card.boundingBox(), sb = await send.boundingBox();
     expect(sb.x + sb.width).toBeLessThanOrEqual(cb.x + cb.width);
@@ -104,7 +104,7 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     await expect(card.locator('.msent')).toBeVisible();
     await expect(send).toHaveCount(0);
     await page.locator('[data-mcd="mtgB"]').click();
-    await expect(page.locator('[data-mtg="mtgB"] .mcd-a > [data-sendinvite]')).toBeVisible();
+    await expect(page.locator('[data-mtg="mtgB"] .mcd-a .macts > [data-sendinvite]')).toBeVisible();
     await shot('-sent');
     expect(errors).toEqual([]);
     await owner.close();
