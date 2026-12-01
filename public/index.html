@@ -803,6 +803,7 @@
   .list{margin:6px 0 0;padding:0;list-style:none}
   .list li{display:flex;gap:10px;align-items:center;padding:11px 10px;margin:0 -10px;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap;border-radius:8px}
   .list li:first-child{border-top:0}
+  .rlist li{flex-wrap:nowrap} .rlist .grow{min-width:0} .rlist li>:not(.grow){flex:none}
   @media (hover:hover){ .list li:hover{background:var(--sunken)}
   .list li+li:hover,.list li:hover+li{border-top-color:transparent} }
   .list li.click{cursor:pointer}
@@ -10950,8 +10951,8 @@ function renderGroup(el){
       `data-ov="${o.k}"`, d.isAdmin?ib('star',t('Schedule'),`data-schedule="${o.k}"`,'sm'):'')).join('')||`<li class="muted">${t('Nobody has marked a day as available yet.')}</li>`}</ul></div>`;
   const withC=sel().filter(r=>r.comment);
   if(withC.length) h+=`<details class="asec comments"${P.cOpen?' open':''} data-keep="cOpen">${secH('chat',t('Comments'),{count:withC.length,summary:true})}${withC.map(r=>`<div class="c"><b>${esc(r.name)}:</b> ${esc(r.comment)}</div>`).join('')}</details>`;
-  if(canManage()) h+=`<details class="asec"${P.rOpen?' open':''} data-keep="rOpen">${secH('gear',t('Manage answers'),{count:all,summary:true})}<ul class="list">${d.responses.map(r=>
-    `<li>${r.avatar||r.avatarImg?avatarOf(r):''}<span class="grow">${esc(r.name)}${r.email?` <span class="muted small">· ${esc(r.email)}</span>`:''}</span><span class="muted small">${esc(new Date(r.updatedAt).toLocaleDateString(LOC))}</span>${ib('trash',t('Delete'),`data-delresp="${esc(r.id)}"`,'sm ghost danger')}</li>`).join('')}</ul></details>`;
+  if(canManage()) h+=`<details class="asec"${P.rOpen?' open':''} data-keep="rOpen">${secH('gear',t('Manage answers'),{count:all,summary:true})}<ul class="list rlist">${d.responses.map(r=>
+    `<li>${r.avatar||r.avatarImg?avatarOf(r):''}<span class="grow ell" title="${esc(r.name+(r.email?` · ${r.email}`:''))}">${esc(r.name)}${r.email?` <span class="muted small">· ${esc(r.email)}</span>`:''}</span><span class="muted small">${esc(new Date(r.updatedAt).toLocaleDateString(LOC))}</span>${ib('trash',t('Delete'),`data-delresp="${esc(r.id)}"`,'sm ghost danger')}</li>`).join('')}</ul></details>`;
   el.innerHTML=h;
   wireWho(); wireDayPanel();
   el.querySelectorAll('details[data-keep]').forEach(x=>x.addEventListener('toggle',()=>{ P[x.dataset.keep]=x.open; }));

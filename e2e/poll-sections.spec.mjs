@@ -92,3 +92,33 @@ test('poll sections: a required question left open keeps the row button from sen
   await expect(page.locator('.toast').last()).toContainText('Answers sent');
   expect(errs).toEqual([]);
 });
+
+test('poll sections: Manage answers cuts a long email off instead of wrapping it', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL }, mail = `maximiliane.${'sehr-langer-nachname.'.repeat(2)}mueller@eine-lange-domain.example.com`;
+  const owner = await browser.newContext({ hasTouch: true });
+  await quiet(owner);
+  await owner.addInitScript(() => localStorage.setItem('lang', '"de"'));
+  await signIn(owner, baseURL, 'Olga');
+  const { id } = await (await owner.request.post('/api/polls', { headers, data: { title: 'E2E answers', kind: 'single', startDate: day(1), endDate: day(9) } })).json();
+  const iid = (await (await owner.request.get(`/api/polls/${id}`)).json()).instance.id;
+  const guest = await browser.newContext();
+  const sent = await guest.request.post(`/api/polls/${id}/instances/${iid}/responses`, { headers, data: { name: 'Maximiliane', email: mail, entries: { [day(2)]: 'y' } } });
+  expect(sent.ok(), await sent.text()).toBe(true);
+  const page = await owner.newPage(), errs = watchErrors(page);
+  for (const width of [360, 375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?p=${id}`);
+    await page.locator('[data-tab="group"]').first().click();
+    const sec = page.locator('details[data-keep="rOpen"]');
+    if (!(await sec.evaluate((d) => d.open))) await sec.locator('summary').click();
+    const who = sec.locator('.rlist .grow');
+    await expect(who).toHaveAttribute('title', `Maximiliane · ${mail}`);
+    const tops = await sec.locator('.rlist li').evaluate((li) => [...li.children].map((c) => { const r = c.getBoundingClientRect(); return (r.top + r.bottom) / 2; }));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4); // all on one row
+    expect(await who.evaluate((e) => e.getClientRects().length === 1 && e.offsetHeight < 30)).toBe(true); // one line of text
+    if (width < 400) expect(await who.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true); // cut off
+    await noSpill(page, width);
+    if (process.env.SHOT) await sec.screenshot({ path: `${process.env.SHOT}/a${width}.png` });
+  }
+  expect(errs).toEqual([]);
+});
