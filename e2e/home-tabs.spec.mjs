@@ -112,6 +112,11 @@ async function chatsCheck(browser, baseURL, ownerCtx) {
   expect(chat.messages.map((m) => m.body)).toContain('I will');
   const mine = (await (await ownerCtx.request.get('/api/me/polls')).json()).polls.find((p) => p.id === pollId);
   expect(mine.unread).toBe(0);
+  // The poll icon opens the poll itself (not the preview, not the chat drawer).
+  await page.locator(`#hp_chat .ch-go[href="?p=${pollId}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`[?]p=${pollId}$`));
+  await expect(page.locator('h1')).toContainText('E2E chat poll');
+  await expect(page.locator('#chatdrawer')).not.toHaveClass(/open/);
   expect(errors, errors.join('\n')).toEqual([]);
   await page.close(); await otherCtx.close();
 }

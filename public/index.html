@@ -1883,7 +1883,9 @@
   .td-act.pri{background:var(--accent);border-color:var(--accent);color:var(--on-brand)}
   .ch-seg{margin-left:auto} .ch-seg button{padding:4px 10px;font-size:12.5px}
   .ch-list{display:flex;flex-direction:column;margin:0 calc(-1 * var(--hp-x))}
-  .ch-r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px var(--hp-x);border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .ch-r{display:flex;align-items:stretch}
+  .ch-go{flex:none;display:flex;align-items:center;padding:10px 0 10px var(--hp-x)}
+  .ch-o{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px var(--hp-x) 10px 12px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
   @media (hover:hover){ .ch-r:hover{background:var(--sunken)} }
   .ch-tl{position:relative;width:44px;height:44px} .ch-tl>.tile{width:44px;height:44px}
   .ch-av{position:absolute;right:-5px;bottom:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--card)} .ch-av .tile{width:20px;height:20px;font-size:11px}
@@ -5698,7 +5700,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-spotsnooz
   const sn=store.get('spotsnooze',{})||{}, nowMs=Date.now(); for(const k in sn) if(sn[k]<nowMs) delete sn[k];
   sn[b.dataset.spotsnooze]=nowMs+SPOT_SNOOZE; store.set('spotsnooze',sn); spotDraw(); toast(t('Hidden here for 4 hours. It stays in your To do.')); });
 
-// Chats card: polls whose chat has unread messages (or every poll with a message: All, localStorage `ichat`). A row opens a preview:
+// Chats card: polls whose chat has unread messages (or every poll with a message: All, localStorage `ichat`). The poll icon opens the poll; the rest of a row opens a preview:
 // the last 3 messages (GET /api/polls/:id/chat, which marks them read) and a reply field (POST /api/polls/:id/chat).
 const CH_ALL=10;
 const chatsCard=()=>hsCard({key:'chat',id:'hp_chat',tone:'c-chat',title:t('Chats'),
@@ -5719,11 +5721,10 @@ function chPlain(body,people){
 function chRow(p){
   const l=p.last, n=p.unread||0, open=HOME.chat&&HOME.chat.id===p.id;
   const who=l.mine?t('You'):l.name;
-  const row=`<button type="button" class="ch-r${n?' un':''}${open?' open':''}" data-chopen="${esc(p.id)}" aria-expanded="${!!open}">
-    <span class="ch-tl">${pollTile(p,'sm')}${l.mine?'':`<span class="ch-av">${tile({img:l.avatarImg,emoji:l.avatar,text:l.name,seed:l.name},'avatar')}</span>`}</span>
-    <span class="ch-b"><span class="ch-n"><b class="ell">${esc(p.title)}</b><time datetime="${esc(l.at)}">${esc(chatWhen(l.at))}</time></span>
+  const row=`<div class="ch-r${n?' un':''}${open?' open':''}"><a class="ch-go" href="?p=${esc(encodeURIComponent(p.id))}" title="${t('Open poll')}" aria-label="${t('Open poll')}: ${esc(p.title)}"><span class="ch-tl">${pollTile(p,'sm')}${l.mine?'':`<span class="ch-av">${tile({img:l.avatarImg,emoji:l.avatar,text:l.name,seed:l.name},'avatar')}</span>`}</span></a>
+    <button type="button" class="ch-o" data-chopen="${esc(p.id)}" aria-expanded="${!!open}"><span class="ch-b"><span class="ch-n"><b class="ell">${esc(p.title)}</b><time datetime="${esc(l.at)}">${esc(chatWhen(l.at))}</time></span>
       <span class="ch-p"><span class="ell"><b>${esc(who)}:</b> ${esc(l.body)}</span>${p.mentions?`<span class="ch-mb" title="${t('Tags you')}">@</span>`:''}${n?`<span class="ch-ub">${n>99?'99+':n}</span>`:''}</span></span>
-    ${svgI('<path d="m6 9 6 6 6-6"/>').replace('<svg ','<svg class="ch-chev" ')}</button>`;
+    ${svgI('<path d="m6 9 6 6 6-6"/>').replace('<svg ','<svg class="ch-chev" ')}</button></div>`;
   if(!open) return row;
   const c=HOME.chat, msgs=(c.msgs||[]).slice(-3);
   const body=c.err?`<p class="help m0">${esc(c.err)}</p>`:!c.msgs?`<p class="help m0">${t('Loading…')}</p>`

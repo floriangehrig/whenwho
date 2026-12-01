@@ -25,7 +25,8 @@ People open when-who to answer something or catch up on a chat. The old overview
   - **To do** stays visible once loaded (All done. Nice! when empty), so the phone To do pane is never blank.
   - **Chats** (collapsible, key `chat`): polls whose chat has unread messages, newest first (Unread), or every poll with a message (All, max 10;
     toggle kept in localStorage `ichat`). A row shows the poll tile, the writer's avatar, the newest message (`last`), time (`chatWhen`), unread count
-    and an @ badge when it tags me (`mentions`). Tapping a row opens a preview: the last 3 messages (`GET /api/polls/:id/chat`, which marks them read),
+    and an @ badge when it tags me (`mentions`). Tapping the poll tile opens the poll
+    (`.ch-go`, `?p=<id>`); tapping the rest of the row (`.ch-o`) opens a preview: the last 3 messages (`GET /api/polls/:id/chat`, which marks them read),
     a reply field (`POST /api/polls/:id/chat { body }`) and Open chat (`?p=<id>&chat=1`). The open chat stays listed under Unread after it's been read.
   - Wide screens: To do and Chats side by side. Phones: a To do / Chats switch above them (localStorage `ipane`): icon (`IB_ICON`, shared with
     the cards), label and count per half; the count of unread chats is always green.
