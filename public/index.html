@@ -278,7 +278,6 @@
   .qfl{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:4px;counter-reset:qf}
   .qfl-r{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 4px 4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);}
   .qfl-r.pop{animation:chipIn .16s ease-out}
-  .patp.idle>.pat-row{opacity:.45}
   .qfl-r.drag{opacity:.45}
   .qfl-r.dropb{box-shadow:0 -2px 0 var(--accent)} .qfl-r.dropa{box-shadow:0 2px 0 var(--accent)}
   .qfl-r.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -2436,7 +2435,6 @@
     .pcard.new>.tile{grid-row:1/3}
     .drafts .dft{gap:4px 9px;padding:8px} .dacts .qb{width:30px;height:30px} .dfoot .btn{flex:1 1 100%;justify-content:center;min-height:44px} .dvote{flex-basis:100%}
     .drep-d{flex-basis:100%;order:3}
-    #series .list li{flex-wrap:wrap} #series .list li>.grow{flex:1 1 60%} #series .acts{gap:4px;margin-left:auto}
   }
 
   /* ---------- Answers tab: compact, icon-first ---------- */
@@ -2715,18 +2713,14 @@
   .sdates{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-top:12px}
   .sdl>.srow-l{min-height:20px;align-items:center} .sdl>.srow-l .tip{height:20px;width:22px} /* the ⓘ doesn't make Reply by's label taller than Dates' */
   .sdl{display:flex;flex-direction:column;gap:5px;min-width:0} .sdl .dpk{min-width:0} .sdl .dpk-btn{width:100%;min-width:0;overflow:hidden} .sdl .dpk-v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mdef{display:flex;flex-direction:column;gap:10px}
-  .mdef-h{position:relative;display:flex;align-items:center;gap:2px;min-height:20px}
-  .mdef-h .tip{position:static;width:22px;height:20px} /* small ⓘ like Reply by's; bubble lines up with the row */
-  .mdef textarea{min-height:76px}
   /* Questions for new meetings (Settings / New poll → Meetings, Plan new → Details) */
   .qe-rep{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .qe-rep>.qetog{flex:1 1 220px} .qe-tpl{display:inline-flex;align-items:center;gap:6px;font-size:14px} .qe-tpl>svg{width:16px;height:16px;color:var(--accent)}
   .qtoks{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px} .qtoks>.tip{position:static}
   .qtok{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 9px;border:1px dashed var(--line);border-radius:999px;background:var(--card);color:var(--ink-2,inherit);font-size:12.5px;cursor:pointer}
   .qtok>svg{width:12px;height:12px} .qtok:hover{border-color:var(--accent);color:var(--accent)} .qtok-prev{font-style:italic}
   .rqs{margin-bottom:var(--s3)}
-  .mdef-q{display:flex;flex-direction:column;gap:8px} .mdef-q .mdef-h{gap:6px} .mdef-q .mdef-h>svg{width:15px;height:15px;color:var(--accent)}
-  .mrows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+  .mdef-q{display:flex;flex-direction:column;gap:8px}
+  .mrows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--card)} /* not clipped: ⓘ bubbles and place suggestions hang over */
   .mrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
   .mrows>.mrow:first-child,.mrows>.mrow.hide+.mrow{border-top:0}
   .mrow-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--accent-weak);color:var(--accent)} .mrow-ic svg{width:17px;height:17px}
@@ -2753,7 +2747,15 @@
   details.sset[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
   details.sset .sx{display:inline-flex;gap:6px;color:var(--muted)} details.sset .sx svg{width:15px;height:15px}
   details.sset[open] .sx{display:none}
-  .srounds-h{margin-bottom:var(--s2)} .srounds{margin:0 0 var(--s3)} .srounds-sub{font-size:13.5px;margin:var(--s3) 0 var(--s2);color:var(--muted)}
+  /* sub-heads and row lists inside a section (setHead, .mrows, .mqt): rounds, rules, meeting defaults */
+  .set-h{margin:var(--s4) 0 var(--s2)} .set-h:first-child{margin-top:0}
+  .rnd-h{display:flex;align-items:center;gap:var(--s1);padding-right:var(--s2)} .rnd-h>.mqt-h{flex:1;min-width:0} div.mqt-h{cursor:default} .rnd-h>.dd{flex:none;margin:0} .rnd-h>.btn{flex:none;margin-right:var(--s1)}
+  .rnd-t{display:flex;flex-wrap:wrap;align-items:center;gap:2px var(--s2);min-width:0} .rnd-t .tag{flex:none}
+  @media (hover:hover){ .rnd:not(.open)>.rnd-h:has(>button.mqt-h:hover){background:var(--sunken);border-radius:inherit} }
+  .patm .mqt-b>.patp{padding:0;border:0;background:none} .patm .off :is(.xtile,.mtitle){opacity:.5} .patm-n{margin:var(--s2) 2px 0} .patm .pat-row{position:relative} .patm .tip{position:static} .patm .mqt-f>:last-child,.rnd .mqt-f>.grow+.btn{margin-left:auto}
+  .mqt>.mqt-addb{display:flex;justify-content:flex-start;width:100%;min-height:48px;padding:0 16px;border-radius:0 0 var(--r-lg) var(--r-lg);color:var(--accent-ink)}
+  .mrow-seg>.sseg{grid-column:3/-1} .mrow-f{align-items:start} .mrow-f>.mrow-t{grid-column:2/-1;margin:0;cursor:text}
+  .mrow-f :is(input,textarea){width:100%;min-height:0;margin:0;padding:2px 0;border:0;border-radius:0;background:none;box-shadow:none;font-weight:400} .mrow-f textarea{resize:vertical;min-height:64px} .mrow-f:focus-within .mrow-t b{color:var(--accent-ink)} .mrow-f :is(input,textarea):focus{outline:0;box-shadow:none}
   .sset-b{padding:0 2px 16px} .sset-b>.field:first-child,.sset-b>.row:first-child{margin-top:0}
   .iconpk>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;font-size:14px;font-weight:600} .iconpk>summary::-webkit-details-marker{display:none}
   .iconpk>summary .tile{width:40px;height:40px;flex:none} .iconpk>summary .btn{margin-left:auto} .iconpk[open]>summary{margin-bottom:10px}
@@ -2770,6 +2772,7 @@
     .sdates{grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px 10px} .sdl{display:contents} .sdl>.srow-l{white-space:nowrap} /* labels in one column, sized to the longest */
     .sseg{flex:1} .sseg button{flex:1;justify-content:center;padding:8px 6px} .sseg button{white-space:nowrap} .srow>.srow-l:first-child{display:none}
     .sdesc-s{display:none}
+    .mrow-seg>.sseg{grid-column:1/-1;grid-row:2;margin-top:var(--s1)}
     .mrow{grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px} .mrow-ic{width:30px;height:30px} .mrow .mrow-n{grid-column:2;grid-row:2;justify-self:start} .mrow .sw{grid-column:3;grid-row:1/3}
     .mrow .pwf,.mrow .pwf:has(+.mrow-x){grid-column:2/-1;grid-row:2;width:auto} .mrow .mrow-x{grid-column:3;grid-row:1} .mrow .pwf:has(+.mrow-x){grid-column:2/-1}
     .mrow .mrow-n input[type=month],.mrow .mrow-n input[type=date]{min-width:0;width:170px}
@@ -3470,40 +3473,40 @@ function patText(pat,hs,he,{allDayFrom,allDayTo,hours=true}={}){
 // Picker state: PAT[id] = {wd:Set, dom:[a|'',b|''], hs, he, hmin, hmax, hours, count:()=>string}
 const PAT={};
 // empty: no days picked at the start (quick fill builds rules from nothing).
-function patternPicker(id,{pat=null,hs=0,he=24,hmin=0,hmax=24,hours=true,keep=false,noDom=false,multi=false,empty=false}={}){
+function patternPicker(id,{pat=null,hs=0,he=24,hmin=0,hmax=24,hours=true,keep=false,noDom=false,multi=false,empty=false,open=true}={}){
   if(!keep||!PAT[id]){ PAT[id]={wd:new Set(pat&&pat.wd?pat.wd:empty?[]:[0,1,2,3,4,5,6]), dom:pat&&pat.dom?[...pat.dom]:['',''], hs, he, hmin, hmax, hours, noDom, multi, empty, count:PAT[id]&&PAT[id].count};
     // Multi: a list of rules (periods) that add up, like Quick fill's list. The fields are the rule being built
     // (st.edit = index of the selected rule, edited live by the fields, or -1 = the fields build a new one for Add).
-    // It starts with "Every day" selected, so the fields change it straight away.
+    // open: the first rule starts unfolded (New poll), so the fields change it straight away.
     // Rules switched off (eye) are kept as pat.paused: saved with the poll, but they offer nothing.
     if(multi){ const st=PAT[id], ps=pat&&pat.periods, all=[0,1,2,3,4,5,6];
       const mk=(x,off)=>Object.assign({wd:new Set(x.wd||all), dom:x.dom?[...x.dom]:['',''], hs:x.hs??hs, he:x.he??he}, off?{off:true}:{});
       st.periods=ps&&ps.length?ps.map(x=>mk(x))
         :[{wd:new Set(pat&&pat.wd?pat.wd:all), dom:pat&&pat.dom?[...pat.dom]:['',''], hs, he}];
       if(pat&&Array.isArray(pat.paused)) st.periods.push(...pat.paused.slice(0,PAT_MAX-st.periods.length).map(x=>mk(x,true)));
-      st.dhs=hs; st.dhe=he; st.empty=true; patSelect(st,0); } }
+      st.dhs=hs; st.dhe=he; st.empty=true; patSelect(st,open?0:-1); } }
   else Object.assign(PAT[id],{hmin,hmax,hours,noDom});
-  return `<div class="patp${patIdle(PAT[id])?' idle':''}" id="pat_${id}">${patInner(id)}</div>`;
+  return `<div class="${multi?'patm':'patp'}" id="pat_${id}">${patInner(id)}</div>`;
 }
-// A rule list with no rule selected: the fields have nothing to change, so they're dimmed.
-const patIdle = st => !!(st&&st.multi&&!(st.edit>=0&&st.periods[st.edit]));
-function patInner(id){
+function patInner(id){ return PAT[id].multi?patRules(id):patFields(id); }
+// The Days / Dates / Time fields (multi: of the rule that is open).
+function patFields(id){
   const st=PAT[id], opt=(lo,hi,cur)=>{ let o=''; for(let h=lo;h<=hi;h++) o+=`<option value="${h}" ${h===cur?'selected':''}>${hh24(h)}</option>`; return o; };
   const ev=st.hmax-st.hmin>=4&&st.hmin<=18&&st.hmax>=22, fr=st.hmin<=17&&st.hmax>17;
   const pre=(v,l,on)=>`<button type="button" data-patpre="${id}" data-v="${v}" class="${on?'on':''}" aria-pressed="${!!on}">${esc(l)}</button>`;
-  const wk=[...st.wd].sort().join(''), dm=st.dom.map(x=>x===''?'':+x).join('-'), ia=patIdle(st)?' inert':'';
+  const wk=[...st.wd].sort().join(''), dm=st.dom.map(x=>x===''?'':+x).join('-');
   // daysRow (optional): replaces the weekday row, given a function that draws it with a label (e.g. Quick Suggest's Weekdays | Dates).
-  const wdRow=(l,c='')=>`<div class="pat-row${c}"${ia}><span class="pat-l">${l}</span><div class="wdchips" role="group" aria-label="${t('Weekdays')}">${WD.map((w,i)=>`<button type="button" class="wdc${st.wd.has(i)?' on':''}" data-patwd="${id}" data-i="${i}" aria-pressed="${st.wd.has(i)}">${w.slice(0,2)}</button>`).join('')}</div>
+  const wdRow=(l,c='')=>`<div class="pat-row${c}"><span class="pat-l">${l}</span><div class="wdchips" role="group" aria-label="${t('Weekdays')}">${WD.map((w,i)=>`<button type="button" class="wdc${st.wd.has(i)?' on':''}" data-patwd="${id}" data-i="${i}" aria-pressed="${st.wd.has(i)}">${w.slice(0,2)}</button>`).join('')}</div>
       <span class="pat-pre">${pre('all',t('Every day'),wk==='0123456')}${pre('wk',t('Weekdays'),wk==='01234')}${pre('we',t('Weekends'),wk==='56')}</span></div>`;
   return `${st.title?`<div class="boxh">${st.title}</div>`:''}${st.daysRow?st.daysRow(wdRow):wdRow(t('Days'))}
-    <div class="pat-row${st.noDom?' hide':''}"${ia}><span class="pat-l">${t('Dates')}</span><span class="pat-in"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" class="num-sm dom-in" placeholder="1" value="${st.dom[0]}" data-patdom="${id}" data-i="0" aria-label="${t('First day of the month')}">–<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" class="num-sm dom-in" placeholder="31" value="${st.dom[1]}" data-patdom="${id}" data-i="1" aria-label="${t('Last day of the month')}"></span>
+    <div class="pat-row${st.noDom?' hide':''}"><span class="pat-l">${t('Dates')}</span><span class="pat-in"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" class="num-sm dom-in" placeholder="1" value="${st.dom[0]}" data-patdom="${id}" data-i="0" aria-label="${t('First day of the month')}">–<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" class="num-sm dom-in" placeholder="31" value="${st.dom[1]}" data-patdom="${id}" data-i="1" aria-label="${t('Last day of the month')}"></span>
       <span class="pat-pre">${pre('d1','1–15',dm==='1-15')}${pre('d2','16–31',dm==='16-31')}</span>${tip(t('Only these days of each month (1–31). Leave empty for every day.'))}</div>
-    <div class="pat-row${st.hours?'':' hide'}" data-pathours${ia}><span class="pat-l">${t('Time')}</span><span class="pat-in"><select class="inline" data-patfrom="${id}" aria-label="${t('From')}">${opt(st.hmin,st.hmax-1,st.hs)}</select> ${t('to')}
+    <div class="pat-row${st.hours?'':' hide'}" data-pathours><span class="pat-l">${t('Time')}</span><span class="pat-in"><select class="inline" data-patfrom="${id}" aria-label="${t('From')}">${opt(st.hmin,st.hmax-1,st.hs)}</select> ${t('to')}
       <select class="inline" data-patto="${id}" aria-label="${t('To')}">${opt(st.hmin+1,st.hmax,st.he)}</select></span>
       <span class="pat-pre">${pre('allday',t('All day'),st.hs<=st.hmin&&st.he>=st.hmax)}${ev?pre('eve',t('Evening 18–22'),st.hs===18&&st.he===22):''}${fr?pre('from17',t('From 17:00'),st.hs===17&&st.he>=st.hmax&&st.hmin<17):''}</span></div>
-    ${st.extraRow?st.extraRow():''}${st.noSum&&!st.actHtml?'':`<div class="pat-act">${st.noSum?'':`<div class="pat-sum${st.sumHtml||st.multi?' pat-chips':''}" id="patsum_${id}">${patSumHtml(id)}</div>`}${st.actHtml?st.actHtml():''}</div>`}`;
+    ${st.extraRow?st.extraRow():''}${st.multi||st.noSum&&!st.actHtml?'':`<div class="pat-act">${st.noSum?'':`<div class="pat-sum${st.sumHtml?' pat-chips':''}" id="patsum_${id}">${patSumHtml(id)}</div>`}${st.actHtml?st.actHtml():''}</div>`}`;
 }
-const patSumHtml = id => PAT[id].sumHtml?PAT[id].sumHtml():PAT[id].multi?patRules(id):esc(patSummary(id)); // sumHtml: e.g. quick fill's rule list
+const patSumHtml = id => PAT[id].sumHtml?PAT[id].sumHtml():esc(patSummary(id)); // sumHtml: e.g. quick fill's rule list
 // ---- rule list (create / settings): one period per rule; a day (and hour) is offered if any rule covers it.
 const PAT_MAX=10; // the Worker's MAX_PERIODS
 const patCopy=st=>({wd:new Set(st.wd), dom:[...st.dom], hs:st.hs, he:st.he});
@@ -3533,22 +3536,22 @@ function patMulti(st){
 const patEmptyMsg = id => patValue(id).allOff?t('Switch on at least one rule.'):PAT[id].periods&&PAT[id].periods.length?t('Pick at least one day.'):t('Add at least one rule.');
 // Text for a value: "Weekdays · 17:00–22:00; Weekends · 10:00–22:00".
 function patLabel(v,o={}){ return v.pat&&v.pat.periods?v.pat.periods.map(x=>patText(x.wd||x.dom?x:null,x.hs,x.he,o)).join('; '):patText(v.pat,v.hs,v.he,o); }
-// The list of rules: click one to select it and change it with the fields above (live), click it again to unselect.
-// Add puts a new empty rule in the list (selected); the eye switches a rule off without removing it.
+// The list of rules: rows, one open at a time. The open row holds the fields (live), Switch off (keeps the rule, offers nothing)
+// and Remove; the last row adds an empty rule and opens it.
+const patRuleText=(st,x)=>{ const v=patOne(st,x); return v.empty?t('Pick at least one day.'):patText(v.pat,v.hs,v.he,{allDayFrom:st.hmin,allDayTo:st.hmax,hours:st.hours}); };
+const patRuleSub=st=>{ const v=patMulti(st); return v.empty||!st.count?'':st.count(v); };
 function patRules(id){
-  const st=PAT[id], o={allDayFrom:st.hmin,allDayTo:st.hmax,hours:st.hours}, rs=st.periods, ed=st.edit>=0&&st.edit<rs.length?st.edit:(st.edit=-1);
-  const full=rs.length>=PAT_MAX;
-  let h='<div class="qf-draft">';
-  h+=`<button type="button" class="btn sm primary withic" data-patadd="${id}" ${full?'disabled':''} title="${esc(full?t('At most {n} rules',{n:PAT_MAX}):t('Add another rule'))}">${ICON.plus}<span>${t('Add')}</span></button>`;
-  if(rs.length&&ed<0) h+=`<span class="muted small">${t('Select a rule to change it.')}</span>`;
-  h+='</div>';
-  if(!rs.length) h+=`<span class="muted small">${t('Add at least one rule.')}</span>`;
-  else h+=`<ol class="qfl">${rs.map((x,i)=>{ const v=patOne(st,x), tx=v.empty?t('Pick at least one day.'):patText(v.pat,v.hs,v.he,o);
-    return `<li class="qfl-r sel${x.off?' off':''}${i===ed?' cur':''}${x===st.pop&&Date.now()-st.popAt<600?' pop':''}" data-pati="${i}" data-pat="${id}" tabindex="0" role="button" aria-pressed="${i===ed}" title="${esc(i===ed?t('Click to unselect'):t('Click to change'))}"><span class="qfl-t"><span${v.empty?' class="muted"':''}>${esc(tx)}</span></span>
-      <span class="qfl-a">${pqb(x.off?'eyeoff':'eye',x.off?t('Switch on'):t('Switch off'),`data-patrl="off" data-pat="${id}" data-i="${i}"`)}${pqb('x',t('Remove'),`data-patrl="del" data-pat="${id}" data-i="${i}"`)}</span></li>`; }).join('')}</ol>`;
-  const v=patMulti(st), c=!v.empty&&st.count?st.count(v):'';
-  return h+(c?`<span class="muted small">${esc(c)}</span>`:'');
+  const st=PAT[id], rs=st.periods, ed=st.edit>=0&&st.edit<rs.length?st.edit:(st.edit=-1), full=rs.length>=PAT_MAX, sub=patRuleSub(st);
+  const rows=rs.map((x,i)=>{ const open=i===ed, k=`data-pat="${id}" data-i="${i}"`;
+    return `<div class="mqt-r${open?' open':''}${x.off?' off':''}"><button type="button" class="mqt-h" data-pati="${i}" data-pat="${id}" aria-expanded="${open}"><span class="xtile">${ICON[x.off?'eyeoff':'cal']}</span><span class="qrw-t"><span class="mtitle">${esc(patRuleText(st,x))}</span>${x.off?`<span class="qrw-s">${t('Switched off')}</span>`:''}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>
+      ${open?`<div class="mqt-b"><div class="patp">${patFields(id)}</div><div class="mqt-f"><button type="button" class="btn sm ghost withic" data-patrl="off" ${k}>${ICON[x.off?'eye':'eyeoff']}<span>${x.off?t('Switch on'):t('Switch off')}</span></button><span class="grow"></span><button type="button" class="btn sm ghost danger withic" data-patrl="del" ${k} title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.trash}<span>${t('Remove')}</span></button></div></div>`:''}</div>`; }).join('');
+  return `<div class="mqt">${rows||`<div class="mqt-none">${t('Add at least one rule.')}</div>`}${full?'':`<button type="button" class="btn sm ghost withic mqt-addb" data-patadd="${id}" title="${t('Add another rule')}">${ICON.plus}<span>${t('Rule')}</span></button>`}</div>
+    <p class="help small patm-n" id="patsum_${id}"${sub?'':' hidden'}>${esc(sub)}</p>`;
 }
+// While the fields change: only the row titles and the day count, so the fields keep the focus.
+function patRulesSync(id,el){ const st=PAT[id], s=$('patsum_'+id), sub=patRuleSub(st);
+  el.querySelectorAll('[data-pati]').forEach(b=>{ const x=st.periods[+b.dataset.pati]; if(x) b.querySelector('.mtitle').textContent=patRuleText(st,x); });
+  if(s){ s.textContent=sub; s.hidden=!sub; } }
 // The picker read as one rule: days, dates and time together, e.g. "Weekdays 12:00–15:00".
 function patRule(id){
   const st=PAT[id], v=patValue(id); if(v.empty) return null;
@@ -3573,20 +3576,21 @@ function patSummary(id){
 function patSelect(st,i){ const x=st.periods[i]; if(!x){ st.edit=-1; patResetDraft(st); return; }
   st.edit=i; st.wd=new Set(x.wd); st.dom=[...x.dom]; st.hs=Math.max(st.hmin,x.hs); st.he=Math.min(st.hmax,x.he); }
 function patRefresh(id,full){ const st=PAT[id]; if(st&&st.multi&&st.edit>=0&&st.periods[st.edit]) Object.assign(st.periods[st.edit],patCopy(st)); // the selected rule follows the fields
-  const el=$('pat_'+id); if(!el) return; el.classList.toggle('idle',patIdle(st)); if(full) el.innerHTML=patInner(id); else { const s=$('patsum_'+id); if(s) s.innerHTML=patSumHtml(id); } el.dispatchEvent(new Event('patchange',{bubbles:true})); }
+  const el=$('pat_'+id); if(!el) return; if(full) el.innerHTML=patInner(id); else if(st.multi) patRulesSync(id,el); else { const s=$('patsum_'+id); if(s) s.innerHTML=patSumHtml(id); } el.dispatchEvent(new Event('patchange',{bubbles:true})); }
 function patShowHours(id,on){ if(!PAT[id]) return; PAT[id].hours=on; const r=$('pat_'+id)?.querySelector('[data-pathours]'); if(r) r.classList.toggle('hide',!on); patRefresh(id); }
 document.addEventListener('click',e=>{
   const pa=e.target.closest('[data-patadd]'), pr=e.target.closest('[data-patrl]');
   if(pa||pr){ const id=pa?pa.dataset.patadd:pr.dataset.pat, st=PAT[id]; if(!st||!st.multi) return;
     if(pa){ if(st.periods.length>=PAT_MAX) return; // a new empty rule, selected: the fields fill it in
-      const x={wd:new Set(), dom:['',''], hs:st.dhs??st.hmin, he:st.dhe??st.hmax}; st.periods.push(x); patSelect(st,st.periods.length-1); st.pop=x; st.popAt=Date.now(); }
+      const x={wd:new Set(), dom:['',''], hs:st.dhs??st.hmin, he:st.dhe??st.hmax}; st.periods.push(x); patSelect(st,st.periods.length-1); }
     else { const i=+pr.dataset.i, x=st.periods[i]; if(!x) return;
       if(pr.dataset.patrl==='off'){ if(x.off) delete x.off; else x.off=true; }
       else { st.periods.splice(i,1); if(st.edit===i) patSelect(st,-1); else if(st.edit>i) st.edit--; } }
     patRefresh(id,true); return; }
   const pl=e.target.closest('[data-pati]');
-  if(pl&&!e.target.closest('button')){ const id=pl.dataset.pat, st=PAT[id], i=+pl.dataset.pati; if(!st||!st.multi) return;
-    patSelect(st,st.edit===i?-1:i); patRefresh(id,true); $('pat_'+id)?.querySelector(`[data-pati="${i}"]`)?.focus(); return; }
+  if(pl){ const id=pl.dataset.pat, st=PAT[id], i=+pl.dataset.pati; if(!st||!st.multi) return;
+    const find=()=>$('pat_'+id)?.querySelector(`[data-pati="${i}"]`);
+    patSelect(st,st.edit===i?-1:i); keepTop(find,()=>patRefresh(id,true)); find()?.focus({preventScroll:true}); return; }
   const c=e.target.closest('[data-patwd]'), p=e.target.closest('[data-patpre]'); if(!c&&!p) return;
   if(c){ const st=PAT[c.dataset.patwd], i=+c.dataset.i; st.wd.has(i)?st.wd.delete(i):st.wd.add(i); c.classList.toggle('on',st.wd.has(i)); c.setAttribute('aria-pressed',st.wd.has(i)); patRefresh(c.dataset.patwd); return; }
   const id=p.dataset.patpre, st=PAT[id], v=p.dataset.v;
@@ -3684,7 +3688,6 @@ const swEnd=()=>{
   setTimeout(()=>{ clear(); if(shut) s.k.close(el); },shut?160:180);
 };
 document.addEventListener('touchend',swEnd); document.addEventListener('touchcancel',swEnd);
-document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-pati]')){ e.preventDefault(); e.target.click(); } });
 document.addEventListener('input',e=>{
   const t=e.target; if(!t.dataset) return;
   if(t.dataset.patdom){ let c=t.value.replace(/\D/g,'').slice(0,2); if(c.length===2||c==='0') c=String(Math.min(31,Math.max(1,+c)));   // digits only, 1–31
@@ -6381,8 +6384,9 @@ function renderNew({edit=null}={}){
         <p class="help small ser-next" id="serNext" aria-live="polite"></p>
       </div>`,'',NOPEN)}
     ${sset('answering','check',t('Answering'),`
-      <div class="srow"><span class="srow-l">${t('Answer with')}</span>${segRadio('ans',ansOpts(),'days',t('People answer with'),'np')}</div>
-      <div class="field"><label class="row tight">${t('Which days and times')}${tip(t('Only these days (and hours) are offered, for example Fridays from 17:00, or the 1st to 20th of each month 18–22. Click a rule to change it, <b>Add</b> makes another; rules add up (weekdays 17–22 and weekends 10–22). A day or hour is offered if any rule covers it.'))}</label>${patternPicker('np',{hs:8,he:24,multi:true,hours:false})}</div>
+      ${ansRow('ans','days','np')}
+      ${timesHead()}
+      ${patternPicker('np',{hs:8,he:24,multi:true,hours:false})}
       ${answerChips(['n_com','n_reqmail','n_invonly'],{com:true,req:false,inv:false})}`,'',NOPEN)}
     ${sset('meetdef','pin',t('Meetings'),meetDefRows('n','','',false,false),'',NOPEN)}
     ${sset('questions','ask',t('Questions'),`${meetQsRows('n',[])}<div id="nrBox" class="hide">${roundQsRows('nr',[])}</div><div class="card ws qws nq"><div id="questions"></div></div>`,'<span id="nqn"></span>',NOPEN)}
@@ -8178,24 +8182,24 @@ function renderBodyInner(b){
 function renderSeries(){
   const el=$('series'); if(!el) return;
   const d=P.data, p=d.poll, cur=inst(), adm=d.isAdmin;
-  const rows=[...d.instances].reverse().map(x=>`<li>
-      <span class="grow minw">${x.id===cur.id?'<b>':''}${esc(instLabel(x))}${x.id===cur.id?'</b> <span class="muted small">'+t('(viewing)')+'</span>':''}
-        <div class="muted small">${x.status==='open'?'<span class="tag y">'+t('open')+'</span>':'<span class="tag x">'+t('closed')+'</span>'} ${[adm?`${x.responses} ${x.responses===1?t('answer'):t('answers')}`:'',x.meetings.length?`★ ${x.meetings.length}`:'',x.deadline?t('reply by {date}',{date:esc(dayLabel(x.deadline))}):''].filter(Boolean).join(' · ')}</div></span>
-      <span class="acts">${x.id!==cur.id?ib('eye',t('View'),`data-inst="${x.id}"`):''}
-      ${adm?`${x.manualStatus==='open'?ib('lock',t('Close'),`data-istatus="${x.id}" data-to="closed"`):ib('unlock',t('Reopen'),`data-istatus="${x.id}" data-to="open"`)}
-      ${ib('edit',t('Edit'),`data-iedit="${x.id}"`)}
-      ${d.instances.length>1&&canManage()?ib('trash',t('Delete'),`data-idel="${x.id}"`,'danger'):''}`:''}</span>
-      ${adm&&P.iedit===x.id?`<div class="sched full" id="ieditForm">
-        <div class="dates-row">${isWeekly()?'':`<div class="field"><label for="dpkb_ie">${t('Dates')}</label>${dpk('ie',{mode:'range',a:'ie_s',b:'ie_e',va:x.startDate,vb:x.endDate,title:t('Pick dates'),empty:t('Pick a date range')})}</div>`}
-        <div class="field"><label for="dpkb_ied">${t('Reply by')}</label>${dpk('ied',{mode:'single',a:'ie_d',va:x.deadline||'',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>$('ie_s')?[$('ie_s').value,$('ie_e').value]:['','']})}</div></div>
-        <div class="field"><label>${t('Note shown at the top of this poll')}</label><textarea id="ie_n" maxlength="1000">${esc(x.note)}</textarea></div>
-        <div class="row mt-3"><button type="button" class="btn primary" data-isave>${t('Save')}</button><button type="button" class="btn" data-iedit="">${t('Cancel')}</button></div></div>`:''}
-    </li>`).join('');
   // Lives inside the Settings <form>, so every button is type=button and the round editor is a <div> saved by [data-isave].
-  el.innerHTML = `<div class="row tight srounds-h"><span class="grow muted small">${p.every>1?t(p.unit==='month'?'every {n} months':'every {n} weeks',{n:p.every}):t(p.unit==='month'?'every month':'every week')}</span>
-      ${adm?ib('next',t('Open next round now'),'data-nextinst','sm',t('Next round')):''}</div>
-      ${d.next?`<p class="help">${t('Next: <b>{range}</b> opens automatically on {date}. The share link always shows the newest open round.',{range:esc(rangeLabel(p.unit,d.next.startDate,d.next.endDate)),date:esc(dayLabel(d.next.opens))})}</p>`:''}
-      <ul class="list srounds">${rows}</ul>`;
+  const mi=(attr,ic,l,cls='')=>`<button type="button"${cls?` class="${cls}"`:''} ${attr}>${ICON[ic]}<span class="grow">${l}</span></button>`;
+  const rows=[...d.instances].reverse().map(x=>{ const open=x.status==='open', ed=adm&&P.iedit===x.id, st=open?t('open'):t('closed');
+    const sub=[x.id===cur.id?t('Viewing'):'',adm?`${x.responses} ${x.responses===1?t('answer'):t('answers')}`:'',x.meetings.length?`★ ${x.meetings.length}`:'',x.deadline?t('reply by {date}',{date:esc(dayLabel(x.deadline))}):''].filter(Boolean).join(' · ');
+    const head=`<span class="xtile${open?' ok':''}" aria-hidden="true">${ICON[open?'unlock':'lock']}</span><span class="qrw-t"><span class="rnd-t"><span class="mtitle">${esc(instLabel(x))}</span><span class="tag ${open?'y':'x'}">${st}</span></span>${sub?`<span class="qrw-s">${sub}</span>`:''}</span>`;
+    const menu=[x.id!==cur.id?mi(`data-inst="${x.id}"`,'eye',t('View')):'',adm?mi(`data-iedit="${ed?'':x.id}"`,'edit',t('Edit')):'',
+      adm?(x.manualStatus==='open'?mi(`data-istatus="${x.id}" data-to="closed"`,'lock',t('Close')):mi(`data-istatus="${x.id}" data-to="open"`,'unlock',t('Reopen'))):'',
+      adm&&d.instances.length>1&&canManage()?`<div class="menu-sep"></div>${mi(`data-idel="${x.id}"`,'trash',t('Delete'),'danger')}`:''].join('');
+    return `<div class="mqt-r rnd${ed?' open':''}" data-round="${x.id}"><div class="rnd-h">${adm?`<button type="button" class="mqt-h" data-iedit="${ed?'':x.id}" aria-expanded="${ed}" title="${t('Edit')}">${head}</button>`:`<div class="mqt-h">${head}</div>`}
+      ${menu?`<details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">${menu}</div></details>`:''}</div>
+      ${ed?`<div class="mqt-b" id="ieditForm">
+        <div class="sdates">${isWeekly()?'':`<div class="sdl"><label class="srow-l" for="dpkb_ie">${t('Dates')}</label>${dpk('ie',{mode:'range',a:'ie_s',b:'ie_e',va:x.startDate,vb:x.endDate,title:t('Pick dates'),empty:t('Pick a date range')})}</div>`}
+        <div class="sdl"><label class="srow-l" for="dpkb_ied">${t('Reply by')}</label>${dpk('ied',{mode:'single',a:'ie_d',va:x.deadline||'',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>$('ie_s')?[$('ie_s').value,$('ie_e').value]:['','']})}</div></div>
+        <textarea id="ie_n" class="sdesc" maxlength="1000" rows="2" placeholder="${t('Note shown at the top of this poll')}" aria-label="${t('Note shown at the top of this poll')}">${esc(x.note)}</textarea>
+        <div class="mqt-f"><span class="grow"></span><button type="button" class="btn sm ghost" data-iedit="">${t('Cancel')}</button><button type="button" class="btn sm primary withic" data-isave>${ICON.check}<span>${t('Save')}</span></button></div></div>`:''}</div>`; }).join('');
+  const next=d.next?`<div class="mqt-r"><div class="rnd-h rnd-next"><div class="mqt-h"><span class="xtile" aria-hidden="true">${ICON.next}</span><span class="qrw-t"><span class="mtitle">${esc(rangeLabel(p.unit,d.next.startDate,d.next.endDate))}</span><span class="qrw-s">${t('Opens on {date}',{date:esc(dayLabel(d.next.opens))})}</span></span></div>${adm?`<button type="button" class="btn sm" data-nextinst title="${t('Open next round now')}">${t('Open now')}</button>`:''}</div></div>`:'';
+  const every=p.every>1?t(p.unit==='month'?'every {n} months':'every {n} weeks',{n:p.every}):t(p.unit==='month'?'every month':'every week');
+  el.innerHTML=`${setHead('repeat',t('All rounds'),tip(t('The share link always shows the newest open round.')),`<span class="pill">${every}</span>`)}<div class="mqt">${next}${rows}</div>`;
 }
 async function saveRoundEdit(){
   try{ await api('PATCH',`/polls/${P.id}/instances/${P.iedit}`,{...(isWeekly()?{}:{startDate:$('ie_s').value,endDate:$('ie_e').value}),deadline:$('ie_d').value||null,note:$('ie_n').value},headers());
@@ -13365,8 +13369,9 @@ function adminPanes(){
       p.icon||p.image?pollTile(p,''):''):''}
     ${series?roundsSection(p):datesSection()}
     ${man?sset('answering','check',t('Answering'),`
-      <div class="srow"><span class="srow-l">${t('Answer with')}</span>${segRadio('s_ans',ansOpts(),p.answerMode,t('People answer with'),'sp')}</div>
-      <div class="field"><label class="row tight">${t('Which days and times')}</label><p class="help small mt-0">${t('Only these days (and hours) are offered. Answers on days or hours you remove are dropped the next time that person saves.')}</p>${patternPicker('sp',{pat:p.dayPattern,hs:p.hourStart,he:p.hourEnd,hours:p.answerMode!=='days',noDom:p.kind==='weekly',multi:true})}</div>
+      ${ansRow('s_ans',p.answerMode,'sp')}
+      ${timesHead(' '+t('Answers on days or hours you remove are dropped the next time that person saves.'))}
+      ${patternPicker('sp',{pat:p.dayPattern,hs:p.hourStart,he:p.hourEnd,hours:p.answerMode!=='days',noDom:p.kind==='weekly',multi:true,open:false})}
       ${answerChips(['s_com','s_reqmail','s_invonly'],{com:p.allowComments,req:p.requireEmail,inv:p.invitedOnly})}`,
       `${p.allowComments?ICON.chat:''}${p.requireEmail?ICON.mail:''}${p.invitedOnly?ICON.users:''}`):''}
     ${man?sset('meetdef','pin',t('Meetings'),meetDefRows('s',p.meetLocation,p.meetNote,p.autoMeetings,p.meetApply),`${p.autoMeetings?ICON.cal:''}${p.meetApply?ICON.repeat:''}${p.meetLocation?ICON.pin:''}${p.meetNote?ICON.note:''}`):''}
@@ -13406,6 +13411,8 @@ const swc=(id,on,label)=>`<label class="sw" title="${esc(label)}"><input type="c
 function srow(icon,title,hint,ctl,o={}){
   return `<div class="mrow${o.hid?' hide':''}${o.cls?' '+o.cls:''}"${o.id?` id="${o.id}"`:''}><span class="mrow-ic">${ICON[icon]}</span><span class="mrow-t"><b class="row tight">${o.tid?`<span id="${o.tid}">${title}</span>`:title}${o.tip?tip(o.tip,'right'):''}</b>${hint?`<small>${hint}</small>`:''}</span>${ctl}</div>`;
 }
+// Sub-heading inside a Settings section, above a row list: icon tile, title, ⓘ tip, pill on the right.
+const setHead=(icon,title,tp='',pill='',cls=' set-h')=>`<div class="mqt-hd${cls}"><span class="xtile">${ICON[icon]}</span><b>${title}</b>${tp}${pill}</div>`;
 // Email section rows. o = { notify, remind, days: input ids (notify '' = no row), notifyOn, remindOn, n: reminder days, notifyHidden: start hidden (New poll) }
 function mailRows(o){
   return `<div class="mrows">
@@ -13414,9 +13421,9 @@ function mailRows(o){
     ${o.qr?srow('ask',t('Questions too'),t('Same day: remind people who haven’t answered the questions'),`<span class="mrow-q${o.remindOn?'':' off'}">${swc(o.qr,o.qrOn,t('Also remind about unanswered questions')).replace('<input',o.remindOn?'<input':'<input disabled')}</span>`,{tip:t('People with an account get it by their notification settings, guests by email. Needs the reminder above.')}):''}</div>`;
 }
 // A series' timing rows (New poll's Recurring box, Settings): when a round opens and its reply-by, in days before it starts.
-function dayRows(open,dl,openN,dlN,tp=''){
+function dayRows(open,dl,openN,dlN){
   const n=(id,v,l)=>`<span class="mrow-n"><input type="number" id="${id}" min="0" max="90" value="${esc(v)}" aria-label="${esc(l)}"><span>${t('days before')}</span></span>`;
-  return srow('day',t('Opens'),t('Before the round starts'),n(open,openN,t('Opens')),{tip:tp})
+  return srow('day',t('Opens'),t('Before the round starts'),n(open,openN,t('Opens')))
     +srow('clock',t('Reply by'),t('Optional. Leave empty for no deadline.'),n(dl,dlN,t('Reply by')));
 }
 // Privacy rows: hide answers (switch) and password (input; Settings adds a Remove switch when one is set).
@@ -13437,9 +13444,11 @@ function segRadio(id,opts,cur,label,pat=''){
     ${opts.map(([v,ic,l,full])=>`<button type="button" role="radio" data-sans="${v}" class="${cur===v?'on':''}" aria-checked="${cur===v}" title="${esc(full)}">${ic.split('+').map(x=>ICON[x]).join('')}<span>${esc(l)}</span></button>`).join('')}</div>`;
 }
 const ansOpts=()=>[['days','day',t('Days'),t('Whole days')],['slots','clock',t('Hours'),t('Time slots')],['both','day+clock',t('Both'),t('Days and time slots')]];
-// Chat / Email required / Invited only chips with their tip. ids = [chat (allowComments), require email, invited only].
+const ansRow=(id,cur,pat)=>`<div class="mrows">${srow('check',t('Answer with'),'',segRadio(id,ansOpts(),cur,t('People answer with'),pat),{cls:'mrow-seg'})}</div>`;
+const timesHead=(more='')=>setHead('clock',t('Which days and times'),tip(t('Only these days (and hours) are offered, for example Fridays from 17:00, or the 1st to 20th of each month 18–22. Tap a rule to change it, <b>＋ Rule</b> adds another; rules add up (weekdays 17–22 and weekends 10–22). A day or hour is offered if any rule covers it.')+more));
+// Chat / Email required / Invited only rows with their tip. ids = [chat (allowComments), require email, invited only].
 function answerChips(ids,o){
-  return `<div class="mrows mt-3">
+  return `${setHead('users',t('Who answers'))}<div class="mrows">
     ${srow('chat',t('Chat'),t('Group chat, and a comment field for guests'),swc(ids[0],o.com,t('Allow the group chat')),{tip:t('A group chat for you and everyone who answers with an account. Guests can leave a comment with their answer. Off = no chat and no comments.')})}
     ${srow('mail',t('Email required'),t('Guests give their email to answer'),swc(ids[1],o.req,t('Require name and email to answer')),{tip:t('Guests must give their email address as well as their name before they can send an answer. Signed-in people answer with their account email.')})}
     ${srow('users',t('Invited only'),t('Only people you add can answer. They sign in with an emailed code.'),swc(ids[2],o.inv,t('Only invited people can answer')),{tip:t(CONFIG.personalLinks?'Only people you added in the <b>People</b> tab can answer. They open the personal link from their invitation email, or sign in with the email address you added (a 6-digit code is emailed to them).':'Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.')})}</div>`;
@@ -13461,12 +13470,12 @@ function roundQsRows(pre,qs){
   return `<div class="mdef-q rqs">${mqtHead(pre,'repeat',t('Every round'),qs,tip(t('Each new round gets these questions, fresh, even when a round’s copy was changed or deleted. ＋ Month / ＋ Dates fill in the round, e.g. “What songs should we practice in {month}?”. New ones are added to the current round too; changes count from the next round.')))}${mqtBox(pre,qs)}</div>`;
 }
 function meetDefRows(pre,loc,note,auto,apply){
-  return `<div class="mdef"><div class="qetog mdef-auto">${ICON.cal}<label for="${pre}_mauto">${t('Create the meetings from these times')}</label>${tip(t('For meetings that already exist: every offered day gets its meetings right away, one for each run of hours without a break (e.g. 9–12 and 14–18 make two). New rounds get theirs too, and they follow when you change the days or hours. Up to 100 per round. A meeting whose time you change by hand stays as it is.'))}${swc(pre+'_mauto',!!auto,t('Create the meetings from these times'))}</div>
-    <div class="qetog mdef-auto">${ICON.repeat}<label for="${pre}_mapply">${t('Apply to all meetings, also existing ones')}</label>${tip(t('Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.'))}${swc(pre+'_mapply',!!apply,t('Apply to all meetings, also existing ones'))}</div>
-    <div class="srow-l mdef-h">${t('Filled in for every new meeting.')}${tip(t('The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.'))}</div>
-    <div class="ifld locbox">${ICON.pin}<input type="text" id="${pre}_mloc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Default location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pre}_mloc_sug" value="${esc(loc||'')}"><div class="locsug" id="${pre}_mloc_sug" role="listbox" hidden></div></div>
-    <label class="ifld">${ICON.note}<textarea id="${pre}_mnote" maxlength="1000" rows="3" aria-label="${t('Default description')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(note||'')}</textarea></label>
-    </div>`;
+  return `<div class="mrows">
+    ${srow('cal',t('Create automatically'),t('Create the meetings from these times'),swc(pre+'_mauto',!!auto,t('Create the meetings from these times')),{tip:t('For meetings that already exist: every offered day gets its meetings right away, one for each run of hours without a break (e.g. 9–12 and 14–18 make two). New rounds get theirs too, and they follow when you change the days or hours. Up to 100 per round. A meeting whose time you change by hand stays as it is.')})}
+    ${srow('repeat',t('Apply to all meetings'),t('Also to existing ones'),swc(pre+'_mapply',!!apply,t('Apply to all meetings, also existing ones')),{tip:t('Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.')})}</div>
+    ${setHead('star',t('Every new meeting'),tip(t('The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.')))}
+    <div class="mrows"><div class="mrow mrow-f locbox"><span class="mrow-ic">${ICON.pin}</span><label class="mrow-t" for="${pre}_mloc"><b>${t('Location')}</b><input type="text" id="${pre}_mloc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Default location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pre}_mloc_sug" value="${esc(loc||'')}"></label><div class="locsug" id="${pre}_mloc_sug" role="listbox" hidden></div></div>
+    <div class="mrow mrow-f"><span class="mrow-ic">${ICON.note}</span><label class="mrow-t" for="${pre}_mnote"><b>${t('Description')}</b><textarea id="${pre}_mnote" maxlength="1000" rows="3" aria-label="${t('Default description')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(note||'')}</textarea></label></div></div>`;
 }
 // Settings / New poll → Questions: the questions every new meeting gets (prefix s / n; Apply to all meetings in Meetings gives them to existing ones too).
 function meetQsRows(pre,qs){
@@ -13490,7 +13499,7 @@ const mqtErr=l=>{ const i=(l||[]).findIndex(x=>(x.label||'').trim()&&mqtList(x)&
 // One row is open at a time per list (prefix); a replaced list starts with all rows closed.
 const MQT_OPEN={}, mqtOpen=(pre,i)=>{ MQT_OPEN[pre]={l:MQT[pre],i}; }, mqtOpenI=pre=>MQT_OPEN[pre]&&MQT_OPEN[pre].l===MQT[pre]?MQT_OPEN[pre].i:null;
 const mqtCount=(pre,l)=>t('{a} of {b}',{a:(l||[]).length,b:mqtMax(pre)});
-const mqtHead=(pre,ic,title,qs,tp)=>`<div class="mqt-hd"><span class="xtile">${ICON[ic]}</span><b>${title}</b>${tp}<span class="pill" id="${pre}_mqt_of">${mqtCount(pre,qs)}</span></div>`;
+const mqtHead=(pre,ic,title,qs,tp)=>setHead(ic,title,tp,`<span class="pill" id="${pre}_mqt_of">${mqtCount(pre,qs)}</span>`,'');
 // Sub-line of a closed row: type and number of options (the number stays with its word when it wraps).
 function mqtSub(x,kd){ const n=(x.options||[]).filter(o=>(o.label||'').trim()).length, tk=x.type==='signup';
   return [t(kd[2]),mqtList(x)&&n?(tk?(n===1?t('1 item'):t('{n} items',{n})):n===1?t('1 option'):t('{n} options',{n})).replace(' ','\u00a0'):''].filter(Boolean).join(' · '); }
@@ -13548,8 +13557,8 @@ function roundsSection(p){
   const n=P.data.instances.length, open=P.data.instances.filter(x=>x.status==='open').length;
   return sset('rounds','repeat',t('Rounds'),
     `<div id="series"></div>
-    ${canManage()?`<h3 class="srounds-sub">${t('Schedule for new rounds')}</h3>
-    <div class="mrows">${dayRows('s_open','s_dld',p.openDays,p.deadlineDays??'',t('Applies to rounds opened from now on. To change the dates of an existing round, use the pencil above. To change how often it repeats, create a new series.'))}</div>`:''}`,
+    ${canManage()?`${setHead('cal',t('Schedule for new rounds'),tip(t('Applies to rounds opened from now on. To change the dates of an existing round, tap it in the list above. To change how often it repeats, create a new series.')))}
+    <div class="mrows">${dayRows('s_open','s_dld',p.openDays,p.deadlineDays??'')}</div>`:''}`,
     `<span class="muted small">${n===1?t('1 round'):t('{n} rounds',{n})}${open?` · ${t('{n} open',{n:open})}`:''}</span>`);
 }
 // Header links to the rounds (organiser): open Settings with the Rounds section unfolded.
@@ -15847,7 +15856,15 @@ function germanText(){ return {
 "\"Any day but that one\"": "„Jeder Tag, nur nicht der“",
 "(currently set)": "(gesetzt)",
 "(none)": "(keins)",
-"(viewing)": "(angezeigt)",
+"Opens on {date}": "Öffnet am {date}",
+"Open now": "Jetzt öffnen",
+"Viewing": "Angezeigt",
+"Switched off": "Ausgeschaltet",
+"Rule": "Regel",
+"Who answers": "Wer antwortet",
+"Create automatically": "Automatisch anlegen",
+"Apply to all meetings": "Für alle Termine übernehmen",
+"Also to existing ones": "Auch für bestehende",
 "({n} all-day left as is)": "({n} ganztägige unverändert)",
 "+1 crumb": "+1 Krümel",
 "+5 everyone came!": "+5 alle sind gekommen!",
@@ -15901,7 +15918,6 @@ function germanText(){ return {
 "Answered": "Hat geantwortet",
 "Answered the current round": "Hat die aktuelle Runde beantwortet",
 "Answering": "Antworten",
-"Filled in for every new meeting.": "Wird bei jedem neuen Termin eingetragen.",
 "Apply to all meetings, also existing ones": "Für alle Termine übernehmen, auch bestehende",
 "Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.": "Aus: Nur Termine, die du im Planer erstellst, starten damit. An: Jeder Termin bekommt sie, auch die aus diesen Zeiten erstellten und die schon bestehenden, und sie ändern sich mit, wenn du sie hier änderst. Ein Ort oder eine Beschreibung, die du bei einem Termin selbst eingetragen hast, bleibt; eine Frage, die du in einem Termin bearbeitest, ändert sich nicht mehr mit. Bis zu 30 Fragen pro Runde.",
 "The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.": "Der Termin-Planer startet mit diesem Ort und dieser Beschreibung. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind, außer „Für alle Termine übernehmen“ ist an. Fragen für jeden Termin findest du unter Fragen.",
@@ -15917,7 +15933,7 @@ function germanText(){ return {
 "Anyone with the link can answer, no account needed.": "Alle mit dem Link können antworten, ohne Konto.",
 "Anything people should know": "Was die Leute wissen sollten",
 "Anything that applies just to this date": "Alles, was nur für diesen Tag gilt",
-"Applies to rounds opened from now on. To change the dates of an existing round, use the pencil above. To change how often it repeats, create a new series.": "Gilt für Runden, die ab jetzt öffnen. Die Daten einer bestehenden Runde änderst du oben mit dem Stift. Um die Wiederholung zu ändern, erstelle eine neue Serie.",
+"Applies to rounds opened from now on. To change the dates of an existing round, tap it in the list above. To change how often it repeats, create a new series.": "Gilt für Runden, die ab jetzt öffnen. Die Daten einer bestehenden Runde änderst du, indem du sie oben antippst. Um die Wiederholung zu ändern, erstelle eine neue Serie.",
 "1 round": "1 Runde",
 "{n} rounds": "{n} Runden",
 "{n} open": "{n} offen",
@@ -16202,8 +16218,6 @@ function germanText(){ return {
 "Move down": "Nach unten",
 "Switch on": "Einschalten",
 "Switch on at least one rule.": "Schalte mindestens eine Regel ein.",
-"Select a rule to change it.": "Wähle eine Regel, um sie zu ändern.",
-"Click to unselect": "Klicken zum Abwählen",
 "Edit your new poll": "Neue Umfrage bearbeiten",
 "Change anything, then save. The link stays the same.": "Ändere, was du willst, und speichere. Der Link bleibt gleich.",
 "Save changes": "Änderungen speichern",
@@ -16267,7 +16281,7 @@ function germanText(){ return {
 "Next round": "Nächste Runde",
 "Next week": "Nächste Woche",
 "Next week · Everyone": "Nächste Woche · Alle",
-"Next: <b>{range}</b> opens automatically on {date}. The share link always shows the newest open round.": "Als Nächstes: <b>{range}</b> öffnet automatisch am {date}. Der geteilte Link zeigt immer die neueste offene Runde.",
+"The share link always shows the newest open round.": "Der geteilte Link zeigt immer die neueste offene Runde.",
 "No account needed, just open the link.": "Du brauchst kein Konto, öffne einfach den Link.",
 "No answers yet.": "Noch keine Antworten.",
 "No calendar is saved on your account": "In deinem Konto ist kein Kalender gespeichert",
@@ -16325,8 +16339,8 @@ function germanText(){ return {
 "Only the organiser sees this": "Nur die Organisator:in sieht das",
 "Only the organiser sees this (invites & reminders)": "Nur die Organisator:in sieht das (Einladungen & Erinnerungen)",
 "Only the poll’s owner can do this. Sign in with the account that created it.": "Das kann nur die Person, der die Umfrage gehört. Melde dich mit dem Konto an, mit dem sie erstellt wurde.",
-"Only these days (and hours) are offered, for example Fridays from 17:00, or the 1st to 20th of each month 18–22. Click a rule to change it, <b>Add</b> makes another; rules add up (weekdays 17–22 and weekends 10–22). A day or hour is offered if any rule covers it.": "Nur diese Tage (und Stunden) stehen zur Wahl, z. B. freitags ab 17:00 oder vom 1. bis 20. jedes Monats 18–22. Regel anklicken zum Ändern, <b>Hinzufügen</b> legt eine weitere an; Regeln addieren sich (werktags 17–22 und am Wochenende 10–22). Ein Tag oder eine Stunde steht zur Wahl, wenn eine Regel sie abdeckt.",
-"Only these days (and hours) are offered. Answers on days or hours you remove are dropped the next time that person saves.": "Nur diese Tage (und Stunden) stehen zur Wahl. Antworten für entfernte Tage oder Stunden fallen weg, sobald die Person das nächste Mal speichert.",
+"Only these days (and hours) are offered, for example Fridays from 17:00, or the 1st to 20th of each month 18–22. Tap a rule to change it, <b>＋ Rule</b> adds another; rules add up (weekdays 17–22 and weekends 10–22). A day or hour is offered if any rule covers it.": "Nur diese Tage (und Stunden) stehen zur Wahl, z. B. freitags ab 17:00 oder vom 1. bis 20. jedes Monats 18–22. Regel antippen zum Ändern, <b>＋ Regel</b> fügt eine weitere hinzu; Regeln addieren sich (werktags 17–22 und am Wochenende 10–22). Ein Tag oder eine Stunde steht zur Wahl, wenn eine Regel sie abdeckt.",
+"Answers on days or hours you remove are dropped the next time that person saves.": "Antworten für entfernte Tage oder Stunden fallen weg, sobald die Person das nächste Mal speichert.",
 "Only you can manage the poll. Anyone with the link can answer.": "Nur du kannst die Umfrage verwalten. Alle mit dem Link können antworten.",
 "Open": "Offen",
 "Open days before": "Tage vorher öffnen",

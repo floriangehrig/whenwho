@@ -17,7 +17,7 @@ Sign-in by code, changing the email, roles and capabilities, tabs per role, invi
   `normRole` sets `isAdmin` = `can.edit` (organiser view) and uses `canSee()` / `canManage()` / `isOwnerP()` for the rest.
   Emails sent by admins count toward the owner's daily cap.
   Everyone gets the organiser's tab row minus Settings: Availability · Meetings · Questions · People. A series' rounds are managed in
-  Settings → **Rounds** (list + schedule for new rounds, `roundsSection` / `renderSeries`); others switch rounds with the header's round chip.
+  Settings → **Rounds** (rows with a ⋯ menu, a tap edits the round in its row; schedule for new rounds; `roundsSection` / `renderSeries`); others switch rounds with the header's round chip.
   For non-organisers People is read-only from `people` in `GET /api/polls/:id` (names + answered this round, no emails;
   not sent when answers are hidden, so the tab disappears).
 - `polls.invited_only` (0014): only invited people may answer. They must be signed in, as an account in the poll's `participants`
