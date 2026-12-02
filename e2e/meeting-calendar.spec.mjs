@@ -32,6 +32,9 @@ for (const width of [360, 1100]) test(`meetings: add to your calendar, after-mee
   await expect(bar).toContainText('Zum Kalender');
   for (const l of ['.calbar-t b', '.calbar-t small']) expect(await bar.locator(l).evaluate((e) => e.scrollWidth <= e.clientWidth + 1), l).toBe(true);
   await expect(page.locator('#mtools .mcalb')).toBeVisible();
+  // The banner doesn't touch the Meetings / Plan new tabs above it.
+  const tabs = await page.locator('#pane-meetings .ws-h').boundingBox(), barBox = await bar.boundingBox();
+  expect(barBox.y - (tabs.y + tabs.height)).toBeGreaterThanOrEqual(12);
   expect((await page.locator('#ms_sched .hsc-h h2').boundingBox()).height).toBeLessThan(30);
   await noSpill();
   await bar.locator('[data-subopen]').click();
