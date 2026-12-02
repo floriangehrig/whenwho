@@ -42,6 +42,12 @@ The look and feel every screen should share. Check new UI against this list befo
 - **Menus** (`details.dd`) pop out of their button (140 ms) when a tap opens them. Redraws that may run while a menu is open keep it open with `ddKeep(el)`.
 - **Day panel:** closing it by a tap or Escape slides a copy away (`moDayOut`): down off the screen on phones, up in place on wider screens. Not after a swipe.
 - A `<details>` section that is sliding closed stays open when something inside it gets focus (Save showing a field with a problem).
+- **Feedback:** `moPop` (a short pop), `moDraw` (a stroked icon draws itself), `moConfetti(el)` (24 pieces in `--accent` / `--yes` / `--maybe` / `--ifn`,
+  ~1 s, removed after). Used for: the one day or hour a tap marked (`moCell`, not each cell of a drag); Send (icon flies off, the status check draws, confetti
+  on the first answer of a round); confetti when a poll is created and when meetings are scheduled (not for a vote); Results bars grow once per page
+  (`moBars`); question bars grow from their old to their new width after a vote or Send (found again by question:option); a ticked to-do's ring pops and
+  its check draws; a home tab number pops when it changes, not while its data is loading; a new chat message rises in and a new or higher reaction pops
+  (`moChatNew`, not on the chat's first draw); the theme icon turns in.
 - Sideways moves are at most 12 px (no sideways scroll on phones). A transform on a pane re-anchors `position:fixed` children: fade only while `body.dsheet`.
 
 ## Before calling UI done

@@ -60,4 +60,6 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
 - **Motion** (rules and helpers: [design](../design.md)): the marker of poll tabs, home tabs and segmented controls glides to the new choice, the pane slides in
   by direction, and month / week pagers slide. Meeting rows, questionnaires, sections, groups, editors and the chat's search and reply bars slide
   down when they open and up when they close. Dialogs slide up (phones) or grow in, and leave the same way; menus pop out of their button; the day
-  panel slides away when closed. Only on a click, never with reduced motion. Tests: `e2e/motion.spec.mjs`.
+  panel slides away when closed. Feedback: a marked day pops, Send's check draws, confetti for a first answer, a new poll and scheduled meetings,
+  Results and vote bars grow, a ticked to-do's check draws, home tab numbers pop when they change, new chat messages rise in, the theme icon turns.
+  Only on a click (or new data arriving), never with reduced motion. Tests: `e2e/motion.spec.mjs`.

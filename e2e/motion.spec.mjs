@@ -219,3 +219,93 @@ test('motion: none with reduced motion', async ({ browser, baseURL }) => {
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });
+
+// Animations running on elements matching `sel` (script animations only).
+const animOn = (page, sel) => page.evaluate((q) => [...document.querySelectorAll(q)].filter((el) => el.getAnimations().some((a) => a.constructor === Animation)).length, sel);
+test('motion: feedback on marking, sending, voting and ticking', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true });
+  await signIn(ctx, baseURL, 'Olga'); await quiet(ctx);
+  const { id } = await (await ctx.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E feedback', kind: 'single', startDate: day(1), endDate: day(6) } })).json();
+  const iid = (await (await ctx.request.get(`/api/polls/${id}`)).json()).instance.id;
+  const qs = await ctx.request.patch(`/api/polls/${id}/instances/${iid}`, { headers: { origin: baseURL }, data: { questions: [
+    { type: 'radio', label: 'Where?', options: [{ label: 'Park' }, { label: 'Beach' }] },
+    { type: 'signup', label: 'Who brings what?', options: [{ label: 'Salad' }] }] } });
+  expect(qs.ok(), await qs.text()).toBe(true);
+  const page = await ctx.newPage(); const errs = watchErrors(page);
+  await page.goto(`/?p=${id}`);
+  await page.locator('[data-tab="mine"]').click();
+  await page.waitForTimeout(400);
+
+  // A tapped day pops; the others stay still.
+  const cell = page.locator('#dgrid .day[data-day]').first(), k = await cell.getAttribute('data-day');
+  await cell.click();
+  expect(await animOn(page, `#dgrid .day[data-day="${k}"]`)).toBe(1);
+  expect(await animOn(page, '#dgrid .day[data-day]')).toBe(1);
+
+  // Send: the icon flies, the check draws, the first answer gets confetti that is gone afterwards.
+  if (await page.locator('#name').isVisible()) await page.locator('#name').fill('Olga');
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('.mo-conf')).toHaveCount(1);
+  expect(await animOn(page, '#status svg path')).toBeGreaterThan(0);
+  await expect(page.locator('#status')).toHaveClass(/ok/);
+  await expect(page.locator('.mo-conf')).toHaveCount(0, { timeout: 3000 });
+  // Sending again (an update) has no confetti.
+  await page.locator('#dgrid .day[data-day]').nth(1).click();
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('#status')).toHaveClass(/ok/);
+  await expect(page.locator('.mo-conf')).toHaveCount(0);
+
+  // Results: the bars grow the first time only.
+  await page.waitForTimeout(500);
+  await page.locator('[data-tab="group"]').click();
+  expect(await animOn(page, '#body .ratio i')).toBeGreaterThan(0);
+  await page.waitForTimeout(800);
+  await page.locator('[data-tab="mine"]').click(); await page.locator('[data-tab="group"]').click();
+  expect(await animOn(page, '#body .ratio i')).toBe(0);
+
+  // A vote's bar grows to its new width; a ticked to-do draws its check.
+  await page.goto(`/?p=${id}&tab=questions`);
+  const park = page.locator('.qopt', { hasText: 'Park' });
+  await expect(park).toBeVisible();
+  await park.locator('.qpick').click();
+  await page.locator('[data-qsend]').first().click();
+  await expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => a.effect.pseudoElement === '::before' && a.effect.target.closest('.qopt')))).toBe(true);
+  const salad = page.locator('.qopt.tk', { hasText: 'Salad' });
+  await salad.locator('.qpick').click();
+  await expect(salad.locator('.tk-d')).toBeVisible();
+  await salad.locator('.tk-d').click();
+  await expect(salad.locator('.tk-d')).toHaveAttribute('aria-pressed', 'true');
+  expect(await animOn(page, '.qopt.tk .tk-d.on .tk-ring, .qopt.tk .tk-d.on .tk-ring path')).toBeGreaterThan(0);
+
+  // A new chat message rises in; one already there stays still.
+  await page.locator('[data-chatopen]').click();
+  await expect(page.locator('#chatin')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.locator('#chatin').fill('Hello there'); await page.locator('#chatin').press('Enter');
+  expect(await animOn(page, '#chatbox .msg[data-mid]')).toBe(1);
+  await expect(page.locator('#chatbox .msg:not(.pending)')).toHaveCount(1);
+  await page.locator('#chatin').fill('Second'); await page.locator('#chatin').press('Enter');
+  expect(await animOn(page, '#chatbox .msg[data-mid]')).toBe(1);
+  await page.locator('#chatdrawer [data-chatclose]:visible').first().click();
+
+  // The theme icon turns.
+  await page.locator('.themedd > summary').click();
+  await page.locator('[data-settheme="dark"]').click();
+  expect(await animOn(page, '.themeb svg')).toBe(1);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.querySelectorAll('.mo-conf').length)).toBe(0);
+
+  // Home: a tab's number that changes while the page is open pops; the first time it is shown it doesn't.
+  await ctx.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E second', kind: 'single', startDate: day(1), endDate: day(3) } });
+  await page.goto('/');
+  await expect(page.locator('[data-hbadge="polls"]')).toHaveText('2');
+  await page.waitForTimeout(800);
+  expect(await animOn(page, '[data-hbadge]')).toBe(0);
+  await page.locator('[data-hgo="polls"]').click();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => { document.querySelector('[data-hphide]').click();
+    return [...document.querySelectorAll('[data-hbadge="polls"]')].filter((el) => el.getAnimations().length).length; })).toBe(1);
+  await expect(page.locator('[data-hbadge="polls"]')).toHaveText('1');
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});

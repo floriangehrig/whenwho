@@ -405,6 +405,7 @@
   .seg button:hover{color:var(--ink)}
   .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
   .mo-glide{isolation:isolate} .mo-glide:not(.card){position:relative} .mo-thumb{position:absolute;z-index:-1;pointer-events:none}
+  .mo-conf{position:fixed;inset:0;z-index:1000;pointer-events:none;overflow:hidden} .mo-conf i{position:absolute;width:7px;height:11px}
   .seg .segic{display:inline-flex;margin-right:6px} .seg .segic svg{width:15px;height:15px}
   .seg .dot{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
 
@@ -3634,7 +3635,7 @@ const SHEETS=[
   {sel:'.chatdrawer.open', head:'.cd-h', on:()=>isPhone()&&!document.body.classList.contains('kbopen'), close:()=>chatSetOpen(false), own:true}];
 let SW=null;
 // ---- Motion (docs/design.md): started by the user's click, never by a render function, so refreshes and redraws stay still. ----
-const MO={ease:'cubic-bezier(.2,.8,.3,1)',m2:200,m3:280,run:new WeakMap()}; // --ease, --m2, --m3
+const MO={ease:'cubic-bezier(.2,.8,.3,1)',m2:200,m3:280,run:new WeakMap(),badge:new Map()}; // --ease, --m2, --m3
 const moOff=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // One running animation per element (and pseudo-element): a new one replaces it.
 function moRun(el,frames,o={}){ if(!el||moOff()) return null; const k=o.pseudoElement||'', m=MO.run.get(el)||{}; if(m[k]) m[k].cancel(); MO.run.set(el,m);
@@ -3765,6 +3766,39 @@ function moDayOut(){ const el=$('dpanel'); if(!moVis(el)||moOff()||MO.swiped) re
     const a=moRun(g,[{translate:'0 0'},{translate:'0 100%'}]); if(a) a.onfinish=a.oncancel=()=>g.remove(); else g.remove(); }); }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-ov]')) moDayOut(); },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') moDayOut(); },true);
+// ---- Feedback: small confirmations of what the user just did (a mark, a send, a vote, a tick). Same rule: started by the user's action. ----
+// A short pop (a marked day, a new badge number, a new reaction).
+function moPop(el,s=1.14){ return moRun(el,[{scale:1},{scale:s,offset:.35},{scale:1}],{duration:260}); }
+// A check mark (or any stroked icon) draws itself.
+function moDraw(svg,delay=0){ if(!svg||moOff()) return; svg.querySelectorAll('path,polyline').forEach(p=>{ const n=p.getTotalLength?p.getTotalLength():0; if(!n) return;
+  moRun(p,[{strokeDasharray:`${n}`,strokeDashoffset:`${n}`},{strokeDasharray:`${n}`,strokeDashoffset:'0'}],{duration:MO.m3+80,delay,fill:'backwards'}); }); }
+// One short burst of confetti in the app's colours, from an element (or the top middle); removed afterwards.
+function moConfetti(at){ if(moOff()) return; const r=at&&at.isConnected?at.getBoundingClientRect():null;
+  const x=r&&r.width?r.left+r.width/2:innerWidth/2, y=r&&r.width?r.top+r.height/2:innerHeight*.3, cs=getComputedStyle(document.documentElement);
+  const cols=['--accent','--yes','--maybe','--ifn'].map(v=>cs.getPropertyValue(v).trim()), box=document.createElement('div');
+  box.className='mo-conf'; box.setAttribute('aria-hidden','true'); document.body.append(box); let left=24;
+  for(let i=0;i<24;i++){ const p=document.createElement('i'), a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.2, v=110+Math.random()*150, dx=Math.cos(a)*v, dy=Math.sin(a)*v, rt=(Math.random()-.5)*720;
+    Object.assign(p.style,{left:x+'px',top:y+'px',background:cols[i%cols.length],borderRadius:i%3?'2px':'50%'}); box.append(p);
+    const an=p.animate([{transform:'translate(-50%,-50%) rotate(0deg)',opacity:1,easing:'cubic-bezier(.2,.8,.4,1)'},
+      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${rt/2}deg)`,opacity:1,offset:.45,easing:'cubic-bezier(.5,0,.9,.6)'},
+      {transform:`translate(calc(-50% + ${dx*1.3}px),calc(-50% + ${dy+240}px)) rotate(${rt}deg)`,opacity:0}],{duration:850+Math.random()*200});
+    an.onfinish=an.oncancel=()=>{ if(!--left) box.remove(); }; } }
+// The cell a tap marked (one cell, not each one of a drag) pops after the grid is drawn again.
+function moCell(sel){ if(sel) moPop(document.querySelector(sel),1.12); }
+// Results: the bars grow from nothing the first time Results is opened on this page (a new #body = a new visit).
+const MO_BARS_SEEN=new WeakSet();
+function moBars(){ const b=$('body'); if(!b||MO_BARS_SEEN.has(b)||moOff()) return; MO_BARS_SEEN.add(b);
+  b.querySelectorAll('.ratio i,.othbar i').forEach((el,i)=>{ const w=el.style.width; if(w) moRun(el,[{width:'0%'},{width:w}],{duration:MO.m3*2,delay:Math.min(i,24)*12,fill:'backwards'}); }); }
+// Question votes: a bar grows from its old to its new width. The list is redrawn (now or when the answer comes back), so its own transition can't run.
+// Bars are found again by question:option (answering shows data-qpick + data-o, results data-qwho) or meeting. One that is new grows from 0 (results shown after Send).
+const moPKey=q=>{ const a=q.querySelector('[data-o]'), w=q.querySelector('[data-qwho]'), qid=a&&(a.dataset.qpick||a.dataset.q);
+  return q.dataset.mtg?'m:'+q.dataset.mtg:qid?qid+':'+a.dataset.o:w?w.dataset.qwho:''; };
+document.addEventListener('click',e=>{ if(moOff()||!e.target.closest||!e.target.closest('.qopts,.qyn,[data-qsend],[data-qpsend]')) return;
+  const old=new Map(); document.querySelectorAll('.qopt').forEach(q=>{ const p=q.style.getPropertyValue('--p'); if(p) old.set(moPKey(q),p); });
+  const look=()=>document.querySelectorAll('.qopt').forEach(q=>{ const p=q.style.getPropertyValue('--p'), k=moPKey(q), o=old.has(k)?old.get(k):'0%'; if(!p||!k||o===p) return; old.set(k,p);
+    moRun(q,[{width:o},{width:p}],{pseudoElement:'::before',duration:MO.m3+120}); });
+  requestAnimationFrame(look); [350,900,1800].forEach(ms=>setTimeout(look,ms));
+},true);
 const swReduce=()=>moOff();
 document.addEventListener('touchstart',e=>{
   SW=null; if(e.touches.length!==1) return;
@@ -4030,7 +4064,8 @@ function syncTheme(){ const m=document.querySelector('meta[name="theme-color"]')
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-settheme]'); if(!b) return; e.preventDefault();
   const v=b.dataset.settheme, n=v==='light'||v==='dark'?v:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
   try{ if(v==='light') localStorage.removeItem('theme'); else localStorage.setItem('theme',JSON.stringify(v)); }catch(x){}
-  document.documentElement.dataset.theme=n; syncTheme(); document.dispatchEvent(new Event('themechange')); });
+  document.documentElement.dataset.theme=n; syncTheme(); document.dispatchEvent(new Event('themechange'));
+  document.querySelectorAll('.themeb svg').forEach(x=>moRun(x,[{rotate:'-120deg',scale:.5,opacity:0},{rotate:'0deg',scale:1,opacity:1}],{duration:MO.m3+120})); }); // the sun / moon turns in
 document.addEventListener('themechange',syncTheme); syncTheme();
 // ---------- guided tour ----------
 // A spotlight walkthrough per page and per role: 'answer' (people answering, viewers), 'edit' (editors: + planner,
@@ -5820,11 +5855,14 @@ function homeTabsHtml(){
 // Tab badges and the greeting's second line; run whenever To do, Upcoming, polls or chats change.
 function homeBadges(){
   if(!$('hv_inbox')) return;
-  const set=(k,v)=>{ const b=document.querySelector(`[data-hbadge="${k}"]`); if(b){ b.textContent=v||''; b.hidden=!v; } };
-  set('inbox',homeTodoN()+homeUnreadChats());
-  set('polls',homeAll().filter(p=>!p.hidden).length);
+  // A number that changes while the page is open pops: not while its data is still loading (known = false), nor the first time it is known.
+  const set=(k,v,n=v,known=true)=>{ const b=document.querySelector(`[data-hbadge="${k}"]`); if(!b) return; const was=MO.badge.get(k);
+    if(known) MO.badge.set(k,n||0); else MO.badge.delete(k); b.textContent=v||''; b.hidden=!v; if(v&&known&&was!==undefined&&was!==(n||0)) moPop(b,1.3); };
+  const has=x=>Array.isArray(x)||!!x;
+  set('inbox',homeTodoN()+homeUnreadChats(),undefined,has(ME.todo)&&has(ME.polls)&&has(ME.upcoming));
+  set('polls',homeAll().filter(p=>!p.hidden).length,undefined,has(ME.polls));
   const today=isoL(new Date()), nt=ME.upcoming?upItems().filter(it=>it.date===today).length:0;
-  set('calendar',nt?t('{n} today',{n:nt}):'');
+  set('calendar',nt?t('{n} today',{n:nt}):'',nt,has(ME.upcoming));
   const l=$('hb_lead'); if(l) l.textContent=homeLead();
 }
 function homeShowView(){
@@ -6741,7 +6779,7 @@ function renderNew({edit=null}={}){
       // Browser Back from "Poll created" comes back to this form, filled in, to change the poll (popstate below).
       history.replaceState({np:{id,kind,snap:aiSnap()}},'','?new');
       history.pushState({created:{id,body,kind}},'','?p='+encodeURIComponent(id)); NAV_AT=location.search;
-      renderCreated(id, body, kind); window.scrollTo(0,0);
+      renderCreated(id, body, kind); window.scrollTo(0,0); if(!edit) moConfetti(document.querySelector('.hero-me .ptile-icon'));
       try{ ME.polls=(await api('GET','/me/polls')).polls; }catch(e){}
     }catch(ex){ err.textContent=ex.message; btns.forEach(b=>b.disabled=false); }
   };
@@ -7936,6 +7974,7 @@ async function save(retried){
   if(!P.mine.name.trim()){ if(P.tab!=='mine'){ P.tab='mine'; renderBody(); } saveBar('Enter your name first'); const nm=$('name'); if(nm) nm.focus(); return false; }
   if(!ME.user&&P.data.poll.requireEmail&&!EMAIL_RE.test((P.mine.email||'').trim())){ if(P.tab!=='mine'){ P.tab='mine'; renderBody(); } saveBar('Enter your email address first'); const em=$('email'); if(em) em.focus(); return false; }
   P.saving=true; P.dirty=false; saveBar();
+  if(!retried){ const ic=$('saveBtn')&&$('saveBtn').querySelector('svg'); moRun(ic,[{translate:'0 0',opacity:1},{translate:'16px -16px',opacity:0,offset:.45},{translate:'-12px 12px',opacity:0,offset:.46},{translate:'0 0',opacity:1}],{duration:640}); } // the send icon flies off and comes back
   const em=(P.mine.email||'').trim(), key=respKey(), had=!!P.myResp;
   const body={name:P.mine.name, email:EMAIL_RE.test(em)?em:'', comment:P.mine.comment, entries:P.mine.entries,
     fill:qfActive()?{rules:P.qfApplied.map(r=>({pat:r.pat||null,hs:r.hs,he:r.he,st:r.st||'y',...(r.off?{off:true}:{})})),...qfLayersNow()}:null};
@@ -7959,7 +7998,7 @@ async function save(retried){
   P.saving=false;
   if(retry && !retried) return save(true);
   saveBar(P.dirty&&ok ? undefined : msg);
-  if(ok) updateHelp();
+  if(ok){ updateHelp(); const st=$('status'); moDraw(st&&st.querySelector('svg'),120); if(!had) moConfetti($('saveBtn')); } // the check draws; the first answer gets confetti
   return ok;
 }
 // The help line under "Your answer" depends on whether an answer exists.
@@ -9072,7 +9111,8 @@ async function qTaskAct(ds){
       if(name) store.set('myName',name); }
     if(act==='add'&&inp) inp.value='';
     const msg={claim:t('It’s yours'),add:t('To-do added'),assign:t('Assigned'),done:t('Marked done')}[act]; if(msg) toast(msg);
-    renderQuestions(); todoSync(); refreshResults(); }
+    renderQuestions(); todoSync(); refreshResults();
+    if(act==='done') document.querySelectorAll(`[data-qtask="undone"][data-q="${CSS.escape(q.id)}"][data-o="${CSS.escape(ds.o)}"] .tk-ring`).forEach(r=>{ moPop(r,1.25); moDraw(r.querySelector('svg'),60); }); }
   catch(e){ toast(e.message); if(e.status===409) refreshResults(); }
   P.tkBusy=false;
 }
@@ -10978,7 +11018,7 @@ function wireDays(){
       if(!a){ P.aanchor={k}; renderBody(); toast(t('Now tap the last day')); return; }
       P.aanchor=null; const [lo,hi]=a.k<k?[a.k,k]:[k,a.k];
       dates.filter(x=>x>=lo&&x<=hi).forEach(x=>setEntry(x,P.brush==='x'?null:P.brush)); changed(); renderBody(); return; }
-    if(paint===null) return; paint=null; touched=new Set(); changed(); renderBody(); };
+    if(paint===null) return; const one=touched.size===1&&[...touched][0]; paint=null; touched=new Set(); changed(); renderBody(); moCell(one&&`#dgrid .day[data-day="${CSS.escape(one)}"]`); };
   const begin=el=>{ const v=P.mine.entries[el.dataset.day]; paint=(P.brush!=='x'&&v===P.brush)?'x':P.brush; touched=new Set(); last=el.dataset.day; apply(el); };
   gridGestures(grid,cellAt,{
     start:el=>{ if(P.arange){ pend=el; return; } begin(el); },
@@ -10991,10 +11031,11 @@ function wireDays(){
 }
 function wireGrid(){
   const grid=$('grid'); if(!grid) return;
-  let paint=null, touched=new Map();
+  let paint=null, touched=new Map(), one;
   const cellAt=(x,y)=>{ const el=document.elementFromPoint(x,y); return el&&el.classList&&el.classList.contains('slot')&&el.dataset.k?el:null; };
   const stateOf=el=>['y','i','m'].find(s=>el.classList.contains('s'+s))||null;
   const apply=el=>{ const k=el.dataset.k, hr=+el.dataset.h; if(!touched.has(k)) touched.set(k,hourMap(P.mine.entries[k],k));
+    const id=`#grid .slot[data-k="${CSS.escape(k)}"][data-h="${hr}"]`; one=one===undefined||one===id?id:null; // one = the only cell touched
     const map=touched.get(k); if(paint==='x') map.delete(hr); else map.set(hr,paint);
     ['y','i','m'].forEach(s=>el.classList.toggle('s'+s,paint===s)); };
   // One range (P.arange): a tap marks the first hour (P.aanchor), the next tap paints one continuous span up to there
@@ -11004,8 +11045,8 @@ function wireGrid(){
       if(!a){ P.aanchor=b; renderBody(); toast(t('Now tap the last hour')); return; }
       P.aanchor=null; spanCells(a,b).forEach(({k,sel})=>{ const map=hourMap(P.mine.entries[k],k); sel.forEach(hr=>{ if(P.brush==='x') map.delete(hr); else map.set(hr,P.brush); }); setEntry(k,fromMap(map,k)); });
       changed(); renderBody(); return; }
-    if(paint===null) return; paint=null; touched.forEach((map,k)=>setEntry(k,fromMap(map,k))); touched=new Map(); changed(); renderBody(); };
-  const begin=el=>{ paint=(P.brush!=='x'&&stateOf(el)===P.brush)?'x':P.brush; touched=new Map(); apply(el); };
+    if(paint===null) return; paint=null; touched.forEach((map,k)=>setEntry(k,fromMap(map,k))); touched=new Map(); changed(); renderBody(); moCell(one); };
+  const begin=el=>{ paint=(P.brush!=='x'&&stateOf(el)===P.brush)?'x':P.brush; touched=new Map(); one=undefined; apply(el); };
   gridGestures(grid,cellAt,{
     start:el=>{ if(P.arange){ pend=el; return; } begin(el); },
     move:el=>{ if(pend){ if(el===pend) return; const p=pend; pend=null; P.aanchor=null; begin(p); } if(paint!==null) apply(el); },
@@ -11796,7 +11837,7 @@ async function saveDrafts(btn){
   btn.disabled=true; const n=list.length, had=new Set(ms.map(m=>m.id));
   if(await saveMeetings([...ms, ...list])){
     if(tq.length){ const nm=inst().meetings.filter(m=>!had.has(m.id)); if(nm.length) await saveQuestions([...qList(),...mqtQuestions(tq,nm,one)]); }
-    if(!vote) tellSet(inst().meetings.filter(m=>!had.has(m.id)).map(m=>m.id)); P.drafts=[]; P.dvoteTo=''; setMsub('list',false); renderBody(); toast(vote?(g?t('Added to “{title}”',{title:g.title}):t('{n} options up for a vote',{n})):n===1?t('{n} meeting scheduled',{n}):t('{n} meetings scheduled',{n})); }
+    if(!vote) tellSet(inst().meetings.filter(m=>!had.has(m.id)).map(m=>m.id)); P.drafts=[]; P.dvoteTo=''; setMsub('list',false); renderBody(); if(!vote) moConfetti(); toast(vote?(g?t('Added to “{title}”',{title:g.title}):t('{n} options up for a vote',{n})):n===1?t('{n} meeting scheduled',{n}):t('{n} meetings scheduled',{n})); }
   else btn.disabled=false;
 }
 
@@ -12261,6 +12302,12 @@ function chatGestures(list){
     e.preventDefault(); if(P.chat.menu!==el.dataset.mid) chatMenu(el.dataset.mid);
   });
 }
+// Messages that weren't there at the last draw rise in, reactions that are new or went up pop. Not on the first draw of a chat.
+function moChatNew(c,list,first){ if(!c.msgs) return; const ids=new Set(c.msgs.map(m=>m.id)), rx=new Map();
+  c.msgs.forEach(m=>Object.entries(m.rx||{}).forEach(([e,v])=>rx.set(m.id+' '+e,v.n)));
+  const seen=c.moSeen, rx0=c.moRx; c.moSeen=ids; c.moRx=rx; if(!seen||first||moOff()) return;
+  list.querySelectorAll('.msg[data-mid]').forEach(el=>{ if(!seen.has(el.dataset.mid)) moRun(el,[{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],{duration:MO.m3}); });
+  list.querySelectorAll('.rx[data-chatrx]').forEach(el=>{ const k=el.dataset.chatrx+' '+el.dataset.e; if(seen.has(el.dataset.chatrx)&&(rx.get(k)||0)>(rx0.get(k)||0)) moPop(el,1.25); }); }
 function chatDraw(fresh){
   const box=$('chatbox'), c=P.chat; if(!box||!c) return;
   const can=chatCan();
@@ -12309,6 +12356,7 @@ function chatDraw(fresh){
   const body=chatHtml(c);
   list.innerHTML=can&&c.msgs===null?`<p class="muted small chat-empty">${t('Loading…')}</p>`
     :body||`<p class="muted small chat-empty">${!can?t('Nothing has happened yet.'):chatFiltering(c)||c.show!=='all'?t('Nothing found.'):c.ref?t('Nothing about this yet. Start the conversation!'):t('No messages yet. Say hi!')}</p>`;
+  moChatNew(c,list,first);
   if(first||!fresh||near){ const nw=c.newId&&first&&list.querySelector('.chat-new'); if(nw) nw.scrollIntoView({block:'center'}); else if(chatFiltering(c)) list.scrollTop=0; else list.scrollTop=list.scrollHeight; }
   list.onscroll&&list.onscroll();
   chatReplyDraw(); chatAcDraw();
@@ -12330,6 +12378,7 @@ async function chatSend(text,retry){
     const r=await api('POST',`/polls/${P.id}/chat`,{body:text,...(ref?{ref}:{}),...(re?{reply_to:re}:{})},headers()), s=r.message;
     if(c!==P.chat) return;
     if(!c.people[s.uid]&&ME.user) c.people[s.uid]={name:displayName(ME.user),avatar:ME.user.avatar,avatarImg:ME.user.avatarImg};
+    if(c.moSeen) c.moSeen.add(s.id); // the sent message keeps its place: it already rose in under its temporary id
     const i=c.msgs.indexOf(m); if(c.msgs.some(x=>x.id===s.id)){ if(i>=0) c.msgs.splice(i,1); } else if(i>=0) c.msgs[i]=s; else c.msgs.push(s);
     bumpRef(ref); chatRefBadges();
     P.data.chat.last={name:'',body:plainText(text).slice(0,120),at:s.at,mine:true};
@@ -14117,7 +14166,7 @@ document.addEventListener('click',async e=>{
   if(ds.cleardrafts!==undefined){ P.drafts=[]; renderBody(); return; }
   if(ds.suggest!==undefined){ suggestDrafts(); return; }
   if(ds.savedrafts!==undefined){ saveDrafts(tg); return; }
-  if(ds.tab){ if(tg.disabled) return; const was=P.tab; P.tab=ds.tab; P.aanchor=null; store.set('view:'+P.id,P.tab); renderBody(); if(was!==P.tab) moSlide($('body'),P.tab==='group'?1:-1); return; }
+  if(ds.tab){ if(tg.disabled) return; const was=P.tab; P.tab=ds.tab; P.aanchor=null; store.set('view:'+P.id,P.tab); renderBody(); if(was!==P.tab){ moSlide($('body'),P.tab==='group'?1:-1); if(P.tab==='group') moBars(); } return; }
   if(ds.mode){ P.mode=ds.mode; P.aanchor=null; renderBody(); return; }
   if(ds.brush){ P.brush=ds.brush; renderBody(); return; }
   if(ds.arange){ P.arange=ds.arange==='1'; P.aanchor=null; renderBody(); return; } // not remembered: every visit starts in tap mode
