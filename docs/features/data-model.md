@@ -3,7 +3,7 @@
 Tables every feature builds on (see `migrations/0001_initial.sql`).
 
 - `polls`: one row per poll or series (kind `single` | `series`), with settings, owner (`owner_id`), optional password, and an icon
-  (`icon` emoji, or `image` = small data URL served by `GET /api/polls/:id/image`). `admin_hash` is legacy: old admin keys only work to claim a poll.
+  (`icon` emoji, or `image` = small data URL served by `GET /api/polls/:id/image`). 0047 `hide_later`: questions not open yet are hidden (1) or greyed (0). `admin_hash` is legacy: old admin keys only work to claim a poll.
 - `instances`: one row per round of a poll (a series gets a new one each period). Holds dates, deadline, status and meetings (JSON).
 - `participants`: one per person per poll, shared across all instances of a series. `responses.participant_id` links to it.
   Guests are unique by name (`name_key` = lower-cased name). Signed-in people are unique by account (`user_id`; `name_key` = "\u0001" + user id), so names may repeat.

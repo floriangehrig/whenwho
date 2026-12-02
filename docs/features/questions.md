@@ -55,9 +55,11 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   shows the exact ones (`qOccs`); `GET .../form` sends `occ` (the dates I may answer, checked per meeting by `canAnswerAt`). They stay
   answerable in a closed round (`saveForm` `onlyAfter`); series copies keep them as after-questions. On open, `qAfterPrompt` asks the newest
   unanswered one of the last 14 days in a sheet (Skip = localStorage `qskip:<poll>`); `GET /api/polls/:id` sends `prevAfter` (the round
-  before) so a meeting there opens that round. An ended meeting shows its after-meeting questions as rows in its Questions tab (`qAfterRows`: "After the meeting", Rate / Answer while open; a tap opens it in Questions); rating results show the average per meeting.
+  before) so a meeting there opens that round. A meeting card's Questions tab groups its questions under Right away / Warm-up / Afterglow headings once it has before / after ones (`qAfterAll`):
+  open ones as rows (`qAfterRows` → `qAfterOpenRows`: "Before / After the meeting", Rate / Answer while open; a tap opens it in Questions), ones that open
+  later greyed with "Opens {when}" (left out when Not open yet is Hidden, for people answering); rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
-  **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **General** (whole poll, or the linked meeting is gone),
+  **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **The big picture** (whole poll, or the linked meeting is gone), **Round check-in** (series' every-round copies),
   one section per meeting by date (also before / after questions about it, and to-do lists linked to it; key `m_<id>`), then the ones about several meetings (`many`, `manySec`): **After each meeting** when all are after-meeting
   questions, else **Across meetings**; its summary says All meetings or how many.
   `qLinkKey(link)` decides, with the questionnaire's link via `qLinkOf`; before / after *every* meeting counts as the one confirmed meeting when there is
@@ -77,6 +79,14 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   Unassigned / You / each person, then Other questions; a row jumps to the item in its list) and filter chips (`Q_FLT` on questions, `TK_FLT` on items
   By person): To answer (To do) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` =
   `{ g: 'person' | '', f }`; ignored in polls without to-do lists. Test: `e2e/question-groupby.spec.mjs`.
+  **Clusters and names** (mockup option A, 2026-12-02): **The big picture** (key `poll`, one-time questions;
+  sub "Once, for the whole poll" in a series), **Round check-in** (key `round`: a series' every-round copies, `tpl`; sub = round label · "fresh every
+  round"), then a **Meet-ups** label (`.qs-gh`) above the meeting sections. A meeting section with before / after questions groups its rows by when they
+  open (`Q_TIMS`, `qTim(q)`): **Right away** (linked to the meeting), **Warm-up** (before it), **Afterglow** (after it), each with a heading (`qTimHead`:
+  chip + "2 days before" when all open alike); folded, it shows the chips with counts (`qTimChips`, grey when nothing in it is open yet).
+  **Not open yet** (0047 `polls.hide_later`, sent to everyone as `poll.hideLater`; Settings → Questions, `laterRow`, segmented Greyed out / Hidden):
+  greyed out (default; `.qrw.late` / `.mqx-q.qlate`: outlined clock tile, muted title, "Opens {when}") or hidden from people answering (`qLaterHid`;
+  organisers always see them). Display only: the questions still come in `GET`. Test: `e2e/meeting-templates.spec.mjs`.
   **Questions in meetings**: questions linked to a meeting are embedded in its card and in vote option rows (`qMeetBlock`, wrapper
   `[data-mqx]`). On a card (`.mqx.c`) they are the row's **Questions** tab (meetings.md), each with title,
   summary sub-line and answers, separated by hairlines; a question folds to one line by tapping its head (`data-mqopen`, choices kept in
@@ -88,7 +98,7 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   Vote option rows keep Ask ▾ and ✎ in the row. Both open the editor in a sheet (`qOpenEditor(q, mid)` → `P.qedit.inMeet` → `qeSheet`, meetings.md).
   `renderQuestions` draws the tab (`renderQuestionsTab`, without the editor when it's in the sheet), then `qeSheet` and
   `qMeetRefresh` (only the `[data-mqx]` blocks, focus kept by `keepFocus`).
-  **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 5 templates (questions without
+  **Questions for new meetings** (0033 `polls.meet_questions`, like `meet_location` / `meet_note`): up to 8 templates (questions without
   link / who, with a stable id, `meetQuestionTpls` in the Worker, sent as `meetQuestions`, editors only; also in presets). Edited with one small engine
   (`mqtBox` / `mqtDraw`, live list `MQT[pre]`, `data-mqt*`; a headed list of rows, one open at a time (`mqtOpen` / `mqtOpenI`), new ones open, an invalid one opens on Save (`mqtErr`)) in Settings / New poll → **Questions** (`meetQsRows`, shown for every poll; Meetings keeps
   location, description, auto-create and Apply) and Plan new → Details
@@ -100,6 +110,13 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   Unedited copies (signature = `mh`) follow template changes (option ids kept by label); copies of removed templates / deleted meetings go unless
   edited or answered. Runs on settings changes (`updatePoll`), `resyncAutoMeetings`, `insertInstance` and `updateInstance` meeting saves.
   Then the planner starts without the templates (`dmQs`) so they aren't added twice.
+  **When a template opens and for which meetings**: `open` = `'before'` | `'after'` (none = right away, when the meeting is made) with `days` 0–30,
+  `meets` = meeting titles (none = every meeting; titles so the same meetings get it in every round; a meeting without a title goes by the poll's).
+  Edited in the row (`mqtWhen`: Opens Right away · Before · After + days, `data-mqtopn` / `data-mqtdays`; Applies to All · Pick meetings + title chips,
+  `data-mqtmall` / `data-mqtmeet`, Settings only, titles from `mqtTitles`). To-do lists are always right away. Copies get `tplLink` (Worker) / the same in
+  `mqtQuestions` (page): an after-meeting link `{ to: 'after', ids: [meeting], when?, days? }` or `{ to: 'meetings', ids }`; `tplFits` / `mqtFits` skip
+  meetings that don't match. `applyMeetDefaults` moves an unedited copy's link when the timing changes and drops unanswered copies of meetings that no longer
+  match. Test: `test/meeting-templates.test.js`.
   **Questions in every round** (series): a question with `repeat !== false` is copied into the next round (`insertInstance`; editor switch
   `qe_rep` “Ask again in the next round”, off for new questions asked in a meeting (`data-mqnew`); ⋯ Ask in every round / Only this round; no tag on the rows). 0035 `polls.round_questions` = up to 10 templates
   with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions (below the meeting

@@ -74,7 +74,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-HgJcCWmYTSNOanmA1a4t9bB8GB+sAShKnTM3DZv7Dy4=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-dVeR/URPfXCDVuW9nGlHHXgSQc2yJXZTIS8eoUKHQk0=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -644,7 +644,7 @@ function publicPoll(poll, admin, edit = admin) {
     id: poll.id, title: poll.title, description: poll.description, kind: poll.kind,
     unit: poll.unit, every: poll.every, anchor: poll.anchor, openDays: poll.open_days, deadlineDays: poll.deadline_days,
     answerMode: poll.answer_mode, hourStart: poll.hour_start, hourEnd: poll.hour_end, dayPattern: patternOf(poll),
-    hideResults: !!poll.hide_results, allowComments: !!poll.allow_comments, requireEmail: !!poll.require_email, invitedOnly: !!poll.invited_only, hasPassword: !!poll.password_hash,
+    hideResults: !!poll.hide_results, allowComments: !!poll.allow_comments, requireEmail: !!poll.require_email, invitedOnly: !!poll.invited_only, hasPassword: !!poll.password_hash, hideLater: !!poll.hide_later,
     icon: poll.icon || '', image: poll.image ? poll.image_at || '1' : '', // image: version for /image?v=
   };
   if (admin) Object.assign(p, { notifyOpen: !!poll.notify_open, remindDays: poll.remind_days, remindQuestions: !!poll.remind_questions });
@@ -1050,7 +1050,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0046';
+const USER_DATA_REVIEWED = '0047';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1498,7 +1498,7 @@ function groupInput(b, partial, user) {
 }
 // ---------- poll presets (an account's saved starting points for new polls) ----------
 const MAX_PRESETS = 50, PRESET_KEYS = ['title', 'description', 'kind', 'unit', 'every', 'openDays', 'deadlineDays', 'answerMode', 'hourStart', 'hourEnd',
-  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'notes'];
+  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'hideLater', 'notes'];
 // Questions without this round's meetings or people: links go to the whole poll (after-meeting ones to all meetings), "people" becomes everyone.
 function presetQuestions(list) {
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1540,16 +1540,35 @@ function roundQuestionCopies(tpls, items) {
 }
 // Questions for every new meeting (poll setting meet_questions, planner Details): templates with an id (for meet_apply copies), without links or who.
 // The page links them to the meetings it creates. Same checks as a round's questions.
-const MAX_MEET_QS = 5;
+// Timing: open = 'before' | 'after' (X days before the meeting starts / after it ends; none = right away, when the meeting is made),
+// days 0–30; meets = meeting titles it applies to (none = every meeting; titles, so the same meetings get it in every round).
+// To-do lists are always right away (they can't be before / after-meeting questions).
+const MAX_MEET_QS = 8, MAX_TPL_MEETS = 20;
 function meetQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
   if (list.length > MAX_MEET_QS) throw new HttpError(400, `Up to ${MAX_MEET_QS} questions for new meetings`);
-  const qs = list.filter((x) => x && typeof x === 'object' && x.type !== 'group')
-    .map(({ grp, own, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
-  return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, mtpl, mh, ...q }) =>
-    q.options ? { ...q, options: q.options.map(tplOpt) } : q);
+  const src = list.filter((x) => x && typeof x === 'object' && x.type !== 'group');
+  const qs = src.map(({ grp, own, open, days, meets, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
+  return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, mtpl, mh, ...q }, i) => {
+    const x = src[i], out = q.options ? { ...q, options: q.options.map(tplOpt) } : q;
+    if ((x.open === 'before' || x.open === 'after') && q.type !== 'signup') {
+      out.open = x.open;
+      const d = x.days == null || x.days === '' ? 0 : int(x.days, 0, MAX_Q_DAYS, 'Days');
+      if (d) out.days = d;
+    }
+    if (Array.isArray(x.meets)) {
+      const ms = [...new Set(x.meets.filter((m) => typeof m === 'string').map((m) => m.trim().slice(0, 120)).filter(Boolean))].slice(0, MAX_TPL_MEETS);
+      if (ms.length) out.meets = ms;
+    }
+    return out;
+  });
 }
+// Does template tp apply to meeting m (by title; a meeting without its own title goes by the poll's)?
+const tplFits = (tp, m, pollTitle) => !(tp.meets && tp.meets.length) || tp.meets.some((x) => x.toLowerCase() === String(m.title || pollTitle || '').trim().toLowerCase());
+// The link a template's copy for meeting ids gets: an after / before-meeting link, or the meetings.
+const tplLink = (tp, ids) => tp.open ? afterLink({ when: tp.open === 'before' ? 'before' : undefined, days: tp.days || 0 }, ids) : { to: 'meetings', ids };
+const linkIds = (l) => (l && (l.to === 'meetings' || l.to === 'after') && l.ids) || [];
 // polls.meet_apply: the meeting defaults go to every meeting of the open rounds (auto-made and existing ones too) and follow changes.
 // Location / description: meetings still showing the old default (or nothing) get the new one; hand-set ones stay.
 // Questions: each meeting gets a copy of each template (mtpl = template id, mh = signature of the template it was copied from),
@@ -1575,26 +1594,27 @@ function applyMeetDefaults(poll, old, inst, answered = new Set()) {
   for (const q of items) {
     if (q.type === 'group' || !q.mtpl) { out.push(q); continue; }
     const tp = byTpl.get(q.mtpl), clean = q.mh && mqSig(q) === q.mh;
-    const gone = !(q.link && q.link.to === 'meetings' && (q.link.ids || []).some((id) => live.has(id))); // its meeting was deleted
+    const ids = linkIds(q.link), gone = !ids.some((id) => live.has(id)); // its meeting was deleted
     if (gone) { qChanged = true; if (answered.has(q.id) || !clean) { const { mtpl, mh, ...r } = q; out.push(r); } continue; }
     if (!clean) { if (q.mh) { qChanged = true; const { mh, ...r } = q; out.push(r); } else out.push(q); continue; } // edited by hand: stays (no mh = stopped following)
-    if (!tp) { qChanged = true; if (answered.has(q.id)) { const { mh, ...r } = q; out.push(r); } continue; } // template removed: unanswered copies go
-    const sig = mqSig(tp);
-    if (sig === q.mh) { out.push(q); continue; }
+    const fits = tp && ms.some((m) => ids.includes(m.id) && tplFits(tp, m, poll.title));
+    if (!fits) { qChanged = true; if (answered.has(q.id)) { const { mh, ...r } = q; out.push(r); } continue; } // template removed or no longer for this meeting: unanswered copies go
+    const sig = mqSig(tp), link = tplLink(tp, ids);
+    if (sig === q.mh && JSON.stringify(link) === JSON.stringify(q.link)) { out.push(q); continue; }
     const byLabel = new Map((q.options || []).map((o) => [o.label, o.id]));
-    const { id: _i, ...tb } = tp;
-    out.push({ id: q.id, ...tb, mtpl: tp.id, mh: sig, link: q.link, who: q.who, at: q.at, ...(q.grp ? { grp: q.grp } : {}), ...(q.closed ? { closed: true } : {}),
+    const { id: _i, open: _o, days: _d, meets: _m, ...tb } = tp;
+    out.push({ id: q.id, ...tb, mtpl: tp.id, mh: sig, link, who: q.who, at: q.at, ...(q.grp ? { grp: q.grp } : {}), ...(q.closed ? { closed: true } : {}),
       ...(tp.options ? { options: tp.options.map((o) => ({ id: byLabel.get(o.label) || randomId(8), ...tplOpt(o) })) } : {}) });
     qChanged = true;
   }
   let room = MAX_QUESTIONS - out.filter((x) => x.type !== 'group').length;
-  const have = new Set(out.filter((q) => q.mtpl && q.link && q.link.to === 'meetings').flatMap((q) => (q.link.ids || []).map((id) => id + ':' + q.mtpl)));
+  const have = new Set(out.filter((q) => q.mtpl).flatMap((q) => linkIds(q.link).map((id) => id + ':' + q.mtpl)));
   const order = ms.filter((m) => !m.cancelled).sort((a, b) => (a.date + (a.start ?? 0)).localeCompare(b.date + (b.start ?? 0)));
   for (const m of order) for (const tp of tpls) {
-    if (room <= 0 || have.has(m.id + ':' + tp.id)) continue;
+    if (room <= 0 || have.has(m.id + ':' + tp.id) || !tplFits(tp, m, poll.title)) continue;
     room--; qChanged = true; have.add(m.id + ':' + tp.id);
-    const { id: _i, ...tb } = tp;
-    out.push({ ...tb, id: randomId(8), mtpl: tp.id, mh: mqSig(tp), link: { to: 'meetings', ids: [m.id] }, who: { mode: tp.place || m.proposed ? 'all' : 'meeting' }, at: t,
+    const { id: _i, open: _o, days: _d, meets: _m, ...tb } = tp;
+    out.push({ ...tb, id: randomId(8), mtpl: tp.id, mh: mqSig(tp), link: tplLink(tp, [m.id]), who: { mode: tp.place || m.proposed ? 'all' : 'meeting' }, at: t,
       ...(tp.options ? { options: tp.options.map((o) => ({ id: randomId(8), ...tplOpt(o) })) } : {}) });
   }
   return { meetings: mChanged ? JSON.stringify(ms) : null, questions: qChanged ? JSON.stringify(out) : null };
@@ -2891,6 +2911,7 @@ function readPollSettings(b, existing) {
   if (has('roundQuestions') && kind === 'series') { const l = roundQuestionTpls(b.roundQuestions); p.round_questions = l.length ? JSON.stringify(l) : null; } // only when sent: needs migration 0035
   if (has('autoMeetings')) p.auto_meetings = b.autoMeetings ? 1 : 0; // only when sent: needs migration 0036
   if (has('meetApply')) p.meet_apply = b.meetApply ? 1 : 0; // only when sent: needs migration 0039
+  if (has('hideLater')) p.hide_later = b.hideLater ? 1 : 0; // only when sent: needs migration 0047
   if (p.meet_apply && existing && p.meet_questions === undefined && jsonList(existing.meet_questions).some((x) => !x.id)) { // templates saved before they had ids
     const l = meetQuestionTpls(jsonList(existing.meet_questions)); p.meet_questions = l.length ? JSON.stringify(l) : null;
   }

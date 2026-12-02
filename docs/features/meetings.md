@@ -22,7 +22,8 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   description, From the answers · live) and **Questions** (`qMeetBlock`; count = still to answer in amber, else all), the same while reading and editing
   (`mTabs` / `mTab`, `data-mtabb`, switched in place so typed text stays). The picked tab is kept per meeting while the page is open (`P.mtabOf`);
   untouched it is Questions when you still have some to answer. No Questions tab when there is nothing in it and you can't ask. In Questions only the
-  first unanswered one starts open (`mqFirst`, `P.mqfirst`, picked again after sending). A long description is clamped with **Show more** (`mNotes`,
+  first unanswered one starts open (`mqFirst`, `P.mqfirst`, picked again after sending). With before / after questions it groups them under Right away /
+  Warm-up / Afterglow, the ones not open yet greyed (questions.md). A long description is clamped with **Show more** (`mNotes`,
   `P.mmore`). Icons chat · Email invite · ✎ · ⋯ (email again, share, .ics, delete) sit below, on wide screens in the row's header line.
   ✎ (`data-mdesc`, `mEditOpen`, `P.mdesc`) edits the tab you are on (`descEditor`): Details = place, description, ＋ Text just for this date
   (`P.mxOpen`) and the row **In the invite** (`incOpen`, dialog `#incdlg`; Apply keeps the pick in `P.mincD` until Save) · Questions = `qMeetManage`

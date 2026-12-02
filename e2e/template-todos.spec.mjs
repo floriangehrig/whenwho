@@ -63,7 +63,7 @@ test('To-dos template in Settings → Questions, to-do list on a phone', async (
     await sec.locator('#s_mqt').evaluate((b) => b.querySelector('[data-mqtopen="0"]').click());
     await sec.locator('[data-mqtrm="0"]').click();
     await expect(sec.locator('#s_mqt [data-mqtopen]')).toHaveCount(1);
-    await expect(sec.locator('#s_mqt_of')).toHaveText(lang === 'de' ? '1 von 5' : '1 of 5');
+    await expect(sec.locator('#s_mqt_of')).toHaveText(lang === 'de' ? '1 von 8' : '1 of 8');
   }
   await page.evaluate(() => localStorage.setItem('lang', '"en"'));
 

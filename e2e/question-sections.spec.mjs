@@ -26,7 +26,7 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await page.goto(`/?p=${id}&tab=questions`);
   const list = page.locator('#questions .qlist');
   await expect(list.locator('[data-qsec]')).toHaveCount(2); // General, Dinner
-  await expect(list.locator('[data-qsec="poll"]')).toContainText('General');
+  await expect(list.locator('[data-qsec="poll"]')).toContainText('The big picture');
   const dinner = list.locator('#qs_m_mtgA');
   await expect(dinner).toContainText('Dinner');
   await expect(dinner.locator('.qrw')).toHaveCount(2); // Starter and the after-meeting question
@@ -55,8 +55,11 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await page.goto(`/?p=${id}&tab=meetings`);
   const card = page.locator('[data-mtg="mtgA"]');
   await card.locator('[data-mtabb="q"]').click();
-  await expect(card.locator('.mqx-l .mqx-q')).toHaveCount(1);
-  await expect(card.locator('.mqx-l .mqx-sub')).toContainText('2 options');
+  await expect(card.locator('.mqx-l .mqx-q:not(.qlate)')).toHaveCount(1);
+  await expect(card.locator('.mqx-l .mqx-q:not(.qlate) .mqx-sub')).toContainText('2 options');
+  // The after-meeting question shows too, greyed with its date, under its Afterglow heading.
+  await expect(card.locator('.mqx-l .mqx-q.qlate')).toContainText('Opens');
+  await expect(card.locator('.mqx-l .qtim-h')).toHaveCount(2);
   expect(errs).toEqual([]);
 });
 
@@ -83,7 +86,7 @@ test('questions tab: which section, moving inside it, old saved filters', async 
   const list = page.locator('#questions .qlist').first();
   await expect(list.locator('.hsc.sec')).toHaveCount(3); // the saved filter hides nothing (no to-do list)
   // By date: Lunch, then the Dinner questionnaire as its own card, then the section for several meetings.
-  expect(await list.evaluate((e) => [...e.children].map((c) => c.id))).toEqual(['qs_poll', 'qs_m_mtgB', expect.stringMatching(/^qg_/), 'qs_many']);
+  expect(await list.evaluate((e) => [...e.children].map((c) => c.id || c.className))).toEqual(['qs_poll', 'qs-gh', 'qs_m_mtgB', expect.stringMatching(/^qg_/), 'qs_many']);
   await expect(page.locator('#qs_many .qrw')).toHaveText([/Both/, /Every/]);
   await expect(page.locator('#qs_many .hsc-h')).toContainText('Across meetings'); // not all of them after-meeting questions
   await expect(page.locator('#qs_many .hsc-h')).toContainText('All meetings');
