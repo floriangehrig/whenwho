@@ -64,6 +64,6 @@ for (const lang of ['en', 'de']) test(`multi-edit renames the selected meetings 
   await select.click();
   await expect(compact).toHaveCount(0);
   await expect(page.locator('#meetings .selecting')).toHaveCount(0);
-  await expect(foldAll).toBeVisible();
+  await expect(foldAll).toHaveCount(1); // back (hidden: only one section)
   expect(errs).toEqual([]);
 });

@@ -55,10 +55,11 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   shows the exact ones (`qOccs`); `GET .../form` sends `occ` (the dates I may answer, checked per meeting by `canAnswerAt`). They stay
   answerable in a closed round (`saveForm` `onlyAfter`); series copies keep them as after-questions. On open, `qAfterPrompt` asks the newest
   unanswered one of the last 14 days in a sheet (Skip = localStorage `qskip:<poll>`); `GET /api/polls/:id` sends `prevAfter` (the round
-  before) so a meeting there opens that round. Ended meetings get a Rate chip; rating results show the average per meeting.
+  before) so a meeting there opens that round. An ended meeting shows its after-meeting questions as rows in its Questions tab (`qAfterRows`: "After the meeting", Rate / Answer while open; a tap opens it in Questions); rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
   **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **General** (whole poll, or the linked meeting is gone),
-  one section per meeting by date (also before / after questions about it, and to-do lists linked to it; key `m_<id>`), **Several meetings** (`many`).
+  one section per meeting by date (also before / after questions about it, and to-do lists linked to it; key `m_<id>`), then the ones about several meetings (`many`, `manySec`): **After each meeting** when all are after-meeting
+  questions, else **Across meetings**; its summary says All meetings or how many.
   `qLinkKey(link)` decides, with the questionnaire's link via `qLinkOf`; before / after *every* meeting counts as the one confirmed meeting when there is
   only one. Questionnaires stay whole, as their own card after their section; live to-do lists not about one meeting are sections of their own after
   everything (`qTkOwn`, `qTkSec`, key `t_<qid>`). Rows keep the organiser's order and don't move when answered.

@@ -3,8 +3,8 @@
 Answers in a meeting, place search, Quick Suggest and Suggest with AI.
 
 - **Sections** (mockup option B, 2026-11-30; `pSec` = `hsCard` with a fold state per poll): one per vote (`.vsec`, `votePanel`), **Scheduled** (`#ms_sched`,
-  Email all in its header) and **In your calendar** (`#ms_cal`, `subBar`: subscribe buttons, download / share all; folded by default). State `msec:<poll>`
-  `{ key: open }`; `#mtools` beside Meetings | Plan new holds Select and fold / open all (`secAllBtn`). `secShow(el)` opens what hides an element.
+  with Email all in its header. State `msec:<poll>`
+  `{ key: open }`; `#mtools` beside Meetings | Plan new holds the Add to your calendar icon (`calBtn`), fold / open all (`secAllBtn`) and Select (last, so it keeps its place in select mode); the icon legend ⓘ sits under the scheduled meetings (`.mleg-f`). `secShow(el)` opens what hides an element.
   Meetings are rows (`.mcd`: date tile, title, weekday + time, place, "n open" = `qMeetTodo`); one is open at a time (`mOpenId`: the last pick,
   `mop:<poll>`, '' = none, else the next meeting `mFocusId`, whose tile is blue); `mShow(id)` opens one from elsewhere. On phones a vote row's chat / ask / confirm / remove are in its ⋯.
   Select mode keeps the old cards, with the same section tiles, date tiles and `#mtools` buttons (Select pressed, Compact instead of fold / open all).
@@ -53,8 +53,12 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   holders at their account's address (not if the answer's address was removed); `sendEmail` retries Resend's per-second limit.
   The page's copy / share texts (`inviteText`, `allInviteText`) add the questions (`meetQsText`) and the app card as plain lines (`appTipText`).
   On the page (managers, email on): **Email all** (`data-mailall`, `.mmailb`) is a filled pill in the Scheduled header (plain while the "Meeting set" bar
-  `tellBar` shows its own); calendar icons and ⓘ sit in the In your calendar section. A meeting still to come and not emailed yet has an
+  `tellBar` shows its own). A meeting still to come and not emailed yet has an
   **Email invite** icon beside chat and ✎ (`sendNew`; it asks before sending); once emailed (`sentAt`) it moves to ⋯ as "Email invite again".
+- **Add to your calendar** (mockup docs/mockups/meeting-calendar.html, 2026-12-02, mix of A and B; the icon went to `#mtools` because the Scheduled header has no room at 360 px; for everyone): one sheet (`#csdlg`, `subSheet`, row list `.csr`):
+  Apple Calendar / Google Calendar / Outlook (subscribe to the feed, `data-cssub`; the guessed device first, `hsCalDevice`), Copy link, then under
+  "Once, without updates" the .ics file of all meetings and share / copy as text, and Show me how. Opened from the calendar icon in `#mtools`
+  (`data-subopen`, also with no meetings yet) and from a banner above the scheduled meetings (`calBanner`, `#calbar`; hidden while the "Meeting set" bar shows). The banner goes away for good once you subscribe or copy the link from the sheet, or close it (✕): localStorage `calhint:<poll>`.
 - **Place search** (location fields of meetings): the page asks `GET /api/places?q=&lang=`, which forwards the text to Photon
   (photon.komoot.io, OpenStreetMap) and caches the trimmed answer for a day. It runs before the session lookup (one call per keystroke).
   Server-side first (direct browser requests get blocked on phones: content blockers, shared mobile IPs); when `/api/places`

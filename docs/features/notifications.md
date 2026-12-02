@@ -32,7 +32,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   **Nudge** (`nudgeAuto` from `tourAuto`, `nudgePick` / `nudgeShow`, `#nudge`): signed-in people get a small card now and then suggesting install (first on
   iPhone, push needs it) or turning on notifications, with Show me how. localStorage `nudge`: from the 2nd visit day, at most every 5 days (`NUDGE_GAP`),
   a dismissed topic rests 21 days (`NUDGE_WAIT`), 3 dismissals or Don't show again end it; never while the tour, a dialog or the chat is open.
-  **Subscribe bar** (`subBar`, `#subbar` in the folding In your calendar section, last on the Meetings tab, for everyone): one-tap
+  **Subscribe** (the Add to your calendar sheet `subSheet`, see [meetings](meetings.md), for everyone): one-tap
   subscribe to the poll's `calendar.ics` feed (`subLinks`: Apple = webcal://, Google = `calendar.google.com/calendar/r?cid=`, Outlook = `outlook.live.com/…/addfromweb`),
   Copy link, and Show me how = topic `cal` of the device guides (`hsOpen('cal[:ios|google|outlook]')`, own `hsCalSteps` / `hsCalPhone` / `hsCalDraw`, classes `hs-calph`).
 - **Notifications** (0029 `answer_watch`, 0032 prefs + `poll_events`): what people are told about, per type: `chat` (`'all'|'mentions'|'off'`),

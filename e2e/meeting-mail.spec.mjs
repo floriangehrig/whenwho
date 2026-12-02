@@ -44,15 +44,14 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
     const fits = (l) => l.evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && [...e.querySelectorAll('span')].every((s) => s.getClientRects().length <= 1));
     const mid = async (l) => { const b = await l.boundingBox(); return b.y + b.height / 2; };
 
-    // Email all: a filled, labelled pill on the same row as "Scheduled"; the calendar icons sit in the In your calendar section.
+    // Email all: a filled, labelled pill on the same row as "Scheduled"; Add to your calendar is an icon in the toolbar above.
     await expect(all).toHaveClass(/primary/);
     await expect(all).toHaveText(L[lang].all);
     await expect(all.locator('span')).toBeVisible();
     expect(await fits(all)).toBe(true);
     expect(Math.abs(await mid(all) - await mid(page.locator('#ms_sched h2')))).toBeLessThan(8);
     expect((await all.boundingBox()).height).toBeLessThanOrEqual(40);
-    await page.locator('#ms_cal > .hsc-h h2').click();
-    await expect(page.locator('#ms_cal .mcal')).toBeVisible();
+    await expect(page.locator('#mtools .mcalb')).toBeVisible();
     // Each meeting not emailed yet: an icon like its neighbours (chat, edit, ⋯), named for screen readers and on hover.
     await expect(send).toBeVisible();
     await expect(send).toHaveText('');
@@ -69,9 +68,9 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [1280, 'de']
 
     // Closed rows: title above the time; the ⓘ tip stays inside the screen.
     expect(await mid(page.locator('[data-mtg="mtgB"] .mtitle'))).toBeLessThan((await page.locator('[data-mtg="mtgB"] .tm').boundingBox()).y);
-    await page.locator('#ms_cal .mlegend').click();
+    await page.locator('#ms_sched .mleg-f .mlegend').click();
     await page.waitForTimeout(250);
-    const tb = await page.locator('#ms_cal .mlegend .tipb').boundingBox();
+    const tb = await page.locator('#ms_sched .mleg-f .mlegend .tipb').boundingBox();
     expect(tb.x).toBeGreaterThanOrEqual(0); expect(tb.x + tb.width).toBeLessThanOrEqual(width);
     await page.evaluate(() => document.activeElement.blur());
 

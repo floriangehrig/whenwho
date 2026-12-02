@@ -82,9 +82,11 @@ test('questions tab: which section, moving inside it, old saved filters', async 
   await page.goto(`/?p=${id}&tab=questions`);
   const list = page.locator('#questions .qlist').first();
   await expect(list.locator('.hsc.sec')).toHaveCount(3); // the saved filter hides nothing (no to-do list)
-  // By date: Lunch, then the Dinner questionnaire as its own card, then Several meetings.
+  // By date: Lunch, then the Dinner questionnaire as its own card, then the section for several meetings.
   expect(await list.evaluate((e) => [...e.children].map((c) => c.id))).toEqual(['qs_poll', 'qs_m_mtgB', expect.stringMatching(/^qg_/), 'qs_many']);
   await expect(page.locator('#qs_many .qrw')).toHaveText([/Both/, /Every/]);
+  await expect(page.locator('#qs_many .hsc-h')).toContainText('Across meetings'); // not all of them after-meeting questions
+  await expect(page.locator('#qs_many .hsc-h')).toContainText('All meetings');
   await expect(list.locator('.qgroup')).toContainText('In the form');
 
   // Move down skips the questions of other sections.
