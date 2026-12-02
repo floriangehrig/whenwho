@@ -132,6 +132,69 @@ test('motion: folds and sections slide down and up, also when tapped twice quick
   expect(await open()).toBe(false);
   await page.locator(sum).click(); await page.waitForTimeout(30); await page.locator(sum).click(); await page.waitForTimeout(30); await page.locator(sum).click();
   await expect.poll(async () => (await open()) && Math.round(await page.locator(sec).evaluate((d) => d.getBoundingClientRect().height))).toBe(full);
+  // Closing, then something inside gets focus (Save showing a problem): it stays open.
+  await page.locator(sum).click();
+  await page.locator(sec).evaluate((d) => d.querySelector('input:not([type=hidden]),select,textarea,button:not(summary *)').focus());
+  await page.waitForTimeout(500); expect(await open()).toBe(true);
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
+// Follows `what` for a few frames after `act` runs in the page: its top edge, whether it shows, and which CSS properties transition.
+const follow = (page, act, what) => page.evaluate(async ([a, w]) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r)), out = [];
+  const look = () => { const el = document.querySelector(w), vis = !!el && el.getClientRects().length > 0;
+    out.push({ vis, top: vis ? Math.round(el.getBoundingClientRect().top) : null, props: el ? el.getAnimations().map((x) => x.transitionProperty || 'js').join(',') : '' }); };
+  look(); new Function(a)(); for (let i = 0; i < 30; i++) { await frame(); look(); } return out;
+}, [act, what]);
+const swipeDown = (sel) => `const el=document.querySelector('${sel}'), r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+20;
+  const tp=(y)=>new Touch({identifier:1,target:el,clientX:x,clientY:y});
+  el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,cancelable:true,touches:[tp(y)],changedTouches:[tp(y)]}));
+  for(const d of [20,80,200,320]) el.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,cancelable:true,touches:[tp(y+d)],changedTouches:[tp(y+d)]}));
+  el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,cancelable:true,touches:[],changedTouches:[tp(y+320)]}));`;
+
+test('motion: dialogs, menus and the day panel come and go', async ({ browser, baseURL }) => {
+  const { ctx, page, id, errs } = await setUp(browser, baseURL);
+  await page.goto(`/?p=${id}`);
+  await expect(page.locator('#pbell')).toBeVisible();
+  // Phone: the dialog slides up as a sheet, and back down when closed (it stays visible while it goes).
+  let f = await follow(page, "document.getElementById('pbell').click()", 'dialog.dlg[open]');
+  expect(f.some((x) => /translate/.test(x.props))).toBe(true);
+  const tops = f.filter((x) => x.vis).map((x) => x.top); expect(tops[0]).toBeGreaterThan(tops[tops.length - 1]);
+  await page.waitForTimeout(400);
+  f = await follow(page, "document.querySelector('dialog.dlg[open]').close()", 'dialog.dlg');
+  expect(f[1].vis).toBe(true); expect(f[1].top).toBeGreaterThanOrEqual(f[0].top); expect(f[f.length - 1].vis).toBe(false);
+  // Swiped closed: it never comes back up on its way out.
+  await page.locator('#pbell').click(); await page.waitForTimeout(400);
+  const top0 = await page.locator('dialog.dlg[open]').evaluate((d) => d.getBoundingClientRect().top);
+  f = await follow(page, swipeDown('dialog.dlg[open] .dlg-h'), 'dialog.dlg');
+  const down = f.findIndex((x) => x.vis && x.top > top0 + 50);
+  expect(down).toBeGreaterThanOrEqual(0); expect(f.slice(down).filter((x) => x.vis).every((x) => x.top > top0 + 50)).toBe(true); expect(f[f.length - 1].vis).toBe(false);
+  await expect(page.locator('dialog.dlg[open]')).toHaveCount(0);
+
+  // Menus pop out of their button when tapped open.
+  const r = await clickAndLook(page, '.langdd > summary');
+  expect(r.n).toBeGreaterThan(0);
+  await page.keyboard.press('Escape'); await page.evaluate(() => { const d = document.querySelector('.langdd'); if (d) d.open = false; });
+
+  // Day panel: closing it slides it away (a copy that is then removed), on phones down off the screen.
+  await page.locator('[data-tab="group"]').click();
+  await page.locator('#body .day[data-ov]').first().click();
+  await expect(page.locator('#dpanel')).toBeVisible(); await page.waitForTimeout(400);
+  f = await follow(page, "document.querySelector('#dpanel .dp-h [data-ov]:not(.dp-nav)').click()", '.dpanel.mo-ghost');
+  expect(f.some((x) => x.vis)).toBe(true); expect(f[f.length - 1].vis).toBe(false);
+  const g = f.filter((x) => x.vis).map((x) => x.top); expect(g[g.length - 1]).toBeGreaterThan(g[0]);
+  await expect(page.locator('#dpanel')).toHaveCount(0);
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
+test('motion: dialogs grow in on wide screens', async ({ browser, baseURL }) => {
+  const { ctx, page, id, errs } = await setUp(browser, baseURL, { viewport: { width: 1200, height: 800 }, hasTouch: false });
+  await page.goto(`/?p=${id}`);
+  await expect(page.locator('#pbell')).toBeVisible();
+  const f = await follow(page, "document.getElementById('pbell').click()", 'dialog.dlg[open]');
+  expect(f.some((x) => /scale/.test(x.props))).toBe(true); expect(f.some((x) => /translate/.test(x.props))).toBe(false);
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });
@@ -148,6 +211,11 @@ test('motion: none with reduced motion', async ({ browser, baseURL }) => {
   const d = page.locator('[data-sset="privacy"]'), was = await d.evaluate((x) => x.open);
   const r = await clickAndLook(page, '[data-sset="privacy"] > summary');
   expect(r.n).toBe(0); expect(await d.evaluate((x) => x.open)).toBe(!was);
+  // Dialogs and menus too.
+  await page.locator('#pbell').click();
+  expect(await page.locator('dialog.dlg[open]').evaluate((x) => x.getAnimations().length)).toBe(0);
+  await page.keyboard.press('Escape'); await expect(page.locator('dialog.dlg[open]')).toHaveCount(0);
+  expect((await clickAndLook(page, '.langdd > summary')).n).toBe(0);
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });

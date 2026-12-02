@@ -153,6 +153,22 @@
   .dlg{width:min(520px,calc(100vw - 32px));max-height:min(680px,calc(100dvh - 48px));padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 18px 48px rgba(11,31,58,.28);overflow:hidden}
   .dlg[open]{display:flex;flex-direction:column}
   .dlg::backdrop{background:rgba(11,31,58,.5)}
+  /* Dialogs come in (phones: slide up as a sheet; wider: grow from 97 %) and go out the same way. translate / scale, not transform: swiping a
+     sheet closed sets transform. .mo-now: closed by a swipe, already off screen. The exit needs `overlay` (no exit where it's missing). */
+  @media (prefers-reduced-motion:no-preference){
+    .dlg:not(.docdlg){transition:opacity var(--m2) var(--ease),scale var(--m2) var(--ease),translate var(--m3) var(--ease)}
+    .dlg:not(.docdlg)::backdrop{transition:background-color var(--m2) var(--ease)}
+    .dlg:not(.docdlg):not([open]){opacity:0;scale:.97;transition-duration:var(--m2)} .dlg:not(.docdlg):not([open])::backdrop{background-color:transparent}
+    @starting-style{ .dlg:not(.docdlg)[open]{opacity:0;scale:.97} .dlg:not(.docdlg)[open]::backdrop{background-color:transparent} }
+    @supports (overlay:auto){
+      .dlg:not(.docdlg){transition:opacity var(--m2) var(--ease),scale var(--m2) var(--ease),translate var(--m3) var(--ease),display var(--m2) allow-discrete,overlay var(--m2) allow-discrete}
+      .dlg:not(.docdlg)::backdrop{transition:background-color var(--m2) var(--ease),display var(--m2) allow-discrete,overlay var(--m2) allow-discrete} }
+  }
+  @media (prefers-reduced-motion:no-preference) and (max-width:560px){
+    .dlg:not(.docdlg):not([open]){opacity:1;scale:1;translate:0 100%}
+    @starting-style{ .dlg:not(.docdlg)[open]{opacity:1;scale:1;translate:0 100%} }
+  }
+  .dlg.mo-now,.dlg.mo-now::backdrop{transition:none!important}
   .dlg-h{display:flex;align-items:center;gap:8px;padding:12px 12px 0 16px} .dlg-h h2{flex:1;margin:0;font-size:16px;font-weight:700}
   .dlg-b{padding:10px 16px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
   .pd-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto auto;gap:6px;align-items:center}
@@ -3671,9 +3687,10 @@ function moSl(el,frames,o){ const a=moRun(el,frames,o); if(!a) return a; if(!('_
 const moStop=el=>{ const m=MO.run.get(el); if(m&&m['']){ m[''].cancel(); delete m['']; } };
 function moDown(el){ if(!el||moOff()) return; moStop(el); const {display,...b}=moBox(el); moSl(el,[{...MO_Z},{...b}],{duration:MO.m3}); }
 // A copy of a part that is already gone (re-rendered or hidden): no ids, data-* or names, can't be tapped or read, removed after sliding up.
-function moGhost(old,box,par,before){ const g=old.cloneNode(true);
+function moCopy(old,box){ const g=old.cloneNode(true);
   [g,...g.querySelectorAll('*')].forEach(x=>[...x.attributes].forEach(a=>{ if(/^(id|name|for|data-.*)$/.test(a.name)) x.removeAttribute(a.name); }));
-  g.inert=true; g.setAttribute('aria-hidden','true'); g.classList.add('mo-ghost'); g.style.setProperty('display',box.display,'important'); par.insertBefore(g,before);
+  g.inert=true; g.setAttribute('aria-hidden','true'); g.classList.add('mo-ghost'); g.style.setProperty('display',box.display,'important'); return g; }
+function moGhost(old,box,par,before){ const g=moCopy(old,box); par.insertBefore(g,before);
   const {display,...b}=box, a=moSl(g,[{...b},{...MO_Z}]); if(a) a.onfinish=a.oncancel=()=>g.remove(); else g.remove(); return g; }
 // Folds re-rendered by their click handler: [toggle, its body (or bodies) for that toggle]. Noted before the handlers run, compared after them.
 const moNext=(tg,row,sel)=>{ const r=tg.closest(row), n=r&&r.nextElementSibling; return n&&n.matches(sel)?n:null; };
@@ -3715,8 +3732,31 @@ document.addEventListener('click',e=>{
     moSl(d,[{height:h0+'px'},{height:h1+'px'}],{duration:MO.m3}); return; }
   const cs=getComputedStyle(d), h1=s.getBoundingClientRect().bottom-d.getBoundingClientRect().top+parseFloat(cs.paddingBottom)+parseFloat(cs.borderBottomWidth);
   d._moShut=true; const a=moSl(d,[{height:h0+'px'},{height:h1+'px'}]);
-  if(a) a.onfinish=()=>{ d._moShut=false; d.open=false; };
+  // Something inside gets focus meanwhile (Save showing a field with a problem): it stays open.
+  const keep=ev=>{ if(ev.target!==s&&d._moShut){ d._moShut=false; moStop(d); } }; d.addEventListener('focusin',keep);
+  if(a){ a.onfinish=()=>{ d.removeEventListener('focusin',keep); if(d._moShut){ d._moShut=false; d.open=false; } }; a.oncancel=()=>d.removeEventListener('focusin',keep); }
 });
+// A redraw of el keeps its open menus (.dd) open, found again by the first button inside with a data-* value. Returns the function that reopens them.
+function ddKeep(el){ const ks=el?[...el.querySelectorAll('details.dd[open]')].map(d=>{ const b=[...d.querySelectorAll('.ddp *')].find(x=>[...x.attributes].some(a=>a.name.startsWith('data-')&&a.value));
+    const a=b&&[...b.attributes].find(a=>a.name.startsWith('data-')&&a.value); return a&&`[${a.name}="${CSS.escape(a.value)}"]`; }).filter(Boolean):[];
+  return ()=>ks.forEach(k=>{ const x=el.isConnected&&el.querySelector(k), d=x&&x.closest('details.dd'); if(d&&!d.open) d.open=true; }); }
+// Menus (.dd) pop out of their button when a tap opens them (not when a redraw opens one again). scale / translate keep .helpdd's own transform.
+document.addEventListener('click',e=>{
+  const s=e.target.closest&&e.target.closest('summary'), d=s&&s.parentElement; if(!d||!d.matches('details.dd')||d.open||e.defaultPrevented||moOff()) return;
+  requestAnimationFrame(()=>{ const p=d.open&&d.querySelector(':scope>.ddp'); if(!p) return; const r=p.getBoundingClientRect(), b=s.getBoundingClientRect();
+    const o=`${Math.round(Math.min(Math.max(b.left+b.width/2-r.left,0),r.width))}px ${r.top>=b.top?0:'100%'}`;
+    moRun(p,[{opacity:0,scale:.96,translate:`0 ${r.top>=b.top?-4:4}px`,transformOrigin:o},{opacity:1,scale:1,translate:'0 0',transformOrigin:o}],{duration:140}); });
+});
+// The day panel slides away when a tap or Escape closes it (down off the screen on phones, up in place on wider screens). Not after a swipe (MO.swiped).
+function moDayOut(){ const el=$('dpanel'); if(!moVis(el)||moOff()||MO.swiped) return;
+  const fixed=getComputedStyle(el).position==='fixed', p=el.parentElement, next=el.nextSibling, i=[...p.children].indexOf(el), box=moBox(el), copy=el.cloneNode(true), r=el.getBoundingClientRect();
+  requestAnimationFrame(()=>{ if(moVis($('dpanel'))) return;
+    if(!fixed){ if(p.isConnected) moGhost(copy,box,p,next&&next.parentNode===p?next:p.children[i]||null); return; }
+    const g=moCopy(copy,box); document.body.append(g); // a sheet keeps its height and moves down
+    Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',bottom:'auto',margin:'0'});
+    const a=moRun(g,[{translate:'0 0'},{translate:'0 100%'}]); if(a) a.onfinish=a.oncancel=()=>g.remove(); else g.remove(); }); }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-ov]')) moDayOut(); },true);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') moDayOut(); },true);
 const swReduce=()=>moOff();
 document.addEventListener('touchstart',e=>{
   SW=null; if(e.touches.length!==1) return;
@@ -3744,7 +3784,8 @@ const swEnd=()=>{
   if(shut&&s.k.own){ el.style.transform=''; s.k.close(el); return; } // the chat slides away with its own transition
   if(!anim){ clear(); if(shut) s.k.close(el); return; }
   el.style.transition='transform .16s ease-out'; el.style.transform=shut?'translateY(100%)':'';
-  setTimeout(()=>{ clear(); if(shut) s.k.close(el); },shut?160:180);
+  // Already off screen: close without the exit slide, which would first bring it back.
+  setTimeout(()=>{ if(shut){ el.classList.add('mo-now'); MO.swiped=true; } clear(); if(shut){ s.k.close(el); MO.swiped=false; setTimeout(()=>el.classList.remove('mo-now'),400); } },shut?160:180);
 };
 document.addEventListener('touchend',swEnd); document.addEventListener('touchcancel',swEnd);
 document.addEventListener('input',e=>{
@@ -9190,7 +9231,8 @@ function qCard(q,sec){
 function renderQuestions(fresh){
   if(!fresh&&P.qedit&&$('qeForm')) qeRead(); // a re-render keeps the open editor's fields and the field being typed in
   const E=P.qedit, away=!!(E&&E.inMeet); if(away) P.qedit=null;
-  try{ renderQuestionsTab(); } finally{ if(away) P.qedit=E; }
+  const reopen=ddKeep($('questions')); // background refreshes redraw the tab while a menu may be open
+  try{ renderQuestionsTab(); } finally{ if(away) P.qedit=E; } reopen();
   qMeetRefresh(); qeSheet(true);
 }
 // The Questions tab: header (+ Ask), "You" for guests, rows (form, result or both: qMode), the Send bar while something is unsent.

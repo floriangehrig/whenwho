@@ -59,4 +59,5 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
   an answer being sent or an unsaved note ask first (own `confirm`, then `RELOAD_OK` skips the `beforeunload` question). Tests: `e2e/header-reload.spec.mjs`.
 - **Motion** (rules and helpers: [design](../design.md)): the marker of poll tabs, home tabs and segmented controls glides to the new choice, the pane slides in
   by direction, and month / week pagers slide. Meeting rows, questionnaires, sections, groups, editors and the chat's search and reply bars slide
-  down when they open and up when they close. Only on a click, never with reduced motion. Tests: `e2e/motion.spec.mjs`.
+  down when they open and up when they close. Dialogs slide up (phones) or grow in, and leave the same way; menus pop out of their button; the day
+  panel slides away when closed. Only on a click, never with reduced motion. Tests: `e2e/motion.spec.mjs`.

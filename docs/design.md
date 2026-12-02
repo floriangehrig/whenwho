@@ -37,6 +37,11 @@ The look and feel every screen should share. Check new UI against this list befo
   Folds re-rendered by their click go in `MO_FOLDS` (toggle → its body), parts that grow or shrink in place in `MO_GROW` (toggle → box); both are read
   before the click's handlers and compared one frame later. `<details>` sections (not `.dd` menus) slide by their own height; the close removes `open` at
   its end and a second tap turns it round. Collapse all / Expand all start the cards 30 ms apart (`hsAllSet`). The save bar slides up when it comes back.
+- **Dialogs** (`.dlg`, not `.docdlg`): CSS only, so every open and close is covered. Phones slide up as a sheet, wider screens grow from 97 %; they leave the same
+  way (needs `overlay`, so no exit where it's missing). `translate` / `scale`, never `transform` (swipe-to-close sets that); `.mo-now` turns the exit off after a swipe.
+- **Menus** (`details.dd`) pop out of their button (140 ms) when a tap opens them. Redraws that may run while a menu is open keep it open with `ddKeep(el)`.
+- **Day panel:** closing it by a tap or Escape slides a copy away (`moDayOut`): down off the screen on phones, up in place on wider screens. Not after a swipe.
+- A `<details>` section that is sliding closed stays open when something inside it gets focus (Save showing a field with a problem).
 - Sideways moves are at most 12 px (no sideways scroll on phones). A transform on a pane re-anchors `position:fixed` children: fade only while `body.dsheet`.
 
 ## Before calling UI done
