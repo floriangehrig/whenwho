@@ -78,6 +78,64 @@ test('motion: tabs, segments and pagers animate, stay inside the phone width and
   await ctx.close();
 });
 
+// Clicks `sel` (twice when `twice`, one frame apart), then notes the height of `what` every frame until nothing slides any more.
+const slideLook = (page, sel, what, twice = false) => page.evaluate(async ([q, w, tw]) => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r)), h = () => { const el = document.querySelector(w); return el ? Math.round(el.getBoundingClientRect().height) : 0; };
+  const hs = [h()]; document.querySelector(q).click();
+  if (tw) { await frame(); hs.push(h()); document.querySelector(q).click(); }
+  let ghosts = 0, bad = 0;
+  for (let i = 0; i < 60; i++) { await frame(); hs.push(h());
+    document.querySelectorAll('.mo-ghost').forEach((g) => { ghosts++; if (g.querySelector('[id],[data-mcd],[name]') || !g.inert) bad++; });
+    if (i > 2 && !document.getAnimations().some((a) => a.constructor === Animation)) break; }
+  return { hs, ghosts, bad, left: document.querySelectorAll('.mo-ghost').length, width: document.documentElement.scrollWidth };
+}, [sel, what, twice]);
+const between = (hs) => hs.filter((x) => x > Math.min(hs[0], hs[hs.length - 1]) + 2 && x < Math.max(hs[0], hs[hs.length - 1]) - 2).length;
+
+test('motion: folds and sections slide down and up, also when tapped twice quickly', async ({ browser, baseURL }) => {
+  const { ctx, page, id, errs } = await setUp(browser, baseURL);
+  const iid = (await (await ctx.request.get(`/api/polls/${id}`)).json()).instance.id;
+  const put = await ctx.request.patch(`/api/polls/${id}/instances/${iid}`, { headers: { origin: baseURL }, data: { meetings: [
+    { id: 'mtgA', date: day(2), start: 19, end: 22, participants: 'all', title: 'Dinner', location: 'Town hall' },
+    { id: 'mtgB', date: day(3), start: 12, end: 13, participants: 'all', title: 'Lunch' }] } });
+  expect(put.status(), await put.text()).toBe(200);
+  await page.goto(`/?p=${id}&tab=meetings`);
+  const row = '[data-mtg="mtgB"]', head = '[data-mcd="mtgB"]';
+  await expect(page.locator(head)).toBeVisible();
+  await page.evaluate(() => { const o = document.querySelector('.mcd.open [data-mcd]'); if (o) o.click(); });
+  await expect(page.locator('.mcd.open')).toHaveCount(0);
+  await page.waitForTimeout(400);
+
+  // Opening slides the row's body down: the row passes through heights in between.
+  let r = await slideLook(page, head, row);
+  expect(r.hs[r.hs.length - 1]).toBeGreaterThan(r.hs[0] + 20); expect(between(r.hs)).toBeGreaterThan(1); expect(r.width).toBeLessThanOrEqual(360);
+  await expect(page.locator(`${row} .mcd-b`)).toBeVisible();
+  // Closing: a copy of the body (no ids, data-* or names; can't be tapped) slides up and is removed.
+  r = await slideLook(page, head, row);
+  expect(r.ghosts).toBeGreaterThan(0); expect(r.bad).toBe(0); expect(r.left).toBe(0); expect(between(r.hs)).toBeGreaterThan(1);
+  await expect(page.locator(`${row} .mcd-b`)).toHaveCount(0);
+  // Two quick taps end closed, with no copy left.
+  r = await slideLook(page, head, row, true);
+  expect(r.left).toBe(0); await expect(page.locator(`${row} .mcd-b`)).toHaveCount(0);
+
+  // Settings sections (<details>): slide open, slide closed (open is removed at the end), a second tap turns it round.
+  await page.locator('[data-atab="settings"]').click();
+  const sec = '[data-sset="privacy"]', sum = `${sec} > summary`;
+  await expect(page.locator(sec)).toBeVisible();
+  const open = () => page.locator(sec).evaluate((d) => d.open);
+  if (await open()) { await page.locator(sum).click(); await expect.poll(open).toBe(false); }
+  r = await slideLook(page, sum, sec);
+  expect(await open()).toBe(true); expect(between(r.hs)).toBeGreaterThan(1); expect(r.hs[r.hs.length - 1]).toBeGreaterThan(r.hs[0] + 20);
+  const full = r.hs[r.hs.length - 1];
+  r = await slideLook(page, sum, sec);
+  expect(await open()).toBe(false); expect(between(r.hs)).toBeGreaterThan(1);
+  r = await slideLook(page, sum, sec, true); // open, then close at once: ends closed
+  expect(await open()).toBe(false);
+  await page.locator(sum).click(); await page.waitForTimeout(30); await page.locator(sum).click(); await page.waitForTimeout(30); await page.locator(sum).click();
+  await expect.poll(async () => (await open()) && Math.round(await page.locator(sec).evaluate((d) => d.getBoundingClientRect().height))).toBe(full);
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
 test('motion: none with reduced motion', async ({ browser, baseURL }) => {
   const { ctx, page, id, errs } = await setUp(browser, baseURL, { reducedMotion: 'reduce' });
   await page.goto(`/?p=${id}`);
@@ -86,6 +144,10 @@ test('motion: none with reduced motion', async ({ browser, baseURL }) => {
     const r = await clickAndLook(page, sel);
     expect(r.n, sel).toBe(0); expect(r.thumb, sel).toBe(false);
   }
+  await page.locator('[data-atab="settings"]').click();
+  const d = page.locator('[data-sset="privacy"]'), was = await d.evaluate((x) => x.open);
+  const r = await clickAndLook(page, '[data-sset="privacy"] > summary');
+  expect(r.n).toBe(0); expect(await d.evaluate((x) => x.open)).toBe(!was);
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });

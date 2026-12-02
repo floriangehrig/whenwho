@@ -1781,6 +1781,7 @@
   .hsc-b>div{min-width:0;min-height:0}
   .hsc.anim .hsc-b>div,.hsc.shut .hsc-b>div{overflow:hidden}
   .hsc.shut .hsc-b{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--m3) var(--ease),visibility 0s var(--m3)}
+  .hsc.anim .hsc-b{transition-delay:var(--hsd,0s)} .hsc.anim.shut .hsc-b{transition-delay:var(--hsd,0s),calc(var(--m3) + var(--hsd,0s))}
   .hero-me .hsc-all{color:var(--on-brand-muted);border-color:transparent;background:none;padding:0;width:38px}
   .hero-me .hsc-all:hover{color:#fff;background:rgba(255,255,255,.1)} .hero-me .hsc-all svg{width:18px;height:18px}
   @media (max-width:560px){ .hsc{--hp-y:18px;--hp-x:16px} .hsc>.hsc-h{gap:10px} .hsc-ic{width:32px;height:32px} }
@@ -3658,6 +3659,64 @@ function moThumb(b,to,r1,b1,dx,dy,w0){
 // Which way the chosen index moved, for moSlide: bar's children, from → to.
 const moDir=(list,a,b)=>list.indexOf(b)<list.indexOf(a)?-1:1;
 const moGrid=dir=>moSlide(document.querySelector(':is(#body,#mplan) :is(.cal,#grid,#pgrid)'),dir); // month / week pagers
+// Sliding: a part that opens slides down, one that closes slides up, and what is below moves along instead of jumping.
+// Clipped (overflow:clip, so the hidden part doesn't make the page scroll further) only while it runs: menus inside an open part are not cut off afterwards.
+const MO_Z={height:'0px',paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',marginBottom:'0px',borderTopWidth:'0px',borderBottomWidth:'0px',opacity:0};
+const moVis=el=>!!el&&el.isConnected&&el.getClientRects().length>0, moList=x=>!x?[]:x.nodeType?[x]:[...x];
+function moBox(el){ const s=getComputedStyle(el); return {height:el.getBoundingClientRect().height+'px',paddingTop:s.paddingTop,paddingBottom:s.paddingBottom,marginTop:s.marginTop,
+  marginBottom:s.marginBottom,borderTopWidth:s.borderTopWidth,borderBottomWidth:s.borderBottomWidth,opacity:1,display:s.display}; }
+function moSl(el,frames,o){ const a=moRun(el,frames,o); if(!a) return a; if(!('_moOv' in el)) el._moOv=el.style.overflow; el.style.overflow='clip';
+  const done=()=>{ const m=MO.run.get(el); if(m&&m['']&&m['']!==a) return; el.style.overflow=el._moOv; delete el._moOv; };
+  a.addEventListener('finish',done); a.addEventListener('cancel',done); return a; }
+const moStop=el=>{ const m=MO.run.get(el); if(m&&m['']){ m[''].cancel(); delete m['']; } };
+function moDown(el){ if(!el||moOff()) return; moStop(el); const {display,...b}=moBox(el); moSl(el,[{...MO_Z},{...b}],{duration:MO.m3}); }
+// A copy of a part that is already gone (re-rendered or hidden): no ids, data-* or names, can't be tapped or read, removed after sliding up.
+function moGhost(old,box,par,before){ const g=old.cloneNode(true);
+  [g,...g.querySelectorAll('*')].forEach(x=>[...x.attributes].forEach(a=>{ if(/^(id|name|for|data-.*)$/.test(a.name)) x.removeAttribute(a.name); }));
+  g.inert=true; g.setAttribute('aria-hidden','true'); g.classList.add('mo-ghost'); g.style.setProperty('display',box.display,'important'); par.insertBefore(g,before);
+  const {display,...b}=box, a=moSl(g,[{...b},{...MO_Z}]); if(a) a.onfinish=a.oncancel=()=>g.remove(); else g.remove(); return g; }
+// Folds re-rendered by their click handler: [toggle, its body (or bodies) for that toggle]. Noted before the handlers run, compared after them.
+const moNext=(tg,row,sel)=>{ const r=tg.closest(row), n=r&&r.nextElementSibling; return n&&n.matches(sel)?n:null; };
+const MO_FOLDS=[['[data-mcd]',tg=>tg.closest('.mcd').querySelector(':scope>.mcd-b')],['[data-qgtog]',tg=>tg.closest('.qgroup').querySelector(':scope>.qg-b')],
+  ['[data-cvgshut]',tg=>tg.closest('.cv-grp').querySelector('.cv-gi')],['[data-pdgx]',tg=>moNext(tg,'li','.grp-subw')],['[data-pgrpx]',tg=>moNext(tg,'li','.pg-w')],
+  ['[data-psrow]',tg=>tg.querySelector(':scope>.ps-prev')],['[data-pktog]',()=>$('pkwrap')],['[data-chatfind]',()=>$('chatfind')],
+  ['[data-chatreply],[data-chatnoreply]',()=>$('chatreply')],['[data-sugopen]',()=>$('sugp')]];
+// Parts whose content changes size in place (an editor opens, more rows show): [toggle, the box that grows or shrinks].
+const MO_GROW=[['[data-mqopen],[data-mansopen]',tg=>tg.closest('[data-mqx],.mcd,.meet')],['[data-tdmore]',tg=>tg.parentElement],
+  ['[data-qedit],[data-qecancel],[data-qgadd]',tg=>tg.closest('.qgroup')||tg.closest('.qlist')],['[data-mdesc],[data-mdesccancel]',tg=>tg.closest('.mcd,.meet')]];
+function moKey(el){ if(el.id) return ()=>$(el.id);
+  const a=[...el.attributes].find(x=>x.name.startsWith('data-')&&x.value); if(a){ const s=`[${a.name}="${CSS.escape(a.value)}"]`; return ()=>document.querySelector(s); }
+  const s=el.tagName+[...el.classList].map(c=>'.'+CSS.escape(c)).join(''), i=[...document.querySelectorAll(s)].indexOf(el); return ()=>document.querySelectorAll(s)[i]; }
+const moUpN=(el,n)=>{ for(;el&&n>0;n--) el=el.parentElement; return el; };
+document.addEventListener('click',e=>{
+  if(!e.target.closest||moOff()||e.metaKey||e.ctrlKey||e.shiftKey) return;
+  for(const [sel,body] of MO_FOLDS){ const tg=e.target.closest(sel); if(!tg) continue;
+    const attr=sel.match(/\[[\w-]+/g).map(x=>x.slice(1)).find(a=>tg.hasAttribute(a)), v=tg.getAttribute(attr), key=`[${attr}${v?`="${CSS.escape(v)}"`:''}]`;
+    const b0=moList(body(tg)).filter(moVis).map(el=>{ const p=el.parentElement; let up=0; for(let x=tg;x&&x!==p;x=x.parentElement) up++;
+      return {el,p,next:el.nextSibling,i:[...p.children].indexOf(el),up:p.contains(tg)?up:-1,box:moBox(el),copy:el.cloneNode(true)}; });
+    requestAnimationFrame(()=>{ const tg2=document.querySelector(key)||tg, b1=tg2.isConnected?moList(body(tg2)).filter(moVis):[];
+      if(b1.length>b0.length) b1.slice(b0.length).forEach(el=>{ (el.parentElement?[...el.parentElement.querySelectorAll(':scope>.mo-ghost')]:[]).forEach(g=>g.remove()); moDown(el); });
+      else b0.slice(b1.length).forEach(o=>{ const p=o.p.isConnected?o.p:o.up>=0&&tg2.isConnected?moUpN(tg2,o.up):null; if(!p) return;
+        moGhost(o.copy,o.box,p,o.next&&o.next.parentNode===p?o.next:p.children[o.i]||null); }); });
+    return; }
+  for(const [sel,box] of MO_GROW){ const tg=e.target.closest(sel), r=tg&&box(tg); if(!r) continue;
+    const find=moKey(r), h0=r.getBoundingClientRect().height;
+    requestAnimationFrame(()=>{ const r1=find(); if(!r1) return; moStop(r1); const h1=r1.getBoundingClientRect().height; if(Math.abs(h1-h0)<2) return;
+      moSl(r1,[{height:h0+'px'},{height:h1+'px'}],{duration:h1>h0?MO.m3:MO.m2}); });
+    return; }
+},true);
+// Sections (<details>, not menus) slide their own height both ways, the same in every browser. The close ends by removing open; a second tap turns it round.
+document.addEventListener('click',e=>{
+  const s=e.target.closest&&e.target.closest('summary'), d=s&&s.parentElement;
+  if(!d||d.tagName!=='DETAILS'||d.classList.contains('dd')||s!==d.querySelector(':scope>summary')||e.defaultPrevented||moOff()) return;
+  const ia=e.target.closest('a,button,input,select,textarea,label,.tip'); if(ia&&ia!==s&&s.contains(ia)) return; // a control inside the summary
+  e.preventDefault(); const h0=d.getBoundingClientRect().height; moStop(d);
+  if(!d.open||d._moShut){ d._moShut=false; d.open=true; const h1=d.getBoundingClientRect().height;
+    moSl(d,[{height:h0+'px'},{height:h1+'px'}],{duration:MO.m3}); return; }
+  const cs=getComputedStyle(d), h1=s.getBoundingClientRect().bottom-d.getBoundingClientRect().top+parseFloat(cs.paddingBottom)+parseFloat(cs.borderBottomWidth);
+  d._moShut=true; const a=moSl(d,[{height:h0+'px'},{height:h1+'px'}]);
+  if(a) a.onfinish=()=>{ d._moShut=false; d.open=false; };
+});
 const swReduce=()=>moOff();
 document.addEventListener('touchstart',e=>{
   SW=null; if(e.touches.length!==1) return;
@@ -5654,19 +5713,21 @@ function hsCard(o){ const shut=o.st?!!o.shut:!!HS_SHUT[o.key];
     <div class="card-h hsc-h"${o.hattr||''}><span class="hsc-ic ${o.tone||''}" aria-hidden="true">${o.icon}</span><div class="hsc-tt"><div class="hsc-tl"><h2>${o.title}</h2>${o.tip||''}${o.pill||''}</div><div class="hsc-sum">${esc(o.sum||'')}</div>${o.sub||''}</div>${o.head||''}
     <button type="button" class="hsc-chev" data-sectog aria-expanded="${!shut}" aria-controls="${o.id}_b" title="${shut?t('Expand'):t('Collapse')}" aria-label="${esc(o.title)}">${HS_CHEV}</button></div>
     <div class="hsc-b" id="${o.id}_b"${shut?' inert':''}><div>${o.body}</div></div></div>`; }
-function hsSet(c,shut,anim=true){
+function hsSet(c,shut,anim=true,delay=0){
   const k=c.dataset.sec, st=c.dataset.sst;
   if(st){ const v=store.get(st,{})||{}; v[k]=!shut; store.set(st,v); } else if(shut) HS_SHUT[k]=1; else delete HS_SHUT[k];
-  if(anim&&!moOff()){ c.classList.add('anim'); clearTimeout(c._hsT); c._hsT=setTimeout(()=>c.classList.remove('anim'),300); }
+  if(anim&&!moOff()){ c.classList.add('anim'); c.style.setProperty('--hsd',delay+'ms'); clearTimeout(c._hsT); c._hsT=setTimeout(()=>c.classList.remove('anim'),300+delay); }
   c.classList.toggle('shut',shut); const b=c.querySelector('.hsc-b'); if(b) b.inert=shut;
   const ch=c.querySelector('[data-sectog]'); if(ch){ ch.setAttribute('aria-expanded',String(!shut)); ch.title=shut?t('Expand'):t('Collapse'); }
 }
+// Collapse all / Expand all: the cards that change go one after another, 30 ms apart (at most 6 steps).
+const hsAllSet=(cs,s)=>{ let i=0; cs.forEach(c=>hsSet(c,s,true,c.classList.contains('shut')===s?0:Math.min(i++,5)*30)); };
 const hsAllShut=()=>{ const cs=[...document.querySelectorAll('.hv:not([hidden]) .hsc:not([hidden])')]; return cs.length>0&&cs.every(c=>c.classList.contains('shut')); };
 function hsAllBtn(){ const b=$('sec_all'); if(!b) return; const s=hsAllShut(), l=s?t('Expand all'):t('Collapse all');
   b.title=l; b.setAttribute('aria-label',l); b.innerHTML=svgI(s?'<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>':'<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>'); }
 document.addEventListener('click',e=>{
   const all=e.target.closest('#sec_all');
-  if(all){ const s=!hsAllShut(); document.querySelectorAll('.hv:not([hidden]) .hsc:not([hidden])').forEach(c=>hsSet(c,s)); store.set('hsec',HS_SHUT); hsAllBtn(); return; }
+  if(all){ const s=!hsAllShut(); hsAllSet([...document.querySelectorAll('.hv:not([hidden]) .hsc:not([hidden])')],s); store.set('hsec',HS_SHUT); hsAllBtn(); return; }
   const h=e.target.closest('.hsc-h'); if(!h) return;
   if(!e.target.closest('[data-sectog]')&&e.target.closest('a,button,input,select,label,details,summary,.tip')) return;
   const c=h.closest('.hsc'); hsSet(c,!c.classList.contains('shut')); store.set('hsec',HS_SHUT); hsAllBtn(); secAllSync();
@@ -5679,7 +5740,7 @@ const secAllBtn=root=>`<button type="button" class="btn ib2" data-secall="${root
 function secAllSync(){ document.querySelectorAll('[data-secall]').forEach(b=>{ const cs=secAllOf(b), s=cs.length>0&&cs.every(c=>c.classList.contains('shut')), l=s?t('Expand all'):t('Collapse all');
   b.hidden=cs.length<2; b.title=l; b.setAttribute('aria-label',l); b.classList.toggle('down',s); }); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-secall]'); if(!b) return;
-  const cs=secAllOf(b), s=!cs.every(c=>c.classList.contains('shut')); cs.forEach(c=>hsSet(c,s)); secAllSync(); });
+  const cs=secAllOf(b), s=!cs.every(c=>c.classList.contains('shut')); hsAllSet(cs,s); secAllSync(); });
 // Opens the folded sections around el (before scrolling to it).
 function secShow(el){ for(let c=el&&el.closest('.hsc.sec.shut');c;c=c.parentElement.closest('.hsc.sec.shut')) hsSet(c,false,false); secAllSync(); return el; }
 // Re-render without the tapped row jumping (opening one row folds another above it).
@@ -7749,6 +7810,7 @@ function status(t){ saveBar(t); }
 function saveBar(msg){
   const bar=$('savebar'); if(!bar) return;
   bar.classList.toggle('hide', P.tab!=='mine' && !P.dirty && !P.saving);
+  const hid=bar.classList.contains('hide'); if(bar._moHid&&!hid) moRun(bar,[{translate:'0 24px',opacity:0},{translate:'0 0',opacity:1}],{duration:MO.m3}); bar._moHid=hid; // the same bar coming back (not a new page)
   bar.classList.toggle('dirty', P.dirty);
   const btn=$('saveBtn');
   btn.innerHTML = ICON.send+(P.saving ? `<span>${t('Sending…')}</span>` : `<span>${P.myResp?t('Update<span class="bl"> answer</span>'):t('Send<span class="bl"> answer</span>')}</span>`);
