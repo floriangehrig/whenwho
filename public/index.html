@@ -12134,69 +12134,6 @@ async function badgeSync(){
   }catch(e){}
 }
 document.addEventListener('visibilitychange',badgeSync);
-function chatSetOpen(on,ref){
-  const c=chatState();
-  if(ref!==undefined) c.ref=ref||null;
-  if(c.open===on&&ref===undefined) return;
-  const was=c.open; c.open=on; store.set('chatOpen:'+P.id,on);
-  if(!on){ c.newId=null; c.menu=null; c.ac=null; }
-  document.body.classList.toggle('chatopen',on);
-  const dr=$('chatdrawer'), dk=$('chatdock'), bk=document.querySelector('.chatback');
-  if(dr){ dr.classList.toggle('open',on); dr.inert=!on; }
-  if(bk) bk.classList.toggle('open',on);
-  if(on) chatUnpeek();
-  if(dk){ dk.classList.toggle('isopen',on); dk.setAttribute('aria-expanded',on); }
-  if(on){ const box=$('chatbox'); if(box&&was) box.innerHTML=''; chatSync(); const ta=$('chatin'); if(ta&&!isPhone()) ta.focus(); }
-  else { chatStop(); if(dk&&dr&&dr.contains(document.activeElement)) dk.focus(); }
-  chatKb();
-}
-// Phones: iOS Safari doesn't shrink the page for the on-screen keyboard, so the chat sheet would sit behind it.
-// While the chat is open, the sheet follows the visible part of the screen (visualViewport): it sits right above
-// the keyboard and fills the space (body.kbopen hides the ask bar and tightens the header).
-function chatKb(){
-  const vv=window.visualViewport, dr=$('chatdrawer'), on=!!(vv&&dr&&document.body.classList.contains('chatopen')&&isPhone());
-  if(!on){ document.body.classList.remove('kbopen'); if(dr){ dr.style.removeProperty('--vvh'); dr.style.removeProperty('--vvb'); } return; }
-  const list=dr.querySelector('.chat-list'), end=list&&list.scrollHeight-list.scrollTop-list.clientHeight<40;
-  const f=document.activeElement, kb=!!(f&&dr.contains(f)&&f.matches('textarea,input'))&&innerHeight-vv.height>120;
-  dr.style.setProperty('--vvh',Math.round(vv.height)+'px');
-  dr.style.setProperty('--vvb',Math.max(0,Math.round(innerHeight-vv.offsetTop-vv.height))+'px');
-  document.body.classList.toggle('kbopen',kb);
-  if(end) requestAnimationFrame(()=>{ list.scrollTop=list.scrollHeight; });
-}
-if(window.visualViewport){ visualViewport.addEventListener('resize',chatKb); visualViewport.addEventListener('scroll',chatKb); }
-// Call after the chat may have appeared, disappeared or been rebuilt (render, open).
-function chatSync(){
-  if(!$('chatbox')){ chatStop(); return; }
-  chatKb();
-  const c=chatState();
-  if(!chatVisible()){ chatStop(); return; }
-  chatDraw(false);
-  if(!chatRead()) return;
-  if(c.msgs===null) chatFetch(true); else chatGuestSeen();
-  if(!c.timer) chatTick();
-}
-function chatTick(){
-  const c=chatState(); chatStop();
-  c.timer=setTimeout(async()=>{ c.timer=null; if(c!==P.chat||!chatVisible()) return;
-    if(document.visibilityState==='visible') await chatFetch(false);
-    if(c===P.chat&&chatVisible()) chatTick(); },c.delay);
-}
-const chatFast=()=>{ const c=P.chat; if(c){ c.delay=CHAT_MIN; if(c.timer) chatTick(); } };
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&P.chat&&P.chat.id===P.id&&chatVisible()&&P.chat.msgs){ P.chat.delay=CHAT_MIN; chatFetch(false); chatTick(); } });
-// Esc closes the innermost thing first: message menu, tag list, then the drawer.
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||!P.chat||!P.chat.open||!$('chatdrawer')||document.querySelector('dialog[open],.dpk-pop:not(.hide)')) return;
-  const c=P.chat;
-  if(c.menu){ c.menu=null; chatDraw(true); return; }
-  if(c.ac){ c.ac=null; chatAcDraw(); return; }
-  chatSetOpen(false);
-});
-async function chatFetch(full){
-  const c=chatState(); if(c.busy) return; c.busy=true;
-  let again=false;
-  try{
-    if(!c.msgs) full=true;
-    const after=full?null:c.since;
 // ---- Notification bell (docs/features/notifications.md → Bell): the latest events of your polls (GET /api/me/bell), app bar button + #nbdlg. ----
 // Loaded at start, when the page comes back to the front and every 3 minutes while it's in front. The bell rings once when the count goes up.
 const BELL={items:null,unread:0,f:'all',tm:0,busy:false};
@@ -12274,6 +12211,69 @@ document.addEventListener('click',e=>{
     // keepalive: the link leaves the page right after this.
     try{ fetch('/api/me/bell',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'content-type':'application/json','x-lang':LANG},body:JSON.stringify({read:[x.id]})}); }catch(ex){} } }
 });
+function chatSetOpen(on,ref){
+  const c=chatState();
+  if(ref!==undefined) c.ref=ref||null;
+  if(c.open===on&&ref===undefined) return;
+  const was=c.open; c.open=on; store.set('chatOpen:'+P.id,on);
+  if(!on){ c.newId=null; c.menu=null; c.ac=null; }
+  document.body.classList.toggle('chatopen',on);
+  const dr=$('chatdrawer'), dk=$('chatdock'), bk=document.querySelector('.chatback');
+  if(dr){ dr.classList.toggle('open',on); dr.inert=!on; }
+  if(bk) bk.classList.toggle('open',on);
+  if(on) chatUnpeek();
+  if(dk){ dk.classList.toggle('isopen',on); dk.setAttribute('aria-expanded',on); }
+  if(on){ const box=$('chatbox'); if(box&&was) box.innerHTML=''; chatSync(); const ta=$('chatin'); if(ta&&!isPhone()) ta.focus(); }
+  else { chatStop(); if(dk&&dr&&dr.contains(document.activeElement)) dk.focus(); }
+  chatKb();
+}
+// Phones: iOS Safari doesn't shrink the page for the on-screen keyboard, so the chat sheet would sit behind it.
+// While the chat is open, the sheet follows the visible part of the screen (visualViewport): it sits right above
+// the keyboard and fills the space (body.kbopen hides the ask bar and tightens the header).
+function chatKb(){
+  const vv=window.visualViewport, dr=$('chatdrawer'), on=!!(vv&&dr&&document.body.classList.contains('chatopen')&&isPhone());
+  if(!on){ document.body.classList.remove('kbopen'); if(dr){ dr.style.removeProperty('--vvh'); dr.style.removeProperty('--vvb'); } return; }
+  const list=dr.querySelector('.chat-list'), end=list&&list.scrollHeight-list.scrollTop-list.clientHeight<40;
+  const f=document.activeElement, kb=!!(f&&dr.contains(f)&&f.matches('textarea,input'))&&innerHeight-vv.height>120;
+  dr.style.setProperty('--vvh',Math.round(vv.height)+'px');
+  dr.style.setProperty('--vvb',Math.max(0,Math.round(innerHeight-vv.offsetTop-vv.height))+'px');
+  document.body.classList.toggle('kbopen',kb);
+  if(end) requestAnimationFrame(()=>{ list.scrollTop=list.scrollHeight; });
+}
+if(window.visualViewport){ visualViewport.addEventListener('resize',chatKb); visualViewport.addEventListener('scroll',chatKb); }
+// Call after the chat may have appeared, disappeared or been rebuilt (render, open).
+function chatSync(){
+  if(!$('chatbox')){ chatStop(); return; }
+  chatKb();
+  const c=chatState();
+  if(!chatVisible()){ chatStop(); return; }
+  chatDraw(false);
+  if(!chatRead()) return;
+  if(c.msgs===null) chatFetch(true); else chatGuestSeen();
+  if(!c.timer) chatTick();
+}
+function chatTick(){
+  const c=chatState(); chatStop();
+  c.timer=setTimeout(async()=>{ c.timer=null; if(c!==P.chat||!chatVisible()) return;
+    if(document.visibilityState==='visible') await chatFetch(false);
+    if(c===P.chat&&chatVisible()) chatTick(); },c.delay);
+}
+const chatFast=()=>{ const c=P.chat; if(c){ c.delay=CHAT_MIN; if(c.timer) chatTick(); } };
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&P.chat&&P.chat.id===P.id&&chatVisible()&&P.chat.msgs){ P.chat.delay=CHAT_MIN; chatFetch(false); chatTick(); } });
+// Esc closes the innermost thing first: message menu, tag list, then the drawer.
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!P.chat||!P.chat.open||!$('chatdrawer')||document.querySelector('dialog[open],.dpk-pop:not(.hide)')) return;
+  const c=P.chat;
+  if(c.menu){ c.menu=null; chatDraw(true); return; }
+  if(c.ac){ c.ac=null; chatAcDraw(); return; }
+  chatSetOpen(false);
+});
+async function chatFetch(full){
+  const c=chatState(); if(c.busy) return; c.busy=true;
+  let again=false;
+  try{
+    if(!c.msgs) full=true;
+    const after=full?null:c.since;
     const r=await api('GET',`/polls/${P.id}/chat${after?'?after='+encodeURIComponent(after):''}`,null,headers());
     if(c!==P.chat) return;
     c.since=r.now; c.owner=r.owner; if(r.roles) c.roles=r.roles; c.canDel=!!r.canDeleteAll; c.me=r.me||c.me||null;
