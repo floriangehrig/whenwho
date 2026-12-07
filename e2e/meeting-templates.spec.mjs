@@ -1,5 +1,5 @@
 // Questions for every meeting with timing (Right away / Warm-up / Afterglow) and picked meetings; the Questions tab clusters
-// (The big picture, Meet-ups) and Settings → Questions → Not open yet (greyed / hidden). docs/features/questions.md
+// (Whole poll, Every round, Meet-ups) and Settings → Questions → Not open yet (greyed / hidden). docs/features/questions.md
 import { expect, test } from '@playwright/test';
 import { quiet, signIn, watchErrors } from './helpers.mjs';
 
@@ -23,7 +23,7 @@ for (const width of [360, 1100]) test(`meeting questions open right away, before
   await page.addInitScript(() => localStorage.setItem('lang', 'de'));
   const noSpill = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await page.goto(`/?p=${id}&tab=questions`);
-  await expect(page.locator('#qs_poll .hsc-h')).toContainText('Das große Ganze');
+  await expect(page.locator('#qs_poll .hsc-h')).toContainText('Ganze Umfrage');
   await expect(page.locator('#questions .qs-gh')).toHaveText(/Termine/i);
   const kick = page.locator('#qs_m_mtgK');
   await expect(kick.locator('.qtim-h')).toHaveCount(3); // Sofort, Vorab (2 Tage vorher), Nachklang (1 Tag danach)
@@ -72,5 +72,59 @@ for (const width of [360, 1100]) test(`meeting questions open right away, before
   await expect(gp.locator('#qs_m_mtgK')).toContainText('Bring anything?');
   await expect(gp.locator('#questions')).not.toContainText('Prepare?');
   await guest.close();
+  await owner.close();
+});
+
+// "Gilt für" in the question editor moves a question: into Every meeting (with Opens and Meetings) and back out (docs/features/questions.md).
+test('moving a question to every meeting and back (360px, German)', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL };
+  const owner = await browser.newContext({ viewport: { width: 360, height: 800 }, locale: 'de-DE' });
+  await signIn(owner, baseURL, 'Olga');
+  await quiet(owner);
+  const { id } = await (await owner.request.post('/api/polls', { headers, data: { title: 'E2E move', kind: 'single', startDate: day(1), endDate: day(10),
+    questions: [{ type: 'radio', label: 'Jam or cover?', options: [{ label: 'Jam' }, { label: 'Cover' }] }] } })).json();
+  const iid = (await (await owner.request.get(`/api/polls/${id}`)).json()).instance.id;
+  const r = await owner.request.patch(`/api/polls/${id}/instances/${iid}`, { headers, data: {
+    meetings: [{ id: 'mtgK', date: day(5), start: 19, end: 21, title: 'Kickoff' }, { id: 'mtgJ', date: day(8), start: 19, end: 21, title: 'Jam' }] } });
+  expect(r.status(), await r.text()).toBe(200);
+  const get = async () => (await (await owner.request.get(`/api/polls/${id}`)).json());
+
+  const page = await owner.newPage(), errs = watchErrors(page);
+  await page.addInitScript(() => localStorage.setItem('lang', 'de'));
+  const noSpill = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const edit = async (row) => {
+    const h = row.locator('[data-qopen]'); if (await h.getAttribute('aria-expanded') !== 'true') await h.click();
+    await row.locator('.qmore summary').click(); await row.locator('.qmore [data-qedit]').click();
+    await expect(page.locator('#qeForm')).toBeVisible();
+  };
+  const appliesTo = async (to) => { await page.locator('#qeForm .qdd[data-qdd="link"] > summary').click(); await page.locator(`#qeForm [data-qelink="${to}"]`).click(); };
+  await page.goto(`/?p=${id}&tab=questions`);
+  await edit(page.locator('#qs_poll .qrw', { hasText: 'Jam or cover?' }));
+  await appliesTo('meet');
+  await expect(page.locator('#qeForm .qdd[data-qdd="link"]')).not.toHaveAttribute('open', '');
+  await page.locator('#qeForm [data-mqtopn$=":before"]').click();
+  await page.locator('#qeForm [data-mqtdays]').fill('2');
+  await page.locator('#qeForm [data-mqtmall$=":pick"]').click();
+  await page.locator('#qeForm [data-mqtmeet]', { hasText: 'Jam' }).click();
+  await expect(page.locator('#qeForm .msc')).toContainText('Kommende Termine');
+  await noSpill();
+  await page.locator('#qeForm .primary').click();
+  await expect.poll(async () => (await get()).poll.meetQuestions.length).toBe(1);
+  let g = await get();
+  expect(g.poll.meetQuestions[0]).toMatchObject({ label: 'Jam or cover?', open: 'before', days: 2, meets: ['Jam'] });
+  expect(g.instance.questions.map((q) => [q.label, q.link])).toEqual([['Jam or cover?', { to: 'after', ids: ['mtgJ'], when: 'before', days: 2 }]]);
+  await expect(page.locator('#qs_poll')).toHaveCount(0);
+  await expect(page.locator('#qs_m_mtgJ')).toContainText('Jam or cover?');
+
+  // Back to the whole poll from the meeting's copy: the template goes, one question for the poll stays.
+  await edit(page.locator('#qs_m_mtgJ .qrw', { hasText: 'Jam or cover?' }));
+  await expect(page.locator('#qeForm .qe-tplb')).toContainText('Optionen → Fragen');
+  await appliesTo('poll');
+  await page.locator('#qeForm .primary').click();
+  await expect.poll(async () => (await get()).poll.meetQuestions.length).toBe(0);
+  g = await get();
+  expect(g.instance.questions.map((q) => [q.label, q.link, q.who.mode, !!q.mtpl])).toEqual([['Jam or cover?', { to: 'poll' }, 'all', false]]);
+  await expect(page.locator('#qs_poll')).toContainText('Jam or cover?');
+  expect(errs).toEqual([]);
   await owner.close();
 });

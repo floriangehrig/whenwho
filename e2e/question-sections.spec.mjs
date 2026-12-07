@@ -26,7 +26,7 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await page.goto(`/?p=${id}&tab=questions`);
   const list = page.locator('#questions .qlist');
   await expect(list.locator('[data-qsec]')).toHaveCount(2); // General, Dinner
-  await expect(list.locator('[data-qsec="poll"]')).toContainText('The big picture');
+  await expect(list.locator('[data-qsec="poll"]')).toContainText('Whole poll');
   const dinner = list.locator('#qs_m_mtgA');
   await expect(dinner).toContainText('Dinner');
   await expect(dinner.locator('.qrw')).toHaveCount(2); // Starter and the after-meeting question

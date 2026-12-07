@@ -59,7 +59,7 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   open ones as rows (`qAfterRows` → `qAfterOpenRows`: "Before / After the meeting", Rate / Answer while open; a tap opens it in Questions), ones that open
   later greyed with "Opens {when}" (left out when Not open yet is Hidden, for people answering); rating results show the average per meeting.
   Questions and questionnaires have an optional `icon` (one emoji, `emojiIcon`; picker `qIconDd` with defaults `Q_ICONS`). The Answers tab is called **Availability** (key `answers`).
-  **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **The big picture** (whole poll, or the linked meeting is gone), **Round check-in** (series' every-round copies),
+  **Sections in the Questions tab** (`renderQuestionsTab`, `qSections`; no grouping choice): **Whole poll** (DE *Ganze Umfrage*; whole poll, or the linked meeting is gone), **Every round** (series' every-round copies),
   one section per meeting by date (also before / after questions about it, and to-do lists linked to it; key `m_<id>`), then the ones about several meetings (`many`, `manySec`): **After each meeting** when all are after-meeting
   questions, else **Across meetings**; its summary says All meetings or how many.
   `qLinkKey(link)` decides, with the questionnaire's link via `qLinkOf`; before / after *every* meeting counts as the one confirmed meeting when there is
@@ -79,8 +79,8 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   Unassigned / You / each person, then Other questions; a row jumps to the item in its list) and filter chips (`Q_FLT` on questions, `TK_FLT` on items
   By person): To answer (To do) · Mine · Unassigned · Done, shown only when they match something or are on. Saved in localStorage `qgrp:<poll>` =
   `{ g: 'person' | '', f }`; ignored in polls without to-do lists. Test: `e2e/question-groupby.spec.mjs`.
-  **Clusters and names** (mockup option A, 2026-12-02): **The big picture** (key `poll`, one-time questions;
-  sub "Once, for the whole poll" in a series), **Round check-in** (key `round`: a series' every-round copies, `tpl`; sub = round label · "fresh every
+  **Clusters and names** (mockup option A, 2026-12-02; renamed 2026-12-07): **Whole poll** (key `poll`, one-time questions;
+  sub = round label · "This round" in a series), **Every round** (key `round`: a series' every-round copies, `tpl`; sub = round label · "fresh every
   round"), then a **Meet-ups** label (`.qs-gh`) above the meeting sections. A meeting section with before / after questions groups its rows by when they
   open (`Q_TIMS`, `qTim(q)`): **Right away** (linked to the meeting), **Warm-up** (before it), **Afterglow** (after it), each with a heading (`qTimHead`:
   chip + "2 days before" when all open alike); folded, it shows the chips with counts (`qTimChips`, grey when nothing in it is open yet).
@@ -104,12 +104,22 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   location, description, auto-create and Apply) and Plan new → Details
   (`#dm_qs`, `P.dmeta.qs`, pre-filled from the poll). `saveDrafts` checks the 30-per-round limit first, then adds one question per template
   for each new meeting, or one linked to all of them with **One question for all** (`dm.qOne`) (`mqtQuestions`).
-  **Apply to all meetings** (0039 `polls.meet_apply`, `meetApply`, switch in `meetDefRows`): the Worker (`applyMeetDefaults`, stored by
-  `storeMeetDefaults` / `syncMeetDefaults` for open rounds) gives every meeting the defaults: empty location / description or the old default →
-  the new one; one copy per meeting per template (`mtpl` = template id, `mh` = `mqSig` of the template copied; within 30 per round).
-  Unedited copies (signature = `mh`) follow template changes (option ids kept by label); copies of removed templates / deleted meetings go unless
-  edited or answered. Runs on settings changes (`updatePoll`), `resyncAutoMeetings`, `insertInstance` and `updateInstance` meeting saves.
-  Then the planner starts without the templates (`dmQs`) so they aren't added twice.
+  **Templates are the one home of meeting questions** (2026-12-07): they always apply, with or without **Apply to all meetings**
+  (0039 `polls.meet_apply`, switch in `meetDefRows`, now only for location / description: empty or the old default → the new one).
+  The Worker (`applyMeetDefaults`, stored by `storeMeetDefaults` / `syncMeetDefaults`) gives every fitting meeting one copy per template
+  (`mtpl` = template id, `mh` = `mqSig` of the version copied; within 30 per round); the planner adds none itself (`dmQs` is empty).
+  Runs on settings changes (`updatePoll`), `resyncAutoMeetings`, `insertInstance`, `updateInstance` meeting saves and `GET` of an open round
+  (`qOnly`, so older rounds catch up). Rules:
+  - **Which meetings a change reaches** (`meetScope` sent with `meetQuestions`; radios `mscBox`: in Settings `s_msc`, shown once a template differs
+    (`sMscShow`), and in the editor `qe_msc`): `new` = planned copies keep their version (lose `mh` = frozen; the templates' server-only `skip` gets the
+    last 3 rounds' meeting ids so they get no copy either), `upcoming` (default) = copies of meetings from today on in open rounds, past ones freeze,
+    `all` = every round (last 60), past meetings too. `changedTpls` finds the templates that differ (`tplKey`, ignoring `skip`).
+  - Past meetings (`meetPast`) never get new copies, except with `all` for a changed template.
+  - Frozen copies (no `mh`) stay as they are until their template changes again in scope. Copies of removed templates / deleted meetings / meetings that
+    no longer fit go unless answered (`answeredQids`); an answered copy whose template changed type freezes instead.
+  - A copy deleted by hand (`updateInstance` → `skipDeletedCopies`) adds its meeting to the template's `skip` (max 300) so it doesn't come back.
+    `skip` never leaves the Worker (`publicPoll` drops it).
+  - A loose question about one meeting with a template's type and label (trimmed, any case) is adopted as its copy (old planner copies).
   **When a template opens and for which meetings**: `open` = `'before'` | `'after'` (none = right away, when the meeting is made) with `days` 0–30,
   `meets` = meeting titles (none = every meeting; titles so the same meetings get it in every round; a meeting without a title goes by the poll's).
   Edited in the row (`mqtWhen`: Opens Right away · Before · After + days, `data-mqtopn` / `data-mqtdays`; Applies to All · Pick meetings + title chips,
@@ -117,6 +127,13 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   `mqtQuestions` (page): an after-meeting link `{ to: 'after', ids: [meeting], when?, days? }` or `{ to: 'meetings', ids }`; `tplFits` / `mqtFits` skip
   meetings that don't match. `applyMeetDefaults` moves an unedited copy's link when the timing changes and drops unanswered copies of meetings that no longer
   match. Test: `test/meeting-templates.test.js`.
+  **Moving questions** (editor **Applies to** / *Gilt für*, `qEditor` link menu; `P.qedit.scope` = `link` | `round` | `meet`): **Whole poll** (sub This
+  round / Once), **Every round** (series, managers), **Every meeting** (managers; shows `qeTplBox` = Opens + Meetings via `mqtWhen('qe', e.tp)`,
+  `MQT.qe`) and **Only these meetings · This round only** (meeting checkboxes). The scope radios show for Every meeting and when editing a template's copy
+  (`qeScopeBox`). Saving a move (`qeMoves` → `qeMove`) changes the lists: into Every meeting = a template (an existing one keeps its id; the round template
+  it came from goes; the original question goes, or closes if answered); out of it = the template goes and the edited copy becomes one question (link
+  poll, who Everyone); into Every round = `qToRoundList`. Editing a copy of a template edits the template (no ⋯ Ask in every round on copies,
+  `qRepMenu`). Test: `e2e/meeting-templates.spec.mjs` (moving a question).
   **Questions in every round** (series): a question with `repeat !== false` is copied into the next round (`insertInstance`; editor switch
   `qe_rep` “Ask again in the next round”, off for new questions asked in a meeting (`data-mqnew`); ⋯ Ask in every round / Only this round; no tag on the rows). 0035 `polls.round_questions` = up to 10 templates
   with stable ids (`roundQuestionTpls`, sent as `roundQuestions`, editors of a series; presets too), edited in Settings → Questions (below the meeting

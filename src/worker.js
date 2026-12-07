@@ -75,7 +75,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-fhAQZwywTf73lYMXJtvALSSUXjRA8PCPK+UaA/YK/Pk=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-U2Yd3PqtQrjbHenXiKKQ86yZMnR7Frpub2wIfxjA4Fk=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -553,7 +553,7 @@ async function insertInstance(env, poll, seq, fields, notified) {
     if (add.length) fields = { ...fields, questions: JSON.stringify([...items, ...add]) };
   }
   if (poll.auto_meetings) fields = { ...fields, meetings: JSON.stringify(syncAutoMeetings(poll, { ...fields, meetings: '[]' })) };
-  if (poll.meet_apply) { const r = applyMeetDefaults(poll, null, { meetings: fields.meetings || '[]', questions: fields.questions || null }); if (r.meetings) fields = { ...fields, meetings: r.meetings }; if (r.questions) fields = { ...fields, questions: r.questions }; }
+  { const r = applyMeetDefaults(poll, null, { meetings: fields.meetings || '[]', questions: fields.questions || null }); if (r.meetings) fields = { ...fields, meetings: r.meetings }; if (r.questions) fields = { ...fields, questions: r.questions }; }
   const inst = { id: randomId(10), poll_id: poll.id, seq, status: 'open', note: '', meetings: '[]', opened_notified: notified ? 1 : 0, reminded: 0, created_at: now(), ...fields };
   const cols = Object.keys(inst);
   const r = await env.DB.prepare(`INSERT OR IGNORE INTO instances (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => inst[c])).run();
@@ -650,7 +650,7 @@ function publicPoll(poll, admin, edit = admin) {
     icon: poll.icon || '', image: poll.image ? poll.image_at || '1' : '', // image: version for /image?v=
   };
   if (admin) Object.assign(p, { notifyOpen: !!poll.notify_open, remindDays: poll.remind_days, remindQuestions: !!poll.remind_questions });
-  if (edit) Object.assign(p, { meetLocation: poll.meet_location || '', meetNote: poll.meet_note || '', meetQuestions: jsonList(poll.meet_questions), autoMeetings: !!poll.auto_meetings, meetApply: !!poll.meet_apply, ...(poll.kind === 'series' ? { roundQuestions: jsonList(poll.round_questions) } : {}) }); // planner defaults for new meetings; series: questions for every round
+  if (edit) Object.assign(p, { meetLocation: poll.meet_location || '', meetNote: poll.meet_note || '', meetQuestions: jsonList(poll.meet_questions).map(({ skip, ...x }) => x), autoMeetings: !!poll.auto_meetings, meetApply: !!poll.meet_apply, ...(poll.kind === 'series' ? { roundQuestions: jsonList(poll.round_questions) } : {}) }); // planner defaults for new meetings; series: questions for every round
   return p;
 }
 function publicInstance(inst, extra = {}) {
@@ -1545,7 +1545,7 @@ function roundQuestionCopies(tpls, items) {
 // Timing: open = 'before' | 'after' (X days before the meeting starts / after it ends; none = right away, when the meeting is made),
 // days 0–30; meets = meeting titles it applies to (none = every meeting; titles, so the same meetings get it in every round).
 // To-do lists are always right away (they can't be before / after-meeting questions).
-const MAX_MEET_QS = 8, MAX_TPL_MEETS = 20;
+const MAX_MEET_QS = 8, MAX_TPL_MEETS = 20, MAX_TPL_SKIP = 300;
 function meetQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1571,19 +1571,33 @@ const tplFits = (tp, m, pollTitle) => !(tp.meets && tp.meets.length) || tp.meets
 // The link a template's copy for meeting ids gets: an after / before-meeting link, or the meetings.
 const tplLink = (tp, ids) => tp.open ? afterLink({ when: tp.open === 'before' ? 'before' : undefined, days: tp.days || 0 }, ids) : { to: 'meetings', ids };
 const linkIds = (l) => (l && (l.to === 'meetings' || l.to === 'after') && l.ids) || [];
-// polls.meet_apply: the meeting defaults go to every meeting of the open rounds (auto-made and existing ones too) and follow changes.
-// Location / description: meetings still showing the old default (or nothing) get the new one; hand-set ones stay.
-// Questions: each meeting gets a copy of each template (mtpl = template id, mh = signature of the template it was copied from),
-// while the round has room. A copy nobody edited (its signature still matches mh) follows the template; option ids are kept by label
-// so answers survive. An edited copy keeps mtpl (so its meeting gets no second one) but loses mh: it stops following.
-// Copies of removed templates go unless edited or answered.
+// Meeting defaults. Location / description (only with polls.meet_apply): meetings still showing the old default (or nothing) get
+// the new one; hand-set ones stay. Questions (always): the templates in Settings → Questions are the one source. Each meeting
+// they fit gets a copy (mtpl = template id, mh = signature of the template version it shows). Copies follow their template;
+// a frozen copy (no mh) keeps its version. Which copies a template change reaches is the organiser's pick (opts.scope, sent as
+// meetScope when the templates change; opts.changed = the template ids that changed, were added or removed):
+//   'new': none (all existing copies freeze, planned meetings don't get new ones: the template's skip list),
+//   'upcoming' (default): meetings from today on; past ones freeze, 'all': past meetings too (all rounds).
+// Answers stay: options keep their ids by label; an answered copy whose type would change freezes instead; copies of removed
+// templates or meetings that no longer fit go unless answered. Past meetings never get new copies unless the scope is 'all'.
+// A loose question (no mtpl) about one meeting with a template's type and label is taken in as that template's copy.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
   (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '')), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
-function applyMeetDefaults(poll, old, inst, answered = new Set()) {
+const meetPast = (m, day) => !m.repeat && String(m.endDate || m.date || '') < day;
+const tplKey = (x) => { const { skip, ...r } = x || {}; return JSON.stringify(r); };
+// Template ids that differ between two template lists (changed, added or removed).
+function changedTpls(oldList, newList) {
+  const o = new Map(jsonList(oldList).filter((x) => x && x.id).map((x) => [x.id, tplKey(x)])), n = jsonList(newList).filter((x) => x && x.id), out = new Set();
+  for (const x of n) if (o.get(x.id) !== tplKey(x)) out.add(x.id);
+  for (const id of o.keys()) if (!n.some((x) => x.id === id)) out.add(id);
+  return out;
+}
+function applyMeetDefaults(poll, old, inst, answered = new Set(), opts = {}) {
   const meetings = jsonList(inst.meetings), items = itemsOf(inst), tpls = jsonList(poll.meet_questions).filter((x) => x && x.id);
+  const scope = opts.scope || 'upcoming', changed = opts.changed || new Set(), day = opts.today || today();
   const oLoc = (old || poll).meet_location || '', oNote = (old || poll).meet_note || '', loc = poll.meet_location || '', note = poll.meet_note || '';
   let mChanged = false;
-  const ms = meetings.map((m) => {
+  const ms = !poll.meet_apply || opts.qOnly ? meetings : meetings.map((m) => {
     if (m.cancelled) return m;
     const u = { ...m };
     if (!m.location || m.location === oLoc) u.location = loc;
@@ -1591,35 +1605,62 @@ function applyMeetDefaults(poll, old, inst, answered = new Set()) {
     if (u.location !== m.location || u.note !== m.note) mChanged = true;
     return u;
   });
-  const byTpl = new Map(tpls.map((x) => [x.id, x])), live = new Set(ms.filter((m) => !m.cancelled).map((m) => m.id)), t = now(), out = [];
+  const byTpl = new Map(tpls.map((x) => [x.id, x])), byId = new Map(ms.map((m) => [m.id, m])), live = new Set(ms.filter((m) => !m.cancelled).map((m) => m.id)), t = now(), out = [];
+  const inScope = (m) => scope === 'all' || (scope === 'upcoming' && !!m && !meetPast(m, day));
   let qChanged = false;
-  for (const q of items) {
+  // Loose questions about one meeting that match a template: they become its copy for that meeting.
+  const had = new Set(items.filter((q) => q.mtpl).flatMap((q) => linkIds(q.link).map((id) => id + ':' + q.mtpl)));
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const src = items.map((q) => {
+    if (q.type === 'group' || q.mtpl || q.tpl || !q.link || q.link.to !== 'meetings' || (q.link.ids || []).length !== 1) return q;
+    const m = byId.get(q.link.ids[0]), tp = m && tpls.find((x) => x.type === q.type && norm(x.label) === norm(q.label) && tplFits(x, m, poll.title) && !had.has(m.id + ':' + x.id));
+    if (!tp) return q;
+    had.add(m.id + ':' + tp.id); qChanged = true;
+    return { ...q, mtpl: tp.id, ...(mqSig(q) === mqSig(tp) ? { mh: mqSig(tp) } : {}) };
+  });
+  const freeze = (q) => { if (q.mh) { qChanged = true; const { mh, ...r } = q; return r; } return q; };
+  for (const q of src) {
     if (q.type === 'group' || !q.mtpl) { out.push(q); continue; }
-    const tp = byTpl.get(q.mtpl), clean = q.mh && mqSig(q) === q.mh;
-    const ids = linkIds(q.link), gone = !ids.some((id) => live.has(id)); // its meeting was deleted
-    if (gone) { qChanged = true; if (answered.has(q.id) || !clean) { const { mtpl, mh, ...r } = q; out.push(r); } continue; }
-    if (!clean) { if (q.mh) { qChanged = true; const { mh, ...r } = q; out.push(r); } else out.push(q); continue; } // edited by hand: stays (no mh = stopped following)
-    const fits = tp && ms.some((m) => ids.includes(m.id) && tplFits(tp, m, poll.title));
+    const tp = byTpl.get(q.mtpl), ids = linkIds(q.link), m = byId.get(ids[0]);
+    if (!ids.some((id) => live.has(id))) { qChanged = true; if (answered.has(q.id) || !q.mh) { const { mtpl, mh, ...r } = q; out.push(r); } continue; } // its meeting was deleted
+    if (changed.has(q.mtpl)) {
+      if (!inScope(m)) { out.push(freeze(q)); continue; } // this change doesn't reach it: keeps its version
+    } else if (!q.mh) { out.push(q); continue; } // frozen: stays as it is
+    const fits = tp && ms.some((x) => ids.includes(x.id) && tplFits(tp, x, poll.title));
     if (!fits) { qChanged = true; if (answered.has(q.id)) { const { mh, ...r } = q; out.push(r); } continue; } // template removed or no longer for this meeting: unanswered copies go
     const sig = mqSig(tp), link = tplLink(tp, ids);
     if (sig === q.mh && JSON.stringify(link) === JSON.stringify(q.link)) { out.push(q); continue; }
+    if (answered.has(q.id) && tp.type !== q.type) { out.push(freeze(q)); continue; } // answers of another type: keep them as they are
     const byLabel = new Map((q.options || []).map((o) => [o.label, o.id]));
-    const { id: _i, open: _o, days: _d, meets: _m, ...tb } = tp;
+    const { id: _i, open: _o, days: _d, meets: _m, skip: _s, ...tb } = tp;
     out.push({ id: q.id, ...tb, mtpl: tp.id, mh: sig, link, who: q.who, at: q.at, ...(q.grp ? { grp: q.grp } : {}), ...(q.closed ? { closed: true } : {}),
-      ...(tp.options ? { options: tp.options.map((o) => ({ id: byLabel.get(o.label) || randomId(8), ...tplOpt(o) })) } : {}) });
+      ...(tp.options ? { options: [...tp.options.map((o) => ({ id: byLabel.get(o.label) || randomId(8), ...tplOpt(o) })),
+        ...(tp.add ? (q.options || []).filter((o) => !tp.options.some((x) => x.label === o.label)) : [])] } : {}) }); // options people added stay
     qChanged = true;
   }
   let room = MAX_QUESTIONS - out.filter((x) => x.type !== 'group').length;
   const have = new Set(out.filter((q) => q.mtpl).flatMap((q) => linkIds(q.link).map((id) => id + ':' + q.mtpl)));
   const order = ms.filter((m) => !m.cancelled).sort((a, b) => (a.date + (a.start ?? 0)).localeCompare(b.date + (b.start ?? 0)));
   for (const m of order) for (const tp of tpls) {
-    if (room <= 0 || have.has(m.id + ':' + tp.id) || !tplFits(tp, m, poll.title)) continue;
+    if (room <= 0 || have.has(m.id + ':' + tp.id) || !tplFits(tp, m, poll.title) || (tp.skip || []).includes(m.id)) continue;
+    if (meetPast(m, day) && !(scope === 'all' && changed.has(tp.id))) continue; // past meetings get no new questions
     room--; qChanged = true; have.add(m.id + ':' + tp.id);
-    const { id: _i, open: _o, days: _d, meets: _m, ...tb } = tp;
+    const { id: _i, open: _o, days: _d, meets: _m, skip: _s, ...tb } = tp;
     out.push({ ...tb, id: randomId(8), mtpl: tp.id, mh: mqSig(tp), link: tplLink(tp, [m.id]), who: { mode: tp.place || m.proposed ? 'all' : 'meeting' }, at: t,
       ...(tp.options ? { options: tp.options.map((o) => ({ id: randomId(8), ...tplOpt(o) })) } : {}) });
   }
   return { meetings: mChanged ? JSON.stringify(ms) : null, questions: qChanged ? JSON.stringify(out) : null };
+}
+// A meeting template's copy deleted by hand: that meeting skips the template from now on (or the sync would bring it back).
+async function skipDeletedCopies(env, poll, before, after) {
+  const now = new Set(after.map((q) => q.id)), gone = before.filter((q) => q.mtpl && !now.has(q.id));
+  if (!gone.length) return;
+  const l = jsonList(poll.meet_questions);
+  let hit = false;
+  for (const x of l) { const ids = gone.filter((q) => q.mtpl === x.id).flatMap((q) => linkIds(q.link)); if (ids.length) { x.skip = [...new Set([...(x.skip || []), ...ids])].slice(-MAX_TPL_SKIP); hit = true; } }
+  if (!hit) return;
+  poll.meet_questions = JSON.stringify(l);
+  await env.DB.prepare('UPDATE polls SET meet_questions = ? WHERE id = ?').bind(poll.meet_questions, poll.id).run();
 }
 // Question ids someone answered in round iid (form answers).
 async function answeredQids(env, iid) {
@@ -1629,9 +1670,9 @@ async function answeredQids(env, iid) {
   return out;
 }
 // Apply the meeting defaults to round inst (loaded row) and store what changed. Returns true when it wrote.
-async function storeMeetDefaults(env, poll, old, inst) {
-  if (!poll.meet_apply) return false;
-  const r = applyMeetDefaults(poll, old, inst, await answeredQids(env, inst.id));
+async function storeMeetDefaults(env, poll, old, inst, opts = {}) {
+  if (!poll.meet_apply && !jsonList(poll.meet_questions).length && !inst.questions?.includes('"mtpl"')) return false;
+  const r = applyMeetDefaults(poll, old, inst, await answeredQids(env, inst.id), opts);
   if (!r.meetings && !r.questions) return false;
   const u = {};
   if (r.meetings) u.meetings = r.meetings;
@@ -1641,11 +1682,12 @@ async function storeMeetDefaults(env, poll, old, inst) {
     .bind(...cols.map((c) => u[c]), inst.id, inst.meetings, inst.questions).run();
   return true;
 }
-// The poll's open rounds (the last 3, like resyncAutoMeetings) get the meeting defaults.
-async function syncMeetDefaults(env, poll, old) {
-  if (!poll.meet_apply) return;
-  const { results } = await env.DB.prepare('SELECT * FROM instances WHERE poll_id = ? ORDER BY seq DESC LIMIT 3').bind(poll.id).all();
-  for (const inst of results || []) if (effStatus(inst) === 'open') await storeMeetDefaults(env, poll, old, inst);
+// The poll's open rounds (the last 3, like resyncAutoMeetings) get the meeting defaults; a template change for all meetings
+// (scope 'all') reaches every round, past ones too (the last 60).
+async function syncMeetDefaults(env, poll, old, opts = {}) {
+  const every = opts.scope === 'all' && opts.changed && opts.changed.size;
+  const { results } = await env.DB.prepare(`SELECT * FROM instances WHERE poll_id = ? ORDER BY seq DESC LIMIT ${every ? 60 : 3}`).bind(poll.id).all();
+  for (const inst of results || []) if (every || effStatus(inst) === 'open') await storeMeetDefaults(env, poll, old, inst, opts);
 }
 function presetData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new HttpError(400, 'Invalid preset');
@@ -2970,6 +3012,9 @@ async function getPoll(request, env, ctx, url, id) {
   let sel = url.searchParams.get('i') ? all.find((i) => i.id === url.searchParams.get('i')) : null;
   if (sel && !admin && effStatus(sel) !== 'open' && poll.hide_results) sel = null;
   if (!sel) sel = open.length ? open[open.length - 1] : all[all.length - 1];
+  // The shown round follows the meeting question templates (catches rounds from before templates always applied).
+  if (effStatus(sel) === 'open' && (poll.meet_questions || sel.questions?.includes('"mtpl"')) && applyMeetDefaults(poll, null, sel, new Set(), { qOnly: true }).questions
+    && await storeMeetDefaults(env, poll, poll, sel, { qOnly: true })) { const f = await loadInstance(env, id, sel.id); all[all.indexOf(sel)] = f; sel = f; }
   let counts = {};
   if (admin) {
     const { results } = await env.DB.prepare('SELECT instance_id, COUNT(*) AS n FROM responses WHERE poll_id = ? GROUP BY instance_id').bind(id).all();
@@ -3086,6 +3131,19 @@ async function updatePoll(request, env, id) {
   await requireAdmin(request, env, poll, 'manage');
   const b = await body(request);
   const p = readPollSettings(b, poll);
+  // Meeting question templates: which meetings a change reaches (meetScope), and the meetings a 'new'-only change skips.
+  const scope = ['new', 'upcoming', 'all'].includes(b.meetScope) ? b.meetScope : 'upcoming';
+  const changed = p.meet_questions !== undefined ? changedTpls(poll.meet_questions, p.meet_questions) : new Set();
+  if (changed.size) {
+    const oldT = new Map(jsonList(poll.meet_questions).map((x) => [x.id, x]));
+    const ids = scope !== 'new' ? [] : (await env.DB.prepare('SELECT meetings FROM instances WHERE poll_id = ? ORDER BY seq DESC LIMIT 3').bind(id).all())
+      .results.flatMap((r) => jsonList(r.meetings).map((m) => m.id)).filter(Boolean).slice(0, MAX_TPL_SKIP);
+    const l = jsonList(p.meet_questions).map((x) => {
+      const skip = changed.has(x.id) ? ids : ((oldT.get(x.id) || {}).skip || []);
+      return skip.length ? { ...x, skip } : x;
+    });
+    p.meet_questions = l.length ? JSON.stringify(l) : null;
+  }
   if (b.password !== undefined) p.password_hash = b.password ? await sha256(id + ':pw:' + str(b.password, 100, 'Password')) : null;
   if (request.headers.get('x-lang')) p.lang = reqLang(request);
   p.updated_at = now();
@@ -3095,7 +3153,7 @@ async function updatePoll(request, env, id) {
   const np = { ...poll, ...p };
   const mOld = poll.meet_apply ? poll : { meet_location: '', meet_note: '' }; // just switched on: fill only meetings without their own
   if (np.auto_meetings && ['auto_meetings', 'hour_start', 'hour_end', 'day_pattern', 'answer_mode'].some((c) => p[c] !== undefined && p[c] !== poll[c])) await resyncAutoMeetings(env, np, mOld);
-  else if (np.meet_apply && ['meet_apply', 'meet_location', 'meet_note', 'meet_questions'].some((c) => p[c] !== undefined && p[c] !== poll[c])) await syncMeetDefaults(env, np, mOld);
+  if (changed.size || (np.meet_apply && ['meet_apply', 'meet_location', 'meet_note'].some((c) => p[c] !== undefined && p[c] !== poll[c]))) await syncMeetDefaults(env, np, mOld, { scope, changed });
   return json({ ok: true });
 }
 // Auto meetings follow the poll's times in its open rounds (closed ones keep theirs).
@@ -3105,7 +3163,7 @@ async function resyncAutoMeetings(env, poll, old = poll) {
     if (effStatus(inst) !== 'open') continue;
     const m = JSON.stringify(syncAutoMeetings(poll, inst));
     if (m !== inst.meetings) await env.DB.prepare('UPDATE instances SET meetings = ? WHERE id = ? AND meetings = ?').bind(m, inst.id, inst.meetings).run();
-    if (poll.meet_apply) await storeMeetDefaults(env, poll, old, { ...inst, meetings: m });
+    await storeMeetDefaults(env, poll, old, { ...inst, meetings: m });
   }
 }
 // Every-round questions that were just added to the list are asked in the current round too, if it's open (edits count from the next round).
@@ -3243,6 +3301,7 @@ async function updateInstance(request, env, ctx, id, iid) {
   }
   const cols = Object.keys(u);
   if (cols.length) await env.DB.prepare(`UPDATE instances SET ${cols.map((c) => c + ' = ?').join(', ')} WHERE id = ?`).bind(...cols.map((c) => u[c]), iid).run();
+  if (u.questions !== undefined) await skipDeletedCopies(env, poll, itemsOf(inst), itemsOf({ questions: u.questions }));
   // Notifications: meetings set / proposed / changed / cancelled, questions added, the round closed or reopened.
   const actor = (userOf(request) || {}).id, evs = [];
   if (u.meetings) evs.push(...meetingEvents(JSON.parse(inst.meetings || '[]'), JSON.parse(u.meetings)));
@@ -3252,7 +3311,7 @@ async function updateInstance(request, env, ctx, id, iid) {
   }
   if (u.status && u.status !== effStatus(inst)) evs.push({ kind: u.status === 'closed' ? 'poll_closed' : 'poll_reopened' });
   for (const ev of evs) fireEvent(ctx, env, poll, { ...ev, iid, actor });
-  if (u.meetings && poll.meet_apply) await storeMeetDefaults(env, poll, poll, await loadInstance(env, id, iid)); // new meetings get the default questions
+  if (u.meetings) await storeMeetDefaults(env, poll, poll, await loadInstance(env, id, iid)); // new meetings get the default questions
   const fresh = await loadInstance(env, id, iid);
   return json({ ok: true, instance: await withAnswerTexts(env, poll, fresh, publicInstance(fresh)) });
 }

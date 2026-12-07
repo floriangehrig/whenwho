@@ -2743,6 +2743,15 @@
   .sdl{display:flex;flex-direction:column;gap:5px;min-width:0} .sdl .dpk{min-width:0} .sdl .dpk-btn{width:100%;min-width:0;overflow:hidden} .sdl .dpk-v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Questions for new meetings (Settings / New poll → Meetings, Plan new → Details) */
   .qe-rep{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px} .qe-rep>.qetog{flex:1 1 220px} .qe-tpl{display:inline-flex;align-items:center;gap:6px;font-size:14px} .qe-tpl>svg{width:16px;height:16px;color:var(--accent)}
+  /* Applies to: a short line under each choice; Every meeting's Opens / Meetings box; which meetings a template change reaches */
+  .qdd-ps{display:block;margin-top:2px;font-size:12px;font-weight:400;line-height:1.35;color:var(--muted);white-space:normal}
+  .qe-tplb{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+  .qe-tpln{display:flex;align-items:flex-start;gap:6px} .qe-tpln>svg{width:14px;height:14px;flex:none;margin-top:2px;color:var(--accent)}
+  .msc{display:flex;flex-direction:column;gap:var(--s2)} .msc[hidden]{display:none} .msc-h{font-size:13px;font-weight:600;color:var(--muted)}
+  .msc-o{display:flex;align-items:flex-start;gap:10px;margin:0;font-weight:400;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);cursor:pointer}
+  .msc-o:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card))}
+  .msc-o input{margin-top:3px;flex:none} .msc-t{display:flex;flex-direction:column;gap:2px;min-width:0} .msc-t b{font-size:14px;font-weight:600} .msc-t small{font-size:12.5px;font-weight:400;line-height:1.35;color:var(--muted)}
+  .mdef-q>.msc{margin-top:var(--s3)}
   .qtoks{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px} .qtoks>.tip{position:static}
   .qtok{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 9px;border:1px dashed var(--line);border-radius:999px;background:var(--card);color:var(--ink-2,inherit);font-size:12.5px;cursor:pointer}
   .qtok>svg{width:12px;height:12px} .qtok:hover{border-color:var(--accent);color:var(--accent)} .qtok-prev{font-style:italic}
@@ -9254,6 +9263,7 @@ function qBody(q,fill,px='',live=false){
 // One question card (meeting-card build): type tile | title, chips, organiser actions; body.
 function qRepMenu(q){ if(P.data.poll.kind!=='series'||P.data.draft) return '';
   if(q.tpl) return canManage()?`<button type="button" data-sroundgo>${ICON.repeat}<span class="grow">${t('Edit for all rounds')}</span></button>`:'';
+  if(q.mtpl) return ''; // a meeting template's copy: moved with Applies to in the editor
   return `<button type="button" data-qrep="${q.id}">${ICON.repeat}<span class="grow">${q.repeat===false?t('Ask in every round'):t('Only this round')}</span></button>${canManage()?`<button type="button" data-qtoround="${q.id}">${ICON.plus}<span class="grow">${t('Add to every-round list')}</span></button>`:''}`; }
 // Copy q into the poll's every-round list (Settings → Questions) and mark this round's q as that list's copy.
 async function qToRoundList(q){ const p=P.data.poll, cur=mqtClone(p.roundQuestions,true,10);
@@ -9432,8 +9442,8 @@ function qSections(qs){
   const ms=[...inst().meetings].sort((a,b)=>at(a).localeCompare(at(b))||(a.start||0)-(b.start||0));
   const solo=qs.filter(q=>!qInGrp(q)&&!qTkOwn(q)), gs=qGroups();
   return [['poll'],['round'],...ms.map(m=>['m_'+m.id,m]),['many']].map(([key,m])=>({key,qs:solo.filter(q=>qSecKey(q)===key),gs:key==='round'?[]:gs.filter(g=>qLinkKey(g.link)===key),
-    icon:m?'cal':key==='poll'?'ask':'repeat', title:m?esc(meetTitle(m)):key==='poll'?t('The big picture'):key==='round'?t('Round check-in'):'',
-    when:m?esc((m.repeat?repeatText(m).split(' · ')[0]:meetWhen(m))+(m.proposed?' · '+t('Proposed'):'')):key==='round'?esc(instLabel(inst()))+' · '+t('fresh every round'):key==='poll'&&P.data.poll.kind==='series'?t('Once, for the whole poll'):''})).filter(x=>x.qs.length||x.gs.length).map(x=>x.key==='many'?{...x,...manySec([...x.qs,...x.gs])}:x);
+    icon:m?'cal':key==='poll'?'ask':'repeat', title:m?esc(meetTitle(m)):key==='poll'?t('Whole poll'):key==='round'?t('Every round'):'',
+    when:m?esc((m.repeat?repeatText(m).split(' · ')[0]:meetWhen(m))+(m.proposed?' · '+t('Proposed'):'')):key==='round'?esc(instLabel(inst()))+' · '+t('fresh every round'):key==='poll'&&P.data.poll.kind==='series'?esc(instLabel(inst()))+' · '+t('This round'):''})).filter(x=>x.qs.length||x.gs.length).map(x=>x.key==='many'?{...x,...manySec([...x.qs,...x.gs])}:x);
 }
 // ---- When a meeting question opens: right away (linked to the meeting), Warm-up (before it), Afterglow (after it). docs/features/questions.md
 const Q_TIMS=['now','before','after'], qTim=q=>qBefore(q)?'before':qAfter(q)?'after':'now';
@@ -9848,11 +9858,23 @@ function qEditor(){
   const search=(k,n)=>n>6?`<input type="search" class="qdd-s" data-qsearch="${k}" placeholder="${t('Search')}" aria-label="${t('Search')}">`:'';
   const reps=ms.filter(m=>linked.has(m.id)&&m.repeat).length;
   const af=qAfter(e), lms=af?ms.filter(m=>!m.proposed):ms;
-  const linkDd=qDd('link',af?'clock':linked.size?'star':'cal',esc(af||linked.size?qLinkText({link:e.link}):t('Whole poll')),`${pickItem('data-qelink','poll',t('Whole poll'),!af&&!linked.size,ICON.cal)}${tk?'':pickItem('data-qelink','before',t('Before each meeting'),af&&qBefore(e),ICON.clock)+pickItem('data-qelink','after',t('After each meeting'),af&&!qBefore(e),ICON.clock)}<div class="menu-sep"></div>${af?`<div class="muted small qdd-e">${t('Pick meetings, or none for all of them.')}</div>`:''}${search('link',lms.length)}
-    ${lms.length?lms.map(m=>`<label data-qsi="${esc((meetTitle(m)+' '+meetWhen(m)).toLowerCase())}"><input type="checkbox" data-qelm="${m.id}"${linked.has(m.id)?' checked':''}>${ICON[m.proposed?'check':'star']}<span class="minw">${esc(meetTitle(m))} · ${esc(meetWhen(m))}${m.proposed?` <span class="tag">${t('Option')}</span>`:''}${m.repeat?` <span class="tag">${t('Repeats')}</span>`:''}</span></label>`).join(''):`<div class="muted small qdd-e">${t('No meetings yet')}</div>`}
-    ${af?`<div class="menu-sep"></div><div class="qetog qe-days">${ICON.clock}<label for="qe_days">${t('Opens')}</label><span class="mrow-n"><input type="number" id="qe_days" min="0" max="30" value="${esc(e.link.days||0)}" inputmode="numeric" aria-label="${t('Days')}"><span>${qBefore(e)?t('days before'):t('days after')}</span></span>${tip(qBefore(e)?t('Opens this many days before each meeting starts and closes when it starts. 0 = on the day of the meeting.'):t('Opens this many days after each meeting ends and stays open. 0 = right when it ends.'))}</div>
+  // Applies to: the whole poll (this round in a series), every round (round template), every meeting (meeting template in
+  // Settings → Questions, with Opens and Meetings here), or picked meetings of this round. Changing it moves the question (qeMove).
+  const ser=P.data.poll.kind==='series', tpo=qeTpo(e), canT=canManage()&&!P.data.draft&&ty!=='group'&&!(e.grp&&!e.own);
+  if(!e.scope) e.scope=tpo&&canT?'meet':ser&&e.tpl?'round':'link';
+  if(!e.tp) e.tp=tpo?{...(tpo.open?{open:tpo.open}:{}),...(tpo.days?{days:tpo.days}:{}),...(tpo.meets?{meets:[...tpo.meets]}:{})}:{};
+  e.tp.type=ty; MQT.qe=[e.tp];
+  const sc=e.scope, lk=sc==='link', sub=(l,x)=>`${l}<small class="qdd-ps">${x}</small>`;
+  const linkDd=qDd('link',sc==='round'?'repeat':sc==='meet'?'star':af?'clock':linked.size?'star':'cal',esc(sc==='round'?t('Every round'):sc==='meet'?t('Every meeting'):af||linked.size?qLinkText({link:e.link}):t('Whole poll')),
+    pickItem('data-qelink','poll',sub(t('Whole poll'),ser?t('This round'):t('Once')),lk&&!af&&!linked.size,ICON.cal)
+    +(ser&&canT?pickItem('data-qelink','round',sub(t('Every round'),t('Fresh in every round')),sc==='round',ICON.repeat):'')
+    +(canT?pickItem('data-qelink','meet',sub(t('Every meeting'),t('All or chosen meetings · opens right away, before or after')),sc==='meet',ICON.star):'')
+    +(af&&lk?pickItem('data-qelink','keep',esc(qLinkText({link:e.link})),true,ICON.clock):'')
+    +`<div class="menu-sep"></div><div class="muted small qdd-e">${af&&lk?t('Pick meetings, or none for all of them.'):t('Only these meetings')+(ser?' · '+t('This round only'):'')}</div>${search('link',lms.length)}
+    ${lms.length?lms.map(m=>`<label data-qsi="${esc((meetTitle(m)+' '+meetWhen(m)).toLowerCase())}"><input type="checkbox" data-qelm="${m.id}"${lk&&linked.has(m.id)?' checked':''}>${ICON[m.proposed?'check':'star']}<span class="minw">${esc(meetTitle(m))} · ${esc(meetWhen(m))}${m.proposed?` <span class="tag">${t('Option')}</span>`:''}${m.repeat?` <span class="tag">${t('Repeats')}</span>`:''}</span></label>`).join(''):`<div class="muted small qdd-e">${t('No meetings yet')}</div>`}
+    ${af&&lk?`<div class="menu-sep"></div><div class="qetog qe-days">${ICON.clock}<label for="qe_days">${t('Opens')}</label><span class="mrow-n"><input type="number" id="qe_days" min="0" max="30" value="${esc(e.link.days||0)}" inputmode="numeric" aria-label="${t('Days')}"><span>${qBefore(e)?t('days before'):t('days after')}</span></span>${tip(qBefore(e)?t('Opens this many days before each meeting starts and closes when it starts. 0 = on the day of the meeting.'):t('Opens this many days after each meeting ends and stays open. 0 = right when it ends.'))}</div>
     <div class="qetog">${ICON.clock}<label for="qe_last">${t('Only the latest meeting')}</label>${swc('qe_last',!!e.link.last,t('Only the latest meeting'))}</div>`
-      :reps&&!tk?`<div class="menu-sep"></div><div class="qetog">${ICON.repeat}<label for="qe_each">${t('Answer for each date')}</label>${swc('qe_each',!!e.link.each,t('Answer for each date'))}</div>`:''}`);
+      :reps&&!tk&&lk?`<div class="menu-sep"></div><div class="qetog">${ICON.repeat}<label for="qe_each">${t('Answer for each date')}</label>${swc('qe_each',!!e.link.each,t('Answer for each date'))}</div>`:''}`);
   const w=e.who.mode, parts=P.qparts||[], pk=new Set(e.who.pids||[]);
   const whoDd=qDd('who',w==='people'?'user':'users',esc(qWhoText({who:e.who})),`${pickItem('data-qewho','all',t('Everyone'),w==='all',ICON.users)}${pickItem('data-qewho','meeting',t('People in the linked meetings'),w==='meeting',ICON.star)}${pickItem('data-qewho','free',t('People free at the linked meetings'),w==='free',ICON.check)}${P.data.draft?'':pickItem('data-qewho','people',t('Pick people…'),w==='people',ICON.user)}
     ${w==='people'?`<div class="menu-sep"></div>${P.qparts?`${search('who',parts.length)}<div class="ddb"><button type="button" class="btn" data-qepall="1">${t('All')}</button><button type="button" class="btn" data-qepall="0">${t('None')}</button></div>${parts.map(p=>`<label data-qsi="${esc(p.name.toLowerCase())}"><input type="checkbox" data-qep="${p.id}"${pk.has(p.id)?' checked':''}><span class="minw">${esc(p.name)}</span></label>`).join('')||`<div class="muted small qdd-e">${t('No people yet')}</div>`}`:`<div class="muted small qdd-e">${t('Loading…')}</div>`}`:''}`);
@@ -9871,20 +9893,20 @@ function qEditor(){
   // To-dos: organisers can give items to people right here (saved with the list, qeAsgSave). Not on the New poll page (nobody there yet).
   const asg=tk&&canManage()&&!P.data.draft; if(asg&&!P.qparts&&!P.qpartsAsk){ P.qpartsAsk=1; qLoadParts(); }
   const series=P.data.poll.kind==='series', pv=series?qTokPrev(e.label,inst()):'';
-  const rep=!series?'':`<div class="qe-rep">${e.tpl?`<span class="qe-tpl">${ICON.repeat}<span>${t('Every round · from the round list')}</span></span>${canManage()?`<button type="button" class="btn sm ghost" data-sroundgo>${t('Edit for all rounds')}</button>`:''}`
+  const rep=!series||(e.scope==='meet'||e.scope==='round'&&!e.tpl)?'':`<div class="qe-rep">${e.tpl?`<span class="qe-tpl">${ICON.repeat}<span>${t('Every round · from the round list')}</span></span>${canManage()?`<button type="button" class="btn sm ghost" data-sroundgo>${t('Edit for all rounds')}</button>`:''}`
       :`${tog('qe_rep',e.repeat!==false,'repeat',t('Ask again in the next round')).replace('</label>','</label>'+(!qAfter(e)&&linked.size?tip(t('The next round asks it without this meeting, as a question for the whole poll.')):''))}`}<span class="qtoks">${qTokChips()}</span></div>
     <div class="muted small qtok-prev" data-qtokprev${pv?'':' hidden'}>${esc(pv)}</div>`;
   const help=`<input type="text" id="qe_help" maxlength="500" value="${esc(e.help||'')}" placeholder="${t('Note (optional)')}" aria-label="${t('Note (optional)')}">`;
   return `<${FT} class="meet qcard qedit${inM?' inm':''}" id="qeForm" data-qtokscope novalidate>${iconDd}<div class="mbody">
     <div class="qe-top">${typeDd}<input type="text" id="qe_label" class="qe-label" data-qtokmain maxlength="200" required value="${esc(e.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}"></div>
     ${inM?'':help}
-    ${inM?'':rep}${e.mtpl&&e.mh&&P.data.poll.meetApply?`<div class="muted small qe-mtpl">${ICON.repeat}<span>${t('From Settings → Questions. Changing it here stops it following those.')}</span></div>`:''}
+    ${inM?'':rep}
     ${tk?`<div class="qeopts tkopts">${opts.map((o,i)=>o.sec?`<div class="qeopt tksec">${ICON.chevd}<input type="text" data-qesec="${o.id}" id="qeo_${o.id}" maxlength="60" value="${esc(o.label)}" autocomplete="off" placeholder="${t('Section, e.g. Food')}" aria-label="${t('Section')}"><button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove section')}" aria-label="${t('Remove section')}">${ICON.x}</button></div>`:`<div class="qeopt tkr"><span class="qmark box"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}" aria-label="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}"><label class="tk-sl" title="${t('People needed (empty = any number)')}">${ICON.users}<input type="number" data-qeos="${o.id}" min="1" max="99" value="${esc(o.slots||'')}" inputmode="numeric" placeholder="∞" aria-label="${t('People needed')}"></label>${asg?qeAsgBtn(e,o):''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.x}</button></div>`).join('')}
       <div class="qeadds"><button type="button" class="btn sm ghost withic qeadd" data-qeoadd>${ICON.plus}<span>${t('To-do')}</span></button><button type="button" class="btn sm ghost withic qeadd" data-qeoadd="sec">${ICON.plus}<span>${t('Section')}</span></button></div></div>`:''}
     ${choice?`<div class="qeopts">${opts.map((o,i)=>`<div class="qeopt${e.place?' locbox':''}"><span class="qmark ${ty==='check'?'box':'dot'}"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${e.place?t('Place {n}',{n:i+1}):t('Option {n}',{n:i+1})}" aria-label="${t('Option {n}',{n:i+1})}">${e.place?`<div class="locsug" id="qeo_${o.id}_sug" role="listbox" hidden></div>`:''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
       <button type="button" class="btn sm ghost withic qeadd" data-qeoadd>${ICON.plus}<span>${t('Option')}</span></button></div>`:''}
     ${ty==='rating'?`<div class="qe-rate"><label>${ICON.star}<select id="qe_rmax" aria-label="${t('Highest rating')}">${[3,4,5,6,7,8,9,10].map(n=>`<option${(e.rating&&e.rating.max||5)===n?' selected':''}>${n}</option>`).join('')}</select></label><input type="text" id="qe_rlo" maxlength="40" value="${esc(e.rating&&e.rating.lo||'')}" placeholder="${t('Low label, e.g. Poor')}" aria-label="${t('Low label')}"><input type="text" id="qe_rhi" maxlength="40" value="${esc(e.rating&&e.rating.hi||'')}" placeholder="${t('High label, e.g. Great')}" aria-label="${t('High label')}"></div>`:''}
-    ${inM?`<details class="qe-more"${P.qemore?' open':''}><summary><span class="xtile">${ICON.gear}</span><span class="qrw-t"><span class="mtitle">${t('Settings')}</span><span class="qrw-s" id="qe_sum">${esc(qeSum())}</span></span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></summary><div class="qe-mb">${help}${rep}`:''}<div class="qe-pick">${grpDd?`<span class="qe-sub">${t('Questionnaire')}</span>${grpDd}`:''}${g?`<span class="qe-sub"></span>${tog('qe_own',!!e.own,'gear',t('Own settings'),t('Off: this question uses the questionnaire’s Applies to and Who can answer. On: set them for this question only.'))}`:''}${!g||e.own?`<span class="qe-sub">${t('Applies to')}</span>${linkDd}<span class="qe-sub">${t('Who can answer')}</span>${whoDd}`:''}</div>
+    ${inM?`<details class="qe-more"${P.qemore?' open':''}><summary><span class="xtile">${ICON.gear}</span><span class="qrw-t"><span class="mtitle">${t('Settings')}</span><span class="qrw-s" id="qe_sum">${esc(qeSum())}</span></span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></summary><div class="qe-mb">${help}${rep}`:''}<div class="qe-pick">${grpDd?`<span class="qe-sub">${t('Questionnaire')}</span>${grpDd}`:''}${g?`<span class="qe-sub"></span>${tog('qe_own',!!e.own,'gear',t('Own settings'),t('Off: this question uses the questionnaire’s Applies to and Who can answer. On: set them for this question only.'))}`:''}${!g||e.own?`<span class="qe-sub">${t('Applies to')}</span>${linkDd}${sc==='meet'?'':`<span class="qe-sub">${t('Who can answer')}</span>${whoDd}`}`:''}</div>${sc==='meet'?qeTplBox(e,tpo):''}${qeScopeBox(e,tpo)}
     <div class="qegrid">${choice?tog('qe_place',e.place,'pin',t('Places'),t('Options are places: suggestions search OpenStreetMap and get a map link. The top one can be set as the meeting’s place.')):''}${choice&&ty!=='select'?tog('qe_add',e.add,'plus',t('People can add options')):''}${tk?tog('qe_add',e.add!==false,'plus',t('People can add their own')):''}
       ${ty==='yesno'?tog('qe_cnt',!!e.count,'users',t('Ask how many'))+(e.count?`<input type="text" id="qe_cntl" class="qe-cntl" maxlength="60" value="${esc(e.count.label||'')}" placeholder="${t('e.g. How many guests?')}" aria-label="${t('Count label')}">`:''):''}
       ${tog('qe_req',e.req,'bell',t('Required'))}${tog('qe_priv',e.vis==='owner','lock',t('Only I see the answers'),t('For personal things like dietary or health needs. Others see neither the answers nor the counts.'))}</div>${inM?'</div></details>':''}
@@ -9938,8 +9960,49 @@ function qeRead(){ const e=P.qedit, v=id=>$(id)?$(id).value:undefined, c=id=>$(i
   if($('qe_rep')) e.repeat=c('qe_rep');
   if($('qe_own')) e.own=c('qe_own');
   e.req=c('qe_req'); e.vis=c('qe_priv')?'owner':'all';
+  { const r=document.querySelector('#qeForm input[name="qe_msc"]:checked'); if(r) e.msc=r.value; }
   return e; }
 // Editor: who an item goes to = the people picked here, else who has it now (from the answers).
+// ---- Moving a question with Applies to (docs/features/questions.md). Every meeting = a template in Settings → Questions: the
+// Worker gives each matching meeting its copy; editing a copy edits the template. e.msc = which meetings the change reaches.
+// After a pick in Applies to: the popup closes (the toggle of the old one may land after the redraw).
+function qeLinkDone(){ P.qdd=null; qeRerender(); setTimeout(()=>{ const d=document.querySelector('#qeForm .qdd[data-qdd="link"]'); if(d&&d.open){ d.open=false; P.qdd=null; } }); }
+const qeTpo=e=>!!e.mtpl&&(P.data.poll.meetQuestions||[]).find(x=>x.id===e.mtpl)||null;
+const qAnswerN=q=>((P.data.form||{}).rows||[]).filter(r=>!qEmpty((r.extra||{})[q.id])).length;
+function qeTplBox(e,tpo){ const o=!tpo&&!e.isNew&&qList().find(x=>x.id===e.id), n=o?qAnswerN(o):0;
+  return `<div class="qe-tplb" data-mqtpre="qe">${mqtWhen('qe',e.tp,0)}<div class="mqt-hint qe-tpln">${ICON.info}<span>${tpo?t('A template in Settings → Questions: saving changes it for the meetings you pick below.'):t('Becomes a template in Settings → Questions. Every matching meeting shows it, and changes there show here.')}</span></div></div>`
+    +(n?`<div class="notice warn small">${n===1?t('Already has 1 answer. It stays with this round’s copy, closed.'):t('Already has {n} answers. They stay with this round’s copy, closed.',{n})}</div>`:''); }
+const qeScopeBox=(e,tpo)=>e.scope==='meet'||tpo&&e.scope!=='meet'?mscBox('qe_msc',e.msc):'';
+// Which meetings a change to a meeting template reaches (sent as meetScope).
+function mscBox(name,cur='upcoming',hide=false){ const o=(v,l,x)=>`<label class="msc-o"><input type="radio" name="${name}" value="${v}"${v===cur?' checked':''}><span class="msc-t"><b>${l}</b><small>${x}</small></span></label>`;
+  return `<div class="msc" id="${name}_box" role="radiogroup"${hide?' hidden':''} aria-label="${t('Apply this change to')}"><div class="msc-h">${t('Apply this change to')}</div>${o('new',t('New meetings only'),t('Meetings already planned keep the old version.'))}${o('upcoming',t('Upcoming meetings'),t('From today on, in all open rounds.'))}${o('all',t('All meetings, past ones too'),t('Also past meetings and rounds.'))}<div class="mqt-hint">${t('Answers stay as long as an option keeps its name. A meeting whose question already has answers keeps it when the type changes.')}</div></div>`; }
+// Does saving this editor move the question (into or out of Every meeting / Every round)?
+const qeMoves=q=>q.scope==='meet'||!!qeTpo(q)||q.scope==='round'&&!q.tpl||!!q.tpl&&q.scope!=='round';
+async function qeMove(q,btn){ const p=P.data.poll, tpo=qeTpo(q), orig=!q.isNew&&qList().find(x=>x.id===q.id), scope=q.msc||'upcoming';
+  const plain=({scope:_s,tp:_t,msc:_m,mtpl:_a,mh:_b,inMeet:_i,isNew:_n,...x})=>x;
+  let list=qList(), meet=null, rounds=null, item=null;
+  if(q.scope==='meet'){
+    const [x]=mqtClone([plain(q)],false,1), tp=q.tp||{}; delete x.type; x.type=q.type;
+    if(q.type!=='signup'&&tp.open){ x.open=tp.open; if(tp.days) x.days=tp.days; } if(tp.meets&&tp.meets.length) x.meets=tp.meets;
+    const cur=mqtClone(p.meetQuestions,true);
+    if(!tpo&&cur.length>=MQT_MAX){ toast(t('Up to {n} questions for every meeting',{n:MQT_MAX})); return; }
+    meet=tpo?cur.map(y=>y.id===tpo.id?{...x,id:tpo.id}:y):[...cur,x];
+    if(q.tpl) rounds=mqtClone(p.roundQuestions,true,10).filter(y=>y.id!==q.tpl); // out of the every-round list
+    if(orig&&!tpo) list=qAnswerN(orig)?list.map(y=>y.id===orig.id?{...y,closed:true}:y):list.filter(y=>y.id!==orig.id); // its answers stay with this round's copy
+  } else {
+    item=plain({...q,...(q.scope==='link'&&q.tpl?{tpl:undefined}:{})});
+    list=q.isNew?[...list,item]:list.map(y=>y.id===item.id?item:y);
+    if(tpo) meet=mqtClone(p.meetQuestions,true).filter(y=>y.id!==tpo.id);
+    if(q.scope==='link'&&q.tpl) rounds=mqtClone(p.roundQuestions,true,10).filter(y=>y.id!==q.tpl);
+  }
+  if(btn) btn.disabled=true;
+  try{
+    if(JSON.stringify(list)!==JSON.stringify(qList())&&!await saveQuestions(list)){ if(btn) btn.disabled=false; return; }
+    if(meet||rounds) await api('PATCH',`/polls/${P.id}`,{...(meet?{meetQuestions:mqtClean(meet),meetScope:scope}:{}),...(rounds?{roundQuestions:rounds}:{})},headers());
+    P.qedit=null; P.qdd=null;
+    if(q.scope==='round'&&!q.tpl){ const nq=qList().find(y=>y.id===item.id); if(nq) await qToRoundList(nq); else await loadPoll(false); }
+    else { await loadPoll(false); toast(q.scope==='meet'?(tpo?t('Saved for every meeting'):t('Moved to every meeting')):t('Saved')); }
+  }catch(ex){ toast(ex.message); if(btn) btn.disabled=false; } }
 function qeAsgNow(e,oid){ if(e.asg&&e.asg[oid]) return e.asg[oid]; const q=!e.isNew&&qList().find(x=>x.id===e.id); return q?(tkWho(q,oid)||[]).map(p=>p.pid).filter(Boolean):[]; }
 function qeAsgBtn(e,o){ const ps=qeAsgNow(e,o.id), nm=id=>((P.qparts||[]).find(p=>p.id===id)||{}).name||'?';
   const avs=ps.slice(0,3).map(id=>`<span class="tkp-av sm" title="${esc(nm(id))}">${esc(tkIni(nm(id)))}</span>`).join('')+(ps.length>3?`<span class="tkp-av sm">+${ps.length-3}</span>`:'');
@@ -10083,7 +10146,10 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[da
   if(ds.qdup&&q){ const i=qs.indexOf(q), r=qRawOf(q), c={...JSON.parse(JSON.stringify(r)),id:undefined,at:undefined,tpl:undefined,label:r.label+' '+t('(copy)'),options:(q.options||[]).map(o=>({label:o.label,...(o.section?{section:o.section}:{})}))}; const l=[...qs]; l.splice(i+1,0,c); saveQuestions(l); return; }
   if(ds.qetype){ qeRead(); if(P.qedit.tkx&&ds.qetype!=='signup'){ P.qedit.options=tkItemsOf(P.qedit.options).map(({section,...o})=>o); P.qedit.tkx=0; } P.qedit.type=ds.qetype; if(ds.qetype==='rating'&&!P.qedit.rating) P.qedit.rating={max:5}; P.qdd=null; qeRerender(); return; }
   if(ds.qelink==='after'||ds.qelink==='before'){ qeRead(); const l=P.qedit.link, was=l.to==='after'; P.qedit.link={to:'after',...(l.ids&&l.ids.length?{ids:l.ids}:{}),...(l.last?{last:true}:{}),...(ds.qelink==='before'?{when:'before'}:{}),...(was&&l.days?{days:l.days}:{})}; if(P.qedit.who.mode==='all') P.qedit.who={mode:'meeting'}; qeRerender(); return; }
-  if(ds.qelink){ qeRead(); P.qedit.link={to:'poll'}; if(P.qedit.who.mode==='meeting'||P.qedit.who.mode==='free') P.qedit.who={mode:'all'}; P.qdd=null; qeRerender(); return; }
+  if(ds.qelink==='round'||ds.qelink==='meet'||ds.qelink==='keep'){ qeRead(); if(ds.qelink!=='keep') P.qedit.scope=ds.qelink;
+    if(ds.qelink==='round'&&P.qedit.mtpl){ P.qedit.link={to:'poll'}; if(P.qedit.who.mode==='meeting'||P.qedit.who.mode==='free') P.qedit.who={mode:'all'}; } // out of a meeting: one question for the round
+    qeLinkDone(); return; }
+  if(ds.qelink){ qeRead(); P.qedit.scope='link'; P.qedit.link={to:'poll'}; if(P.qedit.who.mode==='meeting'||P.qedit.who.mode==='free') P.qedit.who={mode:'all'}; qeLinkDone(); return; }
   if(ds.qewho){ qeRead(); P.qedit.who={mode:ds.qewho,...(ds.qewho==='people'?{pids:P.qedit.who.pids||[]}:{})}; if(ds.qewho!=='people') P.qdd=null; else qLoadParts(); qeRerender(); return; }
   if(ds.qepall){ qeRead(); P.qedit.who.pids=ds.qepall==='1'?(P.qparts||[]).map(p=>p.id):[]; qeRerender(); return; }
   if(ds.qecancel!==undefined){ P.qedit=null; P.qdd=null; renderQuestions(true); return; }
@@ -10102,7 +10168,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[da
 });
 // Checkboxes inside the popups and editor switches.
 document.addEventListener('change',e=>{ const x=e.target; if(!P.data) return;
-  if(x.dataset.qelm){ qeRead(); const s=new Set(P.qedit.link.ids||[]); x.checked?s.add(x.dataset.qelm):s.delete(x.dataset.qelm);
+  if(x.dataset.qelm){ qeRead(); P.qedit.scope='link'; const s=new Set(P.qedit.link.ids||[]); x.checked?s.add(x.dataset.qelm):s.delete(x.dataset.qelm);
     if(qAfter(P.qedit)){ const {ids,...l}=P.qedit.link; P.qedit.link={...l,...(s.size?{ids:[...s]}:{})}; qeRerender(); return; }
     P.qedit.link=s.size?{to:'meetings',ids:[...s],each:P.qedit.link.each}:{to:'poll'}; if(!s.size&&(P.qedit.who.mode==='meeting'||P.qedit.who.mode==='free')) P.qedit.who={mode:'all'}; qeRerender(); return; }
   if(x.dataset.qep){ const s=new Set(P.qedit.who.pids||[]); x.checked?s.add(x.dataset.qep):s.delete(x.dataset.qep); qeRead(); P.qedit.who.pids=[...s];
@@ -10129,6 +10195,8 @@ const qeSubmit=e=>{ if(e.target.id!=='qeForm') return; e.preventDefault();
   const asg=tk&&q.asg; // people picked in the editor, given the items once the list is saved
   const clean={...q, asg:undefined, tkx:undefined, ...(choice?{}:tk?{place:undefined,add:q.add!==false}:{options:undefined,place:undefined,add:undefined}), ...(q.type==='select'?{add:undefined}:{}), ...(q.type==='yesno'?{}:{count:undefined}), ...(q.type==='rating'?{}:{rating:undefined})};
   const qs=qList(), list=[...qs];
+  if(qeMoves(clean)){ qeMove(clean,e.target.querySelector('.primary')); return; }
+  delete clean.scope; delete clean.tp; delete clean.msc;
   if(!q.isNew) list.splice(list.findIndex(x=>x.id===clean.id),1,clean); else list.splice(clean.grp?qGroupEnd(clean.grp):list.length,0,clean);
   const btn=e.target.querySelector('.primary'); btn.disabled=true;
   saveQuestions(list).then(async ok=>{ if(ok){ P.qedit=null; P.qdd=null; renderQuestions(true); toast(t('Saved')); if(asg) await qeAsgSave(clean.id,asg); } else btn.disabled=false; });
@@ -11597,12 +11665,12 @@ function draftTray(){
       <label class="ifld">${ICON.note}<textarea id="dm_note" maxlength="1000" rows="2" aria-label="${n>1?t('Description (optional, for all)'):t('Description (optional)')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(dm.note)}</textarea></label>
       <details class="dinc" id="dm_inc"${dm.inc||P.dincOpen?' open':''}><summary>${ICON.users}<span>${t('In the invite')}</span>${tip(t('Adds what people answered to these meetings’ description, invite email and calendar file. It stays up to date as answers come in.'))}${incCount(dm.inc)?`<span class="count">${incCount(dm.inc)}</span>`:''}</summary>${incPicker(dm.inc)}</details>
       <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span>${tip(t('Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.'))}<span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
-        ${P.data.poll.meetApply&&(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Questions are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
+        ${(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Questions are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
       <div class="err" id="dm_err"></div>
       <div class="dfoot">${dvoteBox(n)}<button class="btn primary withic" data-savedrafts>${ICON.check}${dvoteOn(n)?(n===1?t('Propose 1 option'):t('Propose {n} options',{n})):n===1?t('Schedule {n} meeting',{n:1}):t('Schedule {n} meetings',{n})}</button></div></div></div>`;
 }
-// The planner's starting questions: the poll's templates, unless Apply to all meetings is on (then the Worker adds those itself).
-const dmQs=()=>P.data.poll.meetApply?[]:mqtClone(P.data.poll.meetQuestions);
+// The planner's own questions start empty: the Worker gives new meetings the templates from Settings → Questions itself.
+const dmQs=()=>[];
 // "Let people vote": a new vote (pick one or several) or more options for an open one (P.dvoteTo = vote key, '' = new).
 const dvoteTo=n=>{ const gs=voteGroups(); if(P.dvoteTo&&gs.some(g=>vgKey(g)===P.dvoteTo)) return P.dvoteTo; return n>1||!gs.length?'':vgKey(gs[0]); };
 const dvoteOn=n=>!!P.dvote&&(n>1||!!voteGroups().length);
@@ -13809,7 +13877,7 @@ function roundQsRows(pre,qs){
 function meetDefRows(pre,loc,note,auto,apply){
   return `<div class="mrows">
     ${srow('cal',t('Create automatically'),t('Create the meetings from these times'),swc(pre+'_mauto',!!auto,t('Create the meetings from these times')),{tip:t('For meetings that already exist: every offered day gets its meetings right away, one for each run of hours without a break (e.g. 9–12 and 14–18 make two). New rounds get theirs too, and they follow when you change the days or hours. Up to 100 per round. A meeting whose time you change by hand stays as it is.')})}
-    ${srow('repeat',t('Apply to all meetings'),t('Also to existing ones'),swc(pre+'_mapply',!!apply,t('Apply to all meetings, also existing ones')),{tip:t('Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.')})}</div>
+    ${srow('repeat',t('Apply to all meetings'),t('Also to existing ones'),swc(pre+'_mapply',!!apply,t('Apply to all meetings, also existing ones')),{tip:t('Off: only meetings you create in the planner start with this location and description. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays. Questions for every meeting are under Questions and always apply.')})}</div>
     ${setHead('star',t('Every new meeting'),tip(t('The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.')))}
     <div class="mrows"><div class="mrow mrow-f locbox"><span class="mrow-ic">${ICON.pin}</span><label class="mrow-t" for="${pre}_mloc"><b>${t('Location')}</b><input type="text" id="${pre}_mloc" maxlength="200" autocomplete="off" placeholder="${t('Location (optional)')}" aria-label="${t('Default location')}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${pre}_mloc_sug" value="${esc(loc||'')}"></label><div class="locsug" id="${pre}_mloc_sug" role="listbox" hidden></div></div>
     <div class="mrow mrow-f"><span class="mrow-ic">${ICON.note}</span><label class="mrow-t" for="${pre}_mnote"><b>${t('Description')}</b><textarea id="${pre}_mnote" maxlength="1000" rows="3" aria-label="${t('Default description')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(note||'')}</textarea></label></div></div>`;
@@ -13818,7 +13886,7 @@ function meetDefRows(pre,loc,note,auto,apply){
 // Settings → Questions: questions that aren't open yet (before / after a meeting) are greyed out or hidden for the people answering.
 const laterRow=(id,hide)=>`<div class="mrows mqt-later">${srow('clock',t('Not open yet'),'',segRadio(id,[['grey','clock',t('Greyed out'),t('Greyed out, with the date they open')],['hide','eyeoff',t('Hidden'),t('Hidden until they open')]],hide?'hide':'grey',t('Questions that aren’t open yet')),{cls:'mrow-seg',tip:t('Questions that open later, before or after a meeting. Organisers always see them.')})}</div>`;
 function meetQsRows(pre,qs){
-  return `<div class="mdef-q">${mqtHead(pre,'ask',t('Every new meeting'),qs,tip(t('Asked in each meeting you create in the planner: right away, some days before it or some days after it. People answer them right in the meeting. With Apply to all meetings (under Meetings) every meeting gets them.')))}${mqtBox(pre,qs)}</div>`;
+  return `<div class="mdef-q">${mqtHead(pre,'ask',t('Every meeting'),qs,tip(t('Asked in each meeting: right away, some days before it or some days after it. Every meeting they fit shows them, and people answer right in the meeting. Editing one in a meeting edits it here.')))}${mqtBox(pre,qs)}${pre==='s'?mscBox('s_msc','upcoming',true):''}</div>`;
 }
 // ---- Questions for new meetings: templates (a question without id, link or who), max 5. Edited in Settings / New poll → Meetings
 // and Plan new → Details (prefix 'dm', the list is P.dmeta.qs). MQT[pre] = the live list; typing writes into it at once.
@@ -13831,7 +13899,7 @@ const mqtClone=(l,keepId=false,max=MQT_MAX)=>(Array.isArray(l)?l:[]).map(qRawOf)
 const mqtNew=k=>{ const x=Q_TPL[k](); if(k==='rating') x.label=''; return x; };
 // Meeting templates (prefixes s / n / dm) open right away (no open), x.days before the meeting starts (open 'before') or after it ends ('after');
 // s also picks the meetings by title (meets; none = all). To-do lists always open right away.
-const mqtMeetPre=pre=>pre==='s'||pre==='n'||pre==='dm';
+const mqtMeetPre=pre=>pre==='s'||pre==='n'||pre==='dm'||pre==='qe';
 const mqtWhenTxt=x=>{ const n=x.days||0; return x.open==='before'?(!n?t('On the day'):n===1?t('1 day before'):t('{n} days before',{n})):x.open==='after'?(!n?t('After it ends'):n===1?t('1 day after'):t('{n} days after',{n})):t('Right away'); };
 // Meeting titles to pick from: the round's meetings, plus titles already picked.
 const mqtTitles=x=>{ const seen=new Map(); for(const m of (P.data&&!P.data.draft?inst().meetings:[])||[]) if(!m.cancelled){ const tt=meetTitle(m).trim(); if(tt&&!seen.has(tt.toLowerCase())) seen.set(tt.toLowerCase(),tt); }
@@ -13839,8 +13907,8 @@ const mqtTitles=x=>{ const seen=new Map(); for(const m of (P.data&&!P.data.draft
 function mqtWhen(pre,x,i){ if(!mqtMeetPre(pre)||x.type==='signup') return '';
   const op=x.open||'now', seg=(k,items,cur)=>`<div class="seg mqt-seg" role="radiogroup">${items.map(([v,ic,l])=>`<button type="button" role="radio" ${k}="${i}:${v}" class="${v===cur?'on':''}" aria-checked="${v===cur}">${ICON[ic]}<span>${l}</span></button>`).join('')}</div>`;
   const days=op==='now'?'':`<label class="mqt-days"><input type="number" data-mqtdays="${i}" min="0" max="30" inputmode="numeric" value="${esc(x.days||0)}" aria-label="${t('Days')}"><span>${op==='before'?t('day(s) before it starts'):t('day(s) after it ends')}</span></label>`;
-  const ts=pre==='s'?mqtTitles(x):[], pick=Array.isArray(x.meets), on=new Set((x.meets||[]).map(v=>v.toLowerCase()));
-  const meets=ts.length?`<div class="mqt-fl"><span class="mqt-fk">${t('Applies to')}</span>${seg('data-mqtmall',[['all','users',t('All meetings')],['pick','cal',t('Pick meetings')]],pick?'pick':'all')}
+  const ts=pre==='s'||pre==='qe'?mqtTitles(x):[], pick=Array.isArray(x.meets), on=new Set((x.meets||[]).map(v=>v.toLowerCase()));
+  const meets=ts.length?`<div class="mqt-fl"><span class="mqt-fk">${pre==='qe'?t('Meetings'):t('Applies to')}</span>${seg('data-mqtmall',[['all','users',t('All meetings')],['pick','cal',t('Pick meetings')]],pick?'pick':'all')}
     ${pick?`<div class="mqt-pick">${ts.map((tt,j)=>{ const o=on.has(tt.toLowerCase()); return `<button type="button" class="mqt-pk${o?' on':''}" data-mqtmeet="${i}:${j}" aria-pressed="${o}">${o?ICON.check:ICON.plus}<span>${esc(tt)}</span></button>`; }).join('')}</div><div class="mqt-hint">${t('Picked by name, so the same meetings get it in every round.')}</div>`:''}</div>`:'';
   return `<div class="mqt-fl"><span class="mqt-fk">${t('Opens')}</span>${seg('data-mqtopn',[['now','spark',t('Right away')],['before','sun',t('Before')],['after','star',t('After')]],op)}${days}</div>${meets}`; }
 // For saving: no empty labels or options. err() = why it can't be saved yet ('' = fine).
@@ -13871,7 +13939,10 @@ function mqtInner(pre){ const l=MQT[pre]||[], oi=mqtOpenI(pre);
       <div class="mqt-f"><label class="mqt-k" title="${t('Type')}">${ICON[kd[1]]}<select data-mqtkind="${i}" aria-label="${t('Type')}">${kinds}</select>${ICON.chevd}</label><span class="grow"></span><button type="button" class="btn sm ghost danger withic" data-mqtrm="${i}" title="${t('Remove question')}" aria-label="${t('Remove question')}">${ICON.trash}<span>${t('Remove')}</span></button></div></div></div>`; }).join('');
   const add=l.length<mqtMax(pre)?`<details class="dd qmore mqt-add"><summary class="btn sm ghost withic">${ICON.plus}<span>${t('Question')}</span></summary><div class="ddp menu pickm">${MQT_KINDS.map(([v,ic,lb])=>`<button type="button" data-mqtadd="${v}">${ICON[ic]}<span class="grow">${t(lb)}</span></button>`).join('')}${ME.user?`<div class="menu-sep"></div><button type="button" data-mqtprs>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>`:''}</div></details>`:'';
   return `${rows||`<div class="mqt-none">${t('No questions yet')}</div>`}${add}`; }
-function mqtDraw(pre,focus){ const box=$(pre+'_mqt'); if(!box) return; box.innerHTML=mqtInner(pre);
+// Settings: “Apply this change to” shows once a meeting template differs from the saved ones.
+function sMscShow(){ const b=$('s_msc_box'); if(b&&MQT.s) b.hidden=JSON.stringify(mqtClean(MQT.s))===JSON.stringify(mqtClone(P.data.poll.meetQuestions,true)); }
+['input','change','click'].forEach(k=>document.addEventListener(k,e=>{ if(e.target.closest&&e.target.closest('#s_mqt')) setTimeout(sMscShow); }));
+function mqtDraw(pre,focus){ const box=$(pre+'_mqt'); if(!box) return; box.innerHTML=mqtInner(pre); if(pre==='s') sMscShow();
   box.querySelectorAll('[data-mqto]').forEach(inp=>{ const sg=$(inp.id+'_sug'); if(sg) placeSearch(inp,sg,v=>{ mqtSetOpt(pre,inp.dataset.mqto,v); }); });
   const c=$(pre+'_mqt_n'); if(c){ c.textContent=(MQT[pre]||[]).length; c.hidden=!(MQT[pre]||[]).length; }
   const of=$(pre+'_mqt_of'); if(of) of.textContent=mqtCount(pre,MQT[pre]);
@@ -13895,6 +13966,7 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-mqt
     else { const tt=mqtTitles(x)[+v]; if(tt){ const k=tt.toLowerCase(), has=(x.meets||[]).some(y=>y.toLowerCase()===k); x.meets=has?x.meets.filter(y=>y.toLowerCase()!==k):[...(x.meets||[]),tt]; } }
     const sel=`#${pre}_mqt [data-${ds.mqtopn?'mqtopn':ds.mqtmall?'mqtmall':'mqtmeet'}="${i}:${v}"]`; mqtDraw(pre); const f=document.querySelector(sel); if(f) f.focus({preventScroll:true}); return; }
   if(ds.mqtadd){ if(l.length>=mqtMax(pre)) return; l.push(mqtNew(ds.mqtadd)); mqtOpen(pre,l.length-1); mqtDraw(pre,`${pre}_mql_${l.length-1}`); return; }
+    if(pre==='qe'){ qeRead(); qeRerender(); return; } // the question editor's Every meeting box
   if(ds.mqtrm!==undefined){ const i=+ds.mqtrm, o=mqtOpenI(pre); l.splice(i,1); mqtOpen(pre,o===null||o===i?null:o>i?o-1:o); mqtDraw(pre); return; }
   if(ds.mqtoadd!==undefined){ const x=l[+ds.mqtoadd]; (x.options=x.options||[]).push({label:''}); mqtDraw(pre,`${pre}_mqo_${ds.mqtoadd}_${x.options.length-1}`); return; }
   if(ds.mqtorm){ const [i,j]=ds.mqtorm.split(':').map(Number); l[i].options.splice(j,1); mqtDraw(pre); return; }
@@ -14272,7 +14344,7 @@ function wireAdmin(){
   const p=P.data.poll, v=id=>{ const el=$(id); return el?el.value:undefined; };
   f.onsubmit=async e=>{ e.preventDefault(); const err=$('serr'); err.textContent='';
     const man=canManage();
-    const b=!man?{}:{ title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtErr(MQT.s); if(er){ toast(er); return; } const mq=mqtClean(MQT.s); if(JSON.stringify(mq)!==JSON.stringify(mqtClone(P.data.poll.meetQuestions,true))) b.meetQuestions=mq; }
+    const b=!man?{}:{ title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtErr(MQT.s); if(er){ toast(er); return; } const mq=mqtClean(MQT.s); if(JSON.stringify(mq)!==JSON.stringify(mqtClone(P.data.poll.meetQuestions,true))){ b.meetQuestions=mq; const r=document.querySelector('input[name="s_msc"]:checked'); if(r) b.meetScope=r.value; } }
       if(man&&MQT.r&&$('r_mqt')){ const er=mqtErr(MQT.r); if(er){ toast(er); return; } const rq=mqtClean(MQT.r); if(JSON.stringify(rq)!==JSON.stringify(mqtClone(P.data.poll.roundQuestions,true,10))) b.roundQuestions=rq; } if(man){ const pv=patValue('sp'); if(pv.empty){ toast(patEmptyMsg('sp')); return; } Object.assign(b,{hourStart:pv.hs, hourEnd:pv.he, dayPattern:pv.pat}); }
     if(man){ const pk=pickerValue('poll'); b.icon=pk.emoji; if(pk.image!==undefined) b.image=pk.image; }
     if($('s_open')) Object.assign(b,{openDays:+v('s_open'), deadlineDays:v('s_dld')===''?null:+v('s_dld')});
@@ -14712,10 +14784,31 @@ function germanText(){ return {
 "1 day after the latest meeting": "1 Tag nach dem letzten Termin",
 "1 day after each meeting": "1 Tag nach jedem Termin",
 "Meet-ups": "Termine",
-"The big picture": "Das große Ganze",
-"Round check-in": "Runden-Check",
+"Every meeting": "Jeder Termin",
+"This round": "Diese Runde",
+"Once": "Einmal",
+"Fresh in every round": "Neu in jeder Runde",
+"All or chosen meetings · opens right away, before or after": "Alle oder gewählte Termine · öffnet sofort, vorher oder danach",
+"Only these meetings": "Nur diese Termine",
+"This round only": "Nur in dieser Runde",
+"Becomes a template in Settings → Questions. Every matching meeting shows it, and changes there show here.": "Wird eine Vorlage in Optionen → Fragen. Jeder passende Termin zeigt sie, Änderungen dort gelten hier.",
+"Already has 1 answer. It stays with this round’s copy, closed.": "Hat schon 1 Antwort. Sie bleibt in der Kopie dieser Runde, geschlossen.",
+"Already has {n} answers. They stay with this round’s copy, closed.": "Hat schon {n} Antworten. Sie bleiben in der Kopie dieser Runde, geschlossen.",
+"Apply this change to": "Änderung gilt für",
+"New meetings only": "Nur neue Termine",
+"Meetings already planned keep the old version.": "Schon geplante Termine behalten die alte Version.",
+"Upcoming meetings": "Kommende Termine",
+"From today on, in all open rounds.": "Ab heute, in allen offenen Runden.",
+"All meetings, past ones too": "Alle Termine, auch vergangene",
+"Also past meetings and rounds.": "Auch vergangene Termine und Runden.",
+"Answers stay as long as an option keeps its name. A meeting whose question already has answers keeps it when the type changes.": "Antworten bleiben, solange eine Option ihren Namen behält. Ein Termin, dessen Frage schon Antworten hat, behält sie, wenn sich der Fragetyp ändert.",
+"Up to {n} questions for every meeting": "Bis zu {n} Fragen für jeden Termin",
+"Saved for every meeting": "Für jeden Termin gespeichert",
+"A template in Settings → Questions: saving changes it for the meetings you pick below.": "Eine Vorlage in Optionen → Fragen: Speichern ändert sie für die Termine, die du unten wählst.",
+"Moved to every meeting": "Zu „Jeder Termin“ verschoben",
+"Off: only meetings you create in the planner start with this location and description. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays. Questions for every meeting are under Questions and always apply.": "Aus: Nur Termine, die du im Planer anlegst, starten mit diesem Ort und dieser Beschreibung. An: Jeder Termin bekommt sie, auch die aus diesen Zeiten und die schon vorhandenen, und sie folgen, wenn du sie hier änderst. Ein Ort oder eine Beschreibung, die du an einem Termin selbst setzt, bleibt. Fragen für jeden Termin stehen unter Fragen und gelten immer.",
+"Asked in each meeting: right away, some days before it or some days after it. Every meeting they fit shows them, and people answer right in the meeting. Editing one in a meeting edits it here.": "In jedem Termin gefragt: sofort, ein paar Tage vorher oder ein paar Tage danach. Jeder passende Termin zeigt sie, und beantwortet wird direkt im Termin. Wer eine im Termin bearbeitet, bearbeitet sie hier.",
 "fresh every round": "jede Runde neu",
-"Once, for the whole poll": "Einmal, für die ganze Umfrage",
 "Right away": "Sofort",
 "Warm-up": "Vorab",
 "Afterglow": "Nachklang",
