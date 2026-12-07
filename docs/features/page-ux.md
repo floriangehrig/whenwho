@@ -58,7 +58,7 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
   reloads the page, ⌘ / Ctrl / Shift click opens the link as usual. Unsent marks come back after the reload (`unsentKeep`); unsent question answers,
   an answer being sent or an unsaved note ask first (own `confirm`, then `RELOAD_OK` skips the `beforeunload` question). Tests: `e2e/header-reload.spec.mjs`.
 - **Motion** (rules and helpers: [design](../design.md)): the marker of poll tabs, home tabs and segmented controls glides to the new choice, the pane slides in
-  by direction, and month / week pagers slide. Meeting rows, questionnaires, sections, groups, editors and the chat's search and reply bars slide
+  by direction, and month / week pagers slide. Meeting rows, question rows, questionnaires, sections, groups, editors and the chat's search and reply bars slide
   down when they open and up when they close. Dialogs slide up (phones) or grow in, and leave the same way; menus pop out of their button; the day
   panel slides away when closed. Feedback: a marked day pops, Send's check draws, confetti for a first answer, a new poll and scheduled meetings,
   Results and vote bars grow, a ticked to-do's check draws, home tab numbers pop when they change, new chat messages rise in, the theme icon turns.
