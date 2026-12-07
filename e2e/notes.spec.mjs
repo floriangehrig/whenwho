@@ -116,7 +116,7 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
   // German labels. An unknown note says so.
   await guest.evaluate(() => localStorage.setItem('lang', JSON.stringify('de')));
   await guest.goto(`/?p=${id}&doc=nosuchnote12`);
-  await expect(guest.locator('#docs h2')).toHaveText('Dokumente');
+  await expect(guest.locator('#docs h2')).toHaveText('Notizen');
   await expect(guest.locator('#toast')).toHaveText('Diese Notiz gibt es nicht mehr.');
 
   expect(errors, errors.join('\n')).toEqual([]);

@@ -3366,7 +3366,7 @@ const LANG = (l => l==='de'||l==='en' ? l : ((navigator.language||'').toLowerCas
 const LOC = LANG==='de' ? 'de-DE' : undefined;
 document.documentElement.lang = LANG;
 const DE = LANG==='de' ? germanText() : {}; // germanText() is at the end of the script
-const t = (s,v) => { let r=(LANG==='de'&&DE[s])||s; if(v) r=r.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m); return r; };
+const t = (s,v) => { let r=(LANG==='de'&&DE[s])||(s.startsWith('tab|')?s.slice(4):s); /* 'tab|X': a shorter German word for a tab label */ if(v) r=r.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m); return r; };
 function setLang(l){ try{ if(l==='system') localStorage.removeItem('lang'); else localStorage.setItem('lang',JSON.stringify(l)); }catch(e){} location.reload(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-setlang]'); if(b){ e.preventDefault(); setLang(b.dataset.setlang); } });
 // Server error messages are English; translate the fixed ones (in DE) and the ones with variable parts (patterns below).
@@ -13653,7 +13653,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 const pollTabList = () => { const d=P.data;
   const qs=d.isAdmin||qList().length?[['questions',t('Questions')]]:[];
   const dc=d.notes&&(d.notes.can||d.notes.n)?[['docs',t('Docs')]]:[]; // Docs: editors always, others once there is a note
-  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,...dc,['people',t('People')],['settings',t('Settings')]];
+  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,...dc,['people',t('People')],['settings',t('tab|Settings')]];
   // Meetings shows up for others once there is one (in any round): before that it would only say "none yet".
   const mt=(inst().meetings||[]).length||(d.instances||[]).some(x=>(x.meetings||[]).length)?[['meetings',t('Meetings')]]:[];
   return [['answers',t('Availability')],...mt,...qs,...dc,...(d.people?[['people',t('People')]]:[])]; };
@@ -14893,7 +14893,8 @@ function germanText(){ return {
 "File not found": "Datei nicht gefunden",
 "Invalid order": "Ungültige Reihenfolge",
 "Text must be text": "Der Text muss Text sein",
-"Docs": "Dokumente",
+"Docs": "Notizen",
+"tab|Settings": "Optionen",
 "Notes for everyone in this poll: agenda, minutes, directions. Tap one to open it full screen.": "Notizen für alle in dieser Umfrage: Tagesordnung, Protokoll, Wegbeschreibung. Tippe eine an, um sie im Vollbild zu öffnen.",
 "Not saved": "Nicht gespeichert",
 "Moved up": "Nach oben verschoben",
@@ -14912,7 +14913,7 @@ function germanText(){ return {
 "Open link": "Link öffnen",
 "Remove link": "Link entfernen",
 "OK": "OK",
-"<b>Docs:</b> notes that a poll’s organisers and editors write in its Docs tab, with who created and last changed each one. Everyone who can open the poll can read them. They are deleted with the poll; if you delete your account, notes you wrote in other people’s polls stay with the poll without your name.": "<b>Dokumente:</b> Notizen, die Organisator*innen und Bearbeiter*innen einer Umfrage im Tab Dokumente schreiben, mit der Angabe, wer sie angelegt und zuletzt geändert hat. Alle, die die Umfrage öffnen können, können sie lesen. Sie werden mit der Umfrage gelöscht; wenn du dein Konto löschst, bleiben Notizen, die du in Umfragen anderer geschrieben hast, ohne deinen Namen bei der Umfrage.",
+"<b>Docs:</b> notes that a poll’s organisers and editors write in its Docs tab, with who created and last changed each one. Everyone who can open the poll can read them. They are deleted with the poll; if you delete your account, notes you wrote in other people’s polls stay with the poll without your name.": "<b>Notizen:</b> Notizen, die Organisator*innen und Bearbeiter*innen einer Umfrage im Tab Notizen schreiben, mit der Angabe, wer sie angelegt und zuletzt geändert hat. Alle, die die Umfrage öffnen können, können sie lesen. Sie werden mit der Umfrage gelöscht; wenn du dein Konto löschst, bleiben Notizen, die du in Umfragen anderer geschrieben hast, ohne deinen Namen bei der Umfrage.",
 "<b>Files:</b> files that organisers and editors attach to a poll’s notes (up to 5 MB each, 25 MB per poll), with who uploaded them. Everyone who can open the poll can download them. They are deleted with the poll, or when you delete them or your account.": "<b>Dateien:</b> Dateien, die Organisator*innen und Bearbeiter*innen an die Notizen einer Umfrage anhängen (bis 5 MB pro Datei, 25 MB pro Umfrage), mit der Angabe, wer sie hochgeladen hat. Alle, die die Umfrage öffnen können, können sie herunterladen. Sie werden mit der Umfrage gelöscht, oder wenn du sie oder dein Konto löschst.",
 "Bold": "Fett",
 "Italic": "Kursiv",
@@ -15445,7 +15446,7 @@ function germanText(){ return {
 "Close or reopen": "Schließen oder wieder öffnen",
 "Closing stops new answers. Reopen it any time.": "Nach dem Schließen sind keine neuen Antworten möglich. Du kannst jederzeit wieder öffnen.",
 "Sections": "Bereiche",
-"Availability, Meetings, Questions, People and Settings: everything about this poll is in these tabs.": "Zeiten, Treffen, Fragen, Personen und Einstellungen: Alles zu dieser Umfrage findest du in diesen Tabs.",
+"Availability, Meetings, Questions, People and Settings: everything about this poll is in these tabs.": "Zeiten, Termine, Fragen, Personen und Optionen: Alles zu dieser Umfrage findest du in diesen Tabs.",
 "Answer in Availability, see the planned meetings and fill in the organiser’s questions.": "Antworte unter Zeiten, sieh dir die geplanten Treffen an und beantworte die Fragen der Organisator*in.",
 "Enter your name (and, if you like, your email). No account needed.": "Gib deinen Namen ein (und wenn du willst, deine E-Mail). Kein Konto nötig.",
 "You answer as your account, so your answer follows you to every device.": "Du antwortest mit deinem Konto, so ist deine Antwort auf jedem Gerät dabei.",
@@ -15864,7 +15865,7 @@ function germanText(){ return {
 "Only this round": "Nur diese Runde",
 "Add to every-round list": "Zur Liste für jede Runde hinzufügen",
 "Added to the questions for every round": "Zu den Fragen für jede Runde hinzugefügt",
-"Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.": "Werden in den neuen Terminen gestellt, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin. Fragen für jeden neuen Termin legst du unter Einstellungen → Fragen fest.",
+"Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.": "Werden in den neuen Terminen gestellt, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin. Fragen für jeden neuen Termin legst du unter Optionen → Fragen fest.",
 "One question for all {n}": "Eine Frage für alle {n}",
 "Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.": "Aus: Jeder Termin bekommt eigene Fragen und eigene Ergebnisse. An: Eine Frage gilt für alle neuen Termine, z. B. eine Ortsabstimmung für alle Optionen.",
 "Up to {n} questions per round: this would add {k}. Switch on “One question for all”, or ask fewer.": "Bis zu {n} Fragen pro Runde: Das wären {k} neue. Schalte „Eine Frage für alle“ ein oder stell weniger Fragen.",
@@ -16327,8 +16328,8 @@ function germanText(){ return {
 "Apply to all meetings, also existing ones": "Für alle Termine übernehmen, auch bestehende",
 "Off: only meetings you create in the planner start with these. On: every meeting gets them, also the ones made from these times and the ones that already exist, and they follow when you change them here. A location or description you set by hand on a meeting stays; a question you edit in a meeting stops following. Up to 30 questions per round.": "Aus: Nur Termine, die du im Planer erstellst, starten damit. An: Jeder Termin bekommt sie, auch die aus diesen Zeiten erstellten und die schon bestehenden, und sie ändern sich mit, wenn du sie hier änderst. Ein Ort oder eine Beschreibung, die du bei einem Termin selbst eingetragen hast, bleibt; eine Frage, die du in einem Termin bearbeitest, ändert sich nicht mehr mit. Bis zu 30 Fragen pro Runde.",
 "The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are, unless Apply to all meetings is on. Questions for every meeting are under Questions.": "Der Termin-Planer startet mit diesem Ort und dieser Beschreibung. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind, außer „Für alle Termine übernehmen“ ist an. Fragen für jeden Termin findest du unter Fragen.",
-"The questions from Settings → Questions are added to every meeting by themselves. Add more here.": "Die Fragen aus Einstellungen → Fragen kommen von selbst zu jedem Termin. Hier kannst du weitere hinzufügen.",
-"From Settings → Questions. Changing it here stops it following those.": "Aus Einstellungen → Fragen. Änderst du sie hier, ändert sie sich dort nicht mehr mit.",
+"The questions from Settings → Questions are added to every meeting by themselves. Add more here.": "Die Fragen aus Optionen → Fragen kommen von selbst zu jedem Termin. Hier kannst du weitere hinzufügen.",
+"From Settings → Questions. Changing it here stops it following those.": "Aus Optionen → Fragen. Änderst du sie hier, ändert sie sich dort nicht mehr mit.",
 "The Meetings planner starts with this location and description. You can still change them before creating meetings. Meetings you already made stay as they are.": "Der Termin-Planer startet mit diesem Ort und dieser Beschreibung. Du kannst sie vor dem Erstellen noch ändern. Schon erstellte Termine bleiben, wie sie sind.",
 "Default location": "Standard-Ort",
 "Default description": "Standard-Beschreibung",
