@@ -9286,7 +9286,7 @@ function qShow(id){ P.qopen=id; P.qopenOf=qPinKey(); if(P.qshut) P.qshut.delete(
 const qTodoRows=()=>qList().filter(q=>q.type!=='signup'&&qState(q).s==='live'&&qMayFill(q)&&!qAnswered(q,myExtra().a));
 // My answer in a few words ('' = none).
 function qMineText(q,x=myExtra()){ const v=qGet(q,x.a); if(qEmpty(v)) return '';
-  if(Q_CHOICE.has(q.type)) return qOpts(q).filter(o=>v.includes(o.id)).map(o=>o.label).join(', ');
+  if(Q_CHOICE.has(q.type)) return qOpts(q).filter(o=>[].concat(v).includes(o.id)).map(o=>o.label).join(', ');
   if(q.type==='rating') return '★ '+v;
   if(q.type==='yesno') return (v.y?t('Yes'):t('No'))+(v.y&&v.n?` (+${v.n})`:'');
   return String(v); }
