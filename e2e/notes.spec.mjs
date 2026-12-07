@@ -27,8 +27,9 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
   await expect(page.getByText('No notes yet.', { exact: false }).first()).toBeVisible();
   const kb = page.keyboard, ed = page.locator('#dx_ed'), dlg = page.locator('#docdlg');
 
-  // New note: opens full screen with its own address, title selected.
+  // New note → Blank: opens full screen with its own address, title selected.
   await page.getByRole('button', { name: 'New note' }).click();
+  await page.locator('#dxtpl').getByRole('button', { name: /Blank/ }).click();
   await expect(page.locator('#dx_ti')).toBeFocused();
   await expect(page).toHaveURL(/[?&]doc=/);
   await expect(page.locator('#dx_file')).toHaveCount(0); // uploads are off
@@ -48,7 +49,7 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
   await expect(ed.locator('th')).toHaveCount(2);
   await kb.press('Tab'); await kb.press('Tab'); await kb.type('cell');
 
-  await expect(ed.locator('h3')).toHaveText('Plan');
+  await expect(ed.locator('h1')).toHaveText('Plan');
   await expect(ed.locator('li b')).toHaveText('Snacks');
   await expect(ed.locator('li li')).toHaveText('Juice');
   await expect(ed.locator('li.md-task')).toHaveText(['Book room', 'Invite']);
@@ -61,7 +62,7 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
 
   // Reloading the address opens the note again; Back closes it: a card with title + preview only.
   await page.reload();
-  await expect(ed.locator('h3')).toHaveText('Plan');
+  await expect(ed.locator('h1')).toHaveText('Plan');
   await expect(ed).toContainText('Literal *stars* and <script>alert(1)</script>');
   await page.goBack();
   await expect(dlg).toBeHidden();
@@ -82,13 +83,13 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
   await expect.poll(async () => (await notes())[0].body).toContain('- [x] Book room');
   await tick();
   await expect.poll(async () => (await notes())[0].body).toContain('- [ ] Book room');
-  await ed.locator('h3').click(); await kb.press('End'); await kb.type('X'); await kb.press('ControlOrMeta+z');
-  await expect(ed.locator('h3')).toHaveText('Plan');
+  await ed.locator('h1').click(); await kb.press('End'); await kb.type('X'); await kb.press('ControlOrMeta+z');
+  await expect(ed.locator('h1')).toHaveText('Plan');
 
   // Someone else saves meanwhile: the next autosave asks, Keep mine wins.
   const n = (await notes())[0];
   await page.request.put(`${api}/${n.id}`, { headers: { origin: baseURL }, data: { title: 'Theirs', body: 'Their text', force: true } });
-  await ed.locator('h3').click(); await kb.press('End'); await kb.type(' A');
+  await ed.locator('h1').click(); await kb.press('End'); await kb.type(' A');
   await expect(page.getByText('changed this note meanwhile')).toBeVisible();
   await page.getByRole('button', { name: 'Keep mine' }).click();
   await expect(page.getByText('changed this note meanwhile')).toHaveCount(0);
@@ -107,7 +108,7 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
   await guest.getByRole('navigation', { name: 'Poll sections' }).getByRole('button', { name: 'Docs' }).click();
   await expect(guest.getByRole('button', { name: 'New note' })).toHaveCount(0);
   await guest.locator('#docs .doc').click();
-  await expect(guest.locator('#dx_ed h3')).toHaveText('Plan A');
+  await expect(guest.locator('#dx_ed h1')).toHaveText('Plan A');
   await expect(guest.locator('#docdlg [contenteditable], #docdlg textarea, #docdlg .dx-bar')).toHaveCount(0);
   expect(await guest.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('#dx_body').scrollWidth))).toBeLessThanOrEqual(375);
   await guest.locator('[data-dxback]').click();
@@ -125,6 +126,7 @@ test('owner writes a document, a guest reads it', async ({ browser, baseURL }) =
 });
 
 test('toolbar, menus and deleting', async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
   const { ctx, page, errors, notes, add } = await newPoll(browser, baseURL);
   await add('One', 'alpha\n\nbeta'); await add('Two', '');
   await page.reload();
@@ -134,10 +136,13 @@ test('toolbar, menus and deleting', async ({ browser, baseURL }) => {
   const ed = page.locator('#dx_ed'), kb = page.keyboard, body = async () => (await notes()).find((n) => n.title === 'One').body;
   const pick = async (name) => { await page.getByRole('button', { name: 'Text style' }).click(); await page.locator('#dx_pop').getByRole('button', { name, exact: true }).click(); };
   await ed.locator('p').first().click();
-  for (const [name, md] of [['Heading', '# alpha'], ['Subheading', '## alpha'], ['Quote', '> alpha'], ['Code', '```\nalpha\n```'], ['Text', 'alpha']]) {
+  for (const [name, md] of [['Heading 1', '# alpha'], ['Heading 2', '## alpha'], ['Heading 3', '### alpha'], ['Heading 4', '#### alpha'], ['Heading 5', '##### alpha'], ['Heading 6', '###### alpha'], ['Quote', '> alpha'], ['Code', '```\nalpha\n```'], ['Text', 'alpha']]) {
     await pick(name);
     await expect.poll(body).toBe(`${md}\n\nbeta`);
   }
+  await page.evaluate(() => { const p = document.querySelector('#dx_ed p'); p.focus?.(); getSelection().collapse(p.firstChild, 0); }); await kb.type('##### '); // the Markdown shortcut for a level-5 heading
+  await expect(ed.locator('h5')).toHaveText('alpha'); await expect.poll(body).toBe('##### alpha\n\nbeta');
+  await pick('Heading 5'); await expect.poll(body).toBe('alpha\n\nbeta');
   for (const [name, md] of [['List', '- alpha'], ['Numbered list', '1. alpha'], ['Checklist', '- [ ] alpha']]) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect.poll(body).toBe(`${md}\n\nbeta`);
@@ -167,7 +172,7 @@ test('toolbar, menus and deleting', async ({ browser, baseURL }) => {
   // Pasted text becomes formatted blocks, HTML in it stays text.
   await page.evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', '## Pasted\n- a\n- b\n\n<img src=x onerror=alert(1)>'); d.setData('text/html', '<img src=x onerror=alert(1)>');
     document.querySelector('#dx_ed').dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
-  await expect(ed.locator('h4')).toHaveText('Pasted');
+  await expect(ed.locator('h2')).toHaveText('Pasted');
   await expect(ed.locator('img')).toHaveCount(0);
   await expect.poll(body).toContain('## Pasted\n\n- a\n- b\n\n<img src=x onerror=alert(1)>');
 

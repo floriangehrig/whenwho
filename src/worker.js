@@ -75,7 +75,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-uEJdezvz/l8Gss6Qi6wcSFVjE7mXGbNC9wLB+UAqPoI=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-o91WhDl5BCof/sK/ZKx71zIl+mkra4BNfUJKQiVxRJU=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -281,7 +281,7 @@ async function route(request, env, ctx, url) {
     if (b && !c && m === 'DELETE') return deleteChat(request, env, id, b);
     if (b && c === 'react' && !d && m === 'POST') return reactChat(request, env, id, b);
   }
-  if (a === 'notes' || a === 'files') return notesRoute(request, env, url, id, a, b, c, NOTE_HELPERS); // Docs tab (src/notes.js)
+  if (a === 'notes' || a === 'files') return notesRoute(request, env, url, id, a, b, c, d, NOTE_HELPERS); // Docs tab (src/notes.js)
   if (a === 'participants') {
     if (!b && m === 'GET') return listParticipants(request, env, id);
     if (!b && m === 'POST') return addParticipants(request, env, id);
@@ -1052,7 +1052,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0048';
+const USER_DATA_REVIEWED = '0049';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1076,6 +1076,10 @@ const USER_DATA = {
     del: `DELETE FROM poll_events WHERE actor_id = ? OR poll_id IN (${OWNED})` }, // 14-day log of what happened, for notifications and the bell
   instances: { rows: `SELECT * FROM instances WHERE poll_id IN (${OWNED})`,
     del: `DELETE FROM instances WHERE poll_id IN (${OWNED})` },
+  note_versions: { rows: `SELECT * FROM note_versions WHERE user_id = ? OR poll_id IN (${OWNED})`,
+    del: `DELETE FROM note_versions WHERE poll_id IN (${OWNED})` }, // earlier texts of notes; in others' polls they stay, unlinked (noteUnlinkStmts)
+  note_comments: { rows: `SELECT * FROM note_comments WHERE user_id = ? OR poll_id IN (${OWNED})`,
+    del: `DELETE FROM note_comments WHERE parent_id IN (SELECT id FROM note_comments WHERE user_id = ?) OR user_id = ? OR poll_id IN (${OWNED})` }, // my comments on notes go, with the replies to them
   poll_notes: { rows: `SELECT * FROM poll_notes WHERE created_by = ? OR updated_by = ? OR poll_id IN (${OWNED})`,
     del: `DELETE FROM poll_notes WHERE poll_id IN (${OWNED})` }, // Docs tab; notes in others' polls stay, unlinked (noteUnlinkStmts)
   poll_files: { rows: `SELECT id, poll_id, note_id, user_id, name, type, size, created_at FROM poll_files WHERE user_id = ? OR poll_id IN (${OWNED})`,
@@ -1163,6 +1167,8 @@ const ANON_UID = 'deleted';
 const noteUnlinkStmts = (env, uid) => [
   env.DB.prepare('UPDATE poll_notes SET created_by = NULL WHERE created_by = ?').bind(uid),
   env.DB.prepare('UPDATE poll_notes SET updated_by = NULL WHERE updated_by = ?').bind(uid),
+  env.DB.prepare('UPDATE note_versions SET user_id = NULL WHERE user_id = ?').bind(uid),
+  env.DB.prepare('UPDATE note_comments SET resolved_by = NULL WHERE resolved_by = ?').bind(uid),
 ];
 const anonName = (lang) => (lang === 'de' ? 'Gelöschtes Konto' : 'Deleted account');
 // Tags of the account in messages that stay point to ANON_UID (both modes: the id shouldn't linger).
@@ -1700,6 +1706,11 @@ function presetData(d) {
     const s = JSON.stringify(q);
     if (s.length > 64000) throw new HttpError(413, 'This preset is too large');
     return s;
+  }
+  if (d.scope === 'note') { // a note template (Docs tab → Save as template): one note, title and Markdown
+    const notes = noteTemplates(d.notes, NOTE_HELPERS);
+    if (notes.length !== 1) throw new HttpError(400, 'A note template holds one note');
+    return JSON.stringify({ scope: 'note', notes });
   }
   const out = {};
   for (const k of PRESET_KEYS) if (d[k] !== undefined && d[k] !== null) out[k] = d[k];
@@ -3196,7 +3207,7 @@ async function deletePoll(request, env, id) {
 }
 // Everything stored for one poll (answers, people, rounds, chat, shared busy hours, notes, files), poll row last.
 // Call dropFileObjects(env, 'poll_id = ?', id) first so the files' R2 objects go too.
-const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden', 'poll_notes', 'poll_files']
+const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden', 'note_versions', 'note_comments', 'poll_notes', 'poll_files']
   .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE poll_id = ?`).bind(id))
   .concat(env.DB.prepare('DELETE FROM polls WHERE id = ?').bind(id));
 
@@ -5435,7 +5446,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
-DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. The ⋯ menu of an open note copies its link, moves it up or down or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
+DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. Headings go from Heading 1 to Heading 6; + also inserts Info, Tip and Warning boxes. New note offers templates (agenda, minutes, directions, party plan, retro); ⋯ → Save as template keeps your own. The header buttons open: Outline (jump to a heading, word and task count; tap left of a heading to fold its section), History (earlier versions with what changed, Restore this version) and Comments (select text, tap Comment; reply, resolve, delete). The ⋯ menu of an open note copies its link, moves it up or down, finds text (Ctrl/⌘+F), prints or saves as PDF, downloads it as .md, emails it to everyone (organisers) or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 
 NOTIFICATIONS. Push notifications on phones and computers (on iPhone only from the Home Screen app: Share → Add to Home Screen). "Show me how" buttons (Account → Notifications, the poll's 🔔, the chat) play a short animation of where to tap or click, for iPhone, Android, Chrome / Edge and Safari on a Mac; blocked notifications on a computer: it shows how to allow them again and optional email digests. Defaults in Account → Notifications; per poll with the 🔔 button in the poll header. After the first tour (and the first start of the Home Screen app) when-who offers to add it to the Home Screen and turn on notifications. Tapping a notification opens the poll's chat (or the tab it is about); the sender's name and picture show on Android and computers, and the installed app's icon shows the number of unread messages. BELL: the 🔔 in the top bar (signed in) lists what happened in your polls in the last two weeks (answers, votes, meetings, questions, rounds, chat messages; only the kinds you get notified about, never your own), newest first, with a red number for unread ones. Tap a row to open it (Reply, Add to calendar, Vote or Answer), All / Unread switch, ✓✓ marks all read, ⚙ opens the notification settings.
@@ -6908,7 +6919,8 @@ const MCP_TOOLS = [
 ];
 
 // Worker helpers handed to src/notes.js (Docs tab), so that module needs no imports from here.
-const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAdmin, requireAdmin, requireUser, userOf, checkPassword };
+const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAdmin, requireAdmin, requireUser, userOf, checkPassword,
+  chatAllowed, emailEnabled, latestInstance, participantRows, sendMail, siteUrl, EMAIL_RE };
 // Worker helpers handed to src/tasks.js (to-dos).
 const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256, now, ID_RE, EMAIL_RE, MAX_ADD_OPTIONS, loadPoll, loadInstance, isAdmin,
   checkPassword, requireInvited, userOf, formIdentity, formPerson, questionsOf, canAnswer, effStatus, parseExtra, jsonList, fireEvent, notifyEvent,
@@ -6916,7 +6928,7 @@ const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256
 // Worker helpers handed to src/feeds.js (calendar links).
 const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeEqual, now, addDays, isDate, jsonList, effStatus, inMeeting, siteUrl,
   checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };
-// Worker helpers handed to src/stats.js (usage stats).
-const STATS_HELPERS = { HttpError, json, userOf, addDays };
 // Worker helpers handed to src/bell.js (notification bell).
 const BELL_HELPERS = { HttpError, json, body, requireUser, now, parseJ, reqLang, ntFor, wants, evText, EV_TYPE, EV_TAB, EV_KEEP_DAYS };
+// Worker helpers handed to src/stats.js (usage stats).
+const STATS_HELPERS = { HttpError, json, userOf, addDays };

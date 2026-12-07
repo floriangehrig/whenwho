@@ -1,5 +1,6 @@
 // Docs tab: Markdown notes per poll (a series shares them) and uploaded files (off unless an R2 bucket is bound).
-// See docs/features/notes.md. Worker helpers come in as `h` from route() in worker.js, so this module has no imports.
+// See docs/features/notes.md. Worker helpers come in as `h` from route() in worker.js; the writing tools are in notes-more.js.
+import { notesMoreRoute, noteExtrasDeleteStmts, versionStmts } from './notes-more.js';
 
 export const NOTE_TITLE_MAX = 120, NOTE_BODY_MAX = 50_000, NOTES_PER_POLL = 50;
 const MB = 1024 * 1024;
@@ -52,7 +53,9 @@ const touchPoll = (env, id, at) => env.DB.prepare('UPDATE polls SET updated_at =
 async function listNotes(request, env, id, h) {
   const { can } = await access(request, env, id, false, h);
   const { results } = await env.DB.prepare(`${NOTE_SELECT} WHERE n.poll_id = ? ORDER BY n.pos, n.created_at`).bind(id).all();
-  const out = { notes: results.map(noteOut), can };
+  const { results: open } = await env.DB.prepare('SELECT note_id, COUNT(*) AS n FROM note_comments WHERE poll_id = ? AND parent_id IS NULL AND resolved_at IS NULL GROUP BY note_id').bind(id).all();
+  const cm = new Map(open.map((x) => [x.note_id, x.n]));
+  const out = { notes: results.map((n) => ({ ...noteOut(n), cmts: cm.get(n.id) || 0 })), can };
   if (filesOn(env)) out.files = await filesInfo(env, id);
   return h.json(out);
 }
@@ -76,8 +79,9 @@ async function editNote(request, env, id, nid, h) {
   if (!old) throw new h.HttpError(404, 'Note not found');
   // Someone else saved since this edit started: let the page choose (reload or overwrite with force).
   if (b.force !== true && b.base !== old.updated_at) throw new h.HttpError(409, 'Someone else changed this note meanwhile', { at: old.updated_at, by: old.by_name || '' });
-  const at = h.now();
+  const at = h.now(), changed = f.title !== old.title || f.body !== old.body;
   await env.DB.batch([
+    ...(changed ? await versionStmts(env, old, user.id, b.snap === true, at) : []), // the text before, as a version (notes-more.js)
     env.DB.prepare('UPDATE poll_notes SET title = ?, body = ?, updated_by = ?, updated_at = ? WHERE id = ? AND poll_id = ?').bind(f.title, f.body, user.id, at, nid, id),
     touchPoll(env, id, at),
   ]);
@@ -88,6 +92,7 @@ async function deleteNote(request, env, id, nid, h) {
   if (!(await loadNote(env, id, nid))) throw new h.HttpError(404, 'Note not found');
   await env.DB.batch([
     env.DB.prepare('DELETE FROM poll_notes WHERE id = ? AND poll_id = ?').bind(nid, id),
+    ...noteExtrasDeleteStmts(env, id, nid),
     env.DB.prepare('UPDATE poll_files SET note_id = NULL WHERE note_id = ? AND poll_id = ?').bind(nid, id),
     touchPoll(env, id, h.now()),
   ]);
@@ -167,7 +172,7 @@ export async function dropFileObjects(env, where, ...args) {
 }
 
 // /api/polls/:id/notes… and /api/polls/:id/files…  (a = 'notes' | 'files', b / c = the rest of the path).
-export async function notesRoute(request, env, url, id, a, b, c, h) {
+export async function notesRoute(request, env, url, id, a, b, c, d, h) {
   const m = request.method;
   if (a === 'notes') {
     if (!b && m === 'GET') return listNotes(request, env, id, h);
@@ -175,6 +180,11 @@ export async function notesRoute(request, env, url, id, a, b, c, h) {
     if (b === 'order' && !c && m === 'PUT') return orderNotes(request, env, id, h);
     if (b && !c && m === 'PUT') return editNote(request, env, id, b, h);
     if (b && !c && m === 'DELETE') return deleteNote(request, env, id, b, h);
+    if (b && /^(versions|comments|send)$/.test(c || '')) { // writing tools (notes-more.js): read access here, the rest there
+      const { poll } = await access(request, env, id, false, h), note = await loadNote(env, id, b);
+      if (!note) throw new h.HttpError(404, 'Note not found');
+      return notesMoreRoute(request, env, url, poll, note, c, d, h, (x, st) => h.json(x, st));
+    }
   }
   if (a === 'files') {
     if (!filesOn(env)) throw new h.HttpError(404, 'File uploads are off');

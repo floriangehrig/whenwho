@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup: Docs, more features</title>
+<style>
+  /* Inter is served from this site (no Google Fonts: that would send visitors' IP addresses to Google). */
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');
+    unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2');
+    unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+  /* ---------- design tokens: navy + blue corporate palette ---------- */
+  :root{
+    color-scheme:light;
+    --brand:#0B1F3A; --brand-2:#132E55; --on-brand:#fff; --on-brand-muted:#A9B8D3;
+    --accent:#1F5EFF; --accent-hover:#1849D6; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+    --sel-bg:color-mix(in srgb,var(--accent) 14%,var(--card));
+    --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+    --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+    --yes:#12A150; --yes-dark:#0B7A3B; --yes-bg:#E3F6EA;
+    --maybe:#E8A317; --maybe-ink:#946500; --maybe-bg:#FDF3DC;
+    --ifn:#3BA9A0; --ifn-ink:#1F716B; --ifn-bg:#E0F3F1;
+    --no:#D64545; --no-bg:#FBE6E6;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+    --r-sm:6px; --r:10px; --r-lg:14px; --radius:var(--r-lg);
+    --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+    --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+    --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+    --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
+    --m1:.12s; --m2:.2s; --m3:.28s; --ease:cubic-bezier(.2,.8,.3,1); --spring:cubic-bezier(.3,1.6,.6,1);
+  }
+  :root[data-theme="dark"]{ color-scheme:dark;
+      --brand:#0A1830; --brand-2:#12284A; --on-brand-muted:#8FA0BF;
+      --accent:#4C7DFF; --accent-hover:#6A93FF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+      --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+      --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+      --yes:#1FB463; --yes-dark:#5FD38F; --yes-bg:#123526;
+      --maybe:#E8A317; --maybe-ink:#F2C25B; --maybe-bg:#3A2E12;
+      --ifn:#3BB5AB; --ifn-ink:#6FD3C9; --ifn-bg:#123332;
+      --no:#E86A6A; --no-bg:#3D1E22;
+      --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  }
+
+  /* ---------- base ---------- */
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+  svg{width:18px;height:18px;flex:none} button{font:inherit;color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:var(--s5) var(--s4) 64px}
+  .top{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)} .top h1{font-size:24px;margin:0;letter-spacing:-.02em;flex:1;min-width:220px}
+  .top p{margin:4px 0 0;color:var(--muted);font-size:14px} .tgl{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .tgl button{border:0;background:none;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)} .tgl button[aria-pressed=true]{background:var(--accent-weak);color:var(--accent-ink)}
+  .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:var(--accent);color:var(--on-brand);font-size:11.5px;font-weight:700;flex:none;vertical-align:1px}
+  .frame{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+  .bar{display:flex;align-items:center;gap:var(--s2);padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  .bar .sp{flex:1} .ok{color:var(--yes-dark);display:flex;gap:4px;align-items:center} .ok svg{width:14px;height:14px}
+  .qb{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:var(--r);border:1px solid transparent;background:none;cursor:pointer;color:var(--ink-2);position:relative}
+  .qb:hover{background:var(--sunken)} .qb[aria-pressed=true]{background:var(--accent-weak);color:var(--accent-ink)}
+  .qb .n{position:absolute;top:-6px;right:-6px;width:17px;height:17px;font-size:10px}
+  .tb{display:flex;align-items:center;gap:2px;justify-content:center;padding:6px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .tb .st{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:var(--r);font-weight:600;font-size:14px;min-width:120px;justify-content:space-between}
+  .tb .sep{width:1px;height:20px;background:var(--line);margin:0 6px}
+  .body{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;min-height:640px}
+  /* 1 outline */
+  .toc{border-right:1px solid var(--line);padding:var(--s4) var(--s3);font-size:13.5px;position:relative}
+  .lbl{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px;margin:0 6px var(--s2)}
+  .toc a{display:block;padding:4px 8px;border-radius:var(--r-sm);color:var(--ink-2);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .toc a:hover{background:var(--sunken)} .toc a.on{background:var(--accent-weak);color:var(--accent-ink);font-weight:600}
+  .toc .l2{padding-left:20px} .toc .l3{padding-left:32px;font-size:13px;color:var(--muted)}
+  .stats{margin:var(--s4) 6px 0;padding-top:var(--s3);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted);display:grid;gap:4px}
+  /* doc */
+  .doc{padding:var(--s5) clamp(16px,4vw,48px) 48px;max-width:760px;width:100%;margin:0 auto}
+  .doc .ti{font-size:30px;font-weight:700;letter-spacing:-.022em;margin:0} .doc .by{font-size:13px;color:var(--muted);margin:2px 0 var(--s4);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .av{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;font-size:10.5px;font-weight:700;color:#fff;border:2px solid var(--card);margin-left:-6px} .av:first-child{margin-left:0}
+  .live{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--yes-dark);background:var(--yes-bg);padding:1px 8px;border-radius:999px;font-weight:600}
+  .doc h2,.doc h3,.doc h4{margin:var(--s5) 0 var(--s2);line-height:1.3;display:flex;align-items:center;gap:6px;position:relative}
+  .doc h2{font-size:23px;letter-spacing:-.02em} .doc h3{font-size:20px} .doc h4{font-size:17.5px}
+  .fold{position:absolute;left:-26px;width:22px;height:22px;display:grid;place-items:center;color:var(--muted);border-radius:var(--r-sm);opacity:.0;transition:opacity var(--m2)}
+  .doc h2:hover .fold,.doc h3:hover .fold,.fold.shut{opacity:1} .fold svg{width:15px;height:15px} .fold.shut svg{transform:rotate(-90deg)}
+  .folded{font-size:13px;color:var(--muted);margin:-4px 0 var(--s3);padding:2px 8px;background:var(--sunken);border-radius:var(--r-sm);display:inline-block}
+  .doc p{margin:0 0 var(--s3)} .doc ul{margin:0 0 var(--s3);padding-left:var(--s5)}
+  /* 2 live blocks */
+  .blk{border:1px solid var(--line);border-radius:var(--r);padding:var(--s3);margin:0 0 var(--s3);background:var(--sunken);display:flex;gap:var(--s3);align-items:center;position:relative}
+  .blk .ic{width:38px;height:38px;border-radius:var(--r);background:var(--accent-weak);color:var(--accent-ink);display:grid;place-items:center;flex:none}
+  .blk b{display:block;font-size:14.5px} .blk small{color:var(--muted);font-size:12.5px;display:block}
+  .blk .tag{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:flex;gap:4px;align-items:center;white-space:nowrap}
+  .bars{display:flex;gap:3px;align-items:flex-end;height:26px;margin-left:auto} .bars i{width:7px;border-radius:2px;background:var(--yes)} .bars i.m{background:var(--maybe)}
+  .btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border-radius:var(--r);border:1px solid var(--line-strong);background:var(--card);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+  .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-brand)} .btn svg{width:15px;height:15px}
+  /* 3 callouts */
+  .call{display:flex;gap:10px;padding:10px 12px;border-radius:var(--r);margin:0 0 var(--s3);font-size:14.5px}
+  .call svg{margin-top:2px} .call.tip{background:var(--yes-bg)} .call.tip svg{color:var(--yes-dark)} .call.warn{background:var(--maybe-bg)} .call.warn svg{color:var(--maybe-ink)}
+  /* 4 mentions + tasks */
+  .men{background:var(--accent-weak);color:var(--accent-ink);border-radius:999px;padding:0 7px;font-weight:600;font-size:.94em;white-space:nowrap}
+  .tasks{list-style:none;padding:0!important} .tasks li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+  .cb{width:17px;height:17px;border:1.5px solid var(--line-strong);border-radius:5px;flex:none} .cb.on{background:var(--accent);border-color:var(--accent);position:relative}
+  .cb.on::after{content:"";position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .tasks .tx{flex:1;min-width:140px} .done .tx{color:var(--muted);text-decoration:line-through}
+  .due{font-size:12px;color:var(--muted);display:inline-flex;gap:3px;align-items:center;white-space:nowrap} .due svg{width:13px;height:13px} .due.late{color:var(--no)}
+  /* right panel */
+  .side{border-left:1px solid var(--line);padding:var(--s4) var(--s3);display:flex;flex-direction:column;gap:var(--s4);background:var(--sunken)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3)}
+  .ver{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;border-radius:var(--r-sm);font-size:13px;cursor:pointer} .ver:hover{background:var(--sunken)}
+  .ver .dot{width:9px;height:9px;border-radius:999px;background:var(--line-strong);margin-top:5px;flex:none} .ver.on .dot{background:var(--accent)} .ver small{display:block;color:var(--muted);font-size:12px}
+  .ver .df{margin-left:auto;font-size:11.5px;white-space:nowrap} .add{color:var(--yes-dark)} .del{color:var(--no)}
+  .cmt{font-size:13px} .cmt .q{border-left:3px solid var(--maybe);padding-left:8px;color:var(--ink-2);margin-bottom:6px;font-style:italic}
+  hl{background:color-mix(in srgb,var(--maybe) 30%,transparent);border-radius:3px;padding:0 1px}
+  /* phone row */
+  .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);margin-top:var(--s6)}
+  .ph{width:100%;max-width:340px;margin:0 auto;border:8px solid #111827;border-radius:36px;height:640px;overflow:hidden;background:var(--card);position:relative;display:flex;flex-direction:column}
+  .cap{text-align:center;margin:0 auto var(--s3);max-width:340px;font-size:14px} .cap b{display:flex;gap:6px;justify-content:center;align-items:center;margin-bottom:2px} .cap>span{color:var(--muted);font-size:13px} .cap .n{color:var(--on-brand)}
+  .ph .bar{padding:12px 12px 8px} .ph .doc{padding:var(--s3) var(--s4);font-size:14.5px} .ph .doc .ti{font-size:22px}
+  .ph .doc h2{font-size:19px;margin-top:var(--s4)} .ph .doc h3{font-size:17px;margin-top:var(--s4)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;box-shadow:var(--shadow-pop);padding:8px var(--s3) var(--s4);max-height:72%;overflow:auto}
+  .grab{width:38px;height:4px;border-radius:9px;background:var(--line-strong);margin:0 auto 10px}
+  .dim{position:absolute;inset:0;background:rgba(15,23,42,.35)}
+  .sheet .toc{border:0;padding:0} .sheet .toc a{padding:9px 10px;font-size:14.5px}
+  .slash{position:absolute;left:14px;right:14px;top:196px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:6px;font-size:14px}
+  .slash .g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 10px 2px}
+  .slash button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:6px 10px;border-radius:var(--r-sm);text-align:left;cursor:pointer}
+  .slash button.on{background:var(--accent-weak)} .slash button small{margin-left:auto;color:var(--muted);font-size:12px}
+  .slash .new{font-size:10px;font-weight:700;color:var(--accent-ink);background:var(--accent-weak);padding:1px 6px;border-radius:999px;margin-left:auto}
+  .tpl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:var(--s3)}
+  .tpl button{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:104px}
+  .tpl button:hover{border-color:var(--accent)} .tpl .em{font-size:22px;line-height:1} .tpl b{font-size:14px} .tpl small{color:var(--muted);font-size:12px;line-height:1.35}
+  .tpl button.blank{border-style:dashed;justify-content:center;align-items:center;color:var(--muted)}
+  .kbd{position:absolute;left:0;right:0;bottom:0;height:200px;background:#D1D5DB;border-top:1px solid var(--line-strong)}
+  .ph .tb2{position:absolute;left:0;right:0;bottom:200px;display:flex;justify-content:space-around;padding:6px;background:var(--card);border-top:1px solid var(--line)}
+  /* legend */
+  .leg{margin-top:var(--s6);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s3)}
+  .leg .card{display:flex;gap:10px} .leg h3{font-size:15px;margin:0 0 2px} .leg p{margin:0;font-size:13.5px;color:var(--ink-2)} .leg code{font-size:12px;background:var(--sunken);padding:1px 5px;border-radius:4px}
+  .leg .cost{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+  @media (max-width:1100px){ .body{grid-template-columns:200px minmax(0,1fr)} .side{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);flex-direction:row;flex-wrap:wrap} .side>*{flex:1 1 240px} }
+  @media (max-width:760px){ .body{grid-template-columns:1fr} .toc{display:none} .row{grid-template-columns:1fr} .tb .st{min-width:0} .fold{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Docs: more features (mockup)</h1><p>Not built. Numbers <span class="n">1</span> match the notes at the bottom. Headings H1–H6 are already in the editor.</p></div>
+    <div class="tgl" role="group" aria-label="Theme"><button type="button" data-th="light" aria-pressed="true">Light</button><button type="button" data-th="dark" aria-pressed="false">Dark</button></div>
+  </div>
+
+  <!-- desktop -->
+  <div class="frame">
+    <div class="bar">
+      <button class="qb" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+      <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Saved</span>
+      <span class="sp"></span>
+      <span style="display:flex;align-items:center;gap:6px"><span class="av" style="background:#7C3AED">OL</span><span class="av" style="background:#0E9F6E">BK</span></span>
+      <button class="qb" aria-label="Find" title="Find in note (Ctrl+F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+      <button class="qb" aria-pressed="true" aria-label="History" title="Version history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/></svg><span class="n">5</span></button>
+      <button class="qb" aria-label="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+    </div>
+    <div class="tb">
+      <span class="st">Heading 2 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span><span class="sep"></span>
+      <button class="qb" aria-label="Bold"><b>B</b></button><button class="qb" aria-label="Italic"><i>I</i></button><span class="sep"></span>
+      <button class="qb" aria-label="List"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="17.5" r="1" fill="currentColor"/></svg></button>
+      <button class="qb" aria-label="Checklist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="6" height="6" rx="1.5"/><path d="m4.8 16.5 1.6 1.6 3-3.2M13 7.5h7.5M13 16.5h7.5"/></svg></button><span class="sep"></span>
+      <button class="qb" aria-label="Callout" title="Callout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg><span class="n">3</span></button>
+      <button class="qb" aria-label="Mention" title="Mention someone (@)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/></svg><span class="n">4</span></button>
+      <button class="qb" aria-label="Poll block" title="Insert from this poll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span class="n">2</span></button>
+      <button class="qb" aria-label="Insert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="body">
+      <nav class="toc" aria-label="Outline">
+        <div class="lbl"><span class="n">1</span>Outline</div>
+        <a class="l1" href="#">Summer barbecue</a>
+        <a class="l2 on" href="#">When &amp; where</a>
+        <a class="l2" href="#">Who brings what</a>
+        <a class="l3" href="#">Drinks</a>
+        <a class="l3" href="#">Grill &amp; coal</a>
+        <a class="l2" href="#">Getting there</a>
+        <a class="l2" href="#">Minutes · 12 June</a>
+        <div class="stats"><span>412 words · 2 min read</span><span>4 of 7 tasks done</span><span>Edited by 2 people today</span></div>
+      </nav>
+      <article class="doc">
+        <h1 class="ti">Summer barbecue plan</h1>
+        <div class="by">Olga · edited 2 min ago <span class="live">● Bea is editing</span></div>
+        <h2><span class="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span>When &amp; where</h2>
+        <div class="blk"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg></span>
+          <div><b>Sat 21 June · 16:00–22:00</b><small>Best time · 9 of 11 can come, 2 maybe</small></div>
+          <span class="bars" aria-hidden="true"><i style="height:40%"></i><i style="height:65%"></i><i style="height:100%"></i><i class="m" style="height:55%"></i><i style="height:30%"></i></span>
+          <button class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M12 13v5M9.5 15.5h5"/></svg>Add</button></div>
+        <div class="blk"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span>
+          <div><b>Stadtpark, Wiese am See</b><small>Meeting place · from Meetings</small></div><span class="tag"><span class="n">2</span>Live</span></div>
+        <div class="call warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></svg><div><b>Rain plan:</b> if it rains, we move to Bea’s garage. Decide by Friday 18:00.</div></div>
+        <h2><span class="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span>Who brings what</h2>
+        <h3><span class="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span>Drinks</h3>
+        <ul class="tasks">
+          <li class="done"><span class="cb on"></span><span class="tx">Water and juice</span><span class="men">@Bea</span><span class="due">done Tue</span></li>
+          <li><span class="cb"></span><span class="tx">Beer, 2 crates <hl>(ask about deposit)</hl></span><span class="men">@Tom</span><span class="due"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Fri 20</span></li>
+          <li><span class="cb"></span><span class="tx">Ice</span><span class="men">@Olga</span><span class="due late"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>yesterday</span></li>
+        </ul>
+        <h3><span class="fold shut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span>Grill &amp; coal</h3>
+        <div class="folded">3 items hidden</div>
+        <div class="call tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><div><span class="men">@Everyone</span> type your name next to what you bring; you get a reminder the day before.</div></div>
+        <h2><span class="fold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></span>Who’s coming</h2>
+        <div class="blk"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg></span>
+          <div><b>9 yes · 2 maybe · 1 no</b><small>People · updates as answers come in</small></div>
+          <span style="display:flex;margin-left:auto"><span class="av" style="background:#7C3AED">OL</span><span class="av" style="background:#0E9F6E">BK</span><span class="av" style="background:#DB2777">TM</span><span class="av" style="background:#EA580C">+6</span></span></div>
+      </article>
+      <aside class="side">
+        <div class="card">
+          <div class="lbl"><span class="n">5</span>History</div>
+          <div class="ver on"><span class="dot"></span><div>Now<small>Bea · Drinks</small></div><span class="df"><span class="add">+3</span> <span class="del">−1</span></span></div>
+          <div class="ver"><span class="dot"></span><div>Today 09:12<small>Olga · Rain plan</small></div><span class="df"><span class="add">+2</span></span></div>
+          <div class="ver"><span class="dot"></span><div>Mon 15:40<small>Tom · Getting there</small></div><span class="df"><span class="add">+8</span> <span class="del">−4</span></span></div>
+          <div class="ver"><span class="dot"></span><div>Mon 10:02<small>Olga · from template “Party”</small></div></div>
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="btn">Compare</button><button class="btn">Restore</button></div>
+        </div>
+        <div class="card cmt">
+          <div class="lbl"><span class="n">6</span>Comments · 1</div>
+          <div class="q">ask about deposit</div>
+          <div><b>Tom</b> <span style="color:var(--muted);font-size:12px">· 1 h</span></div>
+          <div>Getränke Meyer takes the crates back, €3.10 each.</div>
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="btn">Reply</button><button class="btn">Resolve</button></div>
+        </div>
+        <div class="card">
+          <div class="lbl"><span class="n">8</span>Share</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn">Print / PDF</button><button class="btn">.md</button><button class="btn">Send to all</button></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- phones -->
+  <div class="row">
+    <div>
+      <div class="cap"><b><span class="n">1</span>Outline on phones</b><span>The ☰ in the header opens the headings as a sheet; a tap jumps there.</span></div>
+      <div class="ph">
+        <div class="bar"><span>←</span><span class="ok">Saved</span><span class="sp"></span><span class="qb" style="width:30px;height:30px;background:var(--accent-weak);color:var(--accent-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M8 12h12M12 18h8"/></svg></span><span>⋯</span></div>
+        <div class="doc"><h1 class="ti">Summer barbecue plan</h1><div class="by">Olga · 2 min ago</div><h2>When &amp; where</h2><p>Saturday afternoon in the park, rain plan below.</p><h2>Who brings what</h2></div>
+        <div class="dim"></div>
+        <div class="sheet"><div class="grab"></div><div class="lbl">Outline · 412 words</div>
+          <nav class="toc"><a href="#">Summer barbecue</a><a class="l2 on" href="#">When &amp; where</a><a class="l2" href="#">Who brings what</a><a class="l3" href="#">Drinks</a><a class="l3" href="#">Grill &amp; coal</a><a class="l2" href="#">Getting there</a><a class="l2" href="#">Minutes · 12 June</a></nav></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap"><b><span class="n">2</span><span class="n">3</span><span class="n">4</span>New “/” blocks</b><span>Poll blocks, callouts, @people and due dates join the existing / menu.</span></div>
+      <div class="ph">
+        <div class="bar"><span>←</span><span class="ok">Saved</span><span class="sp"></span><span>⋯</span></div>
+        <div class="doc"><h1 class="ti">Minutes · 12 June</h1><div class="by">Olga · now</div><h2>Decisions</h2><p>We keep the date. Next:</p><p style="color:var(--muted)">/po</p></div>
+        <div class="slash">
+          <div class="g">From this poll</div>
+          <button class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M9 15l2 2 4-4"/></svg>Best time<span class="new">New</span></button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/></svg>Who’s coming<span class="new">New</span></button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/></svg>Meeting place<span class="new">New</span></button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6.5h3M5 12h3M5 17.5h3M11 6.5h8M11 12h8M11 17.5h8"/></svg>Poll results table<span class="new">New</span></button>
+          <div class="g">Blocks</div>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>Callout: tip / warning<small>&gt; [!tip]</small></button>
+          <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/></svg>Mention someone<small>@</small></button>
+        </div>
+        <div class="tb2"><span>Aa</span><b>B</b><i>I</i><span>•</span><span>☑</span><span>@</span><span>+</span></div>
+        <div class="kbd"></div>
+      </div>
+    </div>
+    <div>
+      <div class="cap"><b><span class="n">7</span>Start from a template</b><span>New note asks once; picks fill title and headings.</span></div>
+      <div class="ph">
+        <div class="bar"><span>✕</span><b style="color:var(--ink);font-size:15px">New note</b><span class="sp"></span></div>
+        <div class="tpl">
+          <button><span class="em">📋</span><b>Agenda</b><small>Goals, topics with times, decisions</small></button>
+          <button><span class="em">✍️</span><b>Minutes</b><small>Who was there, decisions, tasks with @people</small></button>
+          <button><span class="em">🗺️</span><b>Directions</b><small>Place block, how to get there, parking</small></button>
+          <button><span class="em">🎉</span><b>Party plan</b><small>Best time, who brings what, rain plan</small></button>
+          <button><span class="em">🔁</span><b>Retro</b><small>Went well, to improve, next steps</small></button>
+          <button class="blank"><span style="font-size:22px">＋</span><b>Blank</b></button>
+        </div>
+        <div style="padding:0 var(--s3);font-size:12.5px;color:var(--muted)">Your own: ⋯ → Save as template</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- legend -->
+  <div class="leg">
+    <div class="card"><span class="n">1</span><div><h3>Outline &amp; folding</h3><p>Built from the H1–H6 headings: side list on desktop, a sheet on phones. ▾ beside a heading folds its section. Word count and task progress at the bottom.</p><span class="cost">Page only · no schema change</span></div></div>
+    <div class="card"><span class="n">2</span><div><h3>Live poll blocks</h3><p>Best time, Who’s coming, Meeting place, Results table: stored as <code>[[poll:best]]</code>, drawn from the poll each time the note opens, so they never go stale.</p><span class="cost">Page only · uses data the poll already loads</span></div></div>
+    <div class="card"><span class="n">3</span><div><h3>Callouts</h3><p>Tip / Note / Warning boxes, saved as GitHub-style <code>&gt; [!tip]</code> quotes, so the Markdown stays readable anywhere.</p><span class="cost">Page only</span></div></div>
+    <div class="card"><span class="n">4</span><div><h3>@mentions &amp; assigned tasks</h3><p>@ picks a participant; on a checklist item it assigns it, with an optional due date. The person gets a bell entry, and a reminder the day before.</p><span class="cost">Worker: mention → bell event · reuses notifications</span></div></div>
+    <div class="card"><span class="n">5</span><div><h3>Version history</h3><p>Who changed what, with +/− lines; Compare and Restore. One snapshot per editor per 10 minutes, the last 30 kept.</p><span class="cost">New table <code>note_versions</code> · stays within D1 free</span></div></div>
+    <div class="card"><span class="n">6</span><div><h3>Comments on text</h3><p>Select text → comment; the passage gets a soft highlight, replies in the side panel, Resolve hides it.</p><span class="cost">New table · could reuse chat threads</span></div></div>
+    <div class="card"><span class="n">7</span><div><h3>Templates</h3><p>Agenda, Minutes, Directions, Party plan, Retro; plus “Save as template” from any note (shares the preset store).</p><span class="cost">Page + presets</span></div></div>
+    <div class="card"><span class="n">8</span><div><h3>Find, share, print</h3><p>Ctrl+F inside the note, Print / PDF with a clean layout, download as .md, and “Send to all” emails the note to the poll’s people.</p><span class="cost">Email uses the Resend quota</span></div></div>
+  </div>
+</div>
+<script>
+document.querySelectorAll('[data-th]').forEach(b=>b.addEventListener('click',()=>{ document.documentElement.dataset.theme=b.dataset.th; document.querySelectorAll('[data-th]').forEach(x=>x.setAttribute('aria-pressed',x===b)); }));
+document.querySelectorAll('.fold').forEach(f=>f.addEventListener('click',()=>f.classList.toggle('shut')));
+</script>
+</body>
+</html>

@@ -15,9 +15,9 @@ Longer text that belongs to a poll gets lost in the chat. Docs keeps it in one p
   It has its own address `?p=…&doc=<note id>` (`docsOpen` pushes it, `docsUrl` opens / closes to match it on Back, Forward and load; an unknown id says so).
   Copy link holds only `p` and `doc`, never a personal-link key. Esc closes an open menu first, then the note.
 - **Editing** (editors) is typing into the finished text (`contenteditable`), without Markdown symbols. Nothing around the text being edited is tinted or boxed.
-  - Toolbar (top; on phones at the bottom, above the keyboard via `dxVv`): text style (Text, Heading, Subheading, Quote, Code), bold, italic, list,
+  - Toolbar (top; on phones at the bottom, above the keyboard via `dxVv`): text style (Text, Heading 1–6, Quote, Code), bold, italic, list,
     numbered list, checklist, link, + (table, divider; Attach when uploads are on), undo, redo. In a table it gets a table menu (add / delete row or column, delete table).
-  - At the start of a line `# `, `## `, `- `, `1. `, `[] `, `> `; `---` or ``` + Enter; `/` in an empty line opens the same choices. Ctrl/⌘ + B, I, K (link), S (save now), Z.
+  - At the start of a line `# ` … `###### ` (Heading 1–6), `- `, `1. `, `[] `, `> `; `---` or ``` + Enter; `/` in an empty line opens the same choices. Ctrl/⌘ + B, I, K (link), S (save now), Z.
   - Enter continues a list (a checklist item starts unticked), twice ends it; Backspace at the start of a line takes it out of its list / style, then joins it to
     the line above. Tab / Shift+Tab indent list items and move between table cells. Checklist boxes are drawn with CSS (`li.md-task[data-done]`): press one to tick it,
     or Ctrl/⌘ + Enter.
@@ -30,8 +30,47 @@ Longer text that belongs to a poll gets lost in the chat. Docs keeps it in one p
   the page saves at once; the page warns before closing while a save is pending. The header shows Saving… / Saved / Not saved · Retry / Add a title
   (a note closed without a title becomes “Untitled note”).
   If someone else saved meanwhile the Worker answers 409 and the note shows **Reload** (take theirs) or **Keep mine** (`force: true`).
-- Markdown supported: `#`–`####` headings, **bold**, *italic*, ~~strike~~, `code`, fenced code blocks, bulleted / numbered / `- [ ]` lists (nested by indent),
+- Markdown supported: `#`–`######` headings (rendered as `h1`–`h6` inside `.md`; `######` is small caps, muted), **bold**, *italic*, ~~strike~~, `code`, fenced code blocks, bulleted / numbered / `- [ ]` lists (nested by indent),
   `>` quotes, `---`, simple `|` tables, `\` escapes and links (only `http(s):` and `mailto:`, opened in a new tab). Everything is escaped first, no HTML passes.
+
+## Writing tools (outline, callouts, find, templates, history, comments, sharing)
+Mockup: `docs/mockups/docs-features.html` (numbers 1, 3, 5, 6, 7, 8). Code: page (`dxToc…`, `dxFind…`, `dxTpl…`, `dxHist…`, `dxCmt…`), Worker `src/notes-more.js`.
+- **Outline (1):** the note's top-level headings as a list: a column left of the text on wide screens (≥ 1100 px), a sheet from the header's
+  ☰ button on narrower ones. A press scrolls to the heading; the one in view is marked. Each heading with text under it can be **folded**
+  (chevron in the outline, or a press left of the heading in the text): the blocks up to the next heading of the same or a higher level are
+  hidden with a generated stylesheet (`#dx_fold`, no change to the text or its Markdown) and the heading shows “n hidden”. Folds last while the
+  note is open. Under the outline: words, minutes to read, ticked / all checklist items. Readers get it too.
+- **Callouts (3):** Info, Tip and Warning boxes in + (Insert) and the / menu, saved as GitHub-style `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`
+  quotes (`[!IMPORTANT]` / `[!CAUTION]` show as Info / Warning). Choosing the same one again turns it back into text; Enter on an empty line leaves it.
+- **Find (8):** Ctrl/⌘ + F in an open note (or ⋯ → Find in note) opens a find bar: matches are highlighted (CSS Custom Highlight API), Enter /
+  Shift+Enter or the arrows go to the next / previous one (unfolding its section), Esc closes it. Readers too.
+- **Print, download (8):** ⋯ → Print or save as PDF (print layout: only the title, meta and text) and Download (.md, the note's Markdown with the title as `#`).
+- **Email to everyone (8):** ⋯ → Email to everyone (cap `manage`, email set up): `POST …/notes/:nid/send` sends the note as text with a link
+  to it (`?p=…&doc=…`) to everyone in the poll with an address, in the poll's language, counted against the daily email limit.
+- **Templates (7):** New note opens a picker: Blank, Agenda, Minutes, Directions, Party plan, Retro (built in, English + German) and my own.
+  ⋯ → Save as template stores the note (title + text) as a preset with `data = { scope: 'note', notes: [{ title, body }] }` (my own templates
+  are listed in the picker, × deletes one); poll and question preset pickers ignore them.
+- **Version history (5):** editors: header ⟲ opens History: Now and earlier versions (who, when, lines added / removed); one opens a
+  comparison with the current text (removed lines red, added green) and **Restore** (saves that text as a new change; the text before it is kept as a version).
+  A version is kept when someone saves over another person's change or over a change older than 10 minutes (and before a restore); the last 30 per note.
+- **Comments (6):** select text in a note → **Comment** (signed in and allowed in the poll's chat by the invited-only rule; guests read only).
+  The passage is highlighted (first match of the quoted text; a quote that is no longer in the text shows as “text changed”). Header 💬 (count of
+  open threads) opens the comments: quote, who, when, text, replies, Reply, Resolve / Reopen (author, or cap `edit`), Delete (author, or cap `manage`);
+  “Show resolved”. A press on highlighted text opens its thread. Note cards show the open count.
+
+### API (writing tools)
+- `GET …/notes/:nid/versions` (cap `edit`) → `{ versions: [{ id, at, by, title, adds, dels }], cur: { adds, dels } }`; `GET …/versions/:vid` → `{ version: { id, at, by, title, body } }`.
+  `PUT …/notes/:nid { …, snap: true }` keeps the text before as a version whatever its age.
+- `GET …/notes/:nid/comments` (read access) → `{ comments: [{ id, parent, by, mine, quote, body, at, resolved }], can: { write, resolve, del } }`;
+  `POST …/comments { quote?, body, parent? }`; `PATCH …/comments/:cid { resolved }`; `DELETE …/comments/:cid` (with its replies).
+  Limits: quote ≤ 300, text 1–2000 characters, 300 comments per note. `GET …/notes` adds `cmts` (open threads) per note.
+- `POST …/notes/:nid/send` (cap `manage`) → `{ sent }`.
+
+### Data (writing tools)
+0049: `note_versions (id, note_id, poll_id, title, body, user_id, at, adds, dels)`, `note_comments (id, note_id, poll_id, parent_id, user_id,
+quote, body, resolved_at, resolved_by, created_at)`. Both go with their note and poll. Export: versions and comments I wrote. Account deletion:
+my comments (and replies to them) are deleted everywhere; versions in others' polls stay without my id (like notes), and
+`resolved_by` is cleared. Described in `renderPrivacy`.
 
 ## File uploads (off)
 Built and tested, off unless both an R2 bucket binding `FILES` and the variable `UPLOADS = "on"` exist (`filesOn(env)`); production has neither.
@@ -80,10 +119,19 @@ Tests: `test/notes.test.js` (Worker), `e2e/notes.spec.mjs` (browser).
 - [x] Uploads on (test bucket): upload, download headers, 5 MB per file and 25 MB per poll limits, type check, delete.
 - [x] Browser: cards show only title and preview; a note opens full screen with its own address, reload reopens it, Back / Esc close it.
 - [x] Browser: an owner types a heading, nested list, checklist, link and `/` table without Markdown symbols; literal `*stars*` and `<script>` stay text; it saves by itself; ticking saves; undo works; a conflicting save offers Keep mine.
-- [x] Browser: every toolbar style and list, joining lines, table changes, pasting, refusing `javascript:` links, move and delete.
+- [x] Browser: every toolbar style (Heading 1–6 each saved as `#`–`######`, the `##### ` shortcut) and list, joining lines, table changes, pasting, refusing `javascript:` links, move and delete.
 - [x] Browser: editing one block leaves the others byte-identical; every other block and preset note renders the same after being written again.
 - [x] Browser: a guest reads the note full screen, without toolbar or editable text.
 - [x] No horizontal scrolling at 375 px; German text fits; light and dark mode.
+- [x] Outline lists the headings, jumps to one, folds a section without changing the saved Markdown; words / tasks counted; on phones as a sheet.
+- [x] Info / Tip / Warning boxes from + save as `> [!NOTE]` / `> [!TIP]` / `> [!WARNING]`, render again the same, and toggle back to text.
+- [x] Ctrl/⌘ + F finds and counts matches, next / previous, Esc closes; Download gives the Markdown; print layout hides the app.
+- [x] Email to everyone: `manage` only (403 for editors), sends to participants with an address, counts against the daily limit.
+- [x] New note from the Agenda template starts with its headings; Save as template shows up in the picker and not in the poll preset picker.
+- [x] Versions: a save over another person's change keeps the old text; same person within 10 min doesn't; `snap` does; max 30; editors only (403 otherwise); Compare + Restore in the page.
+- [x] Comments: a signed-in participant comments on selected text, replies, resolves; guests 403 on write and can read; delete by author / manage only; the passage is highlighted.
+- [x] Versions and comments: deleted with the note and the poll, in the export; on account deletion comments are deleted, versions unlinked.
+- [x] All of it at 375 px in German without overflow; light and dark.
 
 ## Constitution check
 - Free plan: one GET when the tab opens; R2 stays off (and capped under the free 10 GB when turned on).
