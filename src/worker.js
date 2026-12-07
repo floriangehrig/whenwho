@@ -27,6 +27,7 @@ import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.j
 import { meetingQuestions, questionCta } from './meeting-mail.js';
 import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
+import { bellRoute } from './bell.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -74,7 +75,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-dVeR/URPfXCDVuW9nGlHHXgSQc2yJXZTIS8eoUKHQk0=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-aOSGCacn+X+nRpJG9bpkkrvAbs507v8krVbPVNLqqOI=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -190,6 +191,7 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'upcoming' && !parts[3] && m === 'GET') return upcoming(request, env, url);
     if (parts[2] === 'todo' && !parts[3] && m === 'GET') return myTodo(request, env);
     if (parts[2] === 'badge' && !parts[3] && m === 'GET') return myBadge(request, env);
+    if (parts[2] === 'bell' && !parts[3]) return bellRoute(request, env, m, BELL_HELPERS); // notification bell (src/bell.js)
     if (parts[2] === 'export' && !parts[3] && m === 'GET') return exportMe(request, env);
     if (parts[2] === 'claim-guest' && !parts[3] && m === 'POST') return claimGuest(request, env);
     if (parts[2] === 'delete' && !parts[3] && m === 'POST') return sendDeleteCode(request, env, url);
@@ -1050,7 +1052,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0047';
+const USER_DATA_REVIEWED = '0048';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1071,7 +1073,7 @@ const USER_DATA = {
   answer_watch: { rows: 'SELECT * FROM answer_watch WHERE user_id = ?',
     del: `DELETE FROM answer_watch WHERE user_id = ? OR poll_id IN (${OWNED})` }, // notification settings per poll (prefs)
   poll_events: { rows: 'SELECT id, poll_id, instance_id, kind, name, at FROM poll_events WHERE actor_id = ?',
-    del: `DELETE FROM poll_events WHERE actor_id = ? OR poll_id IN (${OWNED})` }, // 3-day log of what happened, for notifications
+    del: `DELETE FROM poll_events WHERE actor_id = ? OR poll_id IN (${OWNED})` }, // 14-day log of what happened, for notifications and the bell
   instances: { rows: `SELECT * FROM instances WHERE poll_id IN (${OWNED})`,
     del: `DELETE FROM instances WHERE poll_id IN (${OWNED})` },
   poll_notes: { rows: `SELECT * FROM poll_notes WHERE created_by = ? OR updated_by = ? OR poll_id IN (${OWNED})`,
@@ -4293,7 +4295,7 @@ const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vo
   question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
-const EV_KEEP_DAYS = 3;
+const EV_KEEP_DAYS = 14; // also the notification bell's history (src/bell.js)
 const DIGESTS_PER_RUN = 40;  // emails per hourly run (Resend free tier: 100 a day for the whole site)
 const CHAT_LV = ['all', 'mentions', 'off'];
 const ntBuiltin = (org) => ({ chat: { p: 'all', e: 'off' }, answers: { p: org ? 1 : 0, e: 0 }, votes: { p: org ? 1 : 0, e: 0 },
@@ -5377,7 +5379,7 @@ PEOPLE tab. Add people (by email, from your saved contacts or groups), send invi
 DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. The ⋯ menu of an open note copies its link, moves it up or down or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 
-NOTIFICATIONS. Push notifications on phones and computers (on iPhone only from the Home Screen app: Share → Add to Home Screen). "Show me how" buttons (Account → Notifications, the poll's 🔔, the chat) play a short animation of where to tap or click, for iPhone, Android, Chrome / Edge and Safari on a Mac; blocked notifications on a computer: it shows how to allow them again and optional email digests. Defaults in Account → Notifications; per poll with the 🔔 button in the poll header. After the first tour (and the first start of the Home Screen app) when-who offers to add it to the Home Screen and turn on notifications. Tapping a notification opens the poll's chat (or the tab it is about); the sender's name and picture show on Android and computers, and the installed app's icon shows the number of unread messages.
+NOTIFICATIONS. Push notifications on phones and computers (on iPhone only from the Home Screen app: Share → Add to Home Screen). "Show me how" buttons (Account → Notifications, the poll's 🔔, the chat) play a short animation of where to tap or click, for iPhone, Android, Chrome / Edge and Safari on a Mac; blocked notifications on a computer: it shows how to allow them again and optional email digests. Defaults in Account → Notifications; per poll with the 🔔 button in the poll header. After the first tour (and the first start of the Home Screen app) when-who offers to add it to the Home Screen and turn on notifications. Tapping a notification opens the poll's chat (or the tab it is about); the sender's name and picture show on Android and computers, and the installed app's icon shows the number of unread messages. BELL: the 🔔 in the top bar (signed in) lists what happened in your polls in the last two weeks (answers, votes, meetings, questions, rounds, chat messages; only the kinds you get notified about, never your own), newest first, with a red number for unread ones. Tap a row to open it (Reply, Add to calendar, Vote or Answer), All / Unread switch, ✓✓ marks all read, ⚙ opens the notification settings.
 
 SETTINGS (organiser only): title, dates, answer mode, deadline, password, invited only, hide answers, chat, rounds of a recurring poll, defaults for new meetings (location, description, questions; the switch "Apply to all meetings" puts them on every meeting, also existing ones, and keeps them updated), delete the poll.
 
@@ -6857,3 +6859,5 @@ const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeE
   checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };
 // Worker helpers handed to src/stats.js (usage stats).
 const STATS_HELPERS = { HttpError, json, userOf, addDays };
+// Worker helpers handed to src/bell.js (notification bell).
+const BELL_HELPERS = { HttpError, json, body, requireUser, now, parseJ, reqLang, ntFor, wants, evText, EV_TYPE, EV_TAB, EV_KEEP_DAYS };

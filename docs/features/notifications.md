@@ -42,7 +42,7 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   for chat / meetings / questions / rounds, organisers also answers / votes / question answers; email off). Legacy `answer_watch.email/push` and
   `chat_reads.muted` still count when there is no override; the chat header 🔔/🔕 sets `chat.p`. Audience (`ntAudience`) = accounts connected to the poll
   (chat members, people in it, owner, anyone with settings); guests get none. Events are logged by `notifyEvent` (from answers, votes, question answers,
-  `updateInstance` meeting / question / status diffs (`meetingEvents`), `notifyOpened` for later series rounds, `postChat`) into `poll_events` (kept 3 days)
+  `updateInstance` meeting / question / status diffs (`meetingEvents`), `notifyOpened` for later series rounds, `postChat`) into `poll_events` (kept 14 days, `EV_KEEP_DAYS`)
   and pushed right away (`kind` = event, `tag` per type; same person's changed answer / vote / form within 10 min is logged but not pushed).
   The hourly cron's `notifyDigests` emails each person once with the events they want by email, across polls, then marks them `digested`.
   `GET /api/polls/:id` sends `me.notify = { prefs, own, types }`. Push URLs may carry `&tab=meetings|questions`.
@@ -50,3 +50,27 @@ Web Push, notification preferences and digests, device guides, onboarding, nudge
   Payload extras: `av` (sender's emoji), `icon` (signed picture link `avatarIcon`: `GET /api/users/:uid/avatar?s=` = HMAC from the VAPID secret, `avatarSig`,
   works without a session since notification icons load without cookies), `badge` on chat pushes (`unreadTotals`, the app icon count). `sw.js` tap:
   window on that poll → `openchat` / `opentab`; another window → `client.navigate(url)` (iPhone app), else `go` message; none → `openWindow`.
+- **Bell** (0048 `users.bell`, `src/bell.js`, mockup `docs/mockups/notification-bell.html`): a 🔔 in the app bar (signed in, `bellButton`, left of ?)
+  with a red count of unread rows (9+). Tap = `#nbdlg`: under the bell on wide screens (transparent backdrop, positioned from the button),
+  a bottom sheet with grab bar / swipe on phones (≤ 560 px). Head: Notifications, ✓✓ Mark all read (only when something is unread),
+  ⚙ = `?account#notifications`, ✕. All / Unread switch (with count). Rows grouped Today / Earlier, newest first, max 50:
+  avatar of who did it + a small kind badge (no actor: an icon tile), the event text (`evText`, the name bold), the newest chat message
+  (`quote`), poll · time (`chatWhen`), one action chip (Reply, Add to calendar, Vote, Answer) and a blue dot + tint while unread.
+  A row is a link: chat → `?p=&chat=1`, meetings / questions → `&tab=`; tapping marks it read (keepalive POST) and opens it.
+  `GET /api/me/bell` → `{ items: [{ id, kind, type, at, poll: { id, title, icon }, who: { name, avatar, avatarImg } | null, text, quote, act, href, unread }], unread }`:
+  `poll_events` of the last `EV_KEEP_DAYS` in polls I own, am in (also by email), chat in or have settings for, not hidden, not by me, and
+  only types I'd be told about by push or email (`wants(…,'p'|'e')`, so muting a type or chat also hides it here). Same person's answer /
+  vote / question answers: newest only. Chat: one row per poll (`c<newest event id>`; "Lena and 2 others wrote in the chat", "… tagged
+  you" when I'm @mentioned), quote = newest message from someone else with tags as @Name; read once the chat itself is read (`chat_reads`).
+  `POST /api/me/bell { read: [ids] } | { all: true }` saves `users.bell = { t, r }` (all up to t read; ids read one by one, max 200) and
+  returns the feed. Text comes in the request's `x-lang`. Page: `BELL`, `bellLoad` at start, when the page comes back to the front and
+  every 3 min while it's in front (`BELL_POLL`); the bell rings once when the count goes up (not with reduced motion).
+  Not in the bell: invites and reply-by dates (those are in the Inbox To do). The app icon badge is unchanged (chat + to-dos).
+  Tests: `test/bell.test.js`.
+
+## Acceptance (bell)
+- [x] Signed-in pages show the bell; guests don't. Count = unread rows; mark one / all read persists across devices.
+- [x] Only other people's events, only types I'd be notified about, not in hidden polls; German text with `x-lang: de`.
+- [x] Chat rows quote the newest message, show "tagged you" for mentions, and turn read when the chat is read.
+- [x] Popover on desktop, bottom sheet at 375 px; German fits.
+

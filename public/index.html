@@ -2873,6 +2873,40 @@
   .hx-m.bot{align-self:flex-start;background:var(--empty);border-bottom-left-radius:4px} .hx-m.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
   .hx-m.err{background:color-mix(in srgb,var(--no) 12%,transparent);color:var(--ink)}
   .hx-m .btn{margin-top:8px}
+  /* Notification bell (app bar) and its list (#nbdlg): under the bell on wide screens, a bottom sheet on phones */
+  .bellb{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;color:var(--on-brand);cursor:pointer}
+  .bellb:hover,.bellb[aria-expanded="true"]{background:rgba(255,255,255,.14)} .bellb svg{width:19px;height:19px}
+  .bell-n{position:absolute;top:1px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--no);color:var(--on-brand);font-size:10.5px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--brand)}
+  .bell-n[hidden]{display:none}
+  .bellb.ring svg{transform-origin:50% 12%;animation:bellring .7s var(--ease)}
+  @keyframes bellring{20%{rotate:14deg}40%{rotate:-12deg}60%{rotate:8deg}80%{rotate:-4deg}}
+  @media (prefers-reduced-motion:reduce){ .bellb.ring svg{animation:none} }
+  @media (min-width:561px){ .nbdlg{margin:0;inset:var(--nb-top,64px) var(--nb-right,16px) auto auto;width:400px;max-height:min(560px,calc(100dvh - 80px))} .nbdlg::backdrop{background:transparent}
+    @starting-style{ .nbdlg[open]{transform-origin:calc(100% - 20px) 0} } }
+  .nbdlg .dlg-h{padding-bottom:var(--s2)} .nbdlg .dlg-h .qb{flex:none}
+  .nb-f{padding:0 var(--s4) var(--s3);border-bottom:1px solid var(--line)}
+  .nb-f .seg button{display:inline-flex;align-items:center;gap:5px}
+  .nb-f .seg .n{font-size:11px;background:var(--accent);color:var(--on-brand);border-radius:999px;padding:0 6px;line-height:16px}
+  .nb-b{overflow-y:auto;flex:1;min-height:0;padding-bottom:var(--s2);overscroll-behavior:contain}
+  .nb-g{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:var(--s3) var(--s4) var(--s1)}
+  .nb-r{display:flex;gap:var(--s3);align-items:flex-start;padding:10px var(--s4);color:inherit;transition:background var(--m1)}
+  .nb-r:hover{background:var(--sunken);text-decoration:none}
+  .nb-r.un{background:color-mix(in srgb,var(--accent) 6%,var(--card))} .nb-r.un:hover{background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+  .nb-r+.nb-r{border-top:1px solid var(--line)}
+  .nb-ic{position:relative;flex:none;line-height:0} .nb-ic .tile.avatar{width:36px;height:36px} .nb-ic .tile.avatar .tile-i{font-size:14px} .nb-ic .tile.avatar .tile-e{font-size:20px}
+  .nb-k{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 2px var(--card);color:var(--on-brand);background:var(--nc,var(--accent))}
+  .nc-accent{--nc:var(--accent)} .nc-yes{--nc:var(--yes)} .nc-ifn{--nc:var(--ifn)} .nc-no{--nc:var(--no)} .nc-maybe{--nc:var(--maybe)} .nc-muted{--nc:var(--muted)}
+  .nb-k svg{width:11px;height:11px}
+  .nb-t{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--on-brand);background:var(--nc,var(--accent))} .nb-t svg{width:18px;height:18px}
+  .nb-x{flex:1;min-width:0}
+  .nb-l1{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere} .nb-l1 b{font-weight:650}
+  .nb-q{font-size:13px;color:var(--ink-2);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+  .nb-l2{font-size:13px;color:var(--muted);margin-top:3px;display:flex;gap:6px;align-items:center;min-width:0}
+  .nb-l2 .ell{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .nb-l2 time{flex:none}
+  .nb-l2 .sep{width:3px;height:3px;border-radius:50%;background:var(--line-strong);flex:none}
+  .nb-act{margin-top:var(--s2);display:flex} .nb-act .btn{pointer-events:none}
+  .nb-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;margin-top:7px} .nb-r:not(.un) .nb-dot{visibility:hidden}
+  .nb-e{text-align:center;color:var(--muted);padding:var(--s6) var(--s4);font-size:14px} .nb-e svg{width:28px;height:28px;color:var(--yes);display:block;margin:0 auto var(--s2)}
   .hx-dots{display:inline-flex;gap:4px;padding:4px 0} .hx-dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:hxDot 1s infinite ease-in-out} .hx-dots i:nth-child(2){animation-delay:.15s} .hx-dots i:nth-child(3){animation-delay:.3s}
   @keyframes hxDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
   @media (prefers-reduced-motion:reduce){ .hx-dots i{animation:none} }
@@ -3897,6 +3931,7 @@ Object.assign(ICON,{
   belloff:svgI('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2zM10 21h4M3 3l18 18"/>'),
   search:svgI('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/>'),
   upload:svgI('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4.5 15v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/>'),
+  checks:svgI('<path d="m2.5 12.5 5 5 10-11M12.5 17.5l1 1 8-11"/>'),
   download:svgI('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 15v3a2.5 2.5 0 0 0 2.5 2.5h10a2.5 2.5 0 0 0 2.5-2.5v-3"/>'),
   rss:svgI('<path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.3" fill="currentColor"/>'),
   select:svgI('<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8 12 3 3 5-6"/>'),
@@ -4059,7 +4094,7 @@ function ibl(icon,label,href,cls='',short='',title=''){
 // Navy app bar shown on every page: logo (links to All polls), language, theme, account menu or sign-in.
 function appbar(){
   return `<header class="appbar"><div class="appbar-in"><a class="logo" href="${esc(origin)}" aria-label="when-who"><span class="mark">${ICON.logo}</span><span class="logo-t">when-who</span></a>
-    <div class="acct">${tourButton()}${langButton()}${themeButton()}${accountBar()}</div></div></header>`;
+    <div class="acct">${bellButton()}${tourButton()}${langButton()}${themeButton()}${accountBar()}</div></div></header>`;
 }
 // Language picker (opens on click): System default / English / Deutsch; the choice is saved in this browser.
 function pickItem(attr,val,label,on,icon='',lang=''){
@@ -6031,7 +6066,7 @@ function renderHome(){
   tdLoad(); upLoad(); hsAllBtn();
 }
 
-const PRIVACY_UPDATED='2026-12-01';
+const PRIVACY_UPDATED='2026-12-07';
 const siteFoot = () => `<footer class="site-foot"><a href="?imprint">${t('Legal notice')}</a><a href="?privacy">${t('Privacy policy')}</a><a href="?rules">${t('Rules')}</a></footer>`;
 // Shared pieces of the legal pages. Values come from OPERATOR_NAME / OPERATOR_ADDRESS / OPERATOR_PHONE / CONTACT_EMAIL / DPA_NAME (wrangler.toml, via /api/config).
 const legalMail = () => CONFIG.contact?`<a href="mailto:${esc(CONFIG.contact)}">${esc(CONFIG.contact)}</a>`:'';
@@ -6150,7 +6185,7 @@ function renderPrivacy(){
         t('<b>Calendars (only if you add one):</b> calendar links you paste, and for Google or Outlook the access tokens, stored encrypted. They are used only to look up when you are busy while you answer a poll and to show your events to you in the calendar on your home page. Events are read at that moment and are not saved: no titles, places or other details.'),
         t('<b>Shared busy hours (only if you switch it on for a poll):</b> the hours you’re busy on that round’s dates, no event details, visible to the people who can see that poll’s answers.'),
         t('<b>Notifications (only if you turn them on):</b> for each device, the push address your browser gives us and its encryption keys, so new chat messages can reach you, and which chats you muted. Turning notifications off, signing out on that device or deleting your account removes them.'),
-        t('<b>Notification settings:</b> which events you want as a notification or in an hourly email (chat, answers, votes, meetings, questions, rounds), as your defaults and per poll. To send them, when-who keeps a short log of what happened in a poll (for example “Ana answered” or “Meeting set”, with the person’s name, no chat text) for 3 days. The email lists these events for the polls you chose.'),
+        t('<b>Notification settings:</b> which events you want as a notification or in an hourly email (chat, answers, votes, meetings, questions, rounds), as your defaults and per poll. To send them, when-who keeps a short log of what happened in a poll (for example “Ana answered” or “Meeting set”, with the person’s name, no chat text) for 14 days. The email lists these events for the polls you chose, and the bell 🔔 in the top bar shows them to you, with which ones you have read.'),
         t('<b>Poll roles:</b> a poll’s owner can make people who answer with an account admin, editor or viewer. They then see what the organiser sees: everyone’s answers (also when answers are hidden) and the list of people; admins also their email addresses. The role is stored with your place in that poll and removed with it.'),
         t('<b>AI assistants (only if you connect one):</b> the name the app gave itself, when you connected it and last used it, and its access keys, stored only as a hash. You can disconnect it on your Account page, which deletes them.'),
         t('<b>To-dos:</b> in a to-do list (“who brings what”), which items you took, which an organiser gave you and which you ticked done, stored with your answers to that round’s questions. When an organiser gives you a to-do, you get a notification, or, without an account, an email with your personal link.'),
@@ -12094,6 +12129,83 @@ async function chatFetch(full){
   try{
     if(!c.msgs) full=true;
     const after=full?null:c.since;
+// ---- Notification bell (docs/features/notifications.md → Bell): the latest events of your polls (GET /api/me/bell), app bar button + #nbdlg. ----
+// Loaded at start, when the page comes back to the front and every 3 minutes while it's in front. The bell rings once when the count goes up.
+const BELL={items:null,unread:0,f:'all',tm:0,busy:false};
+const BELL_POLL=180e3;
+// Icon and colour per kind of row.
+const BELL_K={chat:['chat','accent'],mention:['chat','accent'],answer:['check','yes'],answer_changed:['check','yes'],vote:['check','yes'],qanswer:['check','yes'],
+  meeting_set:['cal','ifn'],meeting_changed:['cal','ifn'],meeting_proposed:['cal','ifn'],meeting_cancelled:['cal','no'],round_open:['repeat','accent'],
+  poll_closed:['lock','muted'],poll_reopened:['unlock','accent'],question_added:['ask','maybe'],question_open:['ask','maybe'],question_remind:['clock','maybe'],
+  todo_remind:['clock','maybe'],task_assigned:['star','maybe']};
+const BELL_ACT={reply:['reply','Reply'],calendar:['calplus','Add to calendar'],vote:['check','Vote'],answer:['next','Answer']};
+function bellButton(){
+  if(!ME.user) return '';
+  const n=BELL.unread, open=!!($('nbdlg')&&$('nbdlg').open);
+  return `<button type="button" class="bellb" data-bellopen aria-haspopup="dialog" aria-expanded="${open}" title="${t('Notifications')}" aria-label="${esc(n?t('Notifications ({n} unread)',{n}):t('Notifications'))}">${ICON.bell}<span class="bell-n"${n?'':' hidden'}>${n>9?'9+':n}</span></button>`;
+}
+// Updates the bell(s) in place (redraws would restart the menus around it).
+function bellBadge(ring){
+  document.querySelectorAll('.bellb').forEach(b=>{ const n=BELL.unread, c=b.querySelector('.bell-n');
+    c.hidden=!n; c.textContent=n>9?'9+':n; b.setAttribute('aria-label',n?t('Notifications ({n} unread)',{n}):t('Notifications'));
+    if(ring&&!moOff()){ b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); } });
+}
+async function bellLoad(){
+  if(!ME.user||BELL.busy) return; BELL.busy=true;
+  try{ bellSet(await api('GET','/me/bell')); }catch(e){} finally{ BELL.busy=false; }
+}
+function bellSet(r){
+  const was=BELL.items?BELL.unread:null; BELL.items=r.items||[]; BELL.unread=r.unread||0;
+  bellBadge(was!==null&&BELL.unread>was); if($('nbdlg')&&$('nbdlg').open) bellDraw();
+}
+function bellStart(){ if(!ME.user) return; bellLoad(); clearInterval(BELL.tm); BELL.tm=setInterval(()=>{ if(document.visibilityState==='visible') bellLoad(); },BELL_POLL); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&BELL.items) bellLoad(); });
+function bellRow(x){
+  const k=BELL_K[x.kind]||['bell','accent'], c='nc-'+k[1];
+  const ic=x.who?`${tile({img:x.who.avatarImg,emoji:x.who.avatar,text:x.who.name,seed:x.who.name},'avatar')}<span class="nb-k ${c}">${ICON[k[0]]}</span>`
+    :`<span class="nb-t ${c}">${ICON[k[0]]}</span>`;
+  const nm=x.who&&x.who.name, txt=nm&&x.text.startsWith(nm)?`<b>${esc(nm)}</b>${esc(x.text.slice(nm.length))}`:esc(x.text);
+  const a=BELL_ACT[x.act];
+  return `<a class="nb-r${x.unread?' un':''}" href="${esc(x.href)}" data-bellrow="${esc(x.id)}"><span class="nb-ic">${ic}</span>
+    <span class="nb-x"><span class="nb-l1">${txt}</span>${x.quote?`<span class="nb-q">${esc(x.quote)}</span>`:''}
+      <span class="nb-l2"><span class="ell">${x.poll.icon?esc(x.poll.icon)+' ':''}${esc(x.poll.title)}</span><span class="sep"></span><time datetime="${esc(x.at)}">${esc(chatWhen(x.at))}</time></span>
+      ${a?`<span class="nb-act"><span class="btn sm withic${x.unread?' primary':''}">${ICON[a[0]]}<span>${t(a[1])}</span></span></span>`:''}</span>
+    <span class="nb-dot" aria-hidden="true"></span></a>`;
+}
+function bellDraw(){
+  const d=$('nbdlg'); if(!d) return;
+  const items=BELL.items, list=(items||[]).filter(x=>BELL.f==='all'||x.unread), day=new Date().toDateString();
+  const today=list.filter(x=>new Date(x.at).toDateString()===day), older=list.filter(x=>new Date(x.at).toDateString()!==day);
+  const grp=(h,l)=>l.length?`<div class="nb-g">${h}</div>${l.map(bellRow).join('')}`:'';
+  const n=BELL.unread, scroll=d.querySelector('.nb-b')?d.querySelector('.nb-b').scrollTop:0;
+  d.innerHTML=`<div class="dlg-h"><h2 id="nb_h">${t('Notifications')}</h2>
+      ${n?pqb('checks',t('Mark all read'),'data-bellall=""'):''}<a class="qb" href="?account#notifications" title="${t('Notification settings')}" aria-label="${t('Notification settings')}">${ICON.gear}</a>${pqb('x',t('Close'),'data-bellclose=""')}</div>
+    <div class="nb-f"><div class="seg" role="group" aria-label="${t('Show')}"><button type="button" data-bellf="all" class="${BELL.f==='all'?'on':''}" aria-pressed="${BELL.f==='all'}">${t('All')}</button><button type="button" data-bellf="un" class="${BELL.f==='un'?'on':''}" aria-pressed="${BELL.f==='un'}">${t('Unread')}${n?`<span class="n">${n}</span>`:''}</button></div></div>
+    <div class="nb-b">${!items?`<div class="nb-e">${t('Loading…')}</div>`:list.length?grp(t('Today'),today)+grp(t('Earlier'),older)
+      :`<div class="nb-e">${ICON.check}${BELL.f==='un'&&items.length?t('All caught up'):t('Nothing new in the last two weeks')}</div>`}</div>`;
+  const b=d.querySelector('.nb-b'); if(b) b.scrollTop=scroll;
+}
+function bellOpen(btn){
+  let d=$('nbdlg');
+  if(!d){ d=document.createElement('dialog'); d.id='nbdlg'; d.className='dlg nbdlg'; d.setAttribute('aria-labelledby','nb_h'); document.body.appendChild(d);
+    d.addEventListener('click',e=>{ if(e.target===d) d.close(); });
+    d.addEventListener('close',()=>{ document.querySelectorAll('.bellb').forEach(b=>b.setAttribute('aria-expanded','false')); const b=document.querySelector('.bellb'); if(b) b.focus(); }); }
+  const r=btn.getBoundingClientRect();
+  d.style.setProperty('--nb-top',Math.round(r.bottom+8)+'px'); d.style.setProperty('--nb-right',Math.max(8,Math.round(innerWidth-r.right-8))+'px');
+  bellDraw(); d.showModal(); btn.setAttribute('aria-expanded','true'); bellLoad();
+}
+async function bellPost(b){ try{ bellSet(await api('POST','/me/bell',b)); }catch(e){ toast(e.message); } }
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-bellopen]'); if(o){ e.preventDefault(); const d=$('nbdlg'); if(d&&d.open) d.close(); else bellOpen(o); return; }
+  if(!e.target.closest('#nbdlg')) return;
+  if(e.target.closest('[data-bellclose]')){ $('nbdlg').close(); return; }
+  const f=e.target.closest('[data-bellf]'); if(f){ BELL.f=f.dataset.bellf; bellDraw(); return; }
+  if(e.target.closest('[data-bellall]')){ (BELL.items||[]).forEach(x=>x.unread=false); BELL.unread=0; bellBadge(); bellDraw(); bellPost({all:true}); return; }
+  const row=e.target.closest('[data-bellrow]');
+  if(row){ const x=(BELL.items||[]).find(i=>i.id===row.dataset.bellrow); if(x&&x.unread){
+    // keepalive: the link leaves the page right after this.
+    try{ fetch('/api/me/bell',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'content-type':'application/json','x-lang':LANG},body:JSON.stringify({read:[x.id]})}); }catch(ex){} } }
+});
     const r=await api('GET',`/polls/${P.id}/chat${after?'?after='+encodeURIComponent(after):''}`,null,headers());
     if(c!==P.chat) return;
     c.since=r.now; c.owner=r.owner; if(r.roles) c.roles=r.roles; c.canDel=!!r.canDeleteAll; c.me=r.me||c.me||null;
@@ -14545,7 +14657,7 @@ window.addEventListener('beforeunload',e=>{ if(RELOAD_OK) return; if(P.dirty||P.
     history.replaceState(null,'','?'+qs.toString()+location.hash); NAV_AT=location.search; }
   if(ME.user){
     document.querySelector('link[rel=manifest]').href='/manifest.webmanifest'; // an icon saved from now on opens the home page
-    pushResync(); pbLegacy();
+    pushResync(); pbLegacy(); bellStart();
     if(store.get('myPolls',[]).some(p=>p.adminKey)) await claimLocalPolls();
     if(guestItems().length) await claimGuestData();
     try{ Object.assign(ME, await api('GET','/me/polls')); appBadge(); }catch(e){}
@@ -17466,7 +17578,7 @@ function germanText(){ return {
 "Who is {name}?": "Wer ist {name}?",
 "likely": "wahrscheinlich",
 "Nobody found": "Niemand gefunden",
-"<b>Notification settings:</b> which events you want as a notification or in an hourly email (chat, answers, votes, meetings, questions, rounds), as your defaults and per poll. To send them, when-who keeps a short log of what happened in a poll (for example “Ana answered” or “Meeting set”, with the person’s name, no chat text) for 3 days. The email lists these events for the polls you chose.": "<b>Benachrichtigungs-Einstellungen:</b> welche Ereignisse du als Benachrichtigung oder in einer stündlichen E-Mail bekommen möchtest (Chat, Antworten, Abstimmungen, Termine, Fragen, Runden), als Standard und je Umfrage. Dafür speichert when-who 3 Tage lang ein kurzes Protokoll, was in einer Umfrage passiert ist (zum Beispiel „Ana hat geantwortet“ oder „Termin steht“, mit dem Namen der Person, ohne Chat-Text). Die E-Mail listet diese Ereignisse für die Umfragen, die du gewählt hast.",
+"<b>Notification settings:</b> which events you want as a notification or in an hourly email (chat, answers, votes, meetings, questions, rounds), as your defaults and per poll. To send them, when-who keeps a short log of what happened in a poll (for example “Ana answered” or “Meeting set”, with the person’s name, no chat text) for 14 days. The email lists these events for the polls you chose, and the bell 🔔 in the top bar shows them to you, with which ones you have read.": "<b>Benachrichtigungs-Einstellungen:</b> welche Ereignisse du als Benachrichtigung oder in einer stündlichen E-Mail bekommen möchtest (Chat, Antworten, Abstimmungen, Termine, Fragen, Runden), als Standard und je Umfrage. Dafür speichert when-who 14 Tage lang ein kurzes Protokoll, was in einer Umfrage passiert ist (zum Beispiel „Ana hat geantwortet“ oder „Termin steht“, mit dem Namen der Person, ohne Chat-Text). Die E-Mail listet diese Ereignisse für die Umfragen, die du gewählt hast, und die Glocke 🔔 oben zeigt sie dir an, samt welche du gelesen hast.",
 "<b>Resend</b>: sends sign-in codes, invitations, reminders and the hourly notification emails you asked for.": "<b>Resend</b>: verschickt Anmeldecodes, Einladungen, Erinnerungen und die stündlichen Benachrichtigungs-E-Mails, die du eingeschaltet hast.",
 "Chat messages": "Chat-Nachrichten",
 "All messages, or only the ones that @mention you.": "Alle Nachrichten oder nur die, in denen du @erwähnt wirst.",
@@ -17632,7 +17744,12 @@ function germanText(){ return {
 "Each poll group has one calendar link with the meetings you’re in from all its polls. Manage them on your Account page.": "Jede Umfragegruppe hat einen Kalenderlink mit den Terminen, an denen du teilnimmst, aus allen ihren Umfragen. Verwalte sie auf deiner Kontoseite.",
 "New poll group with this poll": "Neue Umfragegruppe mit dieser Umfrage",
 "Group polls that belong together. Each group has one calendar link with the meetings you’re in from all its polls.": "Fasse zusammengehörige Umfragen zusammen. Jede Gruppe hat einen Kalenderlink mit den Terminen, an denen du teilnimmst, aus allen ihren Umfragen.",
-"<b>Your calendar app, for calendar links</b>: only if you subscribe to the calendar link for all your polls or make a poll group on your Account page and subscribe to its link. The secret link, what it includes (meetings, reply-by dates, votes) and, for a group, its name and list of polls are stored with your account until you delete the group or the account. Your calendar app then fetches the meetings you’re in (and, if you chose them, reply-by dates and proposed times) from those polls in the same way. Anyone who has the link can see them; you can make a new link at any time, which stops the old one.": "<b>Deine Kalender-App, für Kalenderlinks</b>: nur wenn du den Kalenderlink für alle deine Umfragen abonnierst oder auf deiner Kontoseite eine Umfragegruppe anlegst und ihren Link abonnierst. Der geheime Link, was er enthält (Termine, Antwortfristen, Abstimmungen) und bei einer Gruppe ihr Name und ihre Liste von Umfragen werden mit deinem Konto gespeichert, bis du die Gruppe oder das Konto löschst. Deine Kalender-App ruft dann die Termine, an denen du teilnimmst (und, falls gewählt, Antwortfristen und vorgeschlagene Zeiten), aus diesen Umfragen auf dieselbe Weise ab. Wer den Link hat, kann sie sehen; du kannst jederzeit einen neuen Link erstellen, der den alten ungültig macht."}; }
+"<b>Your calendar app, for calendar links</b>: only if you subscribe to the calendar link for all your polls or make a poll group on your Account page and subscribe to its link. The secret link, what it includes (meetings, reply-by dates, votes) and, for a group, its name and list of polls are stored with your account until you delete the group or the account. Your calendar app then fetches the meetings you’re in (and, if you chose them, reply-by dates and proposed times) from those polls in the same way. Anyone who has the link can see them; you can make a new link at any time, which stops the old one.": "<b>Deine Kalender-App, für Kalenderlinks</b>: nur wenn du den Kalenderlink für alle deine Umfragen abonnierst oder auf deiner Kontoseite eine Umfragegruppe anlegst und ihren Link abonnierst. Der geheime Link, was er enthält (Termine, Antwortfristen, Abstimmungen) und bei einer Gruppe ihr Name und ihre Liste von Umfragen werden mit deinem Konto gespeichert, bis du die Gruppe oder das Konto löschst. Deine Kalender-App ruft dann die Termine, an denen du teilnimmst (und, falls gewählt, Antwortfristen und vorgeschlagene Zeiten), aus diesen Umfragen auf dieselbe Weise ab. Wer den Link hat, kann sie sehen; du kannst jederzeit einen neuen Link erstellen, der den alten ungültig macht.",
+"Notifications ({n} unread)": "Benachrichtigungen ({n} ungelesen)",
+"Mark all read": "Alle als gelesen markieren",
+"Earlier": "Früher",
+"All caught up": "Alles gelesen",
+"Nothing new in the last two weeks": "Nichts Neues in den letzten zwei Wochen"}; }
 })();
 </script>
 </body>
