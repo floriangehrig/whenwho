@@ -69,7 +69,15 @@ Money put in upfront ("everyone puts €75 in") that costs are paid from; what's
 Still bookkeeping only. No migration: the reserved id `KITTY = 'kitty'` stands where a participant id goes.
 - **Put in:** `kind = 'in'`, `paid_by` = who put it in, `split = [{ p: 'kitty', w: amount }]`, `title = ''`, mode `exact`.
   `POST …/costs { kind: 'in', amount, currency, each: [pid…] }` adds one row per person in one batch (≤ `SPLIT_MAX`, no duplicates).
-- **Paid from the kitty:** a normal cost with `paidBy: 'kitty'`. The kitty can't be in a cost's split, nor pay an `in` row.
+- **Paid from the kitty:** a normal cost with `paidBy: 'kitty'` (cash straight out of the kitty). The kitty can't take a share of a cost,
+  nor pay an `in` row.
+- **From the kitty first** (the usual case: someone pays with their own card): a cost paid by a person carries `{ p: 'kitty', c: X }`
+  in its split (`coverOf`, 1 ≤ X ≤ amount, at most one, never with `paidBy: 'kitty'`, at least one person beside it). Whoever paid takes X
+  back out of the kitty right away: `balancesOf` adds X to the kitty and takes X off the payer. It is not a share: the whole amount is
+  still split among the people (an exact split adds up to the amount without X), and only the rest (amount − X) shows in Settle up.
+  The sheet has a **From the kitty first** switch under Paid by once there is a kitty in that currency; it is on while the kitty has money
+  left and sends X = min(amount, what's left) (when editing, the cost's own X counts as left). The text under it says what comes back
+  from the kitty and what goes via Settle up, or that the kitty is empty. List rows read "Anna · €60.00 from the kitty".
 - **Payments:** a `pay` row may go from or to the kitty (sharing out / topping up), never kitty → kitty.
 - The maths is unchanged: `sharesOf` treats `in` like `pay`; the kitty is one more party in `balancesOf` / `settleUp`.
   Kitty balance < 0 = money left in it (settle-up: kitty → people), > 0 = overspent (people → kitty).
@@ -109,7 +117,9 @@ Event text: `evText` `cost_added` ("Anna added a cost: Groceries (€54.40)").
 10. On the page: open Costs, add two costs, see the settle-up row, mark it paid, and settle-up is empty. No console errors.
 11. Kitty maths: leftover settles kitty → people, overspend people → kitty, and recording those payments zeroes everyone.
 12. `each` adds one `in` row per person; a cost paid from the kitty shows in balances; `costs.n` ignores `in`.
-13. The kitty is refused in a cost's split, as an `in` payer and on both sides of a payment; non-organisers put in only for themselves.
+13. The kitty is refused as a share in a cost's split, as an `in` payer and on both sides of a payment; non-organisers put in only for themselves.
 14. In a poll that hides answers, others see the kitty's balance.
-15. On the page (English desktop, German phone light + dark): everyone puts 30 in, the kitty pays 60, the card shows 30 left,
-    sharing it out leaves 0 and everyone even, nothing spills sideways at 375 px.
+15. On the page (English desktop, German phone light + dark): everyone puts 30 in, Olga adds a 60 dinner without touching Paid by,
+    "From the kitty first" is on by default, the card shows 30 left, sharing it out leaves 0 and everyone even, nothing spills sideways at 375 px.
+16. From the kitty first: a cost a person paid with X from the kitty adds X to the kitty's balance and takes it off the payer; shares are
+    unchanged; X above the amount, a cover without people or on a kitty-paid cost is refused.

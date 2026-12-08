@@ -3524,6 +3524,8 @@
   .ck-lnk{border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:2px 4px}
   .ck-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2)}
   .ck-2 select,.ck-2 input{width:100%;min-width:0}
+  .ck-kit{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:color-mix(in srgb,var(--maybe-bg) 45%,var(--card));cursor:pointer}
+  .ck-kit .ck-tt>b{font-size:14px} .ck-kit .ck-tt>span{white-space:normal}
   .ck-kind.seg button{gap:6px} .ck-kind.seg button svg{width:15px;height:15px;flex:none} .ck-tot{font-size:12.5px;font-weight:600;color:var(--muted)}
   .ck-seg.seg{display:flex;flex-wrap:nowrap} .ck-seg.seg button{flex:1;justify-content:center;white-space:nowrap;min-width:0}
   .ck-pp{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -15371,25 +15373,29 @@ function ckPerson(id){ if(id===KITTY) return t('Kitty'); const D=costsFor(), p=D
 const ckName=id=>id&&id===costsFor().d.me?t('You'):ckPerson(id);
 const ckAv=(id,cls='')=>id===KITTY?`<span class="ck-kav ${cls}" aria-hidden="true">${ICON.coins}</span>`:tile({text:ckPerson(id),seed:id},'avatar ck-av '+cls);
 const ckKittyRow=c=>c.kind==='in'||c.paidBy===KITTY||(c.split||[]).some(s=>s.p===KITTY);
+// "From the kitty first": what whoever paid a cost took back out of the kitty ({ p: 'kitty', c } in its split; coverOf in src/costs.js).
+const ckCover=c=>c.kind==='cost'&&((c.split||[]).find(s=>s.p===KITTY&&s.c)||{}).c||0;
 // The kitty per currency: what went in (contributions + top-ups), what came out (costs + shared out), what's left, who put in.
 function ckKitty(){
   const d=costsFor().d, out={};
   d.costs.filter(ckKittyRow).forEach(c=>{ const k=out[c.currency]||(out[c.currency]={inn:0,out:0,by:{}});
-    if(c.paidBy===KITTY) k.out+=c.amount; else { k.inn+=c.amount; k.by[c.paidBy]=(k.by[c.paidBy]||0)+c.amount; } });
+    if(c.kind==='cost') k.out+=c.paidBy===KITTY?c.amount:ckCover(c);
+    else if(c.paidBy===KITTY) k.out+=c.amount; // shared out
+    else { k.inn+=c.amount; k.by[c.paidBy]=(k.by[c.paidBy]||0)+c.amount; } }); // put in / topped up
   Object.entries(d.balances).forEach(([c,b])=>{ if(b[KITTY]!=null){ const k=out[c]||(out[c]={inn:0,out:0,by:{}}); k.left=-b[KITTY]; } });
   Object.values(out).forEach(k=>{ if(k.left==null) k.left=k.inn-k.out; });
   return out;
 }
 // What one cost means per person (the same maths as sharesOf in src/costs.js).
 function ckShares(c){
-  const out=new Map(), add=(p,v)=>out.set(p,(out.get(p)||0)+v), sp=c.split||[]; if(!sp.length) return out;
+  const out=new Map(), add=(p,v)=>out.set(p,(out.get(p)||0)+v), sp=(c.split||[]).filter(s=>!s.c); if(!sp.length) return out; // the kitty cover is not a share
   if(c.mode==='exact'||c.kind==='pay'||c.kind==='in'){ sp.forEach(s=>add(s.p,s.w)); return out; }
   const ws=sp.map(s=>({p:s.p,w:c.mode==='shares'?s.w:1})), W=ws.reduce((a,s)=>a+s.w,0);
   const parts=ws.map(s=>({p:s.p,v:Math.floor(c.amount*s.w/W),r:(c.amount*s.w)%W})); let left=c.amount-parts.reduce((a,s)=>a+s.v,0);
   [...parts].sort((a,b)=>b.r-a.r||(a.p<b.p?-1:a.p>b.p?1:0)).forEach(s=>{ if(left>0){ s.v++; left--; } });
   parts.forEach(s=>add(s.p,s.v)); return out;
 }
-function ckMine(c){ const me=costsFor().d.me; if(!me) return 0; return (c.paidBy===me?c.amount:0)-(ckShares(c).get(me)||0); }
+function ckMine(c){ const me=costsFor().d.me; if(!me) return 0; return (c.paidBy===me?c.amount-ckCover(c):0)-(ckShares(c).get(me)||0); }
 async function costsLoad(){
   const D=costsFor(), id=P.id, rid=P.myResp&&P.myResp.id;
   try{ const r=await api('GET','/polls/'+id+'/costs'+(rid?'?rid='+encodeURIComponent(rid):''),null,headers()); if(P.id!==id) return; D.d=r; D.err=''; }
@@ -15434,7 +15440,7 @@ function costsDraw(){
   const row=c=>{
     if(c.kind==='in'){ const eff=ckMine(c); return `<button type="button" class="ck-it" data-ck="edit" data-id="${esc(c.id)}"><span class="ck-ic kt">${ICON.coins}</span><span class="ck-tt"><b>${esc(t('{a} → Kitty',{a:ckName(c.paidBy)}))}</b><span>${ckAv(c.paidBy,'sm')}${t('Into the kitty')}${c.on?' · '+esc(dayLabel(c.on)):''}</span></span><span class="ck-r"><b>${money(c.amount,c.currency)}</b>${eff?`<span class="p" title="${esc(t('What this means for you'))}">+${money(eff,c.currency)}</span>`:''}</span></button>`; }
     if(c.kind==='pay') return `<button type="button" class="ck-it" data-ck="edit" data-id="${esc(c.id)}"><span class="ck-ic pay">${ICON.check}</span><span class="ck-tt"><b>${esc(t('{a} paid {b}',{a:ckName(c.paidBy),b:ckName(c.split[0]&&c.split[0].p)}))}</b><span>${t('Payment')}${c.on?' · '+esc(dayLabel(c.on)):''}</span></span><span class="ck-r"><b>${money(c.amount,c.currency)}</b></span></button>`;
-    const n=c.split.length, eff=ckMine(c), how=c.mode==='shares'?t('{p} · by shares',{p:ckName(c.paidBy)}):c.mode==='exact'?t('{p} · exact amounts',{p:ckName(c.paidBy)}):t('{p} · split {n} ways',{p:ckName(c.paidBy),n});
+    const n=c.split.filter(s=>s.p!==KITTY).length, eff=ckMine(c), cv=ckCover(c), how=cv?t('{p} · {a} from the kitty',{p:ckName(c.paidBy),a:money(cv,c.currency)}):c.mode==='shares'?t('{p} · by shares',{p:ckName(c.paidBy)}):c.mode==='exact'?t('{p} · exact amounts',{p:ckName(c.paidBy)}):t('{p} · split {n} ways',{p:ckName(c.paidBy),n});
     return `<button type="button" class="ck-it" data-ck="edit" data-id="${esc(c.id)}"><span class="ck-ic">${ICON.receipt}</span><span class="ck-tt"><b>${esc(c.title)}</b><span>${ckAv(c.paidBy,'sm')}${esc(how)}${c.on?' · '+esc(dayLabel(c.on)):''}</span></span><span class="ck-r"><b>${money(c.amount,c.currency)}</b>${eff?`<span class="${eff>0?'p':'n'}" title="${esc(t('What this means for you'))}">${eff>0?'+':'−'}${money(Math.abs(eff),c.currency)}</span>`:''}</span></button>`; };
   const rsw=ckSeries()?`<div class="seg ck-rs" role="group" aria-label="${t('Rounds')}"><button type="button" data-ck="all" class="${D.all?'on':''}">${t('All rounds')}</button><button type="button" data-ck="this" class="${D.all?'':'on'}">${t('This round')}</button></div>`:'';
   el.innerHTML=head+(D.err?`<div class="err">${esc(D.err)}</div>`:'')+chips+`<div class="ck-cols"><div>
@@ -15456,10 +15462,11 @@ function ckWhoCame(){
 function costOpen(c,kind){
   const D=costsFor(), d=D.d; if(!d) return;
   if(c&&!(d.editor||(d.can&&d.me&&(c.by===d.me||c.paidBy===d.me))||(c.kind==='pay'&&d.me&&c.split.some(s=>s.p===d.me)))){ toast(t('Only organisers and whoever entered it can change this')); return; }
-  const who=c?{ids:c.split.map(s=>s.p),m:null}:ckWhoCame(), cur=c?c.currency:store.get('costCur','EUR');
+  const who=c?{ids:c.split.map(s=>s.p).filter(p=>p!==KITTY),m:null}:ckWhoCame(), cur=c?c.currency:store.get('costCur','EUR');
   const w={}; (c?c.split:[]).forEach(s=>{ w[s.p]=s.w; });
   D.F={id:c?c.id:null,kind:c?c.kind:kind||'cost',title:c?c.title:'',amt:c?moneyIn(c.amount,c.currency):'',cur,paidBy:c?c.paidBy:(d.me||who.ids[0]||d.people[0]&&d.people[0].id),
-    on:c?c.on||'':new Date().toISOString().slice(0,10),mode:c?c.mode:'equal',on2:new Set(who.ids),w,m:who.m,round:c?c.round:(P.data.poll.kind==='series'?inst().id:null)};
+    on:c?c.on||'':new Date().toISOString().slice(0,10),mode:c?c.mode:'equal',on2:new Set(who.ids),w,m:who.m,round:c?c.round:(P.data.poll.kind==='series'?inst().id:null),
+    fromK:c?!!ckCover(c):null,coverWas:c?ckCover(c):0}; // fromK null: on when the kitty has money left
   let dl=$('ckdlg');
   if(!dl){ dl=document.createElement('dialog'); dl.id='ckdlg'; dl.className='dlg ckdlg'; document.body.append(dl);
     dl.addEventListener('click',e=>{ if(e.target===dl){ dl.close(); return; } const b=e.target.closest('[data-cf]'); if(!b) return; const F=costsFor().F, k=b.dataset.cf;
@@ -15469,7 +15476,8 @@ function costOpen(c,kind){
       else if(k==='p'){ ckRead(); const p=b.dataset.p; F.on2.has(p)?F.on2.delete(p):F.on2.add(p); ckSheet(); }
       else if(k==='allp'){ ckRead(); const all=costsFor().d.people.filter(x=>x.name).map(x=>x.id); F.on2=new Set(F.on2.size===all.length?[]:all); ckSheet(); } });
     dl.addEventListener('input',e=>{ const er=$('cf_err'); if(er) er.textContent=''; if(e.target.matches('#cf_amt,[data-cw]')){ ckRead(); ckShareTexts(); } });
-    dl.addEventListener('change',e=>{ if(e.target.id==='cf_cur'){ ckRead(); ckShareTexts(); } });
+    dl.addEventListener('change',e=>{ const F=costsFor().F; if(e.target.id==='cf_k'){ F.fromK=e.target.checked; ckShareTexts(); }
+      else if(e.target.id==='cf_cur'||e.target.id==='cf_by'){ ckRead(); if(e.target.id==='cf_cur'&&!F.coverWas) F.fromK=null; ckSheet(); } });
     dl.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')){ e.preventDefault(); costSave(); } }); }
   dl.setAttribute('aria-label',c?t('Edit cost'):t('Add'));
   ckSheet(); dl.showModal(); if(!c) setTimeout(()=>{ const a=$('cf_amt'); if(a&&!matchMedia('(pointer:coarse)').matches) a.focus(); },50);
@@ -15488,6 +15496,9 @@ function ckShareTexts(){
   const F=costsFor().F; if(!F) return; const amt=parseMoney(F.amt,F.cur);
   if(F.kind==='in'){ document.querySelectorAll('#ckdlg [data-cs]').forEach(s=>{ s.textContent=F.on2.has(s.dataset.cs)&&amt?money(amt,F.cur):F.on2.has(s.dataset.cs)?'':'—'; });
     const tt=$('cf_tot'); if(tt) tt.textContent=amt&&F.on2.size?t('{n} × {a} = {b} into the kitty',{n:F.on2.size,a:money(amt,F.cur),b:money(amt*F.on2.size,F.cur)}):''; return; }
+  const kt=$('cf_kt'); if(kt){ const x=Math.min(amt||0,F.kAvail);
+    kt.textContent=!F.kAvail?t('The kitty is empty'):!F.fromK?t('{a} left in the kitty',{a:money(F.kAvail,F.cur)}):!amt||x===amt?t('{a} is paid back from the kitty',{a:money(amt?x:F.kAvail,F.cur)})
+      :t('{a} is paid back from the kitty, {b} via Settle up',{a:money(x,F.cur),b:money(amt-x,F.cur)}); }
   const sh=amt&&F.on2.size&&F.mode!=='exact'?ckShares({amount:amt,mode:F.mode,split:ckSplitOf(F)}):new Map();
   document.querySelectorAll('#ckdlg [data-cs]').forEach(s=>{ const p=s.dataset.cs; s.textContent=F.on2.has(p)&&sh.has(p)?money(sh.get(p),F.cur):F.on2.has(p)?'':'—'; });
   const left=$('cf_left'); if(left){ if(F.mode!=='exact'||amt==null){ left.hidden=true; } else {
@@ -15502,6 +15513,10 @@ function ckSheet(){
   const ppl=d.people.filter(x=>x.name||F.on2.has(x.id)||F.paidBy===x.id), opt=(sel,only)=>kOpt(sel)+ppl.filter(p=>!only||p.id===only).map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.id===d.me?t('You')+' ('+(p.name||'')+')':p.name||t('Former member'))}</option>`).join('');
   const curs=[...new Set([F.cur,...CK_CURS])], many=kin&&!F.id&&d.editor; // many: put in for several people at once
   if(kin&&F.paidBy===KITTY) F.paidBy=d.me||ppl[0]&&ppl[0].id;
+  // From the kitty first (a cost a person paid, once there is a kitty in this currency): on by default while it has money.
+  F.kAvail=Math.max(0,(kit[F.cur]?kit[F.cur].left:0)+F.coverWas); const showK=!kin&&!pay&&F.paidBy!==KITTY&&!!(kit[F.cur]||F.coverWas);
+  if(F.fromK==null) F.fromK=F.kAvail>0;
+  const kRow=showK?`<label class="ck-kit"><span class="ck-kav">${ICON.coins}</span><span class="ck-tt"><b>${t('From the kitty first')}</b><span id="cf_kt"></span></span><span class="sw"><input type="checkbox" id="cf_k"${F.fromK&&F.kAvail?' checked':''}${F.kAvail?'':' disabled'} aria-label="${esc(t('From the kitty first'))}"><span></span></span></label>`:'';
   const mayDel=F.id&&(d.editor||(d.me&&(D.d.costs.find(c=>c.id===F.id)||{}).by===d.me)||pay);
   const rows=ppl.filter(p=>p.name||F.on2.has(p.id)).map(p=>{ const on=F.on2.has(p.id);
     const ctl=F.mode==='equal'?`<span class="sh" data-cs="${esc(p.id)}"></span>`
@@ -15523,6 +15538,7 @@ function ckSheet(){
     ${kin?kinBody:`${pay?'':`<div class="ck-f"><label for="cf_t">${t('What for?')}</label><input type="text" id="cf_t" maxlength="120" value="${esc(F.title)}" placeholder="${t('e.g. Groceries')}"></div>`}
     <div class="ck-2"><div class="ck-f"><label for="cf_by">${pay?t('From'):t('Paid by')}</label><select id="cf_by">${opt(F.paidBy)}</select></div>
       ${pay?`<div class="ck-f"><label for="cf_to">${t('To')}</label><select id="cf_to">${opt(F.to||[...F.on2][0])}</select></div>`:`<div class="ck-f"><label for="cf_on">${t('When')}</label><input type="date" id="cf_on" value="${esc(F.on)}"></div>`}</div>
+    ${kRow}
     ${pay?'':`<div class="ck-f"><div class="ck-fl"><label>${t('Split among')}</label><button type="button" class="ck-lnk" data-cf="allp">${F.on2.size===d.people.filter(x=>x.name).length?t('None'):t('All')}</button></div>
       <div class="seg ck-seg" role="group" aria-label="${t('Split')}">${[['equal',t('Equally')],['shares',t('By shares')],['exact',t('Exact')]].map(([k,l])=>`<button type="button" data-cf="mode" data-v="${k}" class="${F.mode===k?'on':''}" aria-pressed="${F.mode===k}">${l}</button>`).join('')}</div>
       <div class="ck-pp">${rows}</div><div class="ck-left" id="cf_left" hidden></div>
@@ -15543,9 +15559,9 @@ async function costSave(){
     return; }
   if(!pay&&!F.title.trim()) return say(t('Say what it was for'));
   if(!pay&&!F.on2.size) return say(t('Pick who it is split among'));
-  const split=pay?[{p:F.to||[...F.on2][0],w:amount}]:ckSplitOf(F);
+  const split=pay?[{p:F.to||[...F.on2][0],w:amount}]:ckSplitOf(F), cover=!pay&&F.fromK&&F.paidBy!==KITTY&&$('cf_k')?Math.min(amount,F.kAvail||0):0;
   if(!pay&&F.mode==='exact'&&split.reduce((a,s)=>a+s.w,0)!==amount) return say(t('The amounts must add up to the total'));
-  const body={rid:P.myResp&&P.myResp.id,kind:F.kind,title:F.title.trim(),amount,currency:F.cur,paidBy:F.paidBy,mode:pay?'exact':F.mode,split,on:F.on||null,round:F.round||null};
+  const body={rid:P.myResp&&P.myResp.id,kind:F.kind,title:F.title.trim(),amount,currency:F.cur,paidBy:F.paidBy,mode:pay?'exact':F.mode,split:cover?[...split,{p:KITTY,c:cover}]:split,on:F.on||null,round:F.round||null};
   try{ await api(F.id?'PUT':'POST','/polls/'+id+'/costs'+(F.id?'/'+F.id:''),body,headers()); store.set('costCur',F.cur);
     $('ckdlg').close(); toast(F.id?t('Saved'):pay?t('Payment recorded'):t('Cost added')); await costsLoad(); }
   catch(e){ say(e.message); }
@@ -15627,6 +15643,12 @@ function germanText(){ return {
 "{a} → Kitty": "{a} → Kasse",
 "Into the kitty": "In die Kasse",
 "Kitty ({a} left)": "Kasse ({a} übrig)",
+"From the kitty first": "Erst aus der Kasse",
+"The kitty is empty": "Die Kasse ist leer",
+"{a} left in the kitty": "{a} sind noch in der Kasse",
+"{a} is paid back from the kitty": "{a} kommen aus der Kasse zurück",
+"{a} is paid back from the kitty, {b} via Settle up": "{a} kommen aus der Kasse zurück, {b} über Ausgleichen",
+"{p} · {a} from the kitty": "{p} · {a} aus der Kasse",
 "Amount per person": "Betrag pro Person",
 "Amount per person. Everyone ticked puts that much into the kitty.": "Betrag pro Person. Alle Angehakten zahlen so viel in die Kasse.",
 "Who puts in": "Wer zahlt ein",

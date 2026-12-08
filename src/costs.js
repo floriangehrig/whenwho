@@ -6,6 +6,8 @@ export const COSTS_PER_POLL = 500, AMOUNT_MAX = 100_000_000, SPLIT_MAX = 200, SH
 export const COST_MODES = ['equal', 'shares', 'exact'];
 // The shared kitty: a pseudo-party that can stand where a person id goes. Money put in is a row kind 'in' (paid_by = who put it
 // in, split = [{ p: 'kitty', w: amount }]); a cost can be paid by 'kitty'; a 'pay' can go to or from it (sharing out / topping up).
+// "From the kitty first": a cost paid by a person can carry { p: 'kitty', c: X } in its split: whoever paid takes X back out of the
+// kitty right away (the kitty's balance goes up by X, the payer's down by X). It is not a share: the whole amount is still split.
 export const KITTY = 'kitty';
 const CUR_RE = /^[A-Z]{3}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, CID_RE = /^[A-Za-z0-9]{6,24}$/;
 
@@ -14,9 +16,10 @@ const CUR_RE = /^[A-Z]{3}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, CID_RE = /^[A-Za-z
 // each to the people with the largest remainders (ties: participant id order), so the shares always add up to the amount.
 // The same person listed twice (after a merge) is counted once per entry. A payment ('pay') and money put into the kitty
 // ('in') are exact: all of it is the receiver's.
+export const coverOf = (c) => ((Array.isArray(c.split) && c.kind !== 'pay' && c.kind !== 'in' && c.split.find((s) => s.p === KITTY && s.c)) || {}).c || 0;
 export function sharesOf(c) {
   const out = new Map(), add = (p, v) => out.set(p, (out.get(p) || 0) + v);
-  const split = Array.isArray(c.split) ? c.split : [];
+  const split = (Array.isArray(c.split) ? c.split : []).filter((s) => !s.c); // the kitty cover is not a share
   if (!split.length) return out;
   if (c.mode === 'exact' || c.kind === 'pay' || c.kind === 'in') { for (const s of split) add(s.p, s.w); return out; }
   const ws = split.map((s) => ({ p: s.p, w: c.mode === 'shares' ? s.w : 1 }));
@@ -34,6 +37,8 @@ export function balancesOf(costs) {
     const b = out[c.currency] || (out[c.currency] = {});
     b[c.paid_by] = (b[c.paid_by] || 0) + c.amount;
     for (const [p, v] of sharesOf(c)) b[p] = (b[p] || 0) - v;
+    const k = coverOf(c); // taken back out of the kitty by whoever paid
+    if (k) { b[KITTY] = (b[KITTY] || 0) + k; b[c.paid_by] -= k; }
   }
   return out;
 }
@@ -139,8 +144,12 @@ async function costFields(env, id, b, h) {
   const inSplitOk = (p) => ids.has(p) ? kind !== 'in' : p === KITTY && kind !== 'cost';
   const paidBy = typeof b.paidBy === 'string' && payerOk(b.paidBy) ? b.paidBy : null;
   if (!paidBy) throw new h.HttpError(400, 'Pick who paid');
-  const split = b.split.map((s) => {
-    if (s && s.p === KITTY && kind === 'cost') throw new h.HttpError(400, 'The kitty can pay a cost, not share in it');
+  // From the kitty first: at most one { p: 'kitty', c: X } on a cost a person paid, 1 ≤ X ≤ amount.
+  const cv = kind === 'cost' ? b.split.filter((s) => s && s.p === KITTY) : [];
+  if (cv.length > 1 || (cv.length && (paidBy === KITTY || cv[0].c == null))) throw new h.HttpError(400, 'The kitty can pay a cost, not share in it');
+  const cover = cv.length ? h.int(cv[0].c, 1, amount, 'From the kitty') : 0;
+  if (cv.length && b.split.length === 1) throw new h.HttpError(400, 'Pick who it is split among');
+  const split = b.split.filter((s) => !(kind === 'cost' && s && s.p === KITTY)).map((s) => {
     const p = s && typeof s.p === 'string' && inSplitOk(s.p) ? s.p : null;
     if (!p) throw new h.HttpError(404, 'Person not found');
     if (seen.has(p)) throw new h.HttpError(400, 'Someone is in the split twice');
@@ -149,7 +158,8 @@ async function costFields(env, id, b, h) {
     if (mode === 'shares') return { p, w: h.int(s.w, 1, SHARE_MAX, 'Shares') };
     return { p, w: h.int(s.w, 0, AMOUNT_MAX, 'Amount') };
   });
-  if (mode === 'exact' && split.reduce((a, s) => a + s.w, 0) !== amount) throw new h.HttpError(400, 'The amounts must add up to the total');
+  if (cover) split.push({ p: KITTY, c: cover });
+  if (mode === 'exact' && split.filter((s) => !s.c).reduce((a, s) => a + s.w, 0) !== amount) throw new h.HttpError(400, 'The amounts must add up to the total');
   if (kind === 'pay' && (split.length !== 1 || split[0].p === paidBy)) throw new h.HttpError(400, 'A payment goes to one other person');
   if (kind === 'pay' && paidBy === KITTY && split[0].p === KITTY) throw new h.HttpError(400, 'A payment goes to one other person');
   if (b.on != null && b.on !== '' && !(typeof b.on === 'string' && DATE_RE.test(b.on) && h.isDate(b.on))) throw new h.HttpError(400, 'Invalid date');

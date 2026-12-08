@@ -1,7 +1,7 @@
 // Costs tab: costs, splits, balances and settle-up payments (src/costs.js). docs/features/costs.md
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { balancesOf, settleUp, sharesOf } from '../src/costs.js';
+import { balancesOf, coverOf, settleUp, sharesOf } from '../src/costs.js';
 import { allDays, answerAs, answerAsGuest, api, makePoll, setCode, signIn } from './helpers.js';
 
 const count = async (sql, ...a) => (await env.DB.prepare(sql).bind(...a).first('n')) || 0;
@@ -194,6 +194,34 @@ describe('shared kitty', () => {
     // Ben records the kitty paying him back; he can't record it paying Olga.
     expect((await add(p, ben, { kind: 'pay', amount: 50, currency: 'EUR', paidBy: 'kitty', split: [{ p: B, w: 50 }] })).status).toBe(201);
     expect((await add(p, ben, { kind: 'pay', amount: 50, currency: 'EUR', paidBy: 'kitty', split: [{ p: O, w: 50 }] })).status).toBe(403);
+  });
+
+  it('takes a cost a person paid from the kitty first, the rest via settle up', () => {
+    const inn = (p) => ({ kind: 'in', amount: 10000, currency: 'EUR', paid_by: p, mode: 'exact', split: [{ p: 'kitty', w: 10000 }] });
+    const all = [{ p: 'A' }, { p: 'B' }, { p: 'C' }];
+    // 100 each in, 200 spent from the kitty, then Anna pays 120: the kitty gives her its last 100, Ben and Chloe owe her the rest.
+    const c = [inn('A'), inn('B'), inn('C'), { kind: 'cost', amount: 20000, currency: 'EUR', paid_by: 'kitty', mode: 'equal', split: all },
+      { kind: 'cost', amount: 12000, currency: 'EUR', paid_by: 'A', mode: 'equal', split: [...all, { p: 'kitty', c: 10000 }] }];
+    expect(coverOf(c[4])).toBe(10000);
+    expect(sharesOf(c[4]).get('kitty')).toBeUndefined();
+    const b = balancesOf(c);
+    expect(b.EUR.kitty).toBe(0);
+    expect(settleUp(b)).toEqual([{ from: 'B', to: 'A', amount: 667, currency: 'EUR' }, { from: 'C', to: 'A', amount: 666, currency: 'EUR' }]);
+  });
+
+  it('stores the kitty cover on a cost and checks it', async () => {
+    const { olga, p, O, B, C } = await trip();
+    await add(p, olga, { kind: 'in', amount: 3000, currency: 'EUR', each: [O, B, C] });
+    const base = { title: 'Dinner', amount: 6000, currency: 'EUR', paidBy: O };
+    const r = await add(p, olga, { ...base, split: [{ p: O }, { p: B }, { p: C }, { p: 'kitty', c: 6000 }] });
+    expect(r.status).toBe(201);
+    expect(r.data.cost.split).toContainEqual({ p: 'kitty', c: 6000 });
+    const l = await costs(p, olga);
+    expect(l.data.balances.EUR).toEqual({ kitty: -3000, [O]: 1000, [B]: 1000, [C]: 1000 });
+    expect((await add(p, olga, { ...base, split: [{ p: O }, { p: 'kitty', c: 6001 }] })).status).toBe(400);
+    expect((await add(p, olga, { ...base, split: [{ p: 'kitty', c: 100 }] })).status).toBe(400);
+    expect((await add(p, olga, { ...base, paidBy: 'kitty', split: [{ p: O }, { p: 'kitty', c: 100 }] })).status).toBe(400);
+    expect((await add(p, olga, { ...base, mode: 'exact', split: [{ p: O, w: 3000 }, { p: B, w: 3000 }, { p: 'kitty', c: 6000 }] })).status).toBe(201);
   });
 
   it('shows the kitty’s balance to everyone when the poll hides answers', async () => {

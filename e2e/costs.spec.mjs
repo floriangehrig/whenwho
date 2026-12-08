@@ -92,7 +92,7 @@ test('the Costs tab fits a phone in German', async ({ browser, baseURL }) => {
   await ctx.close();
 });
 
-// Shared kitty: everyone puts 30 in, the kitty pays a 60 dinner, 30 is left and shared back out.
+// Shared kitty: everyone puts 30 in, Olga pays a 60 dinner from the kitty first, 30 is left and shared back out.
 for (const v of [{ lang: 'en' }, { lang: 'de', phone: true }, { lang: 'de', phone: true, dark: true }]) {
   test(`kitty: put in, pay from it, share out what's left (${v.lang}${v.phone ? ' phone' : ''}${v.dark ? ' dark' : ''})`, async ({ browser, baseURL }) => {
     const de = v.lang === 'de', tag = `${v.lang}${v.phone ? '-phone' : ''}${v.dark ? '-dark' : ''}`;
@@ -110,11 +110,13 @@ for (const v of [{ lang: 'en' }, { lang: 'de', phone: true }, { lang: 'de', phon
     await expect(page.locator('#costs .ck-kt')).toBeVisible();
     await expect(page.locator('#costs .ck-kp .ck-chip')).toHaveCount(3);
 
-    // A dinner paid from the kitty.
+    // A dinner Olga paid, left as the sheet opens: "From the kitty first" is on, so the kitty pays her back.
     await page.locator('#costs [data-ck="add"]').click();
     await dlg.locator('#cf_amt').fill('60');
     await dlg.locator('#cf_t').fill(de ? 'Abendessen' : 'Dinner');
-    await dlg.locator('#cf_by').selectOption('kitty');
+    await expect(dlg.locator('#cf_k')).toBeChecked();
+    await expect(dlg.locator('#cf_kt')).toHaveText(de ? '60,00 € kommen aus der Kasse zurück' : '€60.00 is paid back from the kitty');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/kitty-cost-${tag}.png` });
     await dlg.getByRole('button', { name: de ? 'Speichern' : 'Save' }).click();
     await expect(dlg).toBeHidden();
     await expect(page.locator('#costs .ck-kh .ck-r b')).toHaveText(de ? '30,00 €' : '€30.00');
@@ -126,6 +128,7 @@ for (const v of [{ lang: 'en' }, { lang: 'de', phone: true }, { lang: 'de', phon
         const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5); }).map((e) => e.className));
       expect(over).toEqual([]);
     }
+    await expect(page.locator('#costs .ck-it').first()).toContainText(de ? '60,00 € aus der Kasse' : '€60.00 from the kitty');
     if (SHOTS) await page.locator('#pane-costs').screenshot({ path: `${SHOTS}/kitty-tab-${tag}.png` });
     // Share it out: the kitty is empty and everyone is even.
     for (let i = 0; i < 3; i++) { await kRows.first().locator('[data-ck="pay"]').click(); await expect(kRows).toHaveCount(2 - i); }
