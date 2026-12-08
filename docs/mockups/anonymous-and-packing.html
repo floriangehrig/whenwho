@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Anonymous questions &amp; packing lists (mockup)</title>
+<!-- Mockup only. Tokens copied from public/index.html (:root + dark). Static data, a little JS to click through. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-hover:#1849D6; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --ifn:#3BA9A0; --ifn-ink:#1F716B; --ifn-bg:#E0F3F1; --no:#D64545; --no-bg:#FBE6E6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+  --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-hover:#6A93FF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-bg:#123526; --maybe:#E8A317; --maybe-bg:#3A2E12; --maybe-ink:#E8C36A;
+  --ifn:#3BB5AB; --ifn-ink:#6FD3C9; --ifn-bg:#123332; --no:#E86A6A; --no-bg:#3D1E22;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow:0 4px 14px rgba(0,0,0,.35); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none}
+
+/* page scaffold */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);background:var(--brand);color:#fff}
+.top h1{font-size:15px;margin:0;flex:1}
+.top button{font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.intro{max-width:900px;margin:var(--s5) auto 0;padding:0 var(--s5);color:var(--ink-2);font-size:13.5px}
+.intro b{color:var(--ink)}
+.part{max-width:1700px;margin:0 auto;padding:var(--s5) var(--s5) 0}
+.part>h2{font-size:17px;margin:0 0 var(--s1)} .part>p{margin:0;color:var(--muted);font-size:13px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s4) 0 var(--s5)}
+.col{width:375px;max-width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+.col>h3{margin:0;font-size:15px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.notes{font-size:12.5px;color:var(--ink-2);margin:0;padding-left:18px} .notes li{margin:3px 0}
+.notes .pro::marker{content:'＋ ';color:var(--yes)} .notes .con::marker{content:'− ';color:var(--no)}
+.rec{align-self:flex-start;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--yes-bg);color:var(--yes)}
+
+/* phone frame */
+.phone{position:relative;width:375px;max-width:100%;height:720px;background:var(--bg);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.ph-bar{flex:none;display:flex;align-items:center;gap:var(--s2);padding:14px var(--s4) var(--s2);background:var(--card);border-bottom:1px solid var(--line)}
+.ph-bar b{font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{flex:none;display:flex;gap:2px;padding:0 var(--s3);background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.tabs span{padding:10px var(--s2);font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs span.on{color:var(--accent);border-color:var(--accent)}
+.ph-body{flex:1;overflow-y:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.ph-body>*{flex:none}
+
+/* shared pieces */
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+.ib:hover{background:var(--sunken);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);min-height:40px;padding:0 var(--s4);border-radius:10px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.grow{flex:1}
+.tile{flex:none;width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent);font-size:16px}
+.tile.lg{width:44px;height:44px;border-radius:12px;font-size:22px}
+.pill{flex:none;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 var(--s2);border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap;background:var(--sunken);border:1px solid var(--line);color:var(--ink-2)}
+.pill.warn{background:var(--maybe-bg);border-color:color-mix(in srgb,var(--maybe) 35%,transparent);color:var(--maybe-ink)}
+.pill.ok{background:var(--yes-bg);border-color:color-mix(in srgb,var(--yes) 35%,transparent);color:var(--yes)}
+.pill.full{color:var(--muted)}
+.pill svg{width:13px;height:13px}
+.av{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--c,var(--accent));box-shadow:0 0 0 2px var(--card)}
+.av.c1{--c:#7C5CFF}.av.c2{--c:#E0663D}.av.c3{--c:#12A150}.av.c4{--c:#C2418F}.av.c5{--c:#2B8FB8}.av.me{--c:var(--accent)}
+.avs{display:inline-flex;align-items:center} .avs .av+.av{margin-left:-6px}
+.av.add{background:transparent;color:var(--muted);box-shadow:none;border:1.5px dashed var(--line-strong);cursor:pointer;width:28px;height:28px;font-size:15px}
+.av.add:hover{border-color:var(--accent);color:var(--accent)}
+.av.lg{width:28px;height:28px;font-size:11px}
+.av.done{position:relative} .av.done::after{content:'';position:absolute;right:-3px;bottom:-3px;width:11px;height:11px;border-radius:50%;background:var(--yes);box-shadow:0 0 0 2px var(--card)}
+
+/* question card — tile · title · sub-line · chevron; body indented under the title */
+.qc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.qh{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;column-gap:10px;width:100%;padding:var(--s3);border:0;background:none;text-align:left;cursor:pointer}
+.qt{display:flex;flex-direction:column;min-width:0}
+.qt b{font-size:14.5px;font-weight:650;line-height:1.3}
+.qt>span{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qt>span svg{width:13px;height:13px;color:var(--yes)}
+.qh .cv{color:var(--muted);transition:transform .15s} .qc.open .qh .cv{transform:rotate(180deg)}
+.qb{display:none;flex-direction:column;gap:6px;padding:0 var(--s3) var(--s3) 54px}
+.qc.open .qb{display:flex}
+.req{color:var(--no);font-weight:700}
+.opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:44px;padding:0 var(--s3);border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;position:relative;overflow:hidden}
+.opt .bar{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 7%,transparent);pointer-events:none}
+.opt .n{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.opt.on{border-color:var(--accent)}
+.mark{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;background:var(--card);position:relative}
+.mark.box{border-radius:6px}
+.opt.on .mark{border-color:var(--accent);background:var(--accent);color:#fff}
+.mark svg{width:13px;height:13px}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.yn button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;cursor:pointer}
+.yn button.on{border-color:var(--yes);background:var(--yes-bg);color:var(--yes)}
+.txt{width:100%;min-height:44px;padding:10px var(--s3);border:1px solid var(--line-strong);border-radius:10px;background:var(--card)}
+.sendbar{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s3);background:var(--card);border-top:1px solid var(--line)}
+.sendbar span{flex:1;font-size:12.5px;color:var(--muted)}
+
+/* to-do rows: box · label · status on one line; people on the second, same indent */
+.tl{display:flex;flex-direction:column}
+.tk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:"box lab st" ". ppl ppl";column-gap:10px;row-gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tk:first-child{border-top:0}
+.tk .box{grid-area:box;width:28px;height:28px;border-radius:8px;border:2px solid var(--line-strong);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;padding:0}
+.tk .box svg{width:15px;height:15px}
+.tk.mine .box{background:var(--accent);border-color:var(--accent)}
+.tk.full:not(.mine) .box{background:var(--empty);border-style:dashed;cursor:not-allowed}
+.tk .lab{grid-area:lab;font-weight:550;min-width:0;overflow-wrap:anywhere}
+.tk.full:not(.mine) .lab{color:var(--muted)}
+.tk.isdone .lab{text-decoration:line-through;color:var(--muted)}
+.tk .st{grid-area:st}
+.tk .ppl{grid-area:ppl;display:flex;align-items:center;gap:var(--s2);min-height:24px;font-size:12.5px;color:var(--muted);min-width:0}
+.tk .ppl .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk .ppl:empty{display:none}
+.dn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer}
+.dn .ring{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center}
+.dn .ring svg{width:10px;height:10px;opacity:0}
+.dn.on{border-color:var(--yes);background:var(--yes-bg);color:var(--yes)} .dn.on .ring{background:var(--yes);border-color:var(--yes);color:#fff} .dn.on .ring svg{opacity:1}
+.addrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;column-gap:10px;align-items:center;padding:10px 0 0;border-top:1px solid var(--line)}
+.addrow .plus{width:28px;height:28px;border-radius:8px;border:2px dashed var(--line-strong);display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.addrow input{min-width:0;height:40px;border:0;border-bottom:1px solid var(--line-strong);background:none;padding:0;outline:none}
+.addrow input:focus{border-color:var(--accent)}
+.slot{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 var(--s2);border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:650;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.slot svg{width:14px;height:14px;color:var(--muted)}
+.lhead{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}
+.lhead .prog{flex:1;height:6px;border-radius:3px;background:var(--empty);overflow:hidden}
+.lhead .prog i{display:block;height:100%;background:var(--yes);border-radius:3px}
+.lhead small{font-size:12px;color:var(--muted);white-space:nowrap}
+
+/* bottom sheet */
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.42);z-index:5;display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:88%;display:none;flex-direction:column;background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-pop)}
+.phone.sheet-on .scrim{display:block} .phone.sheet-on .sheet{display:flex}
+.sheet.always{display:flex} .scrim.always{display:block}
+.grab{flex:none;width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:8px auto 0}
+.sh-h{flex:none;display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s4) var(--s3)}
+.sh-h b{flex:1;font-size:16px}
+.sh-b{flex:1;overflow-y:auto;padding:0 var(--s4) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+.sh-b>*{flex:none}
+.sh-f{flex:none;display:flex;gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line);background:var(--card)}
+.search{display:flex;align-items:center;gap:var(--s2);height:40px;padding:0 var(--s3);border-radius:10px;background:var(--sunken);border:1px solid var(--line);color:var(--muted)}
+.search input{flex:1;border:0;background:none;outline:none;min-width:0}
+.plist{display:flex;flex-direction:column}
+.prow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:var(--s3);min-height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow small{display:block;color:var(--muted);font-size:12px}
+.prow .mark{border-radius:6px}
+.prow.on .mark{border-color:var(--accent);background:var(--accent);color:#fff}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--muted);text-transform:uppercase;display:flex;align-items:center;gap:var(--s2)}
+.lbl .pill{text-transform:none;letter-spacing:0}
+
+/* editor */
+.ed-top{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:var(--s3);align-items:center}
+.ed-title{width:100%;height:44px;border:0;border-bottom:2px solid var(--line-strong);background:none;font-size:17px;font-weight:650;outline:none;padding:0}
+.ed-title:focus{border-color:var(--accent)}
+.ed-note{width:100%;height:36px;border:0;background:none;color:var(--ink-2);outline:none;padding:0;margin-top:2px}
+.typechip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line-strong);background:var(--sunken);font-size:13px;font-weight:650;cursor:pointer;align-self:flex-start}
+.items{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.it{display:grid;grid-template-columns:16px minmax(0,1fr) auto auto 28px;column-gap:6px;align-items:center;min-height:52px;padding:0 6px 0 8px;border-top:1px solid var(--line)}
+.it:first-child{border-top:0}
+.it .grip{color:var(--line-strong);cursor:grab} .it .grip svg{width:14px;height:14px}
+.it input{min-width:0;height:44px;border:0;background:none;outline:none;padding:0 4px;font-weight:550}
+.it .x{width:28px;height:28px;border:0;background:none;color:var(--muted);border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.it .x svg{width:14px;height:14px}
+.it .slot{height:30px;padding:0 7px}
+.it .who{display:inline-flex;align-items:center;cursor:pointer;min-width:28px;justify-content:center}
+.it.mark-it input{padding-left:0}
+.it.opt-it{grid-template-columns:16px 20px minmax(0,1fr) 28px}
+.it.sec{background:var(--sunken);grid-template-columns:16px minmax(0,1fr) 28px;min-height:40px}
+.it.sec input{font-size:12.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--ink-2);height:36px}
+.add-it{display:flex;align-items:center;gap:var(--s2);min-height:48px;padding:0 var(--s3);border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font-weight:650;cursor:pointer;text-align:left;width:100%}
+.add-it small{margin-left:auto;font-weight:500;color:var(--muted);font-size:12px}
+.add-it.two{display:grid;grid-template-columns:1fr 1fr;padding:0} .add-it.two button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border:0;background:none;color:var(--accent);font-weight:650;cursor:pointer} .add-it.two button+button{border-left:1px solid var(--line);color:var(--ink-2)}
+.set{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.sr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;column-gap:var(--s3);align-items:center;min-height:48px;padding:0 var(--s3);border-top:1px solid var(--line);cursor:pointer}
+.sr:first-child{border-top:0}
+.sr>svg{color:var(--muted)}
+.sr .v{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;max-width:150px;white-space:nowrap}
+.sr .v span{overflow:hidden;text-overflow:ellipsis}
+.sr .v svg{width:14px;height:14px}
+.sw{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line-strong);transition:background .15s;flex:none}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm);transition:left .15s}
+.sw.on{background:var(--accent)} .sw.on::after{left:19px}
+.hint{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hint svg{width:14px;height:14px;color:var(--accent)}
+.devnote{font-size:12px;color:var(--ink-2);background:var(--maybe-bg);border:1px dashed color-mix(in srgb,var(--maybe) 50%,transparent);border-radius:10px;padding:var(--s2) var(--s3)}
+
+/* sections & filters */
+.tb{display:flex;flex-direction:column;gap:var(--s2)}
+.seg{display:flex;gap:2px;background:var(--empty);border:1px solid var(--line);padding:3px;border-radius:10px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:1 0 auto;font-size:12.5px;font-weight:600;border:0;background:transparent;color:var(--muted);height:30px;padding:0 10px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .c{font-size:11px;opacity:.75}
+.chip svg{width:14px;height:14px}
+.secs{display:flex;flex-direction:column;gap:var(--s3)}
+.sh{display:flex;align-items:center;gap:var(--s2);width:100%;padding:6px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:var(--muted);font-size:13px}
+.sh b{color:var(--ink);font-weight:650}
+.sh .cnt{font-size:11.5px;font-weight:650;min-width:20px;padding:0 6px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);text-align:center}
+.sh .cv{margin-left:auto;transition:transform .15s}
+.sec.shut .sh .cv{transform:rotate(-90deg)} .sec.shut .sb{display:none}
+.sec .sb{display:flex;flex-direction:column;gap:6px;padding-top:var(--s2)}
+.row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:10px var(--s3);border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.row .qt b{font-size:14px}
+.empty{padding:var(--s4);text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--line-strong);border-radius:12px}
+.lsec{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) 0 var(--s1);border:0;background:none;width:100%;text-align:left;cursor:pointer;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase}
+.lsec .cv{margin-left:auto;transition:transform .15s} .lsec.shut .cv{transform:rotate(-90deg)}
+.lsec .pill{text-transform:none;letter-spacing:0}
+
+@media (max-width:420px){
+  .part{padding:var(--s4) var(--s3) 0}
+  .phone{border-radius:0;border-left:0;border-right:0;height:680px}
+}
+@media (max-width:360px){ .qb{padding-left:var(--s3)} }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 010 6.4M18.5 14.8c1.6.9 2.6 2.6 3 5.2"/></g></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1-4 4.2-6 8-6s7 2 8 6"/></g></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8.5 8.5h7M8.5 12.5h7M8.5 16.5h4"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></g></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11.5v-1a5 5 0 015-5h11M7 21.5l-3-3 3-3"/><path d="M20 12.5v1a5 5 0 01-5 5H4"/></g></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></g></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sec" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10.6 5.6A10 10 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.3 6.9C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.5-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<style>
+/* additions for this mockup */
+.anon{display:inline-flex;align-items:center;gap:4px;color:var(--ink-2);font-weight:600}
+.anon svg{width:13px;height:13px;color:var(--ink-2)!important}
+.qnote{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);padding:2px 0}
+.qnote svg{width:14px;height:14px}
+.rate{display:flex;gap:4px} .rate span{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:var(--line-strong);cursor:pointer}
+.rate span.on{color:var(--maybe);border-color:color-mix(in srgb,var(--maybe) 45%,transparent);background:var(--maybe-bg)} .rate svg{width:20px;height:20px}
+.ravg{display:flex;align-items:center;gap:var(--s2)} .ravg b{font-size:22px} .ravg .st{display:flex;color:var(--maybe)} .ravg .st svg{width:15px;height:15px} .ravg small{color:var(--muted);font-size:12.5px}
+.dist{display:flex;flex-direction:column;gap:4px} .drow{display:grid;grid-template-columns:14px minmax(0,1fr) 20px;gap:var(--s2);align-items:center;font-size:12px;color:var(--muted)}
+.drow .b{height:8px;border-radius:4px;background:var(--empty);overflow:hidden} .drow .b i{display:block;height:100%;background:var(--maybe)}
+.ans{list-style:none;margin:0;padding:0;display:flex;flex-direction:column} .ans li{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px} .ans li:first-child{border-top:0}
+.ans li.me{color:var(--accent-ink)} .ans li.me small{display:block;font-size:11.5px;color:var(--muted)}
+.wait{display:flex;align-items:center;gap:var(--s2);padding:var(--s3);border-radius:10px;background:var(--sunken);border:1px dashed var(--line-strong);font-size:12.5px;color:var(--ink-2)}
+.wait .dots{display:flex;gap:3px} .wait .dots i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)} .wait .dots i.on{background:var(--accent)}
+.sr.off{opacity:.55;cursor:not-allowed}
+.tipb{display:inline-flex;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);color:var(--muted);font-size:10px;font-weight:800;align-items:center;justify-content:center;margin-left:4px}
+.ev{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:999px;background:var(--accent-weak);color:var(--accent-ink);font-size:11.5px;font-weight:700;white-space:nowrap}
+.ev svg{width:12px;height:12px}
+.tk.each .box{border-radius:50%}
+.tk.each.mine .box{background:var(--yes);border-color:var(--yes)}
+.tk.each.mine .lab{color:var(--muted);text-decoration:line-through}
+.packed{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.menu{position:absolute;right:46px;top:405px;z-index:7;width:190px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-pop);padding:4px;display:flex;flex-direction:column}
+.menu button{display:flex;align-items:center;gap:var(--s2);min-height:40px;padding:0 10px;border:0;background:none;border-radius:8px;text-align:left;cursor:pointer;font-size:13.5px}
+.menu button.on{background:var(--accent-weak);color:var(--accent-ink);font-weight:650}
+.menu button small{margin-left:auto;color:var(--muted);font-size:11.5px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.prs{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.pr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:var(--s3);align-items:center;min-height:56px;padding:0 var(--s3);border-top:1px solid var(--line)}
+.pr:first-child{border-top:0} .pr .tile{width:36px;height:36px} .pr small{display:block;color:var(--muted);font-size:12px}
+.pr.on{background:var(--accent-weak)}
+.stk{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--empty);min-width:0}
+.stk i{display:block;height:100%}
+.stk .r5{background:var(--yes)} .stk .r4{background:color-mix(in srgb,var(--yes) 55%,var(--card))} .stk .r3{background:var(--maybe)} .stk .r2{background:color-mix(in srgb,var(--no) 55%,var(--card))} .stk .r1{background:var(--no)}
+.sum{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.sumh{display:flex;align-items:center;gap:var(--s2);padding:var(--s3);border-bottom:1px solid var(--line)} .sumh b{flex:1;font-size:14.5px} .sumh small{color:var(--muted);font-size:12px}
+.sumr{display:grid;grid-template-columns:22px minmax(0,1fr) 92px 44px;column-gap:var(--s2);align-items:center;min-height:44px;padding:0 var(--s3);border-top:1px solid var(--line);font-size:13.5px;cursor:pointer}
+.sumr:first-of-type{border-top:0} .sumr .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sumr .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:13px}
+.sumr .v small{font-weight:500;color:var(--muted)} .sumr.open{background:var(--sunken)}
+.yn2{display:flex;height:10px;border-radius:5px;overflow:hidden} .yn2 .y{background:var(--yes)} .yn2 .n{background:var(--no)}
+.sumx{padding:var(--s2) var(--s3) var(--s3) 42px;background:var(--sunken);display:flex;flex-direction:column;gap:var(--s2)}
+.ai{border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);background:var(--accent-weak);border-radius:10px;padding:var(--s2) var(--s3);font-size:12.5px;color:var(--ink-2)}
+.ai b{display:flex;align-items:center;gap:4px;color:var(--accent-ink);font-size:12px;margin-bottom:2px} .ai ul{margin:0;padding-left:16px} .ai li{margin:1px 0}
+.dups{display:flex;flex-wrap:wrap;gap:6px} .dup{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+.dup b{font-size:11px;color:var(--muted)}
+.more{align-self:flex-start;border:0;background:none;color:var(--accent);font-weight:650;font-size:12.5px;padding:0;cursor:pointer}
+.long .ans li{padding:6px 0;font-size:13px}
+.tabs.ic span{display:inline-flex;align-items:center;gap:4px} .tabs.ic span svg{width:14px;height:14px}
+.tabs .n{font-size:10.5px;font-weight:700;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--maybe-bg);color:var(--maybe-ink);display:inline-flex;align-items:center;justify-content:center}
+.glab{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);padding:var(--s1) 2px 0}
+.minirow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:10px var(--s3);border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.minirow .qt b{font-size:14px}
+</style>
+
+<header class="top"><h1>Anonymous questions · Packing lists — mockup</h1><button type="button" id="theme">Light / dark</button></header>
+
+<p class="intro"><b>Anonymous:</b> a question switch. Everyone, the organiser too, sees counts, averages and texts, never who gave which.
+Results show only once 3 people have answered, so nobody can work out a single answer. It can't be switched off once someone has answered.
+<b>Packing list:</b> a to-do list whose items say how many people they need, now also <i>Everyone</i>: each person ticks it off for
+their own bag. "One person brings" stays the normal item with 1 person needed. A built-in <i>Packing list</i> question preset fills it.</p>
+
+<!-- ============ PART 1: anonymous ============ -->
+<section class="part">
+  <h2>1 · Anonymous questions</h2>
+  <p>Answering, results, and the switch in the question editor.</p>
+  <div class="cols">
+
+    <div class="col">
+      <h3>A · Answering<small>The sub-line says it before you answer</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Christmas party</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">⭐</span><span class="qt"><b>How was the evening?</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · Afterglow</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb">
+              <div class="rate"><span class="on"><svg><use href="#i-star"/></svg></span><span class="on"><svg><use href="#i-star"/></svg></span><span class="on"><svg><use href="#i-star"/></svg></span><span class="on"><svg><use href="#i-star"/></svg></span><span><svg><use href="#i-star"/></svg></span></div>
+            </div>
+          </div>
+          <div class="qc open">
+            <div class="qh"><span class="tile">💬</span><span class="qt"><b>What should we do differently?</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><textarea class="txt" rows="3">Less loud music, more time to talk</textarea>
+              <div class="qnote"><svg><use href="#i-eyeoff"/></svg>Nobody sees that this is yours, the organiser neither.</div></div>
+          </div>
+        </div>
+        <div class="sendbar"><span>2 answers not sent</span><button class="btn primary">Send</button></div>
+      </div>
+      <ul class="notes"><li>Chip "Anonymous" with the eye-off icon, the same one the poll list uses for hidden results.</li>
+        <li>The one-line note shows only under the form (not on results).</li></ul>
+    </div>
+
+    <div class="col">
+      <h3>B · Results<small>No names anywhere; own answer marked "You"</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Christmas party</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Chat</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">⭐</span><span class="qt"><b>How was the evening?</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · ★ 4.2 · 6 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb">
+              <div class="ravg"><b>4.2</b><span class="st"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg style="opacity:.3"><use href="#i-star"/></svg></span><small>6 answers</small></div>
+              <div class="dist"><div class="drow"><span>5</span><span class="b"><i style="width:60%"></i></span><span>3</span></div><div class="drow"><span>4</span><span class="b"><i style="width:40%"></i></span><span>2</span></div><div class="drow"><span>3</span><span class="b"><i style="width:20%"></i></span><span>1</span></div><div class="drow"><span>2</span><span class="b"><i style="width:0"></i></span><span>0</span></div><div class="drow"><span>1</span><span class="b"><i style="width:0"></i></span><span>0</span></div></div>
+            </div>
+          </div>
+          <div class="qc open">
+            <div class="qh"><span class="tile">💬</span><span class="qt"><b>What should we do differently?</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · 4 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><ul class="ans"><li class="me"><small>You</small>Less loud music, more time to talk</li><li>Start earlier, people left at 10</li><li>Nothing, it was great!</li><li>Vegan option for dessert</li></ul></div>
+          </div>
+          <div class="qc open">
+            <div class="qh"><span class="tile">🎁</span><span class="qt"><b>Secret wish for the team budget</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · 2 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><div class="wait"><span class="dots"><i class="on"></i><i class="on"></i><i></i></span>Results show once 3 people have answered.</div></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes"><li>Other people's answers come in random order, so the order doesn't give anyone away.</li>
+        <li>Under 3 answers: only the count. Same for the organiser, emails and meeting descriptions.</li>
+        <li>No "who voted" list on bars; the To do / Remind still know who hasn't answered (not what).</li></ul>
+    </div>
+
+    <div class="col">
+      <h3>C · Editor<small>A switch in the question's settings list</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-x"/></svg></button><b>Edit question</b><button class="btn primary" style="min-height:34px">Save</button></div>
+        <div class="ph-body">
+          <div class="ed-top"><span class="tile lg">⭐</span><div><input class="ed-title" value="How was the evening?"><input class="ed-note" placeholder="Note (optional)"></div></div>
+          <span class="typechip"><svg><use href="#i-star"/></svg>Stars · 1–5<svg><use href="#i-chev"/></svg></span>
+          <div class="set">
+            <div class="sr"><svg><use href="#i-cal"/></svg><span>Applies to</span><span class="v"><span>After each meeting</span><svg><use href="#i-right"/></svg></span></div>
+            <div class="sr"><svg><use href="#i-users"/></svg><span>Who answers</span><span class="v"><span>People in the meeting</span><svg><use href="#i-right"/></svg></span></div>
+            <div class="sr"><svg><use href="#i-eyeoff"/></svg><span>Anonymous<span class="tipb">i</span></span><span class="sw on"></span></div>
+            <div class="sr"><svg><use href="#i-lock"/></svg><span>Only organisers see answers</span><span class="sw"></span></div>
+            <div class="sr"><svg><use href="#i-repeat"/></svg><span>Ask again in the next round</span><span class="sw on"></span></div>
+          </div>
+          <div class="lbl">Once someone has answered</div>
+          <div class="set"><div class="sr off"><svg><use href="#i-eyeoff"/></svg><span>Anonymous<span class="tipb">i</span></span><span class="sw on"></span></div></div>
+          <div class="hint"><svg><use href="#i-lock"/></svg>Locked on: people answered without their name.</div>
+          <div class="devnote">ⓘ tip: "Nobody sees who gave which answer, you neither. Results show from 3 answers. Can't be turned off once someone answered." Not offered for to-do lists.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ PART 2: packing list ============ -->
+<section class="part">
+  <h2>2 · Packing list</h2>
+  <p>A to-do list with "Everyone" items. Same rows, sections and filters as today.</p>
+  <div class="cols">
+
+    <div class="col">
+      <h3>D · Guest view<small>"Everyone" items: a round tick for your own bag</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Weekend trip</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Docs</span></div>
+        <div class="ph-body">
+          <div class="qc open">
+            <div class="qh"><span class="tile">🧳</span><span class="qt"><b>Packing list</b><span>Your bag 3 of 6 · 2 of 3 shared taken</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb" style="padding-left:var(--s3)">
+              <div class="lhead"><span class="prog"><i style="width:50%"></i></span><small>3 of 6 packed</small></div>
+              <div class="seg"><button class="on">All</button><button>Still open</button><button>Mine</button></div>
+              <button class="lsec">Clothes <span class="pill">2 of 3</span><svg class="cv"><use href="#i-chev"/></svg></button>
+              <div class="tl">
+                <div class="tk each mine"><button class="box"><svg><use href="#i-check"/></svg></button><span class="lab">Rain jacket</span><span class="st"><span class="ev"><svg><use href="#i-users"/></svg>Everyone</span></span><div class="ppl"><span class="packed">5 of 7 packed</span></div></div>
+                <div class="tk each mine"><button class="box"><svg><use href="#i-check"/></svg></button><span class="lab">Hiking boots</span><span class="st"><span class="ev"><svg><use href="#i-users"/></svg>Everyone</span></span><div class="ppl"><span class="packed">3 of 7 packed</span></div></div>
+                <div class="tk each"><button class="box"></button><span class="lab">Swimwear</span><span class="st"><span class="ev"><svg><use href="#i-users"/></svg>Everyone</span></span><div class="ppl"><span class="packed">1 of 7 packed</span></div></div>
+              </div>
+              <button class="lsec">Shared gear <span class="pill">2 of 3</span><svg class="cv"><use href="#i-chev"/></svg></button>
+              <div class="tl">
+                <div class="tk mine"><button class="box"><svg><use href="#i-check"/></svg></button><span class="lab">First-aid kit</span><span class="st"><span class="dn"><span class="ring"><svg><use href="#i-check"/></svg></span>Done</span></span><div class="ppl"><span class="av me">You</span></div></div>
+                <div class="tk full"><button class="box"></button><span class="lab">Speaker</span><span class="st"><span class="pill full">Full</span></span><div class="ppl"><span class="av c2">MA</span><span class="nm">Mara</span></div></div>
+                <div class="tk"><button class="box"></button><span class="lab">Camping stove</span><span class="st"><span class="pill warn">1 left</span></span><div class="ppl"></div></div>
+              </div>
+              <button class="lsec">Documents <span class="pill">1 of 1</span><svg class="cv"><use href="#i-chev"/></svg></button>
+              <div class="tl"><div class="tk each mine"><button class="box"><svg><use href="#i-check"/></svg></button><span class="lab">ID card</span><span class="st"><span class="ev"><svg><use href="#i-users"/></svg>Everyone</span></span><div class="ppl"><span class="packed">6 of 7 packed</span></div></div></div>
+              <div class="addrow"><span class="plus"><svg><use href="#i-plus"/></svg></span><input placeholder="Add an item"><span class="slot"><svg><use href="#i-users"/></svg>Any</span><button class="ib"><svg><use href="#i-plus"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes"><li>"Everyone" items: round box, ticking = packed (green), no slots, no Drop / Done step.</li>
+        <li>"5 of 7 packed" counts the people who may answer the list.</li>
+        <li>"Your bag 3 of 6" in the sub-line. Unpacked Everyone items do not count in To do (no nagging).</li></ul>
+    </div>
+
+    <div class="col">
+      <h3>E · Editor<small>"People needed" gets the option Everyone</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-x"/></svg></button><b>Edit to-do list</b><button class="btn primary" style="min-height:34px">Save</button></div>
+        <div class="ph-body">
+          <div class="ed-top"><span class="tile lg">🧳</span><div><input class="ed-title" value="Packing list"><input class="ed-note" placeholder="Note (optional)"></div></div>
+          <div class="items">
+            <div class="it sec"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="Clothes"><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="Rain jacket"><span class="slot"><svg><use href="#i-users"/></svg>Everyone</span><span class="who"></span><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="Hiking boots"><span class="slot"><svg><use href="#i-users"/></svg>Everyone</span><span class="who"></span><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it sec"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="Shared gear"><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="First-aid kit"><span class="slot" style="border-color:var(--accent);color:var(--accent)"><svg><use href="#i-user"/></svg>1</span><span class="who"><span class="av add">+</span></span><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="it"><span class="grip"><svg><use href="#i-grip"/></svg></span><input value="Camping stove"><span class="slot"><svg><use href="#i-user"/></svg>1</span><span class="who"><span class="av add">+</span></span><button class="x"><svg><use href="#i-x"/></svg></button></div>
+            <div class="add-it two"><button><svg><use href="#i-plus"/></svg>To-do</button><button><svg><use href="#i-sec"/></svg>Section</button></div>
+          </div>
+          <div class="set"><div class="sr"><svg><use href="#i-plus"/></svg><span>People can add their own</span><span class="sw on"></span></div></div>
+        </div>
+        <div class="menu"><button><svg><use href="#i-users"/></svg>Any number</button><button class="on"><svg><use href="#i-user"/></svg>1 person<small>one brings</small></button><button><svg><use href="#i-user"/></svg>2 people</button><button><svg><use href="#i-user"/></svg>More…</button><hr><button><svg><use href="#i-users"/></svg>Everyone<small>each brings</small></button></div>
+      </div>
+      <ul class="notes"><li>The slots chip becomes a small menu: Any · 1 · 2 · More… · Everyone.</li>
+        <li>"Everyone" items have no assign slot (everyone has them).</li></ul>
+    </div>
+
+    <div class="col">
+      <h3>F · From a template<small>Ask ▾ → From a preset → Packing list</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Weekend trip</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Docs</span></div>
+        <div class="ph-body"></div>
+        <div class="scrim always"></div>
+        <div class="sheet always">
+          <div class="grab"></div>
+          <div class="sh-h"><b>Add from a preset</b><button class="ib"><svg><use href="#i-x"/></svg></button></div>
+          <div class="sh-b">
+            <div class="search"><svg><use href="#i-search"/></svg><input placeholder="Search presets"></div>
+            <div class="lbl">Lists</div>
+            <div class="prs">
+              <div class="pr on"><span class="tile">🧳</span><span><b>Packing list</b><small>Clothes · Toiletries · Documents · Shared gear</small></span><svg><use href="#i-right"/></svg></div>
+              <div class="pr"><span class="tile">⛺</span><span><b>Camping packing list</b><small>Tent, sleeping bag, stove, cool box …</small></span><svg><use href="#i-right"/></svg></div>
+              <div class="pr"><span class="tile">🥾</span><span><b>Day hike packing list</b><small>Boots, water, snacks, first-aid kit</small></span><svg><use href="#i-right"/></svg></div>
+            </div>
+            <div class="lbl">From poll presets</div>
+            <div class="prs"><div class="pr"><span class="tile">🏕️</span><span><b>Weekend trip</b><small>Where to? · Travel · Tasks · Packing list</small></span><svg><use href="#i-right"/></svg></div></div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes"><li>Three built-in packing-list presets (general, camping, day hike), each with sections and a mix of Everyone and one-person items.</li>
+        <li>Weekend trip, Holiday, Day hike and Festival presets get the to-do packing list instead of today's Docs note "Packing list" (one home).</li></ul>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ PART 3: many answers, compact ============ -->
+<section class="part">
+  <h2>3 · Many answers at once, compact</h2>
+  <p>A feedback questionnaire with 24 answers. Today every question is a full card under the next; G puts the whole form in one summary table.</p>
+  <div class="cols">
+    <div class="col">
+      <h3>Today<small>One card per question: long scrolling, texts in a long list</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Summer party</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Docs</span></div>
+        <div class="ph-body">
+          <div class="qc open"><div class="qh"><span class="tile">🍽️</span><span class="qt"><b>Food</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · ★ 4.5 · 24</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><div class="ravg"><b>4.5</b><small>24 answers</small></div><div class="dist"><div class="drow"><span>5</span><span class="b"><i style="width:70%"></i></span><span>14</span></div><div class="drow"><span>4</span><span class="b"><i style="width:40%"></i></span><span>8</span></div><div class="drow"><span>3</span><span class="b"><i style="width:10%"></i></span><span>2</span></div><div class="drow"><span>2</span><span class="b"><i style="width:0"></i></span><span>0</span></div><div class="drow"><span>1</span><span class="b"><i style="width:0"></i></span><span>0</span></div></div></div></div>
+          <div class="qc open"><div class="qh"><span class="tile">🎵</span><span class="qt"><b>Music</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · ★ 3.1 · 24</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><div class="ravg"><b>3.1</b><small>24 answers</small></div><div class="dist"><div class="drow"><span>5</span><span class="b"><i style="width:20%"></i></span><span>3</span></div><div class="drow"><span>4</span><span class="b"><i style="width:30%"></i></span><span>5</span></div><div class="drow"><span>3</span><span class="b"><i style="width:60%"></i></span><span>9</span></div></div></div></div>
+          <div class="qc open long"><div class="qh"><span class="tile">💬</span><span class="qt"><b>What should we change?</b><span class="anon"><svg><use href="#i-eyeoff"/></svg>Anonymous · 17 answers</span></span><svg class="cv"><use href="#i-chev"/></svg></div>
+            <div class="qb"><ul class="ans"><li>Music too loud</li><li>Nothing!</li><li>Start earlier</li><li>The music was too loud for talking</li><li>Nothing, great evening</li></ul><button class="more">Show all 17</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <span class="rec">Recommended</span>
+      <h3>G · Summary table<small>One row per question, a tap opens its details</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Summer party</b></div>
+        <div class="tabs"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Docs</span></div>
+        <div class="ph-body">
+          <div class="sum">
+            <div class="sumh"><span class="tile">🎉</span><b>How was it?</b><small><svg style="width:13px;height:13px;vertical-align:-2px"><use href="#i-eyeoff"/></svg> 24 answers</small></div>
+            <div class="sumr"><span>🍽️</span><span class="l">Food</span><span class="stk"><i class="r5" style="width:58%"></i><i class="r4" style="width:34%"></i><i class="r3" style="width:8%"></i></span><span class="v">4.5</span></div>
+            <div class="sumr"><span>🎵</span><span class="l">Music</span><span class="stk"><i class="r5" style="width:12%"></i><i class="r4" style="width:21%"></i><i class="r3" style="width:38%"></i><i class="r2" style="width:21%"></i><i class="r1" style="width:8%"></i></span><span class="v">3.1</span></div>
+            <div class="sumr"><span>📍</span><span class="l">Venue</span><span class="stk"><i class="r5" style="width:40%"></i><i class="r4" style="width:42%"></i><i class="r3" style="width:18%"></i></span><span class="v">4.2</span></div>
+            <div class="sumr"><span>🔁</span><span class="l">Again next year?</span><span class="yn2"><i class="y" style="width:88%"></i><i class="n" style="width:12%"></i></span><span class="v">21<small>/24</small></span></div>
+            <div class="sumr"><span>🕖</span><span class="l">Best start time</span><span class="stk"><i class="r5" style="width:63%"></i><i class="r3" style="width:25%"></i><i class="r1" style="width:12%"></i></span><span class="v" style="font-size:12px">18:00</span></div>
+            <div class="sumr open"><span>💬</span><span class="l">What should we change?</span><span style="font-size:12px;color:var(--muted);text-align:right">17 texts</span><span class="v"><svg class="cv" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></span></div>
+            <div class="sumx">
+              <div class="ai"><b>✨ Summary of 17 answers</b><ul><li>Music too loud to talk (6)</li><li>Start earlier (4)</li><li>More vegetarian food (3)</li></ul></div>
+              <div class="dups"><span class="dup">Nothing <b>×4</b></span><span class="dup">Music too loud <b>×3</b></span><span class="dup">Start earlier <b>×2</b></span></div>
+              <button class="more">Read all 17</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <ul class="notes"><li class="pro">A whole questionnaire fits one screen; ratings as one stacked bar (green good → red bad), average on the right.</li>
+        <li class="pro">Same identical texts grouped as chips "Nothing ×4"; the rest behind "Read all".</li>
+        <li class="pro">Optional ✨ summary (Workers AI, organiser taps it, shares the daily AI cap; stored for nobody).</li>
+        <li>Used for results of questionnaires with 3+ answers; while you still answer you see the normal form.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PART 4: where lists live ============ -->
+<section class="part">
+  <h2>4 · Where do to-do lists live?</h2>
+  <p>Docs = free notes (one shared text; a tick there is for everybody). To-do lists = per-person ticks, counts, assigning, To do card: so a packing list is a to-do list, not a doc. The open question is only <i>which tab</i>.</p>
+  <div class="cols">
+    <div class="col">
+      <h3>1 · Stay in Questions<small>As today: lists are their own sections at the end</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Weekend trip</b></div>
+        <div class="tabs ic"><span>Availability</span><span>Meetings</span><span class="on">Questions</span><span>Docs</span><span>People</span></div>
+        <div class="ph-body">
+          <div class="glab">Whole poll</div>
+          <div class="minirow"><span class="tile">📍</span><span class="qt"><b>Where to?</b><span>Lake house · 5</span></span><svg><use href="#i-chev"/></svg></div>
+          <div class="minirow"><span class="tile">🚗</span><span class="qt"><b>Can you drive?</b><span>Yes 3 · No 4</span></span><svg><use href="#i-chev"/></svg></div>
+          <div class="glab">Lists</div>
+          <div class="minirow"><span class="tile">📋</span><span class="qt"><b>Tasks</b><span>2 of 4 taken</span></span><svg><use href="#i-chev"/></svg></div>
+          <div class="minirow"><span class="tile">🧳</span><span class="qt"><b>Packing list</b><span>Your bag 3 of 6</span></span><svg><use href="#i-chev"/></svg></div>
+        </div>
+      </div>
+      <ul class="notes"><li class="pro">No change, no new tab (organisers already have 6).</li>
+        <li class="con">"Questions" is the wrong word for a packing list; people look for it in Docs.</li></ul>
+    </div>
+    <div class="col">
+      <span class="rec">Recommended</span>
+      <h3>2 · Own tab "Lists"<small>Shown only when the poll has a list; Questions keeps only questions</small></h3>
+      <div class="phone">
+        <div class="ph-bar"><button class="ib"><svg><use href="#i-back"/></svg></button><b>Weekend trip</b></div>
+        <div class="tabs ic"><span>Availability</span><span>Meetings</span><span>Questions</span><span class="on">Lists <span class="n">3</span></span><span>Docs</span></div>
+        <div class="ph-body">
+          <div class="minirow"><span class="tile">📋</span><span class="qt"><b>Tasks</b><span>2 of 4 taken · 1 yours</span></span><svg><use href="#i-chev"/></svg></div>
+          <div class="minirow"><span class="tile">🧳</span><span class="qt"><b>Packing list</b><span>Your bag 3 of 6 · 2 of 3 shared taken</span></span><svg><use href="#i-chev"/></svg></div>
+          <div class="devnote">Ask ▾ in Questions keeps "To-do list" as a type, but a new list lands here. A list about one meeting still shows on that meeting's card.</div>
+        </div>
+      </div>
+      <ul class="notes"><li class="pro">Clear words: Questions = asking, Lists = doing/bringing, Docs = writing.</li>
+        <li class="pro">Amber number = my open to-dos, like the To do card.</li>
+        <li class="con">One more tab when a poll has lists (tab bar scrolls on phones), and a bigger change: own pane, links from To do / emails / Your part move to it.</li></ul>
+    </div>
+  </div>
+</section>
+<script>document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark';};</script>
+</body>
+</html>

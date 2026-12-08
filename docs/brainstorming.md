@@ -126,17 +126,9 @@ S · raw · added 2026-12-08
 S · raw · added 2026-12-08
 - **Idea:** one tap the next morning ("👍 again?") to continue a series or pick next time's place; mostly an after-meeting question preset.
 
-### Packing list from a template
-S · raw · added 2026-12-08
-- **Idea:** trip checklist where each item is "everyone brings" or "one person brings"; a to-do variant.
-
 ### Pick someone at random
 S · raw · added 2026-12-08
 - **Idea:** spinner among the yeses ("who books the table?"), result posted to chat.
-
-### Anonymous answers for questions
-S · raw · added 2026-12-08
-- **Idea:** answers shown without names, for "rate the evening" or touchy topics.
 
 ## Dropped
 

@@ -75,7 +75,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-o91WhDl5BCof/sK/ZKx71zIl+mkra4BNfUJKQiVxRJU=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-q289a8ycE8PE7C6cfeHJ5x/Az6GpNKQdjWHRCACEPE0=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1128,12 +1128,29 @@ async function exportMe(request, env) {
     const { results } = await byUser(env, d.rows, user.id).all();
     out[table] = results.map(cleanRow);
   }
+  out.form_answers = await withoutAnonymous(env, user, out.form_answers);
   // Polls I only answered: just enough to know which poll it was.
   out.polls = out.polls.map((p) => (p.owner_id === user.id ? p : { id: p.id, title: p.title, owned: false }));
   const day = now().slice(0, 10);
   return new Response(JSON.stringify(out, null, 2), { headers: {
     'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
     'content-disposition': `attachment; filename="when-who-data-${day}.json"` } });
+}
+// My export: other people's answers to anonymous questions (in polls I own) go out without them, so no file pairs them with a person.
+async function withoutAnonymous(env, user, rows) {
+  const iids = [...new Set(rows.map((r) => r.instance_id))];
+  if (!iids.length) return rows;
+  const { results: insts } = await env.DB.prepare('SELECT id, questions FROM instances WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(iids)).all();
+  const anonOf = new Map(insts.map((i) => [i.id, new Set(itemsOf(i).filter((q) => q.anon).map((q) => q.id))]));
+  const { results: mine } = await env.DB.prepare('SELECT id FROM participants WHERE user_id = ?').bind(user.id).all();
+  const me = new Set(mine.map((r) => r.id));
+  return rows.map((r) => {
+    const an = anonOf.get(r.instance_id);
+    if (!an || !an.size || me.has(r.participant_id)) return r;
+    const x = parseExtra(r.extra);
+    for (const k of ['a', 'add']) if (x[k]) for (const qid of an) delete x[k][qid];
+    return { ...r, extra: JSON.stringify(x) };
+  });
 }
 async function sendDeleteCode(request, env, url) {
   const user = requireUser(request);
@@ -1588,7 +1605,7 @@ const linkIds = (l) => (l && (l.to === 'meetings' || l.to === 'after') && l.ids)
 // templates or meetings that no longer fit go unless answered. Past meetings never get new copies unless the scope is 'all'.
 // A loose question (no mtpl) about one meeting with a template's type and label is taken in as that template's copy.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
-  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '')), q.rating || null, q.count || null]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '') + (o.each ? '\u0002' : '')), q.rating || null, q.count || null, ...(q.anon ? [1] : [])]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const meetPast = (m, day) => !m.repeat && String(m.endDate || m.date || '') < day;
 const tplKey = (x) => { const { skip, ...r } = x || {}; return JSON.stringify(r); };
 // Template ids that differ between two template lists (changed, added or removed).
@@ -1636,7 +1653,7 @@ function applyMeetDefaults(poll, old, inst, answered = new Set(), opts = {}) {
     if (!fits) { qChanged = true; if (answered.has(q.id)) { const { mh, ...r } = q; out.push(r); } continue; } // template removed or no longer for this meeting: unanswered copies go
     const sig = mqSig(tp), link = tplLink(tp, ids);
     if (sig === q.mh && JSON.stringify(link) === JSON.stringify(q.link)) { out.push(q); continue; }
-    if (answered.has(q.id) && tp.type !== q.type) { out.push(freeze(q)); continue; } // answers of another type: keep them as they are
+    if (answered.has(q.id) && (tp.type !== q.type || (q.anon && !tp.anon))) { out.push(freeze(q)); continue; } // answers of another type, or given anonymously: keep them as they are
     const byLabel = new Map((q.options || []).map((o) => [o.label, o.id]));
     const { id: _i, open: _o, days: _d, meets: _m, skip: _s, ...tb } = tp;
     out.push({ id: q.id, ...tb, mtpl: tp.id, mh: sig, link, who: q.who, at: q.at, ...(q.grp ? { grp: q.grp } : {}), ...(q.closed ? { closed: true } : {}),
@@ -3056,6 +3073,7 @@ async function getPoll(request, env, ctx, url, id) {
       // To-dos: how many took each item goes to everyone (slots), names only with the answers.
       if (tasks) out.form.taken = taskCounts(qs, fr.map((r) => ({ participant_id: r.participant_id, x: parseExtra(r.extra) })));
       if (see) out.form.rows = fr.map((r) => ({ id: r.id, pid: r.participant_id, name: r.name, extra: extraFor(r.extra, qs, added, admin), ...(tasks ? taskMarks(parseExtra(r.extra), qs, admin) : {}), updatedAt: r.updated_at }));
+      if (see && qs.some((q) => q.anon)) Object.assign(out.form, anonAnswers(qs, fr, added, admin));
     }
   }
   // The round before: its after-meeting questions about meetings that ended in the last 14 days (for the prompt on open).
@@ -3307,7 +3325,7 @@ async function updateInstance(request, env, ctx, id, iid) {
   if (has('meetings')) u.meetings = JSON.stringify(validateMeetings(b.meetings, poll, JSON.parse(inst.meetings || '[]')));
   if (has('questions')) {
     const { results: ps } = await env.DB.prepare('SELECT id FROM participants WHERE poll_id = ?').bind(id).all();
-    const qs = validateQuestions(b.questions, u.meetings ? JSON.parse(u.meetings) : JSON.parse(inst.meetings || '[]'), itemsOf(inst), new Set(ps.map((p) => p.id)));
+    const qs = validateQuestions(b.questions, u.meetings ? JSON.parse(u.meetings) : JSON.parse(inst.meetings || '[]'), itemsOf(inst), new Set(ps.map((p) => p.id)), await answeredQids(env, iid));
     u.questions = qs.length ? JSON.stringify(qs) : null;
   }
   const cols = Object.keys(u);
@@ -3487,8 +3505,9 @@ function meetingAnswerText(poll, inst, mt, data) {
       return { name: f.name, v };
     }).filter((x) => x.v !== undefined && x.v !== null && x.v !== '' && !(Array.isArray(x.v) && !x.v.length));
     let body;
-    if (!vals.length) body = [L.none];
-    else if (pick.each) body = vals.map((x) => `${x.name}: ${answerValueText(q, x.v, opts, L)}`);
+    if (q.anon) shuffle(vals);
+    if (!vals.length || (q.anon && vals.length < ANON_MIN)) body = [L.none];
+    else if (pick.each && !q.anon) body = vals.map((x) => `${x.name}: ${answerValueText(q, x.v, opts, L)}`);
     else if (Q_CHOICE.has(q.type)) {
       const n = new Map();
       for (const x of vals) for (const o of Array.isArray(x.v) ? x.v : []) n.set(o, (n.get(o) || 0) + 1);
@@ -5834,7 +5853,8 @@ function linkWho(q, out, meetings, mids, pids) {
     out.who.pids = ps.slice(0, MAX_PARTICIPANTS);
   }
 }
-function validateQuestions(list, meetings, old = [], pids = new Set()) {
+// answered = question ids someone answered in this round: an anonymous one stays anonymous (people answered in confidence).
+function validateQuestions(list, meetings, old = [], pids = new Set(), answered = new Set()) {
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
   const nq = list.filter((x) => x && x.type !== 'group').length, ng = list.length - nq;
   if (nq > MAX_QUESTIONS) throw new HttpError(400, `Up to ${MAX_QUESTIONS} questions per round`);
@@ -5863,6 +5883,7 @@ function validateQuestions(list, meetings, old = [], pids = new Set()) {
     if (typeof q.tpl === 'string' && QID_RE.test(q.tpl)) out.tpl = q.tpl; // a copy of the poll's every-round question q.tpl (round_questions)
     if (typeof q.mtpl === 'string' && QID_RE.test(q.mtpl)) { out.mtpl = q.mtpl; if (typeof q.mh === 'string' && q.mh.length <= 16) out.mh = q.mh; } // a copy of a meeting question template (meet_apply)
     if (typeof q.grp === 'string' && gset.has(q.grp)) { out.grp = q.grp; if (q.own) out.own = true; }
+    if (q.type !== 'signup' && (q.anon || (prev.get(id)?.anon && answered.has(id)))) out.anon = true; // anonymous: answers shown, never who gave which
     linkWho(q, out, meetings, mids, pids);
     if (Q_CHOICE.has(q.type)) {
       const opts = Array.isArray(q.options) ? q.options : [];
@@ -6028,15 +6049,37 @@ async function validateExtra(env, raw, inst, { fid = null, part = null, admin = 
   return Object.keys(out).length ? JSON.stringify(out) : null;
 }
 // What the caller may see of someone's answers: the organiser everything, others only questions with vis 'all'.
+// Anonymous questions never come with a person: they go out apart, in anonAnswers.
 function extraFor(raw, qs, added, full) {
   const x = parseExtra(raw), a = {};
   for (const q of qs) {
     let v = x.a && x.a[q.id];
-    if (v === undefined || (!full && q.vis === 'owner')) continue;
+    if (v === undefined || q.anon || (!full && q.vis === 'owner')) continue;
     if ((Q_CHOICE.has(q.type) || q.type === 'signup') && !q.link.each && !isAfter(q)) { const ok = optionIds(q, added); v = Array.isArray(v) ? v.filter((o) => ok.has(o)) : []; if (!v.length) continue; }
     a[q.id] = v;
   }
   return Object.keys(a).length ? a : undefined;
+}
+// Anonymous questions (q.anon): everyone's answers without names, shuffled, once ANON_MIN people answered; fewer = only the count.
+// Per-date / after-meeting answers ({ key: value }) are cut per key: a key fewer than ANON_MIN answered is left out.
+const ANON_MIN = 3;
+const shuffle = (l) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+function anonAnswers(qs, rows, added, full) {
+  const anon = {}, anonN = {};
+  for (const q of qs) {
+    if (!q.anon || (!full && q.vis === 'owner')) continue;
+    const ok = Q_CHOICE.has(q.type) && !q.link.each && !isAfter(q) ? optionIds(q, added) : null;
+    const vs = rows.map((r) => (parseExtra(r.extra).a || {})[q.id]).map((v) => (ok && Array.isArray(v) ? v.filter((o) => ok.has(o)) : v)).filter((v) => !qEmptyV(v));
+    if (vs.length && vs.every((v) => v && typeof v === 'object' && !Array.isArray(v) && !('y' in v))) { // per key
+      const n = {};
+      for (const v of vs) for (const [k, x] of Object.entries(v)) if (!qEmptyV(x)) n[k] = (n[k] || 0) + 1;
+      const keep = vs.map((v) => Object.fromEntries(Object.entries(v).filter(([k, x]) => !qEmptyV(x) && n[k] >= ANON_MIN))).filter((v) => Object.keys(v).length);
+      if (keep.length) anon[q.id] = shuffle(keep); else anonN[q.id] = vs.length;
+      continue;
+    }
+    if (vs.length >= ANON_MIN) anon[q.id] = shuffle(vs); else anonN[q.id] = vs.length;
+  }
+  return { ...(Object.keys(anon).length ? { anon } : {}), ...(Object.keys(anonN).length ? { anonN } : {}) };
 }
 // The caller's form row and participant: signed in = their account in this poll; guests by the row's key (x-form-key),
 // or by their availability answer (rid + the usual x-edit-key / x-edit-name).

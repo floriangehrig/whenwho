@@ -144,3 +144,42 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   `{zeitraum}`) in a question's label / help are stored raw and filled in per round: page `qTokData` in `api()` keeps `_raw` and shows
   `qTx(...)`; `qRawOf` puts the raw text back before saving / editing / presets. Worker `roundText` (event names, meeting descriptions).
   Editor chips ＋ Month / ＋ Dates (`qTokChips`, `data-qtok`, inserted into the last focused field of `[data-qtokscope]`) with a preview.
+
+## Anonymous questions (2026-12-08)
+Mockup: `docs/mockups/anonymous-and-packing.html` (part 1). "Rate the evening" or touchy topics: answers are shown, never who gave which.
+- **Data (no migration):** question field `anon: true` (`validateQuestions`), for every type but `signup`. Answers stay in the person's own
+  `form_answers` row (so they can change or delete them), but no endpoint, email, export or description ever pairs them with a name.
+- **Lock:** once someone has answered (`answeredQids`), `anon` can't be turned off: the Worker keeps it on (no error, the editor shows the
+  switch locked). A template copy that has answers and whose template turns anonymous off freezes instead (like a type change).
+  Templates (`meet_questions`, `round_questions`) and presets keep `anon`; `mqSig` counts it only when set.
+- **`GET /api/polls/:id`:** rows' `extra` never carries anonymous questions (`extraFor`; everyone, the owner too). Instead `anonAnswers` sends `form.anon = { qid: [values] }`,
+  shuffled, under the usual visibility (`vis: 'owner'` → organisers only, `hide_results` → organisers only). Fewer than `ANON_MIN` (3)
+  answers: only `form.anonN = { qid: n }`. Per-date / after-meeting answers (maps) are cut per key: a key with fewer than 3 answers is left out.
+- **Elsewhere:** meeting descriptions (`answerTexts`) show anonymous questions as totals only (never `name: value`, nothing under 3 answers);
+  the account export (`exportMe` → `withoutAnonymous`) drops other people's anonymous answers from polls I own; `qanswer` events and Remind still say *who*
+  answered, never *what*.
+- **Page:** sub-line chip "Anonymous" (eye-off icon) on the row; under an open form "Nobody sees that this is yours, the organiser neither."
+  `qAnswers(q)` reads `form.anon` for anonymous questions (`qAnonAnswers`; `qAnonWait`, `qAnsCount`): my own answer first as **You** (from my sent answer, one equal value taken out of
+  the list), the rest without names; no "who" lists or name tooltips on bars. Under 3: "Results show once 3 people have answered" with dots.
+  Editor: switch **Anonymous** (`qeAnonTog`, `qe_anon`) with ⓘ tip in the settings list, not for To-dos, disabled and on once answered. By person skips them.
+- **Privacy policy:** one sentence that anonymous answers are stored with the person (to change or delete them) but shown to nobody
+  with their name; bump `PRIVACY_UPDATED`.
+
+## Summary table (questionnaire results, 2026-12-08)
+Mockup: `docs/mockups/anonymous-and-packing.html` (part 3, option G). A questionnaire with 2+ questions, none of them a to-do list or waiting for my
+answer (`qMode` ≠ form; organisers' live rows count as results), and 3+ answers to one of them shows `qSumTable` instead of its rows (`qSumOn`):
+a head with the answer count (eye-off when all are anonymous) and **Show questions**, then one row per question (`.qsum-r`, `data-qsum`):
+icon, label, a stacked bar (`qSumBar`, one SVG; ratings green → red by value, yes / no, choices in accent shades by count) and the result
+(average, "yes/total", the top option; texts "n answers"). A tap opens the question's results under the row (`P.qsumOpen`); text answers
+show repeated answers as chips "Nothing ×2" (`qSumTexts`, trimmed, any case) and the rest as the usual list. **Show questions**
+(`data-qgfull`, `P.qgfull`, not saved) switches that questionnaire back to its rows, **Show summary** (`data-qgsum`) back.
+Not built (from the mockup): the ✨ AI summary of text answers. Test: `e2e/anonymous.spec.mjs`.
+
+### Acceptance criteria: anonymous
+- [x] A1 An owner saves a rating question with `anon: true`; `anon` on a `signup` question is dropped.
+- [x] A2 With 3 answers, a guest's and the owner's `GET` have no anonymous values in `form.rows` and a shuffled `form.anon[qid]` with all 3.
+- [x] A3 With 2 answers, `form.anon` has nothing for it and `form.anonN[qid]` is 2.
+- [x] A4 After an answer exists, saving the question with `anon: false` keeps it anonymous.
+- [x] A5 `vis: 'owner'` + anonymous: a guest gets neither values nor rows; the owner gets `form.anon` only.
+- [x] A6 A meeting description that includes an anonymous question shows totals, no names; the owner's data export has no other people's anonymous answers.
+- [x] A7 Browser: a guest sees the Anonymous chip and note (375 px, German, no sideways scroll); with 2 answers the owner sees the 3-answers notice; with 3 the summary table with averages, "2/3", the top option, text chips "Nothing ×2", and no names anywhere; Show questions and back.
