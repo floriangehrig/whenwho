@@ -2,14 +2,16 @@
 // mail catcher (e2e/serve.mjs). Uses an installed Chromium-based browser (no download): Brave on this Mac, or set
 // E2E_BROWSER to another browser binary.
 import { defineConfig } from '@playwright/test';
-import { PORT } from './e2e/serve-ports.mjs';
+import { PORT, SITE_PORTS, WORKERS } from './e2e/serve-ports.mjs';
 
 const BROWSER = process.env.E2E_BROWSER || '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30_000,
-  workers: 1,
+  timeout: 60_000, // a busy machine (other builds) pushes long flows past 30 s; passing tests take no longer
+  // Spec files run side by side, each worker against its own server (e2e/serve-ports.mjs); tests inside one file
+  // stay in order. E2E_WORKERS=1 for a serial run.
+  workers: WORKERS,
   reporter: [['list']],
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -18,10 +20,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   outputDir: '.e2e-results',
-  webServer: {
+  webServer: SITE_PORTS.map((port) => ({
     command: 'node e2e/serve.mjs',
-    url: `http://localhost:${PORT}/api/config`,
+    env: { E2E_PORT: String(port) },
+    url: `http://localhost:${port}/api/config`,
     reuseExistingServer: false,
-    timeout: 90_000,
-  },
+    timeout: 180_000, // the first run after a new migration builds the database (about a minute)
+  })),
+
 });
