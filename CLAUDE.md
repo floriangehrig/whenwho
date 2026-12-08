@@ -32,7 +32,8 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
 - [guest-mode](docs/features/guest-mode.md): using the app without an account, claiming guest answers on sign-up, guest data delete / export
 - [page-ux](docs/features/page-ux.md): guest pitch on invites, guided tour + demos, To do strip, swipe to close, undo / redo
-- Also: [design](docs/design.md) (UI conventions), [constitution](docs/constitution.md) (non-negotiables) and [testing](docs/testing.md) (how to write tests).
+- Also: [design](docs/design.md) (UI conventions), [constitution](docs/constitution.md) (non-negotiables) and [testing](docs/testing.md) (how to write tests),
+  [brainstorming](docs/brainstorming.md) (feature ideas, not planned; read only when picking what to build next).
 
 ## Way of working
 General practices (check before done, feature specs, two-option proposals, no push) come from the `ai-practices` plugin
