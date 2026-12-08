@@ -16,7 +16,7 @@ Sign-in by code, changing the email, roles and capabilities, tabs per role, invi
   (owner: delete poll, roles; role holders can only be removed by the owner). `GET /api/polls/:id` sends `role` and `can`; the page's
   `normRole` sets `isAdmin` = `can.edit` (organiser view) and uses `canSee()` / `canManage()` / `isOwnerP()` for the rest.
   Emails sent by admins count toward the owner's daily cap.
-  Everyone gets the organiser's tab row minus Settings: Availability · Meetings · Questions · People. A series' rounds are managed in
+  Everyone gets the organiser's tab row minus Settings (the gear): Availability · Meetings · Questions · People, minus tabs the organiser switched off (poll-tabs.md). A series' rounds are managed in
   Settings → **Rounds** (rows with a ⋯ menu, a tap edits the round in its row; schedule for new rounds; `roundsSection` / `renderSeries`); others switch rounds with the header's round chip.
   For non-organisers People is read-only from `people` in `GET /api/polls/:id` (names + answered this round, no emails;
   not sent when answers are hidden, so the tab disappears).

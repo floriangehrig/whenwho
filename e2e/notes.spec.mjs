@@ -1,7 +1,7 @@
 // Docs tab: cards with title + preview, the full-screen document you type into, saved as Markdown (docs/features/notes.md).
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { formTabOn, quiet, signIn, watchErrors } from './helpers.mjs';
 
 async function newPoll(browser, baseURL) {
   const ctx = await browser.newContext();
@@ -11,6 +11,7 @@ async function newPoll(browser, baseURL) {
   const errors = watchErrors(page);
   await page.goto('/?new');
   await page.locator('#title').fill('E2E docs');
+  await formTabOn(page, 'docs'); // Docs starts off in a new poll (docs/features/poll-tabs.md)
   await page.locator('#createBtn').click();
   await expect(page).toHaveURL(/[?&]p=[A-Za-z0-9]+/);
   const id = new URL(page.url()).searchParams.get('p');

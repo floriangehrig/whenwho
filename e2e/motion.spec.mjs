@@ -1,6 +1,6 @@
 // Motion (docs/design.md): tabs, segmented controls and pagers animate on a click, never on a redraw, and not with reduced motion.
 import { expect, test } from '@playwright/test';
-import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { openTab, quiet, signIn, watchErrors } from './helpers.mjs';
 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 // Clicks `sel`, then reads what is animating one frame later (script animations only, not CSS transitions).
@@ -31,10 +31,10 @@ test('motion: tabs, segments and pagers animate, stay inside the phone width and
   await page.goto(`/?p=${id}`);
   await expect(page.locator('[data-tab="group"]')).toBeVisible();
 
-  // Poll tabs: pane and underline.
-  let r = await clickAndLook(page, '[data-atab="people"]');
+  // Poll tabs: pane and underline (Meetings: always in the bar on a phone; later tabs can be under More there).
+  let r = await clickAndLook(page, '.atabs > [data-atab="meetings"]');
   expect(r.n).toBeGreaterThan(0); expect(r.pseudo).toBe(true); expect(r.width).toBeLessThanOrEqual(360);
-  await expect(page.locator('#pane-people')).toBeVisible();
+  await expect(page.locator('#pane-meetings')).toBeVisible();
 
   // Tapping quickly ends on the last tab.
   await page.evaluate(() => ['meetings', 'questions', 'settings', 'answers'].forEach((k) => document.querySelector(`[data-atab="${k}"]`).click()));
@@ -270,7 +270,7 @@ test('motion: feedback on marking, sending, voting and ticking', async ({ browse
   await park.locator('.qpick').click();
   await page.locator('[data-qsend]').first().click();
   await expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => a.effect.pseudoElement === '::before' && a.effect.target.closest('.qopt')))).toBe(true);
-  await page.locator('.atabs [data-atab="lists"]').click(); // to-do lists have their own tab
+  await openTab(page, 'lists'); // to-do lists have their own tab (under More on a phone)
   const salad = page.locator('.qopt.tk', { hasText: 'Salad' });
   await salad.locator('[data-qtask="claim"]').click();
   await expect(salad.locator('.tk-ck.mine')).toBeVisible();

@@ -1,7 +1,7 @@
 // Costs tab: add costs in the sheet, see who owes whom, mark a payment as paid (docs/features/costs.md).
 // CK_SHOTS=<dir> also saves screenshots (phone width, English and German) for a visual check.
 import { expect, test } from '@playwright/test';
-import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { openTab, quiet, signIn, watchErrors } from './helpers.mjs';
 
 const SHOTS = process.env.CK_SHOTS || '';
 
@@ -74,7 +74,7 @@ test('owner adds costs, sees the settle-up and marks a payment paid', async ({ b
 
 test('the Costs tab fits a phone in German', async ({ browser, baseURL }) => {
   const { ctx, page, errors } = await setup(browser, baseURL, { lang: 'de', phone: true });
-  await page.locator('[data-atab="costs"]').click();
+  await openTab(page, 'costs');
   const dlg = await addCost(page, { amount: '1234,50', title: 'Ferienwohnung am Meer mit Blick' });
   await expect(dlg.locator('[data-cs]').first()).toHaveText('411,50 €');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/sheet-de-phone.png` });
@@ -97,7 +97,7 @@ for (const v of [{ lang: 'en' }, { lang: 'de', phone: true }, { lang: 'de', phon
   test(`kitty: put in, pay from it, share out what's left (${v.lang}${v.phone ? ' phone' : ''}${v.dark ? ' dark' : ''})`, async ({ browser, baseURL }) => {
     const de = v.lang === 'de', tag = `${v.lang}${v.phone ? '-phone' : ''}${v.dark ? '-dark' : ''}`;
     const { ctx, page, errors } = await setup(browser, baseURL, v);
-    await page.locator('[data-atab="costs"]').click();
+    await openTab(page, 'costs');
     await page.locator('#costs [data-ck="add"]').click();
     const dlg = page.locator('#ckdlg');
     await dlg.locator('[data-cf="kind"][data-v="in"]').click();

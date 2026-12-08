@@ -1,5 +1,6 @@
 // Helpers for e2e tests. Accounts sign in through the real flow: request a code, read it from the mail catcher
 // (e2e/serve.mjs), verify it.
+import { expect } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import { MAIL_PORT } from './serve-ports.mjs';
 
@@ -34,4 +35,22 @@ export function watchErrors(page) {
   page.on('console', (m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   page.on('response', (r) => { if (r.status() >= 500) errors.push(`HTTP ${r.status()}: ${r.request().method()} ${new URL(r.url()).pathname}`); });
   return errors;
+}
+
+// Opens a poll tab like a person would: its button in the bar, or on phones through More when it's folded in there (docs/features/poll-tabs.md).
+export async function openTab(page, key) {
+  await page.locator('.atabs').waitFor();
+  const bar = page.locator(`.atabs > [data-atab="${key}"]`);
+  if (await bar.isVisible()) return bar.click();
+  await page.locator('.atabs .amore > summary').click();
+  await page.locator(`.atabs [data-amenu="${key}"]`).click();
+}
+
+// New poll form: switch an optional tab on in the Tabs section (Costs and Docs start off).
+export async function formTabOn(page, key) {
+  const sec = page.locator('[data-nset="tabs"]');
+  if (!(await sec.evaluate((d) => d.open))) await sec.locator('> summary').click();
+  const box = page.locator(`#n_tab_${key}`);
+  if (!(await box.isChecked())) await sec.locator(`.sw:has(#n_tab_${key})`).click();
+  await expect(box).toBeChecked();
 }

@@ -1,7 +1,7 @@
 // Docs writing tools: templates, outline + folding, callouts, find, download, history, comments (docs/features/notes.md).
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { formTabOn, quiet, signIn, watchErrors } from './helpers.mjs';
 
 async function newPoll(browser, baseURL, viewport = { width: 1280, height: 900 }) {
   const ctx = await browser.newContext({ viewport });
@@ -11,6 +11,7 @@ async function newPoll(browser, baseURL, viewport = { width: 1280, height: 900 }
   const errors = watchErrors(page);
   await page.goto('/?new');
   await page.locator('#title').fill('E2E tools');
+  await formTabOn(page, 'docs'); // Docs starts off in a new poll (docs/features/poll-tabs.md)
   await page.locator('#createBtn').click();
   await expect(page).toHaveURL(/[?&]p=[A-Za-z0-9]+/);
   const id = new URL(page.url()).searchParams.get('p');

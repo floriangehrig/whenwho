@@ -393,7 +393,16 @@
   .card.atabs::-webkit-scrollbar{display:none}
   .card.atabs button{white-space:nowrap;padding-bottom:14px}
   .card.atabs button.on::after{bottom:0}
-  .card.atabs .ti{display:none}
+  .card.atabs .ti{display:inline-block;line-height:0;margin-right:7px;vertical-align:-3px} .card.atabs .ti svg{width:17px;height:17px} /* icon + label on desktop too */
+  /* Settings is a gear at the right end; on phones the tabs past the 5th fold into More (docs/features/poll-tabs.md) */
+  .card.atabs .aset{margin-left:auto;padding-inline:12px} .card.atabs .aset .ti{display:block;line-height:0;margin:0} .card.atabs .aset .ti svg{width:19px;height:19px}
+  .card.atabs .amore{display:none;position:relative}
+  .card.atabs:has(.amore[open]){position:relative;z-index:60} /* the menu above the panes below */
+  .card.atabs .ddp{position:absolute;z-index:50;top:calc(100% + 4px);right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-pop);padding:6px}
+  .card.atabs .ddp button{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:8px;color:var(--ink);font-size:14px;font-weight:500;flex:none;white-space:nowrap}
+  .card.atabs .ddp button:hover{background:var(--sunken)} .card.atabs .ddp button.on{color:var(--accent);background:var(--accent-weak);font-weight:650} .card.atabs .ddp button.on::after{display:none}
+  .card.atabs .ddp button svg{width:18px;height:18px;flex:none;color:var(--muted)} .card.atabs .ddp button.on svg{color:var(--accent)}
+  .card.atabs .ddp button .tdot{position:static;margin:0}
   .card-h+.section{margin-top:var(--s2);padding-top:0;border-top:0}
   .section>h3{margin-bottom:var(--s2)}
   .card.danger-zone{border-color:color-mix(in srgb,var(--no) 30%,var(--line))}
@@ -2549,6 +2558,16 @@
     .card.atabs button{flex:1 1 auto;min-width:auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;position:relative}
     .card.atabs .ti{display:block;line-height:0} .card.atabs .ti svg{width:20px;height:20px}
     .card.atabs button .tdot{position:absolute;top:6px;left:calc(50% - 18px);margin:0}
+    .card.atabs{overflow:visible} .card.atabs>button.ovf{display:none}
+    .card.atabs .amore{display:block;flex:1 1 auto;min-width:0}
+    .card.atabs .amore>summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;white-space:nowrap}
+    .card.atabs .amore>summary::-webkit-details-marker{display:none} .card.atabs .amore>summary::before{display:none}
+    .card.atabs .amore>summary.on{color:var(--accent)}
+    .card.atabs .amore>summary.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+    .card.atabs .amore>summary .tdot{position:absolute;top:6px;left:calc(50% + 6px);margin:0}
+    .card.atabs>.aset{flex:none;margin-left:0;padding:9px 10px 10px;justify-content:center;border-left:1px solid var(--line);border-radius:0}
+    .card.atabs>.aset .ti svg{width:21px;height:21px}
+    .card.atabs .ddp{min-width:200px}
     .card.atabs button .count{position:absolute;top:4px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10.5px}
     /* compact buttons: icon only (or icon + short label) */
     .btn .bl{display:none} .btn .bs,.sm-only{display:inline}
@@ -6799,6 +6818,7 @@ function presetFromPoll(notes){ const p=P.data.poll, i=inst(), out={};
   for(const k of ['title','description','kind','unit','every','openDays','deadlineDays','answerMode','hourStart','hourEnd','dayPattern','hideResults','allowComments','requireEmail','invitedOnly','notifyOpen','remindDays','icon','meetLocation','meetNote']) if(p[k]!=null&&p[k]!=='') out[k]=p[k];
   if(p.autoMeetings) out.autoMeetings=true;
   if(p.meetApply) out.meetApply=true;
+  out.tabsOff=p.tabsOff||[];
   if((p.meetQuestions||[]).length) out.meetQuestions=mqtClone(p.meetQuestions);
   if((p.roundQuestions||[]).length) out.roundQuestions=mqtClone(p.roundQuestions,false,10);
   if(p.kind==='single'&&i.startDate&&i.endDate) out.days=Math.min(365,Math.round((new Date(i.endDate)-new Date(i.startDate))/86400e3)+1);
@@ -6851,6 +6871,7 @@ function renderNew({edit=null}={}){
       ${answerChips(['n_com','n_reqmail','n_invonly'],{com:true,req:false,inv:false})}`,'',NOPEN)}
     ${sset('meetdef','pin',t('Meetings'),meetDefRows('n','','',false,false),'',NOPEN)}
     ${sset('questions','ask',t('Questions'),`${meetQsRows('n',[])}<div id="nrBox" class="hide">${roundQsRows('nr',[])}</div><div class="card ws qws nq"><div id="questions"></div></div>`,'<span id="nqn"></span>',NOPEN)}
+    ${sset('tabs','tabs',t('Tabs'),tabRows('n',TABS_OFF_NEW),'<span id="ntabsx"></span>',NOPEN)}
     ${sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'hide',pw:'pw',hideOn:false})}`,'',NOPEN)}
     ${mail?sset('email','mail',t('Email'),mailRows({notify:'notify',remind:'remind',days:'remindDays',notifyOn:true,remindOn:true,n:2,notifyHidden:true}),'',NOPEN):''}
@@ -6881,7 +6902,7 @@ function renderNew({edit=null}={}){
 
   // Live summary on the right (and the title in the mobile bar).
   const ANS={days:t('Whole days'), slots:t('Time slots'), both:t('Days and time slots')};
-  const sum=()=>{
+  const sum=()=>{ { const x=$('ntabsx'); if(x) x.innerHTML=tabsOffIcons(tabsOffVal('n')); }
     const st=PICK.new, title=$('title').value.trim(), kind=getR('kind'), ans=getR('ans');
     const tl=tile({img:st.data||st.img,emoji:st.emoji,text:title||'?',seed:'new'},'ptile-icon');
     $('sumTile').innerHTML=tl; $('iconTile').innerHTML=tl;
@@ -6914,7 +6935,7 @@ function renderNew({edit=null}={}){
   // Presets: the rail above the form fills it in (title, settings) and carries the questions along (NP.qs).
   const NP={pick:'blank',qs:null,notes:null}; // notes: the preset's Docs notes, created with the poll
   const formData=()=>{ const kind=getR('kind'), pv=patValue('np'), pk=pickerValue('new'), d={title:v0('title').trim(),description:v0('desc'),kind,answerMode:getR('ans'),hourStart:pv.hs,hourEnd:pv.he,dayPattern:pv.pat,
-      hideResults:$('hide').checked,allowComments:$('n_com').checked,requireEmail:$('n_reqmail').checked,invitedOnly:$('n_invonly').checked,icon:pk.emoji||'',meetLocation:v0('n_mloc').trim(),meetNote:v0('n_mnote').trim()}; if($('n_mauto')&&$('n_mauto').checked) d.autoMeetings=true; if($('n_mapply')&&$('n_mapply').checked) d.meetApply=true; const mq=mqtClean(MQT.n); if(mq.length) d.meetQuestions=mq;
+      hideResults:$('hide').checked,allowComments:$('n_com').checked,requireEmail:$('n_reqmail').checked,invitedOnly:$('n_invonly').checked,icon:pk.emoji||'',meetLocation:v0('n_mloc').trim(),meetNote:v0('n_mnote').trim(),tabsOff:tabsOffVal('n')}; if($('n_mauto')&&$('n_mauto').checked) d.autoMeetings=true; if($('n_mapply')&&$('n_mapply').checked) d.meetApply=true; const mq=mqtClean(MQT.n); if(mq.length) d.meetQuestions=mq;
     if(kind==='series'){ const rq=mqtClean(MQT.nr).map(({id,...x})=>x); if(rq.length) d.roundQuestions=rq; }
     if(kind==='series') Object.assign(d,{unit:v0('unit'),every:Math.max(1,+v0('every')||1),openDays:+v0('openDays')||0,deadlineDays:v0('dlDays')===''?null:+v0('dlDays')});
     if(kind==='single'&&v0('start')&&v0('end')) d.days=Math.max(1,Math.round((new Date(v0('end'))-new Date(v0('start')))/86400e3)+1);
@@ -6931,6 +6952,7 @@ function renderNew({edit=null}={}){
     const ab=f.querySelector(`[data-for="ans"] [data-sans="${d.answerMode||'days'}"]`); if(ab) ab.click();
     const cnt=PAT.np.count; delete PAT.np; patternPicker('np',{pat:d.dayPattern||null,hs:d.hourStart??8,he:d.hourEnd??24,hours:(d.answerMode||'days')!=='days',noDom:kind==='weekly',multi:true}); PAT.np.count=cnt; patRefresh('np',true);
     $('hide').checked=!!d.hideResults; $('n_com').checked=d.allowComments!==false; $('n_reqmail').checked=!!d.requireEmail; $('n_invonly').checked=!!d.invitedOnly; $('pw').value='';
+    { const off=d.tabsOff||(pr?[]:TABS_OFF_NEW); OPT_TABS().forEach(([k])=>{ const c=$('n_tab_'+k); if(c) c.checked=!off.includes(k); }); }
     $('n_mloc').value=d.meetLocation||''; $('n_mnote').value=d.meetNote||''; $('n_mauto').checked=!!d.autoMeetings; $('n_mapply').checked=!!d.meetApply; MQT.n=mqtClone(d.meetQuestions); mqtDraw('n'); MQT.nr=mqtClone(d.roundQuestions,false,10); mqtDraw('nr');
     if(mail){ if($('notify')) $('notify').checked=pr?!!d.notifyOpen:true; const rm=$('remind'); rm.checked=pr?d.remindDays!=null:true; $('remindDays').value=d.remindDays??2; rm.dispatchEvent(new Event('change',{bubbles:true})); }
     if(!keepQs){ NP.qs=d.questions&&d.questions.length?JSON.parse(JSON.stringify(d.questions)):null; NP.qsEdited=false; qDraftSet(NP.qs||[]); NP.qs=NP.qs&&qDraftItems(); }
@@ -6970,7 +6992,7 @@ function renderNew({edit=null}={}){
       const r=await api('POST','/polls/generate-text',chg?{text,draft:cur,startDate:v0('start')||undefined}:{text}), nq=(r.data.questions||[]).length;
       if(chg){ // keep what the AI doesn't set (switches, password, picture, round timing); the AI's answer replaces the rest
         const keep={hideResults:cur.hideResults,allowComments:cur.allowComments,requireEmail:cur.requireEmail,invitedOnly:cur.invitedOnly,meetNote:cur.meetNote,
-          autoMeetings:cur.autoMeetings,meetApply:cur.meetApply,meetQuestions:cur.meetQuestions,roundQuestions:cur.roundQuestions,notifyOpen:cur.notifyOpen,remindDays:cur.remindDays,
+          autoMeetings:cur.autoMeetings,meetApply:cur.meetApply,tabsOff:cur.tabsOff,meetQuestions:cur.meetQuestions,roundQuestions:cur.roundQuestions,notifyOpen:cur.notifyOpen,remindDays:cur.remindDays,
           ...(cur.kind==='series'&&r.data.kind==='series'?{openDays:cur.openDays,deadlineDays:cur.deadlineDays}:{})};
         applyPreset({data:{...r.data,...keep,dayPattern:r.data.dayPattern||null}},false,r.startDate||(r.data.kind==='single'&&cur.kind==='single'?v0('start'):undefined));
         $('pw').value=snap.pw; if((r.data.icon||'')===(cur.icon||'')){ Object.assign(PICK.new,snap.pk); pickerRefresh('new'); }
@@ -7039,7 +7061,7 @@ function renderNew({edit=null}={}){
       try{ await api('DELETE','/polls/'+encodeURIComponent(edit.id)); }catch(e){ if(e.status!==404) throw e; } return null; }
     const s={title:body.title, description:body.description, answerMode:body.answerMode, hourStart:body.hourStart, hourEnd:body.hourEnd, dayPattern:body.dayPattern,
       hideResults:body.hideResults, allowComments:body.allowComments, requireEmail:body.requireEmail, invitedOnly:!!body.invitedOnly, password:body.password||null,
-      meetLocation:body.meetLocation, meetNote:body.meetNote, meetQuestions:body.meetQuestions||[], autoMeetings:!!body.autoMeetings, meetApply:!!body.meetApply, icon:body.icon||'', image:body.image||null};
+      meetLocation:body.meetLocation, meetNote:body.meetNote, meetQuestions:body.meetQuestions||[], autoMeetings:!!body.autoMeetings, meetApply:!!body.meetApply, tabsOff:body.tabsOff||[], icon:body.icon||'', image:body.image||null};
     if(kind==='series') Object.assign(s,{openDays:body.openDays, deadlineDays:body.deadlineDays});
     if(kind==='series'&&JSON.stringify(body.roundQuestions||[])!==JSON.stringify(o.roundQuestions||[])) s.roundQuestions=body.roundQuestions||[];
     if(mail) Object.assign(s,{notifyOpen:body.notifyOpen, remindDays:body.remindDays});
@@ -7071,6 +7093,7 @@ function renderNew({edit=null}={}){
     if($('n_mauto').checked) body.autoMeetings=true;
     if($('n_mapply').checked) body.meetApply=true;
     if($('n_invonly').checked) body.invitedOnly=true;
+    body.tabsOff=tabsOffVal('n');
     { const er=mqtErr(MQT.n); if(er) return fail(er); const mq=mqtClean(MQT.n); if(mq.length) body.meetQuestions=mq; }
     if(kind==='series'){ const er=mqtErr(MQT.nr); if(er) return fail(er); const rq=mqtClean(MQT.nr); if(rq.length) body.roundQuestions=rq; }
     if(NP.qs&&NP.qs.length) body.questions=NP.qs;
@@ -9286,8 +9309,7 @@ function todoSteps(L){
   return out;
 }
 function todoSync(){
-  const el=$('todo'); if(!el||!P.data) return; const L=todoList(), tabs=new Set(L.map(x=>x.tab)); P.todo=L;
-  document.querySelectorAll('[data-tdot]').forEach(x=>{ x.hidden=!tabs.has(x.dataset.tdot); });
+  const el=$('todo'); if(!P.data) return; if(!el){ tabDotsSync(); return; } const L=todoList(); P.todo=L; P.todoTabs=new Set(L.map(x=>x.tab)); tabDotsSync();
   if(!L.length){ el.innerHTML=''; el.hidden=true; if(TODO_GO&&Date.now()-TODO_GO.at>8000) TODO_GO=null; return; }
   const dl=inst().status==='open'?inst().deadline:null, soon=todoSoon(), S=todoSteps(L), nd=S.filter(x=>!x.x&&!x.wait).length;
   el.hidden=false; el.className='todo'+(soon?' soon':'');
@@ -9646,7 +9668,7 @@ const qTabN=()=>P.data.isAdmin?qList().filter(q=>q.type!=='signup').length:qList
 function qHost(){ let el=$('questions'); const h=$('qhost_'+(qListsMode()?'lists':'questions'));
   if(!h) return el; if(!el){ el=document.createElement('div'); el.id='questions'; } if(el.parentElement!==h) h.appendChild(el); return el; }
 function qTabsSync(){ const nav=document.querySelector('.atabs'); if(!nav||!P.data||P.data.draft) return;
-  const want=pollTabList().map(x=>x[0]).join(), have=[...nav.querySelectorAll('[data-atab]')].map(b=>b.dataset.atab).join(); if(want===have) return;
+  const want=pollTabList().map(x=>x[0]).join(), have=nav.dataset.tabs; if(want===have) return;
   if(!$('qhost_lists')&&want.includes('lists')){ const qp=$('pane-questions'); if(qp) qp.insertAdjacentHTML('afterend',`<div id="pane-lists" class="hide"><div class="card ws mws qws" id="qhost_lists"></div></div>`); }
   if(!$('qhost_questions')&&want.includes('questions')){ const lp=$('pane-lists'); if(lp) lp.insertAdjacentHTML('beforebegin',`<div id="pane-questions" class="hide"><div class="card ws mws qws" id="qhost_questions"></div></div>`); }
   nav.outerHTML=pollTabs(); setPollTab(P.atab); }
@@ -14335,10 +14357,40 @@ const pollTabList = () => { const d=P.data, all=qList();
   const dc=d.notes&&(d.notes.can||d.notes.n)?[['docs',t('Docs')]]:[]; // Docs: editors always, others once there is a note
   // Costs: organisers always, others once there is a cost or once they answered (docs/features/costs.md)
   const ct=!d.draft&&d.costs&&(d.isAdmin||d.costs.n||P.myResp)?[['costs',t('Costs')]]:[];
-  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,...ls,...ct,...dc,['people',t('People')],['settings',t('tab|Settings')]];
+  if(d.isAdmin) return [['answers',t('Availability')],['meetings',t('Meetings')],...qs,...ls,...ct,...dc,['people',t('People')],['settings',t('tab|Settings')]].filter(x=>!tabOff(x[0]));
   // Meetings shows up for others once there is one (in any round): before that it would only say "none yet".
   const mt=(inst().meetings||[]).length||(d.instances||[]).some(x=>(x.meetings||[]).length)?[['meetings',t('Meetings')]]:[];
-  return [['answers',t('Availability')],...mt,...qs,...ls,...ct,...dc,...(d.people?[['people',t('People')]]:[])]; };
+  return [['answers',t('Availability')],...mt,...qs,...ls,...ct,...dc,...(d.people?[['people',t('People')]]:[])].filter(x=>!tabOff(x[0])); };
+// Tabs the organiser switched off for this poll (Settings → Tabs, docs/features/poll-tabs.md). Lists goes with Questions.
+const tabOff=k=>!!(P.data&&!P.data.draft&&(P.data.poll.tabsOff||[]).includes(k==='lists'?'questions':k));
+const OPT_TABS=()=>[['meetings','star',t('Meetings'),t('Plan meetings and show them to everyone')],['questions','ask',t('Questions'),t('Questions, to-do and packing lists')],
+  ['costs','coins',t('Costs'),t('Who paid what, and who owes whom')],['docs','note',t('Docs'),t('Shared notes, like an agenda or directions')]];
+const TABS_OFF_NEW=['costs','docs']; // a blank new poll starts without these
+const tabRows=(px,off)=>`<div class="mrows">${OPT_TABS().map(([k,ic,l,h])=>srow(ic,l,h,swc(px+'_tab_'+k,!off.includes(k),l))).join('')}</div>
+  <p class="help small">${t('Availability, People and Settings are always there. A tab you switch off is gone for everyone; what is in it is kept.')}</p>`;
+const tabsOffVal=px=>OPT_TABS().map(x=>x[0]).filter(k=>{ const c=$(px+'_tab_'+k); return c&&!c.checked; });
+const tabsOffIcons=off=>OPT_TABS().filter(x=>!off.includes(x[0])).map(x=>ICON[x[1]]).join('');
+// Docs / Costs: a yellow dot while something someone else added is newer than my last look at the tab (seen:<tab>:<poll>).
+const TAB_SRC={docs:'notes',costs:'costs'};
+function tabNew(){ const out=new Set(), d=P.data; if(!d||d.draft) return out;
+  for(const [k,src] of Object.entries(TAB_SRC)){ const last=d[src]&&d[src].last; if(!last) continue;
+    if(P.atab===k){ store.set(`seen:${k}:${P.id}`,last); continue; }
+    if(last>store.get(`seen:${k}:${P.id}`,'')) out.add(k); }
+  return out; }
+function tabDotsSync(){ const todo=P.todoTabs||new Set(), nw=tabNew();
+  document.querySelectorAll('[data-tdot]').forEach(x=>{ const k=x.dataset.tdot, on=todo.has(k)||nw.has(k); x.hidden=!on; if(on) x.title=todo.has(k)?t('Something to do here'):t('New since you last looked'); });
+  const nav=document.querySelector('.atabs'); if(!nav) return;
+  const fold=(nav.dataset.fold||'').split(',').filter(Boolean), md=nav.querySelector('[data-tdotmore]');
+  if(md) md.hidden=!fold.some(k=>k!==P.atab&&(todo.has(k)||nw.has(k))); }
+// Phones: the More button shows the open tab when that tab is folded into it.
+function tabMoreSync(){ const nav=document.querySelector('.atabs'), mb=nav&&nav.querySelector('.amore'); if(!mb) return;
+  const fold=(nav.dataset.fold||'').split(','), cur=fold.includes(P.atab)?pollTabList().find(x=>x[0]===P.atab):null, s=mb.querySelector('summary');
+  s.classList.toggle('on',!!cur); s.querySelector('.ti').innerHTML=cur?ICON[TAB_ICON[cur[0]]]:ICON.more; s.querySelector('.aml').textContent=cur?cur[1]:t('More');
+  mb.open=false; }
+ICON.tabs=svgI('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M9.5 4.5v5"/>');
+// Close the More menu of the tab bar on a click outside it.
+document.addEventListener('click',e=>{ const m=document.querySelector('.atabs .amore[open]'); if(m&&!m.contains(e.target)) m.open=false;
+  const b=e.target.closest&&e.target.closest('.atabs [data-amenu]'); if(b){ e.preventDefault(); b.closest('.atabs').querySelector(`:scope>[data-atab="${b.dataset.amenu}"]`).click(); } }); // a More row opens its (hidden) tab
 const TAB_ICON = {answers:'cal',meetings:'star',questions:'ask',lists:'checklist',costs:'coins',docs:'note',chat:'chat',people:'users',settings:'gear'};
 function pollTabs(){
   if(P.atab==='participants'||P.atab==='share') P.atab='people'; // remembered tabs from before they were combined
@@ -14346,7 +14398,12 @@ function pollTabs(){
   { const tl=pollTabList(), url=ATAB_URL===P.id; ATAB_URL=null; // only lists left; an old ?tab=questions link to a poll that has only lists
     if(P.atab==='questions'&&tl.some(x=>x[0]==='lists')&&(!tl.some(x=>x[0]==='questions')||(url&&qList().some(q=>q.type==='signup')&&!qList().some(q=>q.type!=='signup')))) P.atab='lists'; }
   if(!pollTabList().some(x=>x[0]===P.atab)) P.atab='answers';
-  return `<nav class="card tabs atabs" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${pollTabList().map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden title="${t('Something to do here')}"></span>${k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:''}${k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(qTabN()):''}${k==='lists'?(n=>`<span class="count need" id="ltabn"${n?'':' hidden'}>${n}</span>`)(tkOpen().length):''}${k==='docs'?(n=>`<span class="count" id="dtabn"${n?'':' hidden'}>${n}</span>`)(P.data.notes.n):''}${k==='costs'?(n=>`<span class="count" id="ctabn"${n?'':' hidden'}>${n}</span>`)(P.data.costs.n):''}</button>`).join('')}</nav>`;
+  const tl=pollTabList(), main=tl.filter(x=>x[0]!=='settings'), set=tl.find(x=>x[0]==='settings');
+  const fold=main.length>5?main.slice(4).map(x=>x[0]):[]; // phones: past 5 tabs, the last ones go into More (desktop shows them all)
+  const cnt=k=>k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(qTabN()):k==='lists'?(n=>`<span class="count need" id="ltabn"${n?'':' hidden'}>${n}</span>`)(tkOpen().length):k==='docs'?(n=>`<span class="count" id="dtabn"${n?'':' hidden'}>${n}</span>`)(P.data.notes.n):k==='costs'?(n=>`<span class="count" id="ctabn"${n?'':' hidden'}>${n}</span>`)(P.data.costs.n):'';
+  const cur=fold.includes(P.atab)?main.find(x=>x[0]===P.atab):null;
+  const more=fold.length?`<details class="amore"><summary class="${cur?'on':''}" aria-label="${t('More')}"><span class="ti">${cur?ICON[TAB_ICON[cur[0]]]:ICON.more}</span><span class="aml">${cur?cur[1]:t('More')}</span><span class="tdot" data-tdotmore hidden></span></summary><div class="ddp right menu pickm" role="menu">${main.filter(x=>fold.includes(x[0])).map(([k,l])=>`<button type="button" role="menuitem" data-amenu="${k}" class="${P.atab===k?'on':''}">${ICON[TAB_ICON[k]]}<span class="grow">${l}</span><span class="tdot" data-tdot="${k}" hidden></span></button>`).join('')}</div></details>`:'';
+  return `<nav class="card tabs atabs" data-tabs="${tl.map(x=>x[0]).join()}" data-fold="${fold.join()}" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${main.map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}${fold.includes(k)?' ovf':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden></span>${cnt(k)}</button>`).join('')}${more}${set?`<button type="button" data-atab="settings" class="aset${P.atab==='settings'?' on':''}" title="${set[1]}"><span class="ti">${ICON.gear}</span><span class="sr">${set[1]}</span></button>`:''}</nav>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-msub]'); if(!b||!P.data) return; e.preventDefault(); if(b.dataset.msub!==P.msub){ setMsub(b.dataset.msub); moSlide($(P.msub==='plan'?'mplan':'meetings'),P.msub==='plan'?1:-1); } });
 // Meetings tab sub-view: 'list' (scheduled meetings) or 'plan' (the scheduler). Remembered per poll;
@@ -14362,14 +14419,14 @@ function setPollTab(k){
   if(k==='participants'||k==='share') k='people';
   if(!pollTabList().some(x=>x[0]===k)) k='answers';
   const was=P.atab; P.atab=k; store.set('atab:'+P.id,k);
-  document.querySelectorAll('.atabs [data-atab]').forEach(x=>x.classList.toggle('on',x.dataset.atab===k));
+  document.querySelectorAll('.atabs [data-atab],.atabs [data-amenu]').forEach(x=>x.classList.toggle('on',(x.dataset.atab||x.dataset.amenu)===k));
   ['answers',...pollTabList().map(x=>x[0])].forEach(tb=>{ const el=$('pane-'+tb); if(el) el.classList.toggle('hide',tb!==k); });
   if(k==='people') loadParts();
   if((k==='lists')!==(was==='lists')&&(k==='lists'||k==='questions')) renderQuestions();
   if(k==='docs') docsMount(); else if(was==='docs') docsFlushAll();
   if(k==='costs') costsMount();
   if((was==='meetings')!==(k==='meetings')){ if(planMonth()) P.ovDay=null; renderBody(); } // the planner and the Group view share ids: render only the visible one
-  syncDSheet(); chatSync();
+  tabMoreSync(); tabDotsSync(); syncDSheet(); chatSync();
 }
 function adminPanes(){
   const d=P.data, p=d.poll, series=p.kind==='series', hid=k=>P.atab===k?'':'hide', i=inst();
@@ -14401,6 +14458,7 @@ function adminPanes(){
       `${p.allowComments?ICON.chat:''}${p.requireEmail?ICON.mail:''}${p.invitedOnly?ICON.users:''}`):''}
     ${man?sset('meetdef','pin',t('Meetings'),meetDefRows('s',p.meetLocation,p.meetNote,p.autoMeetings,p.meetApply),`${p.autoMeetings?ICON.cal:''}${p.meetApply?ICON.repeat:''}${p.meetLocation?ICON.pin:''}${p.meetNote?ICON.note:''}`):''}
     ${man?sset('questions','ask',t('Questions'),laterRow('s_hlater',p.hideLater)+meetQsRows('s',mqtClone(p.meetQuestions,true))+(series?roundQsRows('r',mqtClone(p.roundQuestions,true,10)):''),`${(p.meetQuestions||[]).length?ICON.ask:''}${series&&(p.roundQuestions||[]).length?ICON.repeat:''}`):''}
+    ${man?sset('tabs','tabs',t('Tabs'),tabRows('s',p.tabsOff||[]),tabsOffIcons(p.tabsOff||[])):''}
     ${man?sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'s_hide',pw:'s_pw',clear:'s_pwclear',hideOn:p.hideResults,has:p.hasPassword})}`,
       p.hideResults||p.hasPassword?`${p.hideResults?ICON.eyeoff:''}${p.hasPassword?ICON.lock:''}`:''):''}
@@ -14489,7 +14547,7 @@ document.addEventListener('click',e=>{
   if(k){ const w=$('pkwrap'), open=w.hidden; w.hidden=!open; k.setAttribute('aria-expanded',open); }
 });
 // A collapsible Settings section (open state kept while the page is open). body is trusted markup; extra = icons shown when closed.
-const SSET_C={details:'#4f7cff',dates:'#8b5cf6',rounds:'#8b5cf6',when:'#8b5cf6',answering:'#16a34a',meetdef:'#0ea5a4',questions:'#6366f1',privacy:'#e0912b',email:'#e0508f'};
+const SSET_C={details:'#4f7cff',dates:'#8b5cf6',rounds:'#8b5cf6',when:'#8b5cf6',answering:'#16a34a',meetdef:'#0ea5a4',questions:'#6366f1',tabs:'var(--accent)',privacy:'#e0912b',email:'#e0508f'};
 // open: a fixed open map (New poll), so the open state isn't kept in P.
 // Settings / New poll → Meetings: location and description filled into the planner for every new meeting.
 // Series: questions asked in every round (Settings → Questions, New poll → Questions when Recurring). Prefix r / nr.
@@ -14966,7 +15024,7 @@ function wireAdmin(){
   const p=P.data.poll, v=id=>{ const el=$(id); return el?el.value:undefined; };
   f.onsubmit=async e=>{ e.preventDefault(); const err=$('serr'); err.textContent='';
     const man=canManage();
-    const b=!man?{}:{ title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtErr(MQT.s); if(er){ toast(er); return; } const mq=mqtClean(MQT.s); if(JSON.stringify(mq)!==JSON.stringify(mqtClone(P.data.poll.meetQuestions,true))){ b.meetQuestions=mq; const r=document.querySelector('input[name="s_msc"]:checked'); if(r) b.meetScope=r.value; } }
+    const b=!man?{}:{ tabsOff:tabsOffVal('s'), title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtErr(MQT.s); if(er){ toast(er); return; } const mq=mqtClean(MQT.s); if(JSON.stringify(mq)!==JSON.stringify(mqtClone(P.data.poll.meetQuestions,true))){ b.meetQuestions=mq; const r=document.querySelector('input[name="s_msc"]:checked'); if(r) b.meetScope=r.value; } }
       if(man&&MQT.r&&$('r_mqt')){ const er=mqtErr(MQT.r); if(er){ toast(er); return; } const rq=mqtClean(MQT.r); if(JSON.stringify(rq)!==JSON.stringify(mqtClone(P.data.poll.roundQuestions,true,10))) b.roundQuestions=rq; } if(man){ const pv=patValue('sp'); if(pv.empty){ toast(patEmptyMsg('sp')); return; } Object.assign(b,{hourStart:pv.hs, hourEnd:pv.he, dayPattern:pv.pat}); }
     if(man){ const pk=pickerValue('poll'); b.icon=pk.emoji; if(pk.image!==undefined) b.image=pk.image; }
     if($('s_open')) Object.assign(b,{openDays:+v('s_open'), deadlineDays:v('s_dld')===''?null:+v('s_dld')});
@@ -15684,6 +15742,13 @@ function germanText(){ return {
 "{n} more needed": "{n} weitere gesucht",
 "1 person needed": "1 Person gesucht",
 "{n} people needed": "{n} Personen gesucht",
+"Tabs": "Tabs",
+"New since you last looked": "Neu seit deinem letzten Blick",
+"Plan meetings and show them to everyone": "Termine planen und allen zeigen",
+"Questions, to-do and packing lists": "Fragen, To-do- und Packlisten",
+"Who paid what, and who owes whom": "Wer was bezahlt hat und wer wem was schuldet",
+"Shared notes, like an agenda or directions": "Gemeinsame Notizen, z. B. Ablauf oder Anfahrt",
+"Availability, People and Settings are always there. A tab you switch off is gone for everyone; what is in it is kept.": "Zeiten, Personen und Optionen sind immer da. Ein ausgeschalteter Tab ist für alle weg; sein Inhalt bleibt erhalten.",
 "Add cost": "Kosten hinzufügen",
 "Add what you paid for the group: it’s split among the people who came.": "Trag ein, was du für die Gruppe bezahlt hast: Es wird auf alle aufgeteilt, die dabei waren.",
 "Adds up": "Geht auf",

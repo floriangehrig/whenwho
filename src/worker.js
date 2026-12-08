@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-ya2aRKW+kk4dIYe8wnNTfp/vWW5WlnfjUaFdzze0vPM=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-r60yZsyXe/i41kcDqQ2R5An9+DyIm4mPYmD7l9xvhfw=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -643,6 +643,15 @@ async function checkPassword(env, request, poll) {
   if (!(await guardedPasswordOk(env, request, poll, pw)))
     throw new HttpError(401, pw ? 'Wrong password' : 'Password required', { needPassword: true, title: poll.title });
 }
+// Optional poll tabs an organiser can switch off; Lists goes with Questions. Stored as a comma list in polls.tabs_off (0051).
+const OPTIONAL_TABS = ['meetings', 'questions', 'costs', 'docs'];
+const tabsOffOf = (v) => String(v || '').split(',').filter((k) => OPTIONAL_TABS.includes(k));
+function tabsOffIn(v) {
+  if (v == null) return null;
+  if (!Array.isArray(v) || v.some((k) => !OPTIONAL_TABS.includes(k))) throw new HttpError(400, 'Invalid tabs');
+  const l = OPTIONAL_TABS.filter((k) => v.includes(k));
+  return l.length ? l.join(',') : null;
+}
 function publicPoll(poll, admin, edit = admin) {
   const p = {
     id: poll.id, title: poll.title, description: poll.description, kind: poll.kind,
@@ -650,6 +659,7 @@ function publicPoll(poll, admin, edit = admin) {
     answerMode: poll.answer_mode, hourStart: poll.hour_start, hourEnd: poll.hour_end, dayPattern: patternOf(poll),
     hideResults: !!poll.hide_results, allowComments: !!poll.allow_comments, requireEmail: !!poll.require_email, invitedOnly: !!poll.invited_only, hasPassword: !!poll.password_hash, hideLater: !!poll.hide_later,
     icon: poll.icon || '', image: poll.image ? poll.image_at || '1' : '', // image: version for /image?v=
+    tabsOff: tabsOffOf(poll.tabs_off), // tabs the organiser switched off (docs/features/poll-tabs.md)
   };
   if (admin) Object.assign(p, { notifyOpen: !!poll.notify_open, remindDays: poll.remind_days, remindQuestions: !!poll.remind_questions });
   if (edit) Object.assign(p, { meetLocation: poll.meet_location || '', meetNote: poll.meet_note || '', meetQuestions: jsonList(poll.meet_questions).map(({ skip, ...x }) => x), autoMeetings: !!poll.auto_meetings, meetApply: !!poll.meet_apply, ...(poll.kind === 'series' ? { roundQuestions: jsonList(poll.round_questions) } : {}) }); // planner defaults for new meetings; series: questions for every round
@@ -1054,7 +1064,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0050';
+const USER_DATA_REVIEWED = '0051';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1527,7 +1537,7 @@ function groupInput(b, partial, user) {
 }
 // ---------- poll presets (an account's saved starting points for new polls) ----------
 const MAX_PRESETS = 50, PRESET_KEYS = ['title', 'description', 'kind', 'unit', 'every', 'openDays', 'deadlineDays', 'answerMode', 'hourStart', 'hourEnd',
-  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'hideLater', 'notes'];
+  'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'hideLater', 'tabsOff', 'notes'];
 // Questions without this round's meetings or people: links go to the whole poll (after-meeting ones to all meetings), "people" becomes everyone.
 function presetQuestions(list) {
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -2988,6 +2998,7 @@ function readPollSettings(b, existing) {
   if (has('autoMeetings')) p.auto_meetings = b.autoMeetings ? 1 : 0; // only when sent: needs migration 0036
   if (has('meetApply')) p.meet_apply = b.meetApply ? 1 : 0; // only when sent: needs migration 0039
   if (has('hideLater')) p.hide_later = b.hideLater ? 1 : 0; // only when sent: needs migration 0047
+  if (has('tabsOff')) p.tabs_off = tabsOffIn(b.tabsOff); // only when sent: needs migration 0051
   if (p.meet_apply && existing && p.meet_questions === undefined && jsonList(existing.meet_questions).some((x) => !x.id)) { // templates saved before they had ids
     const l = meetQuestionTpls(jsonList(existing.meet_questions)); p.meet_questions = l.length ? JSON.stringify(l) : null;
   }
@@ -3151,8 +3162,12 @@ async function getPoll(request, env, ctx, url, id) {
     out.chat = { can: false, read, off: !poll.allow_comments };
     if (read) Object.assign(out.chat, await chatPeekInfo(env, id, null, reqLang(request)));
   }
-  out.notes = { n: (await env.DB.prepare('SELECT COUNT(*) AS n FROM poll_notes WHERE poll_id = ?').bind(id).first('n')) || 0, can: caps.edit }; // Docs tab
+  // Docs / Costs tabs: counts, and when someone else last added one (the page's yellow "new" dot, docs/features/poll-tabs.md).
+  const meU = userOf(request)?.id || '', meP = out.me?.participantId || '';
+  const nc = await env.DB.prepare('SELECT COUNT(*) AS n, MAX(CASE WHEN COALESCE(created_by, \'\') != ? THEN created_at END) AS last FROM poll_notes WHERE poll_id = ?').bind(meU, id).first();
+  out.notes = { n: nc?.n || 0, can: caps.edit, last: nc?.last || null }; // Docs tab
   out.costs = { n: await costCount(env, id) }; // Costs tab
+  if (caps.edit || !poll.hide_results) out.costs.last = (await env.DB.prepare("SELECT MAX(created_at) AS m FROM expenses WHERE poll_id = ? AND kind = 'cost' AND COALESCE(created_by, '') != ?").bind(id, meP).first('m')) || null;
   return json(out);
 }
 
@@ -5495,6 +5510,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
+TABS. A poll's tabs: Availability, Meetings, Questions (Lists once there is a to-do or packing list), Costs, Docs, People, and Settings as the gear icon at the right end. On phones, tabs past the fifth are under More (⋯). The organiser can switch Meetings, Questions, Costs and Docs off per poll in Settings → Tabs (and when creating the poll; new polls start with Costs and Docs off): the tab disappears for everyone, its content is kept. A yellow dot on a tab means something to do there, or a new doc or cost someone else added since you last opened that tab.
 DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. Headings go from Heading 1 to Heading 6; + also inserts Info, Tip and Warning boxes. New note offers templates (agenda, minutes, directions, party plan, retro); ⋯ → Save as template keeps your own. The header buttons open: Outline (jump to a heading, word and task count; tap left of a heading to fold its section), History (earlier versions with what changed, Restore this version) and Comments (select text, tap Comment; reply, resolve, delete). The ⋯ menu of an open note copies its link, moves it up or down, finds text (Ctrl/⌘+F), prints or saves as PDF, downloads it as .md, emails it to everyone (organisers) or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 

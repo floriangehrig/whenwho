@@ -1,6 +1,6 @@
 // People tab: its buttons share one compact row, "Send invite" included (docs/features/people-and-contacts.md).
 import { expect, test } from '@playwright/test';
-import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { openTab, quiet, signIn, watchErrors } from './helpers.mjs';
 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 const SHOTS = process.env.E2E_SHOTS;
@@ -38,7 +38,7 @@ for (const [width, lang] of [[375, 'de'], [360, 'de'], [375, 'en'], [600, 'de'],
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     };
     await page.goto(`/?p=${id}`);
-    await page.locator('.atabs [data-atab="people"]').click();
+    await openTab(page, 'people');
     const all = page.locator('[data-pinvfresh]'), row = page.locator('[data-pinvite]');
     await expect(all).toBeVisible();
     await page.waitForTimeout(SHOTS ? 500 : 0);

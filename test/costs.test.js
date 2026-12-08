@@ -67,7 +67,7 @@ describe('costs API', () => {
     expect(l.data.balances.EUR).toEqual({ [O]: 20000, [B]: -10000, [C]: -10000 });
     expect(l.data.settle).toHaveLength(2);
     expect(l.data).toMatchObject({ me: O, can: true, editor: true });
-    expect((await api(`/api/polls/${p.id}`, { as: olga })).data.costs).toEqual({ n: 1 });
+    expect((await api(`/api/polls/${p.id}`, { as: olga })).data.costs).toEqual({ n: 1, last: null }); // last: only costs others added
   });
 
   it('lets a guest add their own cost with their answer’s edit key, and record a payment', async () => {
@@ -175,7 +175,7 @@ describe('shared kitty', () => {
     expect(l.data.balances.EUR).toEqual({ kitty: -3000, [O]: 1000, [B]: 1000, [C]: 1000 });
     expect(l.data.settle.every((s) => s.from === 'kitty' && s.amount === 1000)).toBe(true);
     // Only costs count for the tab badge.
-    expect((await api(`/api/polls/${p.id}`, { as: olga })).data.costs).toEqual({ n: 1 });
+    expect((await api(`/api/polls/${p.id}`, { as: olga })).data.costs).toEqual({ n: 1, last: null }); // last: only costs others added
     for (const s of l.data.settle) expect((await add(p, olga, { kind: 'pay', amount: s.amount, currency: 'EUR', paidBy: s.from, split: [{ p: s.to, w: s.amount }] })).status).toBe(201);
     l = await costs(p, olga);
     expect(l.data.settle).toEqual([]);

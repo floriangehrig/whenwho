@@ -26,7 +26,7 @@ describe('notes', () => {
     expect(a.status).toBe(201);
     expect(a.data.note).toMatchObject({ title: 'Agenda', body: '# Plan\n- one', by: 'Olga' });
     const b = await addNote(p, owner, { title: 'Minutes', body: '' });
-    expect((await api(`/api/polls/${p.id}`, { as: owner })).data.notes).toEqual({ n: 2, can: true });
+    expect((await api(`/api/polls/${p.id}`, { as: owner })).data.notes).toEqual({ n: 2, can: true, last: null });
 
     const e = await api(`/api/polls/${p.id}/notes/${a.data.note.id}`, { method: 'PUT', as: owner, body: { title: 'Agenda v2', body: 'new', base: a.data.note.at } });
     expect(e.status).toBe(200);
@@ -70,7 +70,7 @@ describe('notes', () => {
     expect(r.status).toBe(200);
     expect(r.data.notes[0].title).toBe('Agenda');
     const g = await api(`/api/polls/${p.id}`, { headers: { 'x-poll-password': 'open sesame' } });
-    expect(g.data.notes).toEqual({ n: 1, can: false });
+    expect(g.data.notes).toMatchObject({ n: 1, can: false }); expect(g.data.notes.last).toBeTruthy(); // added by someone else: the guest gets a "new" dot
   });
 
   it('checks title, text length and the number of notes', async () => {
@@ -193,7 +193,7 @@ describe('note templates in presets', () => {
   it('creates the notes with the poll, in order', async () => {
     const owner = await signIn(undefined, 'Olga');
     const p = await makePoll(owner, { notes });
-    expect(p.notes).toEqual({ n: 2, can: true });
+    expect(p.notes).toEqual({ n: 2, can: true, last: null });
     const l = await api(`/api/polls/${p.id}/notes`, { as: owner });
     expect(l.data.notes.map((n) => [n.title, n.body, n.by])).toEqual([['Agenda', '## Topics\n1. News', 'Olga'], ['Packing list', '- [ ] Tent', 'Olga']]);
   });
