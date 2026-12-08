@@ -14362,8 +14362,8 @@ const pollTabList = () => { const d=P.data, all=qList();
   const mt=(inst().meetings||[]).length||(d.instances||[]).some(x=>(x.meetings||[]).length)?[['meetings',t('Meetings')]]:[];
   return [['answers',t('Availability')],...mt,...qs,...ls,...ct,...dc,...(d.people?[['people',t('People')]]:[])].filter(x=>!tabOff(x[0])); };
 // Tabs the organiser switched off for this poll (Settings → Tabs, docs/features/poll-tabs.md). Lists goes with Questions.
-const tabOff=k=>!!(P.data&&!P.data.draft&&(P.data.poll.tabsOff||[]).includes(k==='lists'?'questions':k));
-const OPT_TABS=()=>[['meetings','star',t('Meetings'),t('Plan meetings and show them to everyone')],['questions','ask',t('Questions'),t('Questions, to-do and packing lists')],
+const tabOff=k=>!!(P.data&&!P.data.draft&&(P.data.poll.tabsOff||[]).includes(k));
+const OPT_TABS=()=>[['meetings','star',t('Meetings'),t('Plan meetings and show them to everyone')],['questions','ask',t('Questions'),t('Questions and questionnaires')],['lists','checklist',t('Lists'),t('To-do and packing lists')],
   ['costs','coins',t('Costs'),t('Who paid what, and who owes whom')],['docs','note',t('Docs'),t('Shared notes, like an agenda or directions')]];
 const TABS_OFF_NEW=['costs','docs']; // a blank new poll starts without these
 const tabRows=(px,off)=>`<div class="mrows">${OPT_TABS().map(([k,ic,l,h])=>srow(ic,l,h,swc(px+'_tab_'+k,!off.includes(k),l))).join('')}</div>
@@ -15745,7 +15745,8 @@ function germanText(){ return {
 "Tabs": "Tabs",
 "New since you last looked": "Neu seit deinem letzten Blick",
 "Plan meetings and show them to everyone": "Termine planen und allen zeigen",
-"Questions, to-do and packing lists": "Fragen, To-do- und Packlisten",
+"Questions and questionnaires": "Fragen und Fragebögen",
+"To-do and packing lists": "Aufgaben- und Packlisten",
 "Who paid what, and who owes whom": "Wer was bezahlt hat und wer wem was schuldet",
 "Shared notes, like an agenda or directions": "Gemeinsame Notizen, z. B. Ablauf oder Anfahrt",
 "Availability, People and Settings are always there. A tab you switch off is gone for everyone; what is in it is kept.": "Zeiten, Personen und Optionen sind immer da. Ein ausgeschalteter Tab ist für alle weg; sein Inhalt bleibt erhalten.",

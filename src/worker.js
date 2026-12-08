@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-r60yZsyXe/i41kcDqQ2R5An9+DyIm4mPYmD7l9xvhfw=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-pWhNiL5AA08KHPuUbte5zEv4/3XZ9ORP2Zda8ddFma0=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -643,8 +643,8 @@ async function checkPassword(env, request, poll) {
   if (!(await guardedPasswordOk(env, request, poll, pw)))
     throw new HttpError(401, pw ? 'Wrong password' : 'Password required', { needPassword: true, title: poll.title });
 }
-// Optional poll tabs an organiser can switch off; Lists goes with Questions. Stored as a comma list in polls.tabs_off (0051).
-const OPTIONAL_TABS = ['meetings', 'questions', 'costs', 'docs'];
+// Optional poll tabs an organiser can switch off. Stored as a comma list in polls.tabs_off (0051).
+const OPTIONAL_TABS = ['meetings', 'questions', 'lists', 'costs', 'docs'];
 const tabsOffOf = (v) => String(v || '').split(',').filter((k) => OPTIONAL_TABS.includes(k));
 function tabsOffIn(v) {
   if (v == null) return null;
@@ -5510,7 +5510,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
-TABS. A poll's tabs: Availability, Meetings, Questions (Lists once there is a to-do or packing list), Costs, Docs, People, and Settings as the gear icon at the right end. On phones, tabs past the fifth are under More (⋯). The organiser can switch Meetings, Questions, Costs and Docs off per poll in Settings → Tabs (and when creating the poll; new polls start with Costs and Docs off): the tab disappears for everyone, its content is kept. A yellow dot on a tab means something to do there, or a new doc or cost someone else added since you last opened that tab.
+TABS. A poll's tabs: Availability, Meetings, Questions, Lists (to-do and packing lists), Costs, Docs, People, and Settings as the gear icon at the right end. On phones, tabs past the fifth are under More (⋯). The organiser can switch Meetings, Questions, Lists, Costs and Docs off per poll in Settings → Tabs (and when creating the poll; new polls start with Costs and Docs off): the tab disappears for everyone, its content is kept. A yellow dot on a tab means something to do there, or a new doc or cost someone else added since you last opened that tab.
 DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. Headings go from Heading 1 to Heading 6; + also inserts Info, Tip and Warning boxes. New note offers templates (agenda, minutes, directions, party plan, retro); ⋯ → Save as template keeps your own. The header buttons open: Outline (jump to a heading, word and task count; tap left of a heading to fold its section), History (earlier versions with what changed, Restore this version) and Comments (select text, tap Comment; reply, resolve, delete). The ⋯ menu of an open note copies its link, moves it up or down, finds text (Ctrl/⌘+F), prints or saves as PDF, downloads it as .md, emails it to everyone (organisers) or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
 

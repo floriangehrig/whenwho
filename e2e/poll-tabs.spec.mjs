@@ -54,3 +54,27 @@ test('switching Costs and Docs off in Settings hides them; a new cost by someone
   expect(errors).toEqual([]);
   await ben.close(); await ctx.close();
 });
+
+test('Lists has its own switch: off hides the Lists tab (German, 360 px, nothing overflows)', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('lang', '"de"'); } catch { /* blocked */ } });
+  await signIn(ctx, baseURL, 'Olga'); await quiet(ctx);
+  const { id } = await (await ctx.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E lists off', kind: 'single', startDate: day(1), endDate: day(5) } })).json();
+  const page = await ctx.newPage(); const errors = watchErrors(page);
+  await page.goto(`/?p=${id}`);
+  await expect(page.locator('.atabs')).toHaveAttribute('data-tabs', /questions,lists,/);
+  await openTab(page, 'settings');
+  await page.locator('[data-sset="tabs"] > summary').click();
+  const row = page.locator('[data-sset="tabs"] .sw:has(#s_tab_lists)');
+  await expect(page.locator('[data-sset="tabs"]')).toContainText('Aufgaben- und Packlisten');
+  await row.scrollIntoViewIfNeeded();
+  const spill = await page.locator('[data-sset="tabs"]').evaluate((s) => [...s.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === 'visible' && e.clientWidth > 0).length);
+  expect(spill).toBe(0);
+  await page.screenshot({ path: '.e2e-results/tabs-lists-switch-de-360.png' });
+  await row.click();
+  await page.locator('#sf .savebar .btn').click();
+  await expect(page.locator('.atabs')).not.toHaveAttribute('data-tabs', /lists/);
+  expect((await (await ctx.request.get(`/api/polls/${id}`)).json()).poll.tabsOff).toEqual(['lists']);
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

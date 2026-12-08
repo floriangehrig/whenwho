@@ -11,8 +11,8 @@ The tab bar of a poll, which optional tabs a poll has, and the yellow dots on ta
 - `nav[data-tabs]` lists the tabs; `qTabsSync` re-renders the bar when that list changes.
 
 ## Switching tabs off (0051)
-- `polls.tabs_off` (TEXT, comma list, NULL = all on) holds the switched-off tabs out of `meetings`, `questions`, `costs`, `docs`
-  (`OPTIONAL_TABS` in the Worker). Lists goes with Questions. Availability, People and Settings can't be switched off.
+- `polls.tabs_off` (TEXT, comma list, NULL = all on) holds the switched-off tabs out of `meetings`, `questions`, `lists`, `costs`, `docs`
+  (`OPTIONAL_TABS` in the Worker). Availability, People and Settings can't be switched off.
 - API: `tabsOff` (array) on `POST /api/polls`, `PATCH /api/polls/:id` and in presets (`PRESET_KEYS`); unknown names → 400 `Invalid tabs`.
   `GET /api/polls/:id` sends `poll.tabsOff` (always an array). Not sent = unchanged; on create, not sent = all on.
 - Page: **Tabs** section (switch rows, `tabRows`) in Settings (`s_tab_<k>`) and in New poll (`n_tab_<k>`). A blank new poll starts with

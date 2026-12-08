@@ -9,9 +9,9 @@ describe('poll tabs', () => {
     const olga = await signIn(undefined, 'Olga');
     const p = await makePoll(olga, { tabsOff: ['docs', 'costs'] });
     expect((await getPoll(p, olga)).data.poll.tabsOff).toEqual(['costs', 'docs']);
-    const r = await api(`/api/polls/${p.id}`, { method: 'PATCH', as: olga, body: { tabsOff: ['meetings'] } });
+    const r = await api(`/api/polls/${p.id}`, { method: 'PATCH', as: olga, body: { tabsOff: ['lists', 'meetings'] } });
     expect(r.status).toBe(200);
-    expect((await getPoll(p, olga)).data.poll.tabsOff).toEqual(['meetings']);
+    expect((await getPoll(p, olga)).data.poll.tabsOff).toEqual(['meetings', 'lists']); // Lists has its own switch
     await api(`/api/polls/${p.id}`, { method: 'PATCH', as: olga, body: { tabsOff: [] } });
     expect((await getPoll(p, olga)).data.poll.tabsOff).toEqual([]);
   });
