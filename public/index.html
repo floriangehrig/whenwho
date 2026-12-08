@@ -1168,7 +1168,7 @@
   .qopt.tk .tk-rm,.qopt.tk .tk-drop{width:32px;height:32px}
   .tk-fn{font-weight:700;color:var(--accent);margin-left:4px} .tk-none{padding:var(--s3) var(--s4)}
   /* Lists tab: overview of lists → one list; side by side from 900px (lsBody) */
-  .ls{display:grid;gap:var(--s3);margin-top:var(--s3)} .ls-ov,.ls-card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+  .ls{display:grid;gap:var(--s3);margin-top:var(--s3)} .ls-ov,.ls-card{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow-sm)} .ls-ov{overflow:hidden}
   .ls-r{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;gap:var(--s3);align-items:center;width:100%;padding:var(--s3);border:0;border-top:1px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
   .ls-r:first-child{border-top:0} .ls-r:hover{background:var(--sunken)} .ls-r>svg{width:18px;height:18px;color:var(--muted)}
   .ls-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent-weak);color:var(--accent);font-size:20px;line-height:1} .ls-ic svg{width:20px;height:20px}
@@ -9636,9 +9636,10 @@ function qTkSec(q,acts){ if(qListsMode()) return lsDetail(q,acts); const os=qOpt
     body:`<div id="q_${q.id}" class="tksec-b">${q.help?`<div class="qhelp">${linkText(q.help)}</div>`:''}${q.vis==='owner'?`<div class="mmeta">${q.vis==='owner'?`<span>${ICON.lock}<span>${P.data.isAdmin?t('Only you see the answers'):t('Only the organiser sees the answers')}</span></span>`:''}</div>`:''}${qBody(q,true)}</div>`}); }
 function qCard(q,sec){
   const d=P.data, adm=d.isAdmin, fold=!!P.qfold&&P.qopen!==q.id, as=qAnswers(q), n=((d.form||{}).rows||[]).length;
-  const acts=adm?`<span class="macts"><button type="button" class="qb qgrip" data-qgrip="${q.id}" title="${t('Drag to reorder')}" aria-label="${t('Drag to reorder')}">${ICON.grip}</button>${d.draft?`<button type="button" class="qb" data-qedit="${q.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button>`:''}
+  const lm=qListsMode(), edT=lm?t('Edit list'):t('Edit question'); // the open list stands alone: nothing to drag it past
+  const acts=adm?`<span class="macts">${lm?'':`<button type="button" class="qb qgrip" data-qgrip="${q.id}" title="${t('Drag to reorder')}" aria-label="${t('Drag to reorder')}">${ICON.grip}</button>`}${d.draft?`<button type="button" class="qb" data-qedit="${q.id}" title="${t('Edit question')}" aria-label="${t('Edit question')}">${ICON.edit}</button>`:''}
     <details class="dd qmore"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
-      <button type="button" class="${d.draft?'qm-mob':''}" data-qedit="${q.id}">${ICON.edit}<span class="grow">${t('Edit question')}</span></button>
+      <button type="button" class="${d.draft?'qm-mob':''}" data-qedit="${q.id}">${ICON.edit}<span class="grow">${edT}</span></button>
       <button type="button" data-qmv="${q.id}" data-d="-1">${ICON.up}<span class="grow">${t('Move up')}</span></button><button type="button" data-qmv="${q.id}" data-d="1">${ICON.down}<span class="grow">${t('Move down')}</span></button>
       <button type="button" data-qdup="${q.id}">${ICON.copy}<span class="grow">${t('Duplicate')}</span></button><button type="button" data-qprsq="${q.id}">${ICON.copy}<span class="grow">${t('Save as preset')}</span></button>${P.data.draft?'':`<button type="button" data-qclose="${q.id}">${ICON[q.closed?'unlock':'lock']}<span class="grow">${q.closed?t('Reopen answers'):t('Close answers')}</span></button>`}${qRemindOk()&&!q.closed?`<button type="button" data-qremind="${q.id}">${ICON.bell}<span class="grow">${t('Remind who hasn’t answered')}</span></button>`:''}
       ${qRepMenu(q)}
@@ -9693,7 +9694,7 @@ function renderQuestionsTab(){
   const fold=anyRes&&qs.length?`<button type="button" class="${d.draft?'qb':'btn ib2'}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`:'';
   const askDd=()=>`<details class="dd qmore qaskdd qws-add"><summary class="btn sm primary withic" title="${t('Ask')}" aria-label="${t('Ask')}">${ICON.plus}<span class="bl">${t('Ask')}</span></summary><div class="ddp right menu pickm"><button type="button" data-qnew>${ICON.ask}<span class="grow">${t('Question')}</span></button><button type="button" data-qgnew>${ICON.note}<span class="grow">${t('Questionnaire')}</span></button><div class="menu-sep"></div><button type="button" data-qprsadd>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>${qs.length?`<button type="button" data-qprsall>${ICON.copy}<span class="grow">${t('Save all as preset')}</span></button>`:''}</div></details>`;
   const tkAny=qs.some(q=>q.type==='signup'), gst=qGrpState(qs), gOn=tkAny&&(!!P.qgshow||!!gst.g||gst.f.size>0);
-  const head=!d.draft?`<div class="ws-h"><h2>${lm?t('Lists'):t('Questions')}</h2><span class="ws-x">${tkAny&&(qs.length>1||lm)?'':fold}${tkAny&&(qs.length>1||lm)?`<button type="button" class="btn ib2${gOn?' on':''}" data-qgshow aria-expanded="${gOn}" title="${t('Filter to-dos')}" aria-label="${t('Filter to-dos')}">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}</button>`:''}${adm&&qAiOk()&&!lm?`<button type="button" class="btn ib2 xai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}</button>`:''}${adm?(lm?lsNewDd():askDd()):''}</span></div>`:`<div class="ws-h"><h2>${t('Questions')}</h2></div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}${askDd()}</div>`:''}`;
+  const head=!d.draft?`<div class="ws-h"><h2>${lm?t('Lists'):t('Questions')}</h2><span class="ws-x">${tkAny&&(qs.length>1||lm)?'':fold}${tkAny&&(qs.length>1||lm)?`<button type="button" class="btn ib2${gOn?' on':''}" data-qgshow aria-expanded="${gOn}" title="${t('Filter to-dos')}" aria-label="${t('Filter to-dos')}">${svgI('<path d="M4 6h16M7 12h10M10 18h4"/>')}</button>`:''}${adm&&qAiOk()?`<button type="button" class="btn ib2 xai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}</button>`:''}${adm?(lm?lsNewDd():askDd()):''}</span></div>`:`<div class="ws-h"><h2>${t('Questions')}</h2></div>${adm?`<div class="qws-bar">${fold?`<span class="qws-l">${fold}</span>`:''}${qAiOk()?`<button type="button" class="btn sm withic gtool xai qws-ai" data-qai title="${t('Generate with AI')}" aria-label="${t('Generate with AI')}">${ICON.spark}<span class="bl">${t('Generate with AI')}</span></button>`:''}${askDd()}</div>`:''}`;
   const aiP=qAiPanel();
   if(lm&&!qs.length&&!P.qedit&&!aiP){ el.innerHTML=head+lsEmpty(adm); back(); return; }
   if(!qs.length&&!qGroups().length&&!P.qedit){
@@ -9759,7 +9760,7 @@ function lsBody(qs){ if(!qs.length) return ''; const sel=qs.find(q=>q.id===P.lsO
 const lsNewDd=()=>`<details class="dd qmore qaskdd qws-add"><summary class="btn sm primary withic" title="${t('New list')}" aria-label="${t('New list')}">${ICON.plus}<span class="bl">${t('New list')}</span></summary><div class="ddp right menu pickm"><button type="button" data-qtpl="signup">${ICON.checklist}<span class="grow">${t('To-do list')}</span></button><button type="button" data-lsnew="pack">${ICON.bag}<span class="grow">${t('Packing list')}</span></button><div class="menu-sep"></div><button type="button" data-qprsadd>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button></div></details>`;
 function lsEmpty(adm){ const st=(a,ic,l,h)=>`<button type="button" class="ls-st" ${a}>${`<span class="ls-ic">${ICON[ic]}</span>`}<span><b>${l}</b><small>${h}</small></span>${ICON.chevr}</button>`;
   return `<div class="mcard"><div class="empty-v ls-empty"><span class="ev-ic">${ICON.checklist}</span><b>${t('No lists yet')}</b><span class="muted small">${adm?t('Who brings what, who does what: people take items themselves, you assign the rest.'):t('The organiser hasn’t made a list yet.')}</span>
-    ${adm?`<div class="ls-starts">${st('data-qtpl="signup"','checklist',t('To-do list'),t('Each item done by one or more people'))}${st('data-lsnew="pack"','bag',t('Packing list'),t('Everyone packs their own, plus shared things'))}${st('data-qprsadd','copy',t('From a preset…'),t('Camping, day hike …'))}</div>`:''}</div></div>`; }
+    ${adm?`<div class="ls-starts">${st('data-qtpl="signup"','checklist',t('To-do list'),t('Each item done by one or more people'))}${st('data-lsnew="pack"','bag',t('Packing list'),t('Everyone packs their own, plus shared things'))}${st('data-qprsadd','copy',t('From a preset…'),t('Camping, day hike …'))}${qAiOk()?st('data-qai','spark',t('Describe it'),t('AI writes the items for you')):''}</div>`:''}</div></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-lsopen],[data-lsback],[data-lsnew]'); if(!b||!P.data) return; e.preventDefault();
   const dd=b.closest('details'); if(dd) dd.open=false;
   if(b.dataset.lsnew){ const pr=builtinPresets().find(p=>p.id==='b_pack'); if(pr&&P.data.isAdmin){ const was=new Set(qList().map(q=>q.id)); qPresetAdd(pr).then(()=>{ const n=qList().find(q=>!was.has(q.id)&&q.type==='signup'); if(n){ P.lsOpen=n.id; renderQuestions(); } }); } return; }
@@ -10132,34 +10133,37 @@ const aiChangeRow=(id,val,busy,attr,ph)=>`<div class="aif-chg"><input type="text
 // ---- Generate with AI (organiser ✨): the Worker turns "dinner after the hike: where, diet, plus-ones" into draft questions
 // (only the text and the poll's title are sent). The page shows them to pick from and saves the picked ones as usual.
 const qAiOk=()=>!!(CONFIG.aiFill&&P.data&&P.data.isAdmin&&!P.data.draft);
+// On the Lists tab (A.lists) it writes to-do / packing lists only: items one person takes + items everyone brings (each).
 function qAiPanel(){
-  const A=P.qai; if(!A||!qAiOk()) return '';
-  const r=A.res, undo=P.qaiUndo&&P.qaiUndo.iid===inst().id;
-  const prev=r?`<div class="qai-list">${r.questions.map((q,i)=>`<label class="qai-row"><input type="checkbox" data-qaipick="${i}"${A.off.has(i)?'':' checked'}>${qTile(q)}<span class="minw"><b>${esc(q.label)}</b><span class="muted small">${t((Q_KIND[q.type]||Q_KIND.radio)[1])}${q.options&&q.options.length?' · '+esc(q.options.slice(0,4).join(', '))+(q.options.length>4?'…':''):''}</span></span></label>`).join('')}</div>
-    <div class="qetog">${ICON.note}<label for="qai_grp">${t('As a questionnaire')}</label>${swc('qai_grp',A.asGroup,t('As a questionnaire'))}</div>
-    ${A.asGroup?`<input type="text" id="qai_gname" maxlength="120" value="${esc(A.gname||'')}" placeholder="${t('Questionnaire title, e.g. Travel')}" aria-label="${t('Questionnaire')}">`:''}
-    ${aiAsked([A.text,...(A.asked||[])].filter(Boolean))}${aiChangeRow('qAiChg',A.chg,A.busy,'data-qaichg',t('e.g. drop the rating, add one about diet'))}`:'';
+  const A=P.qai; if(!A||!qAiOk()||!!A.lists!==qListsMode()) return '';
+  const r=A.res, undo=P.qaiUndo&&P.qaiUndo.iid===inst().id, L=A.lists;
+  const its=q=>[...(q.everyone||[]),...(q.options||[])], sub=q=>{ const o=its(q); return L?t('{n} items',{n:o.length})+(o.length?' · '+esc(o.slice(0,4).join(', '))+(o.length>4?'…':''):'')
+    :t((Q_KIND[q.type]||Q_KIND.radio)[1])+(o.length?' · '+esc(o.slice(0,4).join(', '))+(o.length>4?'…':''):''); };
+  const prev=r?`<div class="qai-list">${r.questions.map((q,i)=>`<label class="qai-row"><input type="checkbox" data-qaipick="${i}"${A.off.has(i)?'':' checked'}>${L?lsIc(q):qTile(q)}<span class="minw"><b>${esc(q.label)}</b><span class="muted small">${sub(q)}</span></span></label>`).join('')}</div>
+    ${L?'':`<div class="qetog">${ICON.note}<label for="qai_grp">${t('As a questionnaire')}</label>${swc('qai_grp',A.asGroup,t('As a questionnaire'))}</div>
+    ${A.asGroup?`<input type="text" id="qai_gname" maxlength="120" value="${esc(A.gname||'')}" placeholder="${t('Questionnaire title, e.g. Travel')}" aria-label="${t('Questionnaire')}">`:''}`}
+    ${aiAsked([A.text,...(A.asked||[])].filter(Boolean))}${aiChangeRow('qAiChg',A.chg,A.busy,'data-qaichg',L?t('e.g. add drinks, fewer items'):t('e.g. drop the rating, add one about diet'))}`:'';
   const n=r?r.questions.length-A.off.size:0;
   return `<div class="aif qai"><div class="patp">
     <div class="boxh">${ICON.spark}<span>${t('Generate with AI')}</span><button type="button" class="qb ml-auto" data-qaiclose title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>
-    ${r?prev:`<textarea id="qAiText" rows="4" maxlength="500" placeholder="${esc(t('e.g. Dinner after the hike: vote on the restaurant, dietary needs (only I see them), plus-ones, and rate the hike'))}">${esc(A.text||'')}</textarea>`}
-    <div class="aif-go">${r?`<button type="button" class="btn sm primary withic" data-qaiadd${n&&!A.busy?'':' disabled'}>${ICON.plus}<span>${n===1?t('Add 1 question'):t('Add {n} questions',{n})}</span></button>${(A.hist||[]).length&&!A.busy?`<button type="button" class="btn sm ghost" data-qaiprev>${t('Undo')}</button>`:''}<button type="button" class="btn sm ghost" data-qaiback>${t('Back')}</button>`
+    ${r?prev:`<textarea id="qAiText" rows="4" maxlength="500" placeholder="${esc(L?t('e.g. Weekend at the lake hut, 8 people: who brings what for two dinners, and what everyone packs'):t('e.g. Dinner after the hike: vote on the restaurant, dietary needs (only I see them), plus-ones, and rate the hike'))}">${esc(A.text||'')}</textarea>`}
+    <div class="aif-go">${r?`<button type="button" class="btn sm primary withic" data-qaiadd${n&&!A.busy?'':' disabled'}>${ICON.plus}<span>${L?(n===1?t('Add 1 list'):t('Add {n} lists',{n})):n===1?t('Add 1 question'):t('Add {n} questions',{n})}</span></button>${(A.hist||[]).length&&!A.busy?`<button type="button" class="btn sm ghost" data-qaiprev>${t('Undo')}</button>`:''}<button type="button" class="btn sm ghost" data-qaiback>${t('Back')}</button>`
       :`<button type="button" class="btn sm primary withic" data-qaigo${A.busy?' disabled':''}>${ICON.spark}<span>${A.busy?t('Writing…'):t('Generate')}</span></button>`}
       ${undo&&!r?`<button type="button" class="btn sm ghost" data-qaiundo>${t('Undo')}</button>`:''}
       ${A.msg&&!A.busy?`<span class="aif-msg${A.err?' err':''}">${esc(A.msg)}</span>`:''}</div></div></div>`;
 }
-function qAiOpen(){ P.qai=P.qai||{text:'',off:new Set()}; P.qedit=null; if(P.atab!=='questions') setPollTab('questions'); renderQuestions(true); if(!TOUCH) $('qAiText')?.focus(); }
+function qAiOpen(){ const L=qListsMode(); if(!P.qai||!!P.qai.lists!==L) P.qai={text:'',off:new Set(),lists:L}; P.qedit=null; if(!L&&P.atab!=='questions') setPollTab('questions'); renderQuestions(true); if(!TOUCH) $('qAiText')?.focus(); }
 async function qAiGo(chg){
   const A=P.qai; if(!A||A.busy) return;
   const ta=$(chg?'qAiChg':'qAiText'); if(ta) A[chg?'chg':'text']=ta.value; const text=((chg?A.chg:A.text)||'').trim();
-  if(!text){ A.err=true; A.msg=chg?t('Say what to change first.'):t('Describe what you want to ask first.'); renderQuestions(true); $(chg?'qAiChg':'qAiText')?.focus(); return; }
+  if(!text){ A.err=true; A.msg=chg?t('Say what to change first.'):A.lists?t('Describe the list first.'):t('Describe what you want to ask first.'); renderQuestions(true); $(chg?'qAiChg':'qAiText')?.focus(); return; }
   if(chg&&!A.res) return;
   const gn=$('qai_gname'); if(gn) A.gname=gn.value.trim();
   // Change it: the questions still ticked (+ questionnaire title) are the draft the AI changes.
   const draft=chg?{title:A.asGroup?A.gname||'':'',icon:A.gicon||'',questions:A.res.questions.filter((_,i)=>!A.off.has(i))}:null;
   A.busy=true; A.err=false; A.msg=''; renderQuestions(true);
   try{ const prev={res:A.res,off:A.off,asGroup:A.asGroup,gname:A.gname,gicon:A.gicon};
-    qAiShow(A,await api('POST',`/polls/${P.id}/instances/${inst().id}/questions-text`,chg?{text,draft}:{text},headers()));
+    qAiShow(A,await api('POST',`/polls/${P.id}/instances/${inst().id}/questions-text`,{text,...(chg?{draft}:{}),...(A.lists?{kind:'lists'}:{})},headers()));
     if(chg){ (A.hist=A.hist||[]).push(prev); (A.asked=A.asked||[]).push(text); A.chg=''; } else { A.hist=[]; A.asked=[]; } }
   catch(e){ A.err=true; A.msg=e.message; }
   A.busy=false; renderQuestions(true); if(chg&&!TOUCH) $('qAiChg')?.focus();
@@ -10172,15 +10176,17 @@ async function qAiAdd(){
   const qs=qList(), gs=qGroups(), pick=A.res.questions.filter((_,i)=>!A.off.has(i));
   if(!pick.length) return;
   if(qs.length+pick.length>30){ toast(t('Up to {n} questions per round',{n:30})); return; }
-  const asG=A.asGroup&&!!A.gname; if(asG&&gs.length>=15){ toast(t('Up to {n} questionnaires per round',{n:15})); return; }
+  const asG=!A.lists&&A.asGroup&&!!A.gname; if(asG&&gs.length>=15){ toast(t('Up to {n} questionnaires per round',{n:15})); return; }
   const g=asG?{id:qNewId(),type:'group',label:A.gname.slice(0,120),icon:A.gicon||undefined,link:{to:'poll'},who:{mode:'all'}}:null;
-  const add=pick.map(q=>({...JSON.parse(JSON.stringify(q)),id:qNewId(),link:{to:'poll'},who:{mode:'all'},...(g?{grp:g.id}:{}),
-    ...(q.options?{options:q.options.map(l=>({id:qNewId(),label:l}))}:{})}));
+  const add=pick.map(({everyone,...q})=>({...JSON.parse(JSON.stringify(q)),id:qNewId(),link:{to:'poll'},who:{mode:'all'},...(g?{grp:g.id}:{}),
+    ...(q.options?{options:[...(everyone||[]).map(l=>({id:qNewId(),label:l,each:true})),...q.options.map(l=>({id:qNewId(),label:l}))]}:{})}));
   const undo={iid:inst().id,list:qs,gs};
   A.busy=true; renderQuestions(true);
   const ok=await saveQuestions([...qs,...add],g?[...gs,g]:gs);
   A.busy=false;
-  if(ok){ P.qaiUndo=undo; A.res=null; A.text=''; A.hist=[]; A.asked=[]; A.chg=''; A.err=false; A.msg=add.length===1?t('Added 1 question'):t('Added {n} questions',{n:add.length}); renderQuestions(true);
+  if(ok){ P.qaiUndo=undo; A.res=null; A.text=''; A.hist=[]; A.asked=[]; A.chg=''; A.err=false;
+    if(A.lists){ P.qai=null; P.lsOpen=add[0].id; toast(add.length===1?t('Added 1 list'):t('Added {n} lists',{n:add.length})); renderQuestions(true); return; }
+    A.msg=add.length===1?t('Added 1 question'):t('Added {n} questions',{n:add.length}); renderQuestions(true);
     const c=$(g?'qg_'+g.id:'q_'+add[0].id); if(c) c.scrollIntoView({block:'nearest',behavior:'smooth'}); }
   else renderQuestions(true);
 }
@@ -17128,6 +17134,15 @@ function germanText(){ return {
 "Up to {n} questions per round": "Bis zu {n} Fragen pro Runde",
 "Up to {n} questionnaires per round": "Bis zu {n} Fragebögen pro Runde",
 "Describe what you want to ask first.": "Beschreib zuerst, was du fragen willst.",
+"Describe the list first.": "Beschreib zuerst die Liste.",
+"Add 1 list": "1 Liste hinzufügen",
+"Add {n} lists": "{n} Listen hinzufügen",
+"Added 1 list": "1 Liste hinzugefügt",
+"Added {n} lists": "{n} Listen hinzugefügt",
+"Describe it": "Beschreiben",
+"AI writes the items for you": "KI schreibt die Einträge für dich",
+"e.g. add drinks, fewer items": "z. B. Getränke dazu, weniger Einträge",
+"e.g. Weekend at the lake hut, 8 people: who brings what for two dinners, and what everyone packs": "z. B. Wochenende auf der Seehütte, 8 Leute: wer bringt was für zwei Abendessen, und was packt jeder ein",
 "Describe your poll and let AI fill in the form": "Beschreib deine Umfrage und lass die KI das Formular ausfüllen",
 "Describe it": "Beschreiben",
 "From a preset": "Aus einer Vorlage",
@@ -17173,6 +17188,7 @@ function germanText(){ return {
 "Required": "Pflicht",
 "Only the organiser sees the answers": "Nur die Organisatorin / der Organisator sieht die Antworten",
 "Edit question": "Frage bearbeiten",
+"Edit list": "Liste bearbeiten",
 "New question": "Neue Frage",
 "Reopen question: people can change their answers again": "Frage wieder öffnen: Antworten können wieder geändert werden",
 "Close question: answers can’t be changed any more": "Frage schließen: Antworten können nicht mehr geändert werden",

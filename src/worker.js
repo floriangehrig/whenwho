@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-bgS8fu3yLEFVLTOi2pSCxbaBT6h7d8vCLtYGU8BOpzE=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-8s+v8kimyhErGdWj6I7N42urGUbAQy4y7N/eCjpKcRU=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -5328,24 +5328,36 @@ const QGEN_SCHEMA = {
         type: 'object',
         properties: {
           type: { type: 'string', enum: ['radio', 'check', 'select', 'rating', 'short', 'long', 'yesno', 'signup'] }, label: { type: 'string' }, help: { type: 'string' },
-          options: { type: 'array', items: { type: 'string' } },
+          options: { type: 'array', items: { type: 'string' } }, everyone: { type: 'array', items: { type: 'string' } },
           required: { type: 'boolean' }, private: { type: 'boolean' }, place: { type: 'boolean' }, add: { type: 'boolean' },
           rating_max: { type: 'integer' }, low: { type: 'string' }, high: { type: 'string' }, count_label: { type: 'string' },
           after: { type: 'string', enum: ['no', 'each', 'last'] },
         },
-        required: ['type', 'label', 'help', 'options', 'required', 'private', 'place', 'add', 'rating_max', 'low', 'high', 'count_label', 'after'],
+        required: ['type', 'label', 'help', 'options', 'everyone', 'required', 'private', 'place', 'add', 'rating_max', 'low', 'high', 'count_label', 'after'],
       },
     },
   },
   required: ['title', 'icon', 'questions'],
 };
-function qgenPrompt(poll, lang) {
+// lists: the Lists tab's ✨, which makes to-do / packing lists only (each list = one signup question).
+function qgenPrompt(poll, lang, lists) {
+  if (lists) return [
+    'You write to-do lists and packing lists for the people of a scheduling poll, from the organiser\'s description.',
+    `The poll is called: "${String(poll.title || '').slice(0, 120)}".`,
+    'Each list is one item of "questions" with type "signup": label = the list\'s name, short ("Who brings what?", "Packing list");',
+    'help = an optional short note ("" if none); options = the items one person takes for everyone (a dish, the tent, booking the table);',
+    'everyone = items each person brings or does themselves (own sleeping bag, headlamp); add = true; all other fields at their defaults',
+    '(required false, private false, place false, rating_max 5, low "", high "", count_label "", after "no").',
+    'Write concrete items that fit the text: 4 to 15 per list. Make one list unless the text asks for several (at most 5). title = "", icon = one fitting emoji.',
+    `Write everything in the language of the text (it may be ${lang === 'de' ? 'German or English' : 'English or German'}). Answer only with the JSON object.`,
+  ].join('\n');
   return [
     'You write a short form (questions) for the people of a scheduling poll, from the organiser\'s description.',
     `The poll is called: "${String(poll.title || '').slice(0, 120)}".`,
     'Question types: radio = pick one option; check = pick several; select = dropdown, pick one (long lists); rating = stars 1..rating_max;',
     'short = one line of text; long = a paragraph of text; yesno = yes / no, with an optional number asked after yes (count_label, e.g. "How many guests?");',
-    'signup = a to-do list where each person takes items (who brings which dish, who does which task; options = the items, add true).',
+    'signup = a to-do list where each person takes items (who brings which dish, who does which task; options = the items, add true);',
+    'everyone = for a signup only: items every person brings or does themselves (a packing list: own sleeping bag, rain jacket), else [].',
     'Use them like this: voting on a place or restaurant = radio with place true and add true (options = places named in the text, else empty);',
     'dietary or health needs = check (or long) with private true; bringing someone = yesno with count_label; feedback = rating (rating_max 5, low / high labels);',
     'choices of food, tasks, dates the text lists = radio or check with those options. Let people add options (add true) when the list is open-ended.',
@@ -5382,6 +5394,7 @@ function qgenOf(list) {
   return (Array.isArray(list) ? list : []).filter((q) => q && typeof q === 'object' && types.includes(q.type)).slice(0, QGEN_MAX).map((q) => ({
     type: q.type, label: line(q.label, 200), help: line(q.help, 500),
     options: Array.isArray(q.options) ? q.options.slice(0, MAX_Q_OPTIONS).map((o) => line(typeof o === 'string' ? o : o && o.label, 120)).filter(Boolean) : [],
+    everyone: Array.isArray(q.everyone) ? q.everyone.slice(0, MAX_Q_OPTIONS).map((o) => line(o, 120)).filter(Boolean) : [],
     required: !!q.req, private: q.vis === 'owner', place: !!q.place, add: !!q.add,
     rating_max: q.rating && Number.isFinite(Number(q.rating.max)) ? Number(q.rating.max) : 5,
     low: line(q.rating && q.rating.lo, 40), high: line(q.rating && q.rating.hi, 40),
@@ -5408,10 +5421,12 @@ function aiQuestions(list) {
       if (q.type !== 'select' && (x.add === true || !q.options.length)) q.add = true;
       if (q.type === 'select' && !q.options.length) q.type = 'radio', q.add = true;
     }
-    if (q.type === 'signup') {
-      const seen = new Set();
-      q.options = (Array.isArray(x.options) ? x.options : []).map((o) => line(o, 120))
-        .filter((o) => o && !AI_PLACEHOLDER.test(o) && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase())).slice(0, MAX_Q_OPTIONS);
+    if (q.type === 'signup') { // options = taken by one person; everyone = each person brings their own (shown first, like the packing presets)
+      const seen = new Set(), items = (v) => (Array.isArray(v) ? v : []).map((o) => line(o, 120))
+        .filter((o) => o && !AI_PLACEHOLDER.test(o) && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase()));
+      const all = items(x.everyone).slice(0, MAX_Q_OPTIONS);
+      q.options = items(x.options).slice(0, MAX_Q_OPTIONS - all.length);
+      if (all.length) q.everyone = all;
       q.add = true;
     }
     if (q.type === 'rating') {
@@ -5430,13 +5445,13 @@ async function questionsFromText(request, env, id, iid) {
   await requireAdmin(request, env, poll, 'edit');
   await loadInstance(env, id, iid);
   const b = await body(request);
-  const text = str(b.text, 500, 'Text', true), draft = aiDraftIn(b);
+  const text = str(b.text, 500, 'Text', true), draft = aiDraftIn(b), lists = b.kind === 'lists';
   await aiQuota(request, env, userOf(request));
   const msg = draft ? aiChange({ title: aiLine(draft.title, 120), icon: aiLine(draft.icon, 16), questions: qgenOf(draft.questions) }, text) : text;
-  const r = await aiJson(env, qgenPrompt(poll, reqLang(request)), msg, QGEN_SCHEMA, 2000, draft ? 0.1 : 0.3);
-  const out = aiQuestions(r && r.questions);
+  const r = await aiJson(env, qgenPrompt(poll, reqLang(request), lists), msg, QGEN_SCHEMA, 2000, draft ? 0.1 : 0.3);
+  const out = aiQuestions(r && r.questions).filter((q) => !lists || (q.type === 'signup' && (q.options.length || q.everyone)));
   if (!out.length) throw new HttpError(502, 'Couldn’t understand that. Try saying it differently.');
-  const title = aiLine(r.title, 120);
+  const title = lists ? '' : aiLine(r.title, 120);
   return json({ group: title ? { label: title, icon: aiIcon(r.icon) } : null, questions: out });
 }
 
@@ -5614,7 +5629,8 @@ async function pollFromText(request, env) {
     d.remindDays = 2;
   }
   // Questions, in one questionnaire when the model named one (after-meeting questions keep their own link).
-  let qs = aiQuestions(r.questions).slice(0, 8).map((q) => ({ ...q, options: q.options ? q.options.map((label) => ({ label })) : undefined }));
+  let qs = aiQuestions(r.questions).slice(0, 8).map(({ everyone, ...q }) => ({ ...q,
+    options: q.options ? [...(everyone || []).map((label) => ({ label, each: true })), ...q.options.map((label) => ({ label }))] : undefined }));
   const qt = aiLine(r.questionnaire_title, 120);
   if (qt && qs.length >= 2) qs = [{ id: 'grpAi1', type: 'group', label: qt, link: { to: 'poll' }, who: { mode: 'all' } },
     ...qs.map((q) => ({ ...q, grp: 'grpAi1', ...(q.link ? { own: true } : {}) }))];

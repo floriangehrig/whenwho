@@ -137,7 +137,14 @@ Mockup: `docs/mockups/lists-tab.html` (option B, checklist icon).
   part of poll-tabs.md. Icon `checklist` for the tab, the type tile, the To do strip and every "To-do list" button (`usercheck` stays for people).
 - **One home:** a list is started only on the Lists tab. The Questions tab's Ask menu and empty state no longer offer "To-do list"
   (the New poll page still does, it has no Lists tab).
-- **Empty:** "No lists yet" with three starts: To-do list (`data-qtpl="signup"`), Packing list (built-in preset `b_pack`, `data-lsnew="pack"`), From a preset.
+- **Empty:** "No lists yet" with starts: To-do list (`data-qtpl="signup"`), Packing list (built-in preset `b_pack`, `data-lsnew="pack"`), From a preset,
+  and Describe it (✨, when AI is on).
+- **✨ Generate with AI** (header button + the empty state's Describe it, organisers): the Questions tab's panel (`qAiPanel`) in lists mode
+  (`P.qai.lists`): it sends `kind: 'lists'` to `questions-text`, whose lists prompt writes only `signup` questions: `options` = items one person
+  takes, `everyone` = items each person brings (saved as `each` items, listed first). Rows show "{n} items" and the first items, no questionnaire
+  switch; Change it works as on Questions. Adding opens the first new list. Generate a poll keeps `everyone` too (as `each` options).
+- **Open list ⋯ menu:** "Edit list", no drag grip (the open list stands alone; Move up / down order the overview). The card doesn't clip it
+  (only the overview has `overflow:hidden`).
 - **Overview** (`lsOverview`, two or more lists): one row per list: tile, name, a yellow pill with what is still mine ("1 for you" / "2 to pack"),
   or a green "All done", the progress text and a bar (`lsProg`). Tapping opens it (`P.lsOpen`, not saved; `data-lsopen`); the back button returns.
   One list opens straight away, without a back button. From 900 px wide the overview and the open list sit side by side (the first list is open).
@@ -155,4 +162,6 @@ Mockup: `docs/mockups/lists-tab.html` (option B, checklist icon).
 - [x] L3 With two lists the tab shows the overview; tapping one opens it, back returns to the overview. With one list it opens directly with no back button.
 - [x] L4 A guest takes a free item with "I’ll do it", ticks it done with the box, unticks it and drops it with ×.
 - [x] L5 At 375 px in German nothing overflows on the overview, an open list and the empty state; at 1200 px overview and list sit side by side.
-- Tests: `e2e/lists-tab.spec.mjs` (L1–L3, L5), `e2e/tasks.spec.mjs` (L4: take, tick, assign, locked item).
+- [x] L6 ✨ on the Lists tab sends `kind: 'lists'`, shows the drafted list with its item count, and adding it opens the list with its everyone items.
+  The Worker keeps only lists and returns `everyone` apart. The open list's ⋯ menu shows fully at 360 px, says "Liste bearbeiten" and has no grip.
+- Tests: `e2e/lists-tab.spec.mjs` (L1–L3, L5, L6), `test/ai-lists.test.js` (L6, Worker), `e2e/tasks.spec.mjs` (L4: take, tick, assign, locked item).

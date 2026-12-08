@@ -82,3 +82,42 @@ test('two lists: overview → list → back on a phone, side by side on desktop,
   await page.screenshot({ path: '.e2e-results/lists-tab-desktop.png' });
   expect(errs).toEqual([]);
 });
+
+test('✨ writes a list on the Lists tab; the list menu is not cut off and has no drag grip', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL };
+  const owner = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true });
+  await signIn(owner, baseURL, 'Olga'); await quiet(owner); await german(owner);
+  const { id } = await (await owner.request.post('/api/polls', { headers, data: { title: 'E2E AI list', kind: 'single', startDate: day(1), endDate: day(5) } })).json();
+  const page = await owner.newPage(), errs = watchErrors(page);
+  // Workers AI isn't there locally: switch it on in the config and answer for the Worker.
+  await page.route('**/api/config', async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), aiFill: true } }));
+  let sent = null;
+  await page.route('**/questions-text', (r) => { sent = r.request().postDataJSON();
+    r.fulfill({ json: { group: null, questions: [{ type: 'signup', label: 'Packliste Seehütte', add: true, vis: 'all', options: ['Grill', 'Kühlbox'], everyone: ['Schlafsack', 'Stirnlampe'] }] } }); });
+  await page.goto(`/?p=${id}&tab=lists`);
+  await page.locator('#pane-lists .ls-starts [data-qai]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '.e2e-results/lists-ai-empty-de-360.png', fullPage: true });
+  await page.locator('#pane-lists .ls-starts [data-qai]').click();
+  await page.locator('#qAiText').fill('Wochenende Seehütte');
+  await page.locator('#pane-lists [data-qaigo]').click();
+  await expect(page.locator('#pane-lists .qai-row')).toContainText('4 Einträge');
+  expect(sent).toMatchObject({ text: 'Wochenende Seehütte', kind: 'lists' });
+  await page.screenshot({ path: '.e2e-results/lists-ai-panel-de-360.png', fullPage: true });
+  expect(await noSideways(page)).toEqual({ scroll: true, out: [] });
+  await page.locator('#pane-lists [data-qaiadd]').click();
+  const card = page.locator('#pane-lists .ls-card');
+  await expect(card).toContainText('Packliste Seehütte');
+  await expect(card.locator('.qopt.tk.each')).toHaveCount(2);
+  await expect(card.locator('.qopt.tk', { hasText: 'Grill' })).toBeVisible();
+
+  // The ⋯ menu: no grip next to it, "Liste bearbeiten", and its last entry is on top (not clipped by the card).
+  await expect(card.locator('.ls-dh .qgrip')).toHaveCount(0);
+  await card.locator('.ls-dh .qmore > summary').click();
+  const menu = card.locator('.ls-dh .qmore[open] .ddp');
+  await expect(menu.locator('[data-qedit]')).toContainText('Liste bearbeiten');
+  const last = menu.locator('[data-qrm]');
+  await last.scrollIntoViewIfNeeded();
+  expect(await last.evaluate((b) => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!hit && b.contains(hit); })).toBe(true);
+  await page.screenshot({ path: '.e2e-results/lists-ai-menu-de-360.png' });
+  expect(errs).toEqual([]);
+});
