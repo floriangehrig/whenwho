@@ -98,3 +98,34 @@ editor only). Tests: `test/template-todos.test.js`, `test/todo-sections.test.js`
 15. At 375px, the owner adds two sections with "＋ Section" in the editor; reopening the editor shows the headers again. A guest sees the
    headers with "0 of 2", items without a section under Other last; taking an item makes it "1 of 2". Folding a section hides its items and
    stays folded after a reload; Mine shows only the guest's items; Still open hides items that have enough people. No sideways scrolling.
+
+## Everyone items · packing lists (built 2026-12-08)
+Mockup: `docs/mockups/anonymous-and-packing.html` (part 2). A packing list is a to-do list where some items are for **everyone** (each person
+packs their own rain jacket) and some for **one person** (the first-aid kit = an item with 1 person needed).
+- **Data (no migration):** item field `each: true` (`validateQuestions`; no `slots` then). Kept by `tplOpt`, `mqSig` (only when set), presets.
+  People's own items can't be `each`.
+- **Worker (`tasks.js`):** on an `each` item, `done` / `undone` work without taking it first: `done` puts the item in `a` and `done`, `undone`
+  takes it out of both. `claim`, `drop`, `assign`, `unassign` on it give 400. `form.taken[qid][oid]` = how many packed it.
+  `form.crowd[qid]` = how many people may answer the list (`canAnswer` over the poll's people), for "5 of 7 packed".
+  `myTodo` doesn't count `each` items (packing isn't a to-do to nag about).
+- **Page:** `tkEachRow` draws an `each` item: a round box (green tick = packed, one tap, no Done step), an "Everyone" pill (`.tk-ev`) and
+  "n of N packed" (`tkPacked`, N from `tkCrowd`); no assign slot. The list's sub-line adds "Your bag 3 of 6" (`tkBag`). Still open = items not
+  packed by me / still needing people; Mine = items I took plus all `each` items.
+  Editor: "People needed" is a select (`tkSlSel`: Any · 1–20 · **Everyone**), in the list editor (`data-qeos`) and the Settings editor (`data-mqtsl`).
+  The page mappers (`qFromPreset`, the draft mapper, `qdup`, `mqtOpt`) keep `each`.
+- **Lists tab:** to-do lists live on their own poll tab **Lists** (`pollTabList` adds `lists` when the poll has a `signup` question; icon
+  `usercheck`, count `#ltabn` = items still needing people). Questions shows only non-signup questions and is hidden when there are none
+  (admins still see it, to add one). One renderer: `qListsMode()` / `qTabQs()` pick the questions, `qHost()` moves the single `#questions`
+  element into `qhost_questions` or `qhost_lists`, `qTabsSync()` redraws the tab bar after a list is added or removed. Links and jumps
+  (`qTabOf`, the To do strip, `qOpenEditor`, `?tab=lists`, the `task_assigned` push) open the tab the list is on.
+  Saving a new list from the Questions tab moves to Lists. An old `?tab=questions` link to a poll with only lists opens Lists (`ATAB_URL`).
+- **Presets:** built-in question presets `b_pack`, `b_packcamp`, `b_packhike` (**Packing list**, **Camping packing list**, **Day hike packing
+  list**, category `lists` in `PRESET_CATS`; sections, a mix of Everyone and 1-person items). Weekend trip, Holiday and Day hike get the to-do packing list instead of their Docs note / "Bring" list (one home).
+
+### Acceptance criteria: everyone items
+- [x] E1 An owner saves an item with `each: true`; it has no `slots`. A guest's own item with `each` is saved without it.
+- [x] E2 A guest ticks an `each` item `done`: `form.taken` counts 1, their row has it in `a` and `done`; `undone` removes both.
+- [x] E3 `claim` / `assign` on an `each` item give 400. `form.crowd[qid]` counts the people who may answer.
+- [x] E4 `/api/me/todo` doesn't count `each` items.
+- [x] E5 A meeting / round template keeps `each` in its copies.
+- [x] E6 Browser: the owner adds the built-in Packing list preset; a guest ticks Rain jacket and sees "1 of N packed" and "Your bag 1 of …"; People needed sets Everyone. At 375 px in German nothing overflows.

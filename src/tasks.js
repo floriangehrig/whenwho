@@ -71,7 +71,10 @@ export async function tasksRoute(request, env, ctx, url, id, iid, h) {
   const rows = parseRows(h, results), items = taskItems(q, rows);
   const item = typeof b.oid === 'string' ? items.find((o) => o.id === b.oid) : null;
   if (act !== 'add' && !item) throw new h.HttpError(404, 'To-do not found');
-  const taking = act === 'claim' || act === 'add' || act === 'assign';
+  // Everyone items (packing lists): nobody takes them; done / undone tick them for my own bag.
+  if (item && item.each && !['done', 'undone', 'remove'].includes(act)) throw new h.HttpError(400, 'Everyone brings this one: tick it when it’s packed');
+  const packing = !!(item && item.each && act === 'done');
+  const taking = act === 'claim' || act === 'add' || act === 'assign' || packing;
   if (!admin) {
     if (taking || act === 'drop' || act === 'remove') {
       if (!open) throw new h.HttpError(409, 'This poll is closed');
@@ -113,6 +116,9 @@ export async function tasksRoute(request, env, ctx, url, id, iid, h) {
   } else if (act === 'drop' || act === 'unassign') {
     if (act === 'drop' && !admin && list(x, 'by', q.id).includes(item.id)) throw new h.HttpError(403, 'An organiser gave you this to-do');
     dropItem(x, q.id, item.id);
+  } else if (item && item.each && (act === 'done' || act === 'undone')) {
+    setMark(x, 'a', q.id, item.id, act === 'done'); // packed = in a and done together
+    setMark(x, 'done', q.id, item.id, act === 'done');
   } else if (act === 'done' || act === 'undone') {
     if (!mine(item.id)) throw new h.HttpError(403, 'Not your to-do');
     setMark(x, 'done', q.id, item.id, act === 'done');

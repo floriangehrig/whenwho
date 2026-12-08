@@ -43,11 +43,12 @@ for (const lang of ['en', 'de']) {
     await expect(row('mtgB')).toHaveAttribute('aria-expanded', 'true');
     await noSpill(page, width);
 
-    // Questions: the first unanswered one is open, its button sends and opens the next one; to-dos have their own section.
+    // Questions: the first unanswered one is open, its button sends and opens the next one; to-dos are on the Lists tab.
     await page.goto(`/?p=${id}&tab=questions`);
     const q = (l) => page.locator('#questions .qrw', { hasText: l }).locator('[data-qopen]');
     await expect(q('Starter')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#questions .tksec')).toContainText('Who brings what');
+    await expect(page.locator('#questions .tksec')).toHaveCount(0); // to-do lists are on their own tab
+    await expect(page.locator('.atabs [data-atab="lists"]')).toBeVisible();
     await page.locator('#fq_name').fill('Gus');
     await page.locator('#questions [data-qpick]').first().click();
     await expect(q('Starter')).toHaveAttribute('aria-expanded', 'true'); // answering doesn't fold it

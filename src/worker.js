@@ -75,7 +75,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-q289a8ycE8PE7C6cfeHJ5x/Az6GpNKQdjWHRCACEPE0=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-jR7IFL2rFJg5iJgrntTWY5VEEhh3f+Qghvis/JJzPfs=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1539,7 +1539,7 @@ function presetQuestions(list) {
 // (tpl = the template's id) linked to the whole poll, for everyone. People's own options live in their answers, so they start fresh.
 const MAX_ROUND_QS = 10;
 // A template's option: its label, plus slots (people needed) and section (heading) for a to-do list.
-const tplOpt = (o) => ({ label: o.label, ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}) });
+const tplOpt = (o) => ({ label: o.label, ...(o.each ? { each: true } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}) });
 function roundQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -3072,6 +3072,14 @@ async function getPoll(request, env, ctx, url, id) {
       const { results: fr } = await env.DB.prepare('SELECT f.id, f.participant_id, f.extra, f.updated_at, p.name FROM form_answers f JOIN participants p ON p.id = f.participant_id WHERE f.instance_id = ? ORDER BY f.created_at').bind(sel.id).all();
       // To-dos: how many took each item goes to everyone (slots), names only with the answers.
       if (tasks) out.form.taken = taskCounts(qs, fr.map((r) => ({ participant_id: r.participant_id, x: parseExtra(r.extra) })));
+      // Lists with Everyone items: how many people may answer each ("5 of 7 packed").
+      const packs = qs.filter((q) => q.type === 'signup' && (q.options || []).some((o) => o.each));
+      if (packs.length) {
+        const { results: ps } = await env.DB.prepare('SELECT id FROM participants WHERE poll_id = ?').bind(id).all();
+        const { results: rs } = packs.some((q) => q.who.mode === 'free') ? await env.DB.prepare('SELECT participant_id, entries FROM responses WHERE instance_id = ?').bind(sel.id).all() : { results: [] };
+        const ms = jsonList(sel.meetings);
+        out.form.crowd = Object.fromEntries(packs.map((q) => [q.id, ps.filter((p) => canAnswer(q, p, ms, rs)).length]));
+      }
       if (see) out.form.rows = fr.map((r) => ({ id: r.id, pid: r.participant_id, name: r.name, extra: extraFor(r.extra, qs, added, admin), ...(tasks ? taskMarks(parseExtra(r.extra), qs, admin) : {}), updatedAt: r.updated_at }));
       if (see && qs.some((q) => q.anon)) Object.assign(out.form, anonAnswers(qs, fr, added, admin));
     }
@@ -4521,7 +4529,7 @@ async function notifyEvent(env, poll, ev) {
   const who = actor ? { av: actor.avatar || '', icon: await avatarIcon(env, actor) } : {};
   const badge = type === 'chat' ? await unreadTotals(env, [...new Set(subs.map((x) => x.user_id))]) : null;
   await pushSend(env, subs, (s) => ({ kind: type === 'chat' ? 'chat' : ev.kind, title: String(poll.title || '').slice(0, 120), tag, poll: poll.id, at,
-    url: `/?p=${poll.id}${EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
+    url: `/?p=${poll.id}${ev.kind === 'task_assigned' ? '&tab=lists' : EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
     ...(badge ? { badge: badge[s.user_id] || 0 } : {}), ...(ev.push ? ev.push(s.lang) : {}) }), tag);
 }
 // Unread chat messages per account across its polls (same rule as myPolls), for the app icon badge.
@@ -5911,9 +5919,10 @@ function validateQuestions(list, meetings, old = [], pids = new Set(), answered 
       out.options = opts.map((o) => {
         const oid = QID_RE.test(o?.id || '') && !os.has(o.id) ? o.id : randomId(8);
         os.add(oid);
-        const slots = o?.slots == null || o.slots === '' ? undefined : int(o.slots, 1, SLOTS_MAX, 'People needed');
+        const each = o?.each === true; // everyone brings one (packing lists): each person ticks it for themselves, no slots
+        const slots = each || o?.slots == null || o.slots === '' ? undefined : int(o.slots, 1, SLOTS_MAX, 'People needed');
         const section = str(o?.section, 60, 'Section'); // optional heading the item sits under ("Food", "Drinks")
-        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(slots ? { slots } : {}), ...(section ? { section } : {}) };
+        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(each ? { each } : {}), ...(slots ? { slots } : {}), ...(section ? { section } : {}) };
       });
       out.add = q.add === false ? false : true;
       if (!out.options.length && !out.add) throw new HttpError(400, 'Add an option, or let people add their own');

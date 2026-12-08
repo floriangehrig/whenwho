@@ -270,6 +270,7 @@ test('motion: feedback on marking, sending, voting and ticking', async ({ browse
   await park.locator('.qpick').click();
   await page.locator('[data-qsend]').first().click();
   await expect.poll(() => page.evaluate(() => document.getAnimations().some((a) => a.effect.pseudoElement === '::before' && a.effect.target.closest('.qopt')))).toBe(true);
+  await page.locator('.atabs [data-atab="lists"]').click(); // to-do lists have their own tab
   const salad = page.locator('.qopt.tk', { hasText: 'Salad' });
   await salad.locator('.qpick').click();
   await expect(salad.locator('.tk-d')).toBeVisible();

@@ -1,10 +1,10 @@
-// Questions tab with to-do lists: By person and filter chips (docs/features/questions.md).
+// Lists tab: By person and filter chips (docs/features/questions.md).
 import { expect, test } from '@playwright/test';
 import { quiet, signIn, watchErrors } from './helpers.mjs';
 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-test('questions tab: by person, filters', async ({ browser, baseURL }) => {
+test('lists tab: by person, filters', async ({ browser, baseURL }) => {
   const owner = await browser.newContext();
   await signIn(owner, baseURL, 'Olga');
   await quiet(owner);
@@ -27,29 +27,23 @@ test('questions tab: by person, filters', async ({ browser, baseURL }) => {
   const page = await owner.newPage();
   const errs = watchErrors(page);
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`/?p=${id}&tab=questions`);
+  await page.goto(`/?p=${id}&tab=lists`);
   const bar = page.locator('#questions .qgbar');
   const list = page.locator('#questions .qlist');
   await expect(bar).toHaveCount(0); // folded behind the filter button
   await page.locator('[data-qgshow]').click();
   await expect(bar.locator('[data-qgrp]')).toHaveText(['By person']);
 
-  // Sections: General, Dinner, then the to-do list as its own section.
-  await expect(list.locator('#qs_poll')).toContainText('Coming by car?');
-  await expect(list.locator('#qs_m_mtgA')).toContainText('Starter');
+  // Only the to-do list is here; the questions stay on Questions.
   await expect(list.locator('.tksec')).toContainText('Who brings what');
+  await expect(list).not.toContainText('Coming by car?');
 
   // Person: Drinks is unassigned, Grill is mine; other questions after them.
   await bar.locator('[data-qgrp="person"]').click();
   await expect(list.locator('[data-qsec]').first()).toContainText('Unassigned');
   await expect(list.locator('.qtk-r', { hasText: 'Drinks' })).toContainText('2 left');
   await expect(list.locator('[data-qsec]', { hasText: 'You' })).toBeVisible();
-  await expect(list.locator('[data-qsec]', { hasText: 'Other questions' })).toContainText('3');
-
-  // Compact view is in the bar (a closed question shows its result) and works there.
-  await bar.locator('[data-qfold]').click();
-  await expect(bar.locator('[data-qfold]')).toHaveAttribute('aria-pressed', 'true');
-  await bar.locator('[data-qfold]').click();
+  await expect(list.locator('[data-qsec]', { hasText: 'Other questions' })).toHaveCount(0);
 
   // Filter Mine: only Grill; it sticks after a reload; Clear brings everything back.
   await bar.locator('[data-qflt="mine"]').click();
@@ -65,9 +59,15 @@ test('questions tab: by person, filters', async ({ browser, baseURL }) => {
   await expect(page.locator('#questions [data-qgrp="person"]')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.qopt.tk', { hasText: 'Grill' })).toBeInViewport();
 
-  // To answer: only the two unanswered questions.
-  if (await page.locator('[data-qgshow]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-qgshow]').click();
-  await page.locator('#questions [data-qflt="todo"]').click();
-  await expect(page.locator('#questions .qlist [data-qcard]')).toHaveCount(2);
+  // Questions: the two unanswered ones are there, the to-do list isn't.
+  await page.locator('.atabs [data-atab="questions"]').click();
+  await expect(page.locator('#questions .tksec')).toHaveCount(0);
+  await expect(page.locator('#questions')).toContainText('Coming by car?');
+  // Compact view (a closed question shows its result) works there.
+  const fold = page.locator('#questions [data-qfold]');
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-pressed', 'true');
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-pressed', 'false');
   expect(errs).toEqual([]);
 });

@@ -6,7 +6,7 @@ Saved starting points for new polls and question presets.
   dates or password (`days` = length of a one-off range) plus `questions` (links reset by `presetQuestions`: meetings → whole poll,
   after-meeting ones kept, `people` → everyone). `GET|POST /api/me/presets` (POST with a name you already use replaces it),
   `PATCH|DELETE /api/me/presets/:id` (PATCH `{ folder }` moves one to another group). `POST /api/polls` takes `questions` for the first round.
-  Built-in presets: `builtinPresets()` (about 20, each with fitting questions; built with the `QB` helpers, `QB.todo` = a to-do list), grouped by `PRESET_CATS`;
+  Built-in presets: `builtinPresets()` (about 20, each with fitting questions; built with the `QB` helpers, `QB.todo` = a to-do list, `QB.pack` = a packing list with Everyone items, see [todos](todos.md)), grouped by `PRESET_CATS`;
   my own are grouped by `data.folder` (empty = My presets). The New poll page starts with two tiles (`.prs-tiles`): **From a preset** (`#prsBtn`) opens the picker and, with AI on, **Describe it** (`#npAiBtn`) opens the AI box below; the preset tile
   (`prsOpen`, dialog `#psdlg`, classes `ps-*`: search, group chips, collapsible groups in localStorage `prsc`, tap a row to preview its
   questions, Use / double-click / Enter; ⋯ Rename / Move to group / Delete on mine) and **Save as preset** (name + group); Settings has a

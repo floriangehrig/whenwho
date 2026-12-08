@@ -26,7 +26,7 @@ for (const lang of ['en', 'de']) {
     await op.locator('.qaskdd').getByRole('button', { name: T.list }).click();
     await op.locator('#qe_label').fill('Who brings what?');
     await op.locator('#qeForm [data-qeo]').first().fill('Salad');
-    await op.locator('#qeForm [data-qeos]').first().fill('1');
+    await op.locator('#qeForm [data-qeos]').first().selectOption('1');
     await op.locator('#qeForm [data-qeoadd=""]').click();
     await op.locator('#qeForm [data-qeo]').nth(1).fill('Drinks');
     await op.locator('#qeForm .primary').click();

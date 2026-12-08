@@ -51,19 +51,20 @@ test('built-in presets are valid and create their notes and to-dos', async ({ br
   await page.locator('#prsBtn').click();
   await page.locator('#ps_q').fill('Weekend trip');
   await page.locator('[data-psrow="b_trip"]').click();
-  await expect(page.locator('[data-psrow="b_trip"] .ps-ns')).toContainText('Packing list');
+  await expect(page.locator('[data-psrow="b_trip"] .ps-ns')).toContainText('Trip plan');
   await page.locator('[data-psuse="b_trip"]:not([data-psnoq])').click();
-  await expect(page.locator('#sumQs')).toContainText('2 notes');
+  await expect(page.locator('#sumQs')).toContainText('1 note');
   await page.locator('#createBtn').click();
   await expect(page).toHaveURL(/[?&]p=[A-Za-z0-9]+/);
   const pollId = new URL(page.url()).searchParams.get('p');
   await page.goto(`/?p=${pollId}`);
-  await expect(page.locator('#dtabn')).toHaveText('2');
+  await expect(page.locator('#dtabn')).toHaveText('1');
   await page.getByRole('navigation', { name: 'Manage this poll' }).getByRole('button', { name: 'Docs' }).click();
   await expect(page.locator('#docs')).toContainText('Trip plan');
-  await expect(page.locator('#docs')).toContainText('Packing list');
   const g = await page.evaluate(async (id) => (await (await fetch('/api/polls/' + id)).json()).instance.questions, pollId);
   expect(g.find((q) => q.type === 'signup')).toMatchObject({ label: 'Tasks', options: expect.arrayContaining([expect.objectContaining({ label: 'Book the accommodation', slots: 1 })]) });
+  // The packing list is a to-do list now (Everyone items), not a Docs note.
+  expect(g.find((q) => q.label === 'Packing list')).toMatchObject({ type: 'signup', options: expect.arrayContaining([expect.objectContaining({ label: 'Rain jacket', each: true })]) });
 
   expect(errors, errors.join('\n')).toEqual([]);
 });

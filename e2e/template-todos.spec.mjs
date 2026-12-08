@@ -26,7 +26,7 @@ test('To-dos template in Settings → Questions, to-do list on a phone', async (
   await sec.locator('[data-mqtadd="signup"]').click();
   await sec.locator('[data-mqtoadd="0"]').click();
   await sec.locator('[data-mqto="0:0"]').fill('Drinks');
-  await sec.locator('[data-mqtsl="0:0"]').fill('2');
+  await sec.locator('[data-mqtsl="0:0"]').selectOption('2');
   await page.locator('#sf .setbar .btn.primary').click();
   await expect(page.locator('.toast').last()).toContainText('Settings saved');
   const poll = await (await owner.request.get(`/api/polls/${id}`)).json();
