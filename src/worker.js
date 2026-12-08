@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-X+LYT7ZAfT5BLWAbZT6bTlJEbJH8/u2TzKj/uGxNrAw=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-bgS8fu3yLEFVLTOi2pSCxbaBT6h7d8vCLtYGU8BOpzE=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1064,7 +1064,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0051';
+const USER_DATA_REVIEWED = '0052';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -6527,6 +6527,7 @@ async function mergeInto(env, src, dst) {
       : env.DB.prepare("UPDATE participants SET email = CASE WHEN email = '' THEN ? ELSE email END WHERE id = ?").bind(src.email, dst.id),
     env.DB.prepare('UPDATE participants SET invited_at = ? WHERE id = ? AND (invited_at IS NULL OR invited_at < ?)').bind(src.invited_at, dst.id, src.invited_at),
     env.DB.prepare('UPDATE participants SET group_id = COALESCE(group_id, ?) WHERE id = ?').bind(src.group_id || null, dst.id),
+    env.DB.prepare('UPDATE participants SET pay_note = COALESCE(pay_note, ?) WHERE id = ?').bind(src.pay_note || null, dst.id), // Costs: how to pay them
   ]);
   return drop.length;
 }

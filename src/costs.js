@@ -104,7 +104,7 @@ async function listCosts(request, env, url, id, h) {
   const a = await access(request, env, id, url.searchParams.get('rid'), h);
   const rows = await loadCosts(env, id);
   const balances = balancesOf(rows.map(asCost)), settle = settleUp(balances);
-  const { results: ps } = await env.DB.prepare(`SELECT p.id, p.name, p.user_id, u.name AS uname FROM participants p LEFT JOIN users u ON u.id = p.user_id
+  const { results: ps } = await env.DB.prepare(`SELECT p.id, p.name, p.user_id, p.pay_note, u.name AS uname FROM participants p LEFT JOIN users u ON u.id = p.user_id
     WHERE p.poll_id = ? ORDER BY p.created_at`).bind(id).all();
   let costs = rows, people = ps, bal = balances, st = settle;
   if (!a.full) { // answers hidden from others: only the costs I'm in, my own balance and my own payments
@@ -119,7 +119,7 @@ async function listCosts(request, env, url, id, h) {
   }
   // Answer ids -> person (any round), so the page can pre-select the people of a meeting.
   const { results: rs } = a.full ? await env.DB.prepare('SELECT id, participant_id FROM responses WHERE poll_id = ? AND participant_id IS NOT NULL').bind(id).all() : { results: [] };
-  return h.json({ costs: costs.map(rowOut), people: people.map((p) => ({ id: p.id, name: p.name || '', account: !!p.user_id })),
+  return h.json({ costs: costs.map(rowOut), people: people.map((p) => ({ id: p.id, name: p.name || '', account: !!p.user_id, ...(p.pay_note ? { pay: p.pay_note } : {}) })),
     rids: Object.fromEntries(rs.map((r) => [r.id, r.participant_id])), balances: bal, settle: st,
     me: a.me ? a.me.id : null, can: a.can, editor: a.editor });
 }
@@ -230,6 +230,19 @@ async function deleteCost(request, env, url, id, cid, h) {
   return h.json({ ok: true });
 }
 
+// ---------- how to pay me ----------
+// PUT /api/polls/:id/costs/pay { rid?, note } — the caller's own "how to pay me" in this poll (a PayPal.me link, bank details).
+// Only ever your own: nobody can put a payment link next to someone else's name. Empty clears it.
+export const PAY_NOTE_MAX = 200;
+async function setPayNote(request, env, id, h) {
+  const b = await h.body(request);
+  const a = await access(request, env, id, b.rid, h);
+  if (!a.me) throw new h.HttpError(403, 'Answer the poll first');
+  const note = h.str(typeof b.note === 'string' ? b.note.replace(/[\u0000-\u001f\u007f]+/g, ' ') : b.note, PAY_NOTE_MAX, 'How to pay you');
+  await env.DB.prepare('UPDATE participants SET pay_note = ? WHERE id = ?').bind(note || null, a.me.id).run();
+  return h.json({ pay: note });
+}
+
 // ---------- reminders ----------
 // POST /api/polls/:id/costs/remind { rid?, from } — reminds one person of the settle-up payments they still owe.
 // Organisers remind about all of them; anyone else only about the ones owed to themselves. Accounts (also a guest row whose
@@ -251,10 +264,10 @@ async function remindCost(request, env, url, id, h) {
   const key = `c:${id}:${from}`;
   if (await env.DB.prepare("SELECT 1 FROM login_attempts WHERE ip = ? AND kind = 'cremind' AND at > ? LIMIT 1").bind(key, new Date(Date.now() - COST_REMIND_GAP).toISOString()).first())
     throw new h.HttpError(429, 'They were reminded today already');
-  const ps = await env.DB.prepare('SELECT id, name FROM participants WHERE poll_id = ?').bind(id).all();
-  const names = Object.fromEntries(ps.results.map((x) => [x.id, x.name || '?']));
+  const ps = await env.DB.prepare('SELECT id, name, pay_note FROM participants WHERE poll_id = ?').bind(id).all();
+  const names = Object.fromEntries(ps.results.map((x) => [x.id, x.name || '?'])), pays = Object.fromEntries(ps.results.map((x) => [x.id, x.pay_note || '']));
   const user = h.userOf(request) || {}, name = (a.me && a.me.name) || user.name || '';
-  const lines = owed.map((s) => ({ to: names[s.to] || '?', a: s.amount, c: s.currency })).slice(0, 20);
+  const lines = owed.map((s) => ({ to: names[s.to] || '?', a: s.amount, c: s.currency, ...(pays[s.to] ? { n: pays[s.to] } : {}) })).slice(0, 20);
   let uid = p.user_id || null;
   if (!uid && h.EMAIL_RE.test(p.mail_to)) uid = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(p.mail_to.toLowerCase()).first('id');
   let via = '';
@@ -277,20 +290,27 @@ export function costLines(lines, lang, money) {
   const de = lang === 'de';
   return lines.map((l) => (de ? `${money(l.a, l.c, lang)} an ${l.to}` : `${money(l.a, l.c, lang)} to ${l.to}`));
 }
+// "Ben: paypal.me/ben", once per person who gets money and said how to pay them.
+export function payLines(lines) {
+  const seen = new Map();
+  for (const l of lines) if (l.n && !seen.has(l.to)) seen.set(l.to, l.n);
+  return [...seen].map(([to, n]) => `${to}: ${n}`).join('\n');
+}
 function costMail(poll, name, lines, link, h) {
   const de = poll.lang === 'de', title = poll.title, who = name || (de ? 'Die Organisation' : 'The organiser');
   const items = costLines(lines, poll.lang, h.moneyText);
+  const how = payLines(lines);
   const L = de ? {
     subject: `Erinnerung: Ausgleichen bei „${title}“`, intro: `${who} erinnert dich an „${title}“. Du schuldest noch:`, button: 'Kosten ansehen', orLink: 'Oder öffne diesen Link:',
-    after: 'Hast du schon bezahlt? Dann markiere die Zahlung im Kosten-Tab als bezahlt.',
+    after: 'Hast du schon bezahlt? Dann markiere die Zahlung im Kosten-Tab als bezahlt.', how: 'So bezahlst du',
     foot: `Du bekommst diese E-Mail, weil du bei dieser when-who-Umfrage dabei bist. when-who überweist kein Geld, es hält nur fest, wer wem was schuldet.`,
   } : {
     subject: `Reminder: settle up for “${title}”`, intro: `${who} reminds you about “${title}”. You still owe:`, button: 'See the costs', orLink: 'Or open this link:',
-    after: 'Already paid? Then mark it as paid in the Costs tab.',
+    after: 'Already paid? Then mark it as paid in the Costs tab.', how: 'How to pay',
     foot: `You're getting this because you're in this when-who poll. when-who moves no money, it only keeps track of who owes what.`,
   };
-  const text = [L.intro, ...items.map((s) => `• ${s}`), '', L.after, '', link].join('\n') + `\n\n—\n${L.foot}`;
-  const html = h.mailBlocks({ title, icon: poll.icon, intro: L.intro, facts: items.map((s) => ['•', s]), after: L.after,
+  const text = [L.intro, ...items.map((s) => `• ${s}`), '', ...(how ? [`${L.how}:`, how, ''] : []), L.after, '', link].join('\n') + `\n\n—\n${L.foot}`;
+  const html = h.mailBlocks({ title, icon: poll.icon, intro: L.intro, facts: items.map((s) => ['•', s]), boxes: how ? [{ label: L.how, body: how }] : [], after: L.after,
     button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
   return { subject: L.subject, text, html };
 }
@@ -299,6 +319,7 @@ function costMail(poll, name, lines, link, h) {
 export async function costsRoute(request, env, ctx, url, id, b, c, h) {
   const m = request.method;
   if (!c && b === 'remind' && m === 'POST') return remindCost(request, env, url, id, h);
+  if (!c && b === 'pay' && m === 'PUT') return setPayNote(request, env, id, h);
   if (!c && !b && m === 'GET') return listCosts(request, env, url, id, h);
   if (!c && !b && m === 'POST') return addCost(request, env, ctx, id, h);
   if (!c && b && m === 'PUT') return editCost(request, env, id, b, h);

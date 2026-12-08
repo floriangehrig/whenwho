@@ -3517,6 +3517,11 @@
   .ck-row .btn.sm{flex:none} .ck-row .ck-rm{width:38px;height:34px;padding:0;justify-content:center} .ck-row .ck-rm svg{width:17px;height:17px}
   .ck-row.me{padding-inline:var(--s2);border-radius:var(--r);background:color-mix(in srgb,var(--accent) 7%,var(--card));border-top-color:transparent}
   .ck-row.me+.ck-row{border-top-color:transparent} .ck-row.me+.ck-row.me{margin-top:var(--s2)} /* highlighted rows never touch */
+  .ck-pn{display:flex;align-items:center;gap:6px;min-width:0;margin:-4px 0 0;padding:0 0 8px 32px;font-size:12.5px;color:var(--muted)}
+  .ck-row.me+.ck-pn{padding-top:6px;margin:0} .ck-pn svg{width:13px;height:13px;flex:none} .ck-pn span{overflow-wrap:anywhere;min-width:0}
+  .ck-pm{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3);font-size:13px;min-width:0} .ck-pm>svg{width:15px;height:15px;flex:none;color:var(--muted)}
+  .ck-pm .tx{flex:1;min-width:0;overflow-wrap:anywhere} .ck-pm .tx b{font-weight:600} .ck-pm .btn{flex:none}
+  .ck-pm input{flex:1;min-width:0}
   .ck-even{display:flex;align-items:center;gap:6px;margin:0;padding:6px 0} .ck-even svg{width:15px;height:15px;color:var(--yes)}
   .tile.avatar.ck-av{width:26px;height:26px} .tile.avatar.ck-av .tile-i{font-size:11.5px}
   .tile.avatar.ck-av.sm{width:18px;height:18px} .tile.avatar.ck-av.sm .tile-i{font-size:9px}
@@ -6460,7 +6465,7 @@ function renderPrivacy(){
         t('<b>Poll roles:</b> a poll’s owner can make people who answer with an account admin, editor or viewer. They then see what the organiser sees: everyone’s answers (also when answers are hidden) and the list of people; admins also their email addresses. The role is stored with your place in that poll and removed with it.'),
         t('<b>AI assistants (only if you connect one):</b> the name the app gave itself, when you connected it and last used it, and its access keys, stored only as a hash. You can disconnect it on your Account page, which deletes them.'),
         t('<b>To-dos:</b> in a to-do list (“who brings what”), which items you took, which an organiser gave you and which you ticked done, stored with your answers to that round’s questions. When an organiser gives you a to-do, you get a notification, or, without an account, an email with your personal link.'),
-        t('<b>Costs:</b> in a poll’s Costs tab, what people paid for the group: what for, the amount and currency, the date, who paid, who it is split among and how, who entered it, money put into a shared kitty, and settle-up payments marked as paid. Everyone who can open the poll sees them (when a poll hides answers, only the costs you are in). when-who only keeps track of who owes what: it never moves money and stores no bank or payment details. Costs you paid or entered are deleted when you delete your data in a poll or your account; your share in other people’s costs stays, without your name.'),
+        t('<b>Costs:</b> in a poll’s Costs tab, what people paid for the group: what for, the amount and currency, the date, who paid, who it is split among and how, who entered it, money put into a shared kitty, and settle-up payments marked as paid. Everyone who can open the poll sees them (when a poll hides answers, only the costs you are in). If you add how to pay you (for example a PayPal.me link or bank details), it is stored with you in that poll and shown to the people in it, in the shared settle-up text and in cost reminders; only you can change it. when-who only keeps track of who owes what: it never moves money. Costs you paid or entered are deleted when you delete your data in a poll or your account; your share in other people’s costs stays, without your name.'),
         t('<b>Personal links:</b> invitation emails to people without an account contain a link made just for them. Opening it answers as that person, so anyone they forward it to can answer in their name. Nothing extra is stored for it; the organiser can replace the link, and the old one then stops working.'),
         t('<b>Security:</b> your IP address, to limit failed sign-in attempts and AI fills (deleted after 24 hours), and a log of who sent invitation emails, to enforce a daily limit (deleted after 2 days).'),
         t('<b>Usage totals:</b> how many accounts, sign-ins, polls, answers, emails and AI uses there were per day, as plain numbers. They contain no names, addresses, IP addresses or account ids.'),
@@ -15493,6 +15498,9 @@ const moneyIn=(v,c)=>{ const d=curDigits(c); return (v/10**d).toLocaleString(LOC
 const KITTY='kitty'; // the shared kitty: stands where a person id goes (src/costs.js KITTY)
 function ckPerson(id){ if(id===KITTY) return t('Kitty'); const D=costsFor(), p=D.d&&D.d.people.find(x=>x.id===id); return p&&p.name?p.name:t('Former member'); }
 const ckName=id=>id&&id===costsFor().d.me?t('You'):ckPerson(id);
+// "How to pay me" of a person (a PayPal.me link, bank details): text with web addresses clickable, also without https://.
+function ckPayOf(id){ const D=costsFor(), p=D.d&&D.d.people.find(x=>x.id===id); return p&&p.pay||''; }
+const ckPayHtml=s=>esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s<]*[^\s<.,;:!?)\]'"])/gi,u=>`<a href="${/^https?:/i.test(u)?u:'https://'+u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
 const ckAv=(id,cls='')=>id===KITTY?`<span class="ck-kav ${cls}" aria-hidden="true">${ICON.coins}</span>`:tile({text:ckPerson(id),seed:id},'avatar ck-av '+cls);
 const ckKittyRow=c=>c.kind==='in'||c.paidBy===KITTY||(c.split||[]).some(s=>s.p===KITTY);
 // "From the kitty first": what whoever paid a cost took back out of the kitty ({ p: 'kitty', c } in its split; coverOf in src/costs.js).
@@ -15546,11 +15554,15 @@ function costsDraw(){
   const srow=(s,i)=>{ const me=d.me&&(s.from===d.me||s.to===d.me), may=d.editor||(can&&me);
     // Remind whoever pays: organisers any of them, anyone else the people who owe them (never the kitty, never yourself).
     const rem=s.from!==KITTY&&s.to!==KITTY&&s.from!==d.me&&(d.editor||(can&&s.to===d.me));
-    return `<div class="ck-row${me?' me':''}"><span class="who">${who(s.from)}<span class="arr" aria-label="${t('pays')}">${ICON.next}</span>${who(s.to)}</span><span class="amt">${money(s.amount,s.currency)}</span>${rem?`<button type="button" class="btn sm ck-rm" data-ck="remind" data-i="${i}" title="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}" aria-label="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}">${ICON.bellring}</button>`:''}${may?`<button type="button" class="btn sm${s.from===d.me?' primary':''}" data-ck="pay" data-i="${i}" title="${esc(t('Mark paid'))}" aria-label="${esc(t('Mark paid'))}">${ICON.check}<span>${t('Mark paid')}</span></button>`:''}</div>`; };
+    return `<div class="ck-row${me?' me':''}"><span class="who">${who(s.from)}<span class="arr" aria-label="${t('pays')}">${ICON.next}</span>${who(s.to)}</span><span class="amt">${money(s.amount,s.currency)}</span>${rem?`<button type="button" class="btn sm ck-rm" data-ck="remind" data-i="${i}" title="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}" aria-label="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}">${ICON.bellring}</button>`:''}${may?`<button type="button" class="btn sm${s.from===d.me?' primary':''}" data-ck="pay" data-i="${i}" title="${esc(t('Mark paid'))}" aria-label="${esc(t('Mark paid'))}">${ICON.check}<span>${t('Mark paid')}</span></button>`:''}</div>${s.to!==KITTY&&s.to!==d.me&&ckPayOf(s.to)?`<div class="ck-pn">${ICON.link}<span>${esc(t('Pay {a}:',{a:ckPerson(s.to)}))} ${ckPayHtml(ckPayOf(s.to))}</span></div>`:''}`; };
   // Payments with the kitty (share out what's left / top it up) live in the Kitty card; Settle up is about people.
   const sIdx=d.settle.map((s,i)=>[s,i]), pSet=sIdx.filter(([s])=>s.from!==KITTY&&s.to!==KITTY), kSet=sIdx.filter(([s])=>s.from===KITTY||s.to===KITTY);
   const settle=pSet.length?pSet.map(([s,i])=>srow(s,i)).join('')
     :`<p class="muted small ck-even">${ICON.check}${kSet.length?t('Everyone is even apart from the kitty.'):t('Everyone is even.')}</p>`;
+  // My own "how to pay me": once someone owes me, or once I have one.
+  const myPay=d.me?ckPayOf(d.me):'', owedMe=d.me&&d.settle.some(s=>s.to===d.me);
+  const payH=!d.me||!(owedMe||myPay)?'':D.payEdit?`<div class="ck-pm">${ICON.link}<input type="text" id="ck_pn" maxlength="200" value="${esc(myPay)}" placeholder="${esc(t('e.g. paypal.me/yourname'))}" aria-label="${esc(t('How to pay you'))}">${ib('check',t('Save'),'data-ck="paysave"','sm primary','')}${ib('x',t('Cancel'),'data-ck="paycancel"','sm','')}</div>`
+    :`<div class="ck-pm">${ICON.link}<span class="tx">${myPay?`<b>${t('How to pay you:')}</b> ${ckPayHtml(myPay)}`:`<span class="muted">${t('Add how to pay you, e.g. a PayPal.me link')}</span>`}</span>${tip(t('Shown to whoever owes you, in the shared text and in reminders. Only you can change it.'),'right')}${ib(myPay?'edit':'plus',myPay?t('Change how to pay you'):t('Add how to pay you'),'data-ck="payedit"','sm','')}</div>`;
   const kit=ckKitty(), kCurs=Object.keys(kit).sort(), kMulti=kCurs.length>1;
   const kitH=kCurs.length?sh(t('Kitty'),t('Money put in upfront that costs are paid from. What’s left is shared out at the end; if it runs short, people top it up.'),can?ib('plus',t('Put in'),'data-ck="in"','sm',t('Put in')):'')
     +`<div class="ck-kt">${kCurs.map(c=>{ const k=kit[c], short=k.left<0, ks=kSet.filter(([s])=>s.currency===c);
@@ -15706,7 +15718,14 @@ async function costPay(i){
 function costsShareText(){
   const d=costsFor().d; if(!d) return '';
   const lines=d.settle.map(s=>`• ${ckPerson(s.from)} → ${ckPerson(s.to)}: ${money(s.amount,s.currency)}`);
-  return [t('Settle up for “{t}”:',{t:P.data.poll.title}),...(lines.length?lines:[t('Everyone is even.')]),'',`${t('All costs:')} ${shareLink(P.id)}&tab=costs`].join('\n');
+  const how=[...new Set(d.settle.map(s=>s.to))].filter(p=>p!==KITTY&&ckPayOf(p)).map(p=>`${ckPerson(p)}: ${ckPayOf(p)}`); // how to pay each receiver, once
+  return [t('Settle up for “{t}”:',{t:P.data.poll.title}),...(lines.length?lines:[t('Everyone is even.')]),'',...(how.length?[t('How to pay:'),...how,'']:[]),`${t('All costs:')} ${shareLink(P.id)}&tab=costs`].join('\n');
+}
+// Saves my own "how to pay me" in this poll (empty clears it).
+async function costPaySave(){
+  const D=costsFor(), i=$('ck_pn'); if(!i) return; const note=i.value.trim();
+  try{ await api('PUT','/polls/'+P.id+'/costs/pay',{rid:P.myResp&&P.myResp.id,note},headers()); D.payEdit=false; toast(note?t('Saved'):t('Removed')); await costsLoad(); }
+  catch(e){ toast(e.message); }
 }
 // Reminds whoever pays in settle-up row i (push / bell for accounts, email for guests with an address, once a day).
 async function costRemind(i,b){
@@ -15735,9 +15754,22 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   else if(k==='pay') costPay(+b.dataset.i);
   else if(k==='remind') costRemind(+b.dataset.i,b);
   else if(k==='share') shareOrCopy(P.data.poll.title,costsShareText());
+  else if(k==='payedit'){ D.payEdit=true; costsDraw(); const i=$('ck_pn'); if(i){ i.focus(); i.select(); } }
+  else if(k==='paycancel'){ D.payEdit=false; costsDraw(); }
+  else if(k==='paysave') costPaySave();
   else if(k==='csv') costsCsv();
   else if(k==='all'||k==='this'){ D.all=k==='all'; store.set('costAll:'+P.id,D.all?'1':'0'); costsDraw(); } });
+document.addEventListener('keydown',e=>{ if(e.target.id!=='ck_pn') return; if(e.key==='Enter'){ e.preventDefault(); costPaySave(); } else if(e.key==='Escape'){ e.preventDefault(); costsFor().payEdit=false; costsDraw(); } });
 function germanText(){ return {
+"Pay {a}:": "{a} bezahlen:",
+"e.g. paypal.me/yourname": "z. B. paypal.me/deinname",
+"How to pay you": "So bezahlt man dich",
+"How to pay you:": "So bezahlt man dich:",
+"Add how to pay you, e.g. a PayPal.me link": "Sag, wie man dich bezahlt, z. B. per PayPal.me-Link",
+"Shown to whoever owes you, in the shared text and in reminders. Only you can change it.": "Sehen alle, die dir etwas schulden, im geteilten Text und in Erinnerungen. Nur du kannst es ändern.",
+"Change how to pay you": "Ändern, wie man dich bezahlt",
+"Add how to pay you": "Hinzufügen, wie man dich bezahlt",
+"How to pay:": "So wird bezahlt:",
 "New list": "Neue Liste",
 "No lists yet": "Noch keine Listen",
 "Who brings what, who does what: people take items themselves, you assign the rest.": "Wer bringt was, wer macht was: Alle tragen sich selbst ein, den Rest teilst du zu.",
@@ -15873,7 +15905,7 @@ function germanText(){ return {
 "What for is required": "Gib an, wofür es war",
 "Round not found": "Runde nicht gefunden",
 "Invalid date": "Ungültiges Datum",
-"<b>Costs:</b> in a poll’s Costs tab, what people paid for the group: what for, the amount and currency, the date, who paid, who it is split among and how, who entered it, money put into a shared kitty, and settle-up payments marked as paid. Everyone who can open the poll sees them (when a poll hides answers, only the costs you are in). when-who only keeps track of who owes what: it never moves money and stores no bank or payment details. Costs you paid or entered are deleted when you delete your data in a poll or your account; your share in other people’s costs stays, without your name.": "<b>Kosten:</b> im Tab „Kosten“ einer Umfrage, was jemand für die Gruppe bezahlt hat: wofür, Betrag und Währung, Datum, wer bezahlt hat, auf wen und wie es aufgeteilt wird, wer es eingetragen hat, Einzahlungen in eine gemeinsame Kasse und als bezahlt markierte Ausgleichszahlungen. Alle, die die Umfrage öffnen können, sehen sie (wenn eine Umfrage Antworten verbirgt, nur die Kosten, an denen du beteiligt bist). when-who hält nur fest, wer wem was schuldet: Es überweist nie Geld und speichert keine Bank- oder Zahlungsdaten. Kosten, die du bezahlt oder eingetragen hast, werden gelöscht, wenn du deine Daten in einer Umfrage oder dein Konto löschst; dein Anteil an Kosten anderer bleibt, ohne deinen Namen.",
+"<b>Costs:</b> in a poll’s Costs tab, what people paid for the group: what for, the amount and currency, the date, who paid, who it is split among and how, who entered it, money put into a shared kitty, and settle-up payments marked as paid. Everyone who can open the poll sees them (when a poll hides answers, only the costs you are in). If you add how to pay you (for example a PayPal.me link or bank details), it is stored with you in that poll and shown to the people in it, in the shared settle-up text and in cost reminders; only you can change it. when-who only keeps track of who owes what: it never moves money. Costs you paid or entered are deleted when you delete your data in a poll or your account; your share in other people’s costs stays, without your name.": "<b>Kosten:</b> im Tab „Kosten“ einer Umfrage, was jemand für die Gruppe bezahlt hat: wofür, Betrag und Währung, Datum, wer bezahlt hat, auf wen und wie es aufgeteilt wird, wer es eingetragen hat, Einzahlungen in eine gemeinsame Kasse und als bezahlt markierte Ausgleichszahlungen. Alle, die die Umfrage öffnen können, sehen sie (wenn eine Umfrage Antworten verbirgt, nur die Kosten, an denen du beteiligt bist). Wenn du angibst, wie man dich bezahlt (z. B. einen PayPal.me-Link oder Bankdaten), wird das bei dir in dieser Umfrage gespeichert und den Leuten darin gezeigt, im geteilten Ausgleichstext und in Kosten-Erinnerungen; nur du kannst es ändern. when-who hält nur fest, wer wem was schuldet: Es überweist nie Geld. Kosten, die du bezahlt oder eingetragen hast, werden gelöscht, wenn du deine Daten in einer Umfrage oder dein Konto löschst; dein Anteil an Kosten anderer bleibt, ohne deinen Namen.",
 "1 day before the next meeting": "1 Tag vor dem nächsten Termin",
 "1 day before each meeting": "1 Tag vor jedem Termin",
 "1 day after the latest meeting": "1 Tag nach dem letzten Termin",

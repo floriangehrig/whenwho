@@ -95,7 +95,7 @@ Still bookkeeping only. No migration: the reserved id `KITTY = 'kitty'` stands w
 Still no money moves; the app only tells people what they owe.
 - **Share who pays whom** (`data-ck="share"`, in the Settle up header once there's a payment to make, `costsShareText`): plain text for
   the group chat through the share sheet, or copied where there is none: "Settle up for “Ski trip”:", one "• Chloe → Ben: €53.10" line
-  per settle-up row (kitty rows too, names not "You"), and "All costs: <poll link>&tab=costs". Only the rows the caller sees.
+  per settle-up row (kitty rows too, names not "You"), "How to pay:" lines (below), and "All costs: <poll link>&tab=costs". Only the rows the caller sees.
 - **Remind** (ringing bell, icon only, `data-ck="remind"`, `costRemind`) on a settle-up row: organisers on every row, anyone else on the
   rows where they get the money. Never on a kitty row or a row you pay.
   `POST /api/polls/:id/costs/remind { rid?, from }` (`remindCost` in `src/costs.js`): works out settle-up again on the server and
@@ -107,6 +107,14 @@ Still no money moves; the app only tells people what they owe.
   Once per person per poll in `COST_REMIND_GAP` (20 h, `login_attempts` kind `cremind`, key `c:<poll>:<person>`): 429 "They were reminded
   today already". Organisers' reminders set the poll's email language (`adoptLang`), like the other reminders.
 - Phones: rows with both buttons drop the avatars so the names keep their room; the receiver's name shrinks last.
+- **How to pay me** (`migrations/0052_pay_note.sql`, `participants.pay_note`, ≤ `PAY_NOTE_MAX` 200 characters, one line): free text such as
+  a PayPal.me link or bank details, per person per poll. `PUT /api/polls/:id/costs/pay { rid?, note }` (`setPayNote`) sets **only the
+  caller's own** (nobody can put a payment link next to someone else's name); empty clears it. `GET …/costs` people carry `pay`.
+  Page: under Settle up, once someone owes me or I have one, a `.ck-pm` row "How to pay you: …" with ✎ (`data-ck="payedit"`, inline
+  input, Enter saves, Esc cancels, `costPaySave`), or "Add how to pay you". Settle-up rows where someone else gets the money show
+  "Pay Ben: …" under them (`ckPayHtml`: web addresses clickable, `paypal.me/x` too). Share text adds "How to pay:" with one
+  "Ben: …" line per receiver. Reminders carry it as `n` on each line (`ref.l`), and the email adds a "How to pay" box (`payLines`).
+  Merging people keeps the remaining person's note, else takes the merged one's. Privacy policy: the "Costs" bullet.
 
 ## Data rights
 - `USER_DATA.expenses`: the export includes costs I paid, entered or am in. Account deletion deletes the ones I paid or entered.
@@ -147,3 +155,7 @@ Reminders (`test/cost-remind.test.js`, `e2e/cost-remind.spec.mjs`):
 19. Someone with no account and no address: `reach: false`, not throttled.
 20. On the page: Share gives "Settle up for …", the rows and the Costs link; Remind shows "Reminder sent to Ben", again "already",
     Chloe without address "can't be reached"; German phone light + dark: both buttons fit in each row, nothing spills sideways.
+21. How to pay me: I set and clear only my own (guest with edit key too; strangers 403; > 200 characters 400); others see it in
+    `people[].pay`; a reminder email to someone who owes me has "How to pay:" with a clickable link (`test/cost-pay-note.test.js`).
+22. On the page (English desktop, German phone): Olga adds paypal.me/olga, it's a link, and the shared text has "How to pay:"; at 375 px
+    the row and its editor fit (`e2e/cost-remind.spec.mjs`).

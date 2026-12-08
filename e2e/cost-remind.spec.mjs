@@ -78,3 +78,30 @@ for (const dark of [false, true]) {
     await ctx.close();
   });
 }
+
+for (const [lang, phone] of [['en', false], ['de', true]]) {
+  test(`${lang}${phone ? ', phone' : ''}: Olga adds how to pay her, it goes into the shared text`, async ({ browser, baseURL }) => {
+    const { ctx, page, errors } = await setup(browser, baseURL, { lang, phone });
+    const pm = page.locator('#costs .ck-pm');
+    await pm.locator('[data-ck="payedit"]').click();
+    await page.locator('#ck_pn').fill('paypal.me/olga');
+    await page.locator('#ck_pn').press('Enter');
+    await expect(pm.locator('a')).toHaveAttribute('href', 'https://paypal.me/olga');
+    await page.locator('#costs [data-ck="share"]').click();
+    const text = await page.evaluate(() => window.__shared && window.__shared.text);
+    expect(text).toContain(lang === 'de' ? 'So wird bezahlt:\nOlga: paypal.me/olga' : 'How to pay:\nOlga: paypal.me/olga');
+    if (phone) {
+      const box = await pm.boundingBox();
+      for (const b of await pm.locator('button,.tip').all()) { const bb = await b.boundingBox(); expect(bb.x + bb.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      // The editor fits too.
+      await pm.locator('[data-ck="payedit"]').click();
+      for (const b of await pm.locator('button,input').all()) { const bb = await b.boundingBox(); expect(bb.x + bb.width).toBeLessThanOrEqual(box.x + box.width + 0.5); }
+      if (SHOTS) await page.locator('#costs').screenshot({ path: `${SHOTS}/pay-de-375-edit.png` });
+      await page.locator('#ck_pn').press('Escape');
+      if (SHOTS) await page.locator('#costs').screenshot({ path: `${SHOTS}/pay-de-375.png` });
+    }
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
