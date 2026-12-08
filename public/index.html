@@ -3478,7 +3478,7 @@
   .ck-row .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
   .ck-row .btn.sm{flex:none}
   .ck-row.me{padding-inline:var(--s2);border-radius:var(--r);background:color-mix(in srgb,var(--accent) 7%,var(--card));border-top-color:transparent}
-  .ck-row.me+.ck-row{border-top-color:transparent}
+  .ck-row.me+.ck-row{border-top-color:transparent} .ck-row.me+.ck-row.me{margin-top:var(--s2)} /* highlighted rows never touch */
   .ck-even{display:flex;align-items:center;gap:6px;margin:0;padding:6px 0} .ck-even svg{width:15px;height:15px;color:var(--yes)}
   .tile.avatar.ck-av{width:26px;height:26px} .tile.avatar.ck-av .tile-i{font-size:11.5px}
   .tile.avatar.ck-av.sm{width:18px;height:18px} .tile.avatar.ck-av.sm .tile-i{font-size:9px}
@@ -5604,7 +5604,7 @@ const CV_KICON={meeting:'users',proposed:'check',deadline:'deadline',todo:'star'
 const CV_ICONS=['📅','🗓️','💼','🏠','👨‍👩‍👧','❤️','🎓','🏃','⚽','🎵','✈️','🎂','🍽️','☕','🏥','💻','📚','🛒','🐶','⭐','🔔','🌙','🎉','🙏'];
 const CV_WK_H=48;
 const CALV={view:['month','week','day3','list'].includes(store.get('calv','month'))?store.get('calv','month'):'month',anchor:'',day:'',side:false,
-  cache:{},busy:'',key:'',items:[],polls:new Map(),cals:[],errs:[],pop:null};
+  cache:{},todo:null,busy:'',key:'',items:[],polls:new Map(),cals:[],errs:[],pop:null};
 const CV_NARROW=matchMedia('(max-width:900px)');
 // Phones: the month shows dots and the picked day (CALV.sel, else today / the 1st) listed under it.
 const CV_PHONE=matchMedia('(max-width:560px)');
@@ -5635,7 +5635,7 @@ const cvToday=()=>isoL(new Date());
 const cvMonthEnd=k=>{ const d=parseD(k.slice(0,8)+'01'); d.setMonth(d.getMonth()+1); d.setDate(0); return isoL(d); };
 // The days drawn: week = Monday to Sunday; 3 days = the anchor day and the 2 after it;
 // month = the 6 weeks around the month (list shows the month's own days of it).
-function cvRange(){ const a=CALV.anchor||cvToday(), v=cvV();
+function cvRange(a=CALV.anchor||cvToday(),v=cvV()){
   if(v==='week'){ const s=addDaysL(a,-wdOf(a)); return [s,addDaysL(s,6)]; }
   if(v==='day3') return [a,addDaysL(a,2)];
   const f=a.slice(0,8)+'01', s=addDaysL(f,-wdOf(f)); return [s,addDaysL(s,41)]; }
@@ -5646,16 +5646,47 @@ function cvLabel(){ const a=CALV.anchor||cvToday();
 const cvHm=h=>{ const m=Math.round(h*60); return m>=1440?'24:00':`${pad(Math.floor(m/60))}:${pad(m%60)}`; };
 const cvTm=e=>e.allDay?(e.k==='deadline'||e.k==='todo'?'':t('All day')):cvHm(e.hs)+(e.he!=null?'–'+cvHm(e.he):'');
 
+// Shows the visible range: from the cache when it's there (stepping is then instant), else loads it; then fetches the
+// ranges before and after in the background, so the next ← / → step is ready too.
 async function cvLoad(force){
-  const [from,to]=cvRange(), key=from+'|'+to, c=CALV.cache[key];
-  if(!force&&c&&Date.now()-c.at<300000){ CALV.key=key; Object.assign(CALV,{items:c.items,errs:c.errs}); c.polls.forEach((p,id)=>CALV.polls.set(id,p)); cvDraw(); return; }
-  if(CALV.busy===key) return; CALV.busy=key; CALV.key=key; CALV.items=[]; cvDraw(true);
-  if(force){ CALS.list=null; }
-  const [r]=await Promise.all([loadCals(),fdLoad().catch(()=>null)]); CALV.cals=r?r.calendars:[];
+  const [from,to]=cvRange(), key=from+'|'+to;
+  if(force){ CALS.list=null; ICS_TXT.clear(); CALV.todo=null; }
+  const ready=!force&&cvFresh(CALV.cache[key]);
+  CALV.key=key; CALV.busy=ready?'':key;
+  if(!ready){ CALV.items=[]; cvDraw(true); }
+  const v=await cvFetch(from,to,force);
+  if(CALV.key!==key) return;
+  v.polls.forEach((p,id)=>CALV.polls.set(id,p));
+  Object.assign(CALV,{items:v.items,errs:v.errs,busy:''}); cvDraw();
+  if(!ready&&v.errs.length) toast(t('Couldn’t load {what}',{what:v.errs.join(' · ')}));
+  cvPrefetch();
+}
+// A range in the cache counts for 5 minutes; one that had errors is loaded again when shown.
+const cvFresh=c=>!!(c&&c.items&&!c.errs.length&&Date.now()-c.at<300000);
+// One load per range at a time: a step onto a range still being prefetched waits for that load.
+function cvFetch(from,to,force){
+  const key=from+'|'+to, c=CALV.cache[key];
+  if(!force&&(cvFresh(c)||(c&&c.p))) return c.p||Promise.resolve(c);
+  const p=cvGet(from,to).then(v=>CALV.cache[key]={at:Date.now(),...v},e=>{ delete CALV.cache[key]; throw e; });
+  CALV.cache[key]={p}; return p;
+}
+// The anchor n steps away from a in view v (the ← / → buttons and swipes).
+function cvShift(a,v,n){
+  if(v==='week') return addDaysL(a,7*n);
+  if(v==='day3') return addDaysL(a,3*n);
+  const x=parseD(a.slice(0,8)+'01'); x.setMonth(x.getMonth()+n); return isoL(x);
+}
+function cvPrefetch(){ const a=CALV.anchor||cvToday(), v=cvV(); [1,-1].forEach(n=>{ const [f,t_]=cvRange(cvShift(a,v,n),v); cvFetch(f,t_).catch(()=>{}); }); }
+// The To do list doesn't depend on the range: fetched once per 5 minutes for every range.
+function cvTodo(){
+  if(!CALV.todo||Date.now()-CALV.todo.at>300000){ const h={at:Date.now(),p:api('GET','/me/todo')}; h.p.catch(()=>{ if(CALV.todo===h) CALV.todo=null; }); CALV.todo=h; }
+  return CALV.todo.p;
+}
+async function cvGet(from,to){
+  const [r]=await Promise.all([loadCals(),fdLoad().catch(()=>null)]), cals=r?r.calendars:[]; CALV.cals=cals;
   const fromMs=parseD(from).getTime(), toMs=parseD(addDaysL(to,1)).getTime();
-  const res=await Promise.allSettled([api('GET',`/me/upcoming?from=${from}&to=${to}`),api('GET','/me/todo'),api('GET',`/me/poll-busy?from=${from}&to=${to}`),
-    ...CALV.cals.map(c=>calendarEvents(c,fromMs,toMs,true))]);
-  if(CALV.busy!==key) return;
+  const res=await Promise.allSettled([api('GET',`/me/upcoming?from=${from}&to=${to}`),cvTodo(),api('GET',`/me/poll-busy?from=${from}&to=${to}`),
+    ...cals.map(c=>calendarEvents(c,fromMs,toMs,true,true))]);
   const items=[], polls=new Map(), errs=[], [up,td,pb,...ev]=res;
   const pol=r=>{ (r.polls||[]).forEach(p=>polls.set(p.id,p)); };
   const P_=id=>polls.get(id)||{id,title:''}, inR=d=>d>=from&&d<=to;
@@ -5677,7 +5708,7 @@ async function cvLoad(force){
       [...it.hours,99].forEach(h=>{ if(s!==null&&h!==prev+1){ items.push({d:it.date,k:'answer',src:'p:'+it.poll,poll:it.poll,allDay:false,hs:s,he:prev+1,
         t:it.title||P_(it.poll).title,sub:t('You said you’re free'),href:`?p=${encodeURIComponent(it.poll)}`}); s=null; } if(s===null) s=h; prev=h; }); }); }
   else errs.push(t('My free hours'));
-  ev.forEach((x,i)=>{ const c=CALV.cals[i];
+  ev.forEach((x,i)=>{ const c=cals[i];
     if(x.status!=='fulfilled'){ errs.push(c.name); return; }
     x.value.forEach(([s,e,title])=>{ if(!(e>s)) return;
       for(let d=isoL(new Date(Math.max(s,fromMs))), n=0; n<62&&d<=to; d=addDaysL(d,1), n++){
@@ -5686,9 +5717,7 @@ async function cvLoad(force){
         items.push({d,k:'cal',src:'c:'+c.id,allDay:all,hs:all?null:hs,he:all?null:he,t:title||t('Busy'),sub:c.name,ev:{s,e,title,name:c.name}}); } }); });
   const rank={deadline:0,todo:1,cal:2,meeting:3,proposed:4,answer:5};
   items.sort((a,b)=>a.d.localeCompare(b.d)||(a.allDay?0:1)-(b.allDay?0:1)||(a.hs??-1)-(b.hs??-1)||rank[a.k]-rank[b.k]);
-  CALV.cache[key]={at:Date.now(),items,polls,errs}; polls.forEach((p,id)=>CALV.polls.set(id,p));
-  Object.assign(CALV,{items,errs,busy:''}); cvDraw();
-  if(errs.length) toast(t('Couldn’t load {what}',{what:errs.join(' · ')}));
+  return {items,polls,errs};
 }
 const cvShown=()=>{ const f=cvFilt(); return CALV.items.filter(e=>!f.off.has(e.src)&&!f.kinds.has(e.k)); };
 // One entry: a link for poll items, a button (details in the pop-up) for calendar events. i = index into CALV.vis.
@@ -5836,9 +5865,7 @@ function cvGo(n,slide){ const a=CALV.anchor||cvToday(), v=cvV(); CALV.pop=null; 
   if(v==='list'&&CALV.day&&n){ CALV.day=addDaysL(CALV.day,n); if(CALV.day.slice(0,7)===(CALV.anchor||'').slice(0,7)){ cvDraw(); return; } CALV.anchor=CALV.day; cvLoad(); return; }
   CALV.day='';
   if(!n){ CALV.anchor=cvToday(); CALV.sel=''; }
-  else if(v==='week') CALV.anchor=addDaysL(a,7*n);
-  else if(v==='day3') CALV.anchor=addDaysL(a,3*n);
-  else { const x=parseD(a.slice(0,8)+'01'); x.setMonth(x.getMonth()+n); CALV.anchor=isoL(x); }
+  else CALV.anchor=cvShift(a,v,n);
   cvLoad(); }
 async function cvCalPatch(id,body){
   try{ await api('PATCH',`/me/calendars/${encodeURIComponent(id)}`,body); }catch(e){ toast(e.message); return; }
@@ -11272,14 +11299,27 @@ function loadCals(){
 }
 const calAccount=(r,c)=>c.accountId?r.accounts.find(a=>a.id===c.accountId):null;
 const calSource=(r,c)=>{ const a=calAccount(r,c); return a?` · ${a.provider==='google'?'Google':'Outlook'}`:(c.host?` · ${c.host}`:''); };
-// Events of one calendar between from and to (ms): [startMs, endMs, title, calendar name, id]. free = also events marked
-// free / transparent (holidays, birthdays), for the home calendar; busy times leave them out.
-async function calendarEvents(c,from,to,free){
+// What the Worker sends for one calendar: { ics } (an iCal link's whole feed, whatever the range) or { events } (Google / Outlook).
+async function calFeed(c,from,to,free){
   const res=await fetch(`/api/me/calendars/${encodeURIComponent(c.id)}/busy?from=${from}&to=${to}${free?'&all=1':''}`,{headers:{'x-lang':LANG}});
   if(!res.ok){ let d={}; try{ d=await res.json(); }catch(e){} const err=new Error(tErr(d.error||t('Couldn’t load the calendar ({status})',{status:res.status}))); err.data=d; throw err; }
-  if((res.headers.get('content-type')||'').includes('text/calendar')) return parseIcs(await res.text(),from,to,free).map(x=>[x[0],x[1],x[2]||'',c.name,c.id]);
-  const d=await res.json();
-  return (d.events||[]).map(e=>e.allDay?[parseD(e.s).getTime(),parseD(e.e).getTime(),e.title||'',c.name,c.id]:[+e.s,+e.e,e.title||'',c.name,c.id]).filter(x=>x[0]<to&&x[1]>from);
+  if((res.headers.get('content-type')||'').includes('text/calendar')) return {ics:await res.text()};
+  return {events:(await res.json()).events||[]};
+}
+// keep: the calendar view keeps an iCal link's feed for 5 minutes (ICS_TXT, by calendar id), so stepping weeks or months
+// parses it again instead of downloading it each time. Google / Outlook answers depend on the range and aren't kept here.
+const ICS_TXT=new Map();
+// Events of one calendar between from and to (ms): [startMs, endMs, title, calendar name, id]. free = also events marked
+// free / transparent (holidays, birthdays), for the home calendar; busy times leave them out.
+async function calendarEvents(c,from,to,free,keep){
+  let f;
+  if(keep&&!c.accountId){
+    let h=ICS_TXT.get(c.id);
+    if(!h||Date.now()-h.at>300000){ const n={at:Date.now(),p:calFeed(c,from,to,free)}; n.p.catch(()=>{ if(ICS_TXT.get(c.id)===n) ICS_TXT.delete(c.id); }); ICS_TXT.set(c.id,h=n); }
+    f=await h.p;
+  } else f=await calFeed(c,from,to,free);
+  if(f.ics!=null) return parseIcs(f.ics,from,to,free).map(x=>[x[0],x[1],x[2]||'',c.name,c.id]);
+  return f.events.map(e=>e.allDay?[parseD(e.s).getTime(),parseD(e.e).getTime(),e.title||'',c.name,c.id]:[+e.s,+e.e,e.title||'',c.name,c.id]).filter(x=>x[0]<to&&x[1]>from);
 }
 const BUSY={key:'',list:null,loading:false};
 const showBusy=()=>store0('showBusy')!==false;
