@@ -230,9 +230,75 @@ async function deleteCost(request, env, url, id, cid, h) {
   return h.json({ ok: true });
 }
 
+// ---------- reminders ----------
+// POST /api/polls/:id/costs/remind { rid?, from } — reminds one person of the settle-up payments they still owe.
+// Organisers remind about all of them; anyone else only about the ones owed to themselves. Accounts (also a guest row whose
+// address has one) get a cost_remind event (push / bell, type questions, tagged = them); guests with an address an email with
+// their personal link. Once a day per person per poll (login_attempts kind 'cremind'). Nothing is sent to the kitty.
+export const COST_REMIND_GAP = 20 * 3600e3;
+async function remindCost(request, env, url, id, h) {
+  const b = await h.body(request);
+  const a = await access(request, env, id, b.rid, h);
+  const from = typeof b.from === 'string' ? b.from : '';
+  if (!a.editor && !(a.can && a.me)) throw new h.HttpError(403, 'Only organisers and whoever is owed can send a reminder');
+  if (!from || from === KITTY || (a.me && from === a.me.id)) throw new h.HttpError(400, 'Nothing to remind about');
+  const settle = settleUp(balancesOf((await loadCosts(env, id)).map(asCost)));
+  const owed = settle.filter((s) => s.from === from && s.to !== KITTY && (a.editor || s.to === a.me.id));
+  if (!owed.length) throw new h.HttpError(400, 'Nothing to remind about');
+  if (a.editor) await h.adoptLang(request, env, a.poll); // like the other reminders: the organiser's language for the poll's emails
+  const p = (await h.participantRows(env, id, null)).find((x) => x.id === from);
+  if (!p) throw new h.HttpError(404, 'Person not found');
+  const key = `c:${id}:${from}`;
+  if (await env.DB.prepare("SELECT 1 FROM login_attempts WHERE ip = ? AND kind = 'cremind' AND at > ? LIMIT 1").bind(key, new Date(Date.now() - COST_REMIND_GAP).toISOString()).first())
+    throw new h.HttpError(429, 'They were reminded today already');
+  const ps = await env.DB.prepare('SELECT id, name FROM participants WHERE poll_id = ?').bind(id).all();
+  const names = Object.fromEntries(ps.results.map((x) => [x.id, x.name || '?']));
+  const user = h.userOf(request) || {}, name = (a.me && a.me.name) || user.name || '';
+  const lines = owed.map((s) => ({ to: names[s.to] || '?', a: s.amount, c: s.currency })).slice(0, 20);
+  let uid = p.user_id || null;
+  if (!uid && h.EMAIL_RE.test(p.mail_to)) uid = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(p.mail_to.toLowerCase()).first('id');
+  let via = '';
+  if (uid) {
+    await h.notifyEvent(env, a.poll, { kind: 'cost_remind', actor: user.id || null, name, tagged: [uid], ref: JSON.stringify({ l: lines, t: h.now() }) });
+    via = 'push';
+  } else if (h.EMAIL_RE.test(p.mail_to) && h.emailEnabled(env)) {
+    const link = `${h.siteUrl(env, url.origin)}/?p=${id}`, pl = (await h.personalLinks(env, a.poll, [p])).get(p.mail_to.toLowerCase());
+    const mail = costMail(a.poll, name, lines, link, h); // plain link: sendMail swaps in the person's own, with the tab
+    const sent = await h.sendMail(env, a.poll, { kind: 'reminder', to: [p.mail_to], ...mail, quota: true, pitch: 'compact',
+      links: new Map([[p.mail_to.toLowerCase(), pl ? pl.replace('#', '&tab=costs#') : link + '&tab=costs']]) });
+    if (sent) via = 'email';
+  }
+  if (!via) return h.json({ ok: false, reach: false });
+  await h.recordFail(env, request, 'cremind', key);
+  return h.json({ ok: true, via });
+}
+// "Ben reminds you: you still owe Ben €53.10." in the poll's language (amounts as money text).
+export function costLines(lines, lang, money) {
+  const de = lang === 'de';
+  return lines.map((l) => (de ? `${money(l.a, l.c, lang)} an ${l.to}` : `${money(l.a, l.c, lang)} to ${l.to}`));
+}
+function costMail(poll, name, lines, link, h) {
+  const de = poll.lang === 'de', title = poll.title, who = name || (de ? 'Die Organisation' : 'The organiser');
+  const items = costLines(lines, poll.lang, h.moneyText);
+  const L = de ? {
+    subject: `Erinnerung: Ausgleichen bei „${title}“`, intro: `${who} erinnert dich an „${title}“. Du schuldest noch:`, button: 'Kosten ansehen', orLink: 'Oder öffne diesen Link:',
+    after: 'Hast du schon bezahlt? Dann markiere die Zahlung im Kosten-Tab als bezahlt.',
+    foot: `Du bekommst diese E-Mail, weil du bei dieser when-who-Umfrage dabei bist. when-who überweist kein Geld, es hält nur fest, wer wem was schuldet.`,
+  } : {
+    subject: `Reminder: settle up for “${title}”`, intro: `${who} reminds you about “${title}”. You still owe:`, button: 'See the costs', orLink: 'Or open this link:',
+    after: 'Already paid? Then mark it as paid in the Costs tab.',
+    foot: `You're getting this because you're in this when-who poll. when-who moves no money, it only keeps track of who owes what.`,
+  };
+  const text = [L.intro, ...items.map((s) => `• ${s}`), '', L.after, '', link].join('\n') + `\n\n—\n${L.foot}`;
+  const html = h.mailBlocks({ title, icon: poll.icon, intro: L.intro, facts: items.map((s) => ['•', s]), after: L.after,
+    button: { href: link, label: L.button }, orLink: L.orLink, pitchSlot: true, foot: L.foot });
+  return { subject: L.subject, text, html };
+}
+
 // /api/polls/:id/costs[/:cid]
 export async function costsRoute(request, env, ctx, url, id, b, c, h) {
   const m = request.method;
+  if (!c && b === 'remind' && m === 'POST') return remindCost(request, env, url, id, h);
   if (!c && !b && m === 'GET') return listCosts(request, env, url, id, h);
   if (!c && !b && m === 'POST') return addCost(request, env, ctx, id, h);
   if (!c && b && m === 'PUT') return editCost(request, env, id, b, h);

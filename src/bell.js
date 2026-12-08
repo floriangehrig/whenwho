@@ -8,7 +8,7 @@ const MAX_ITEMS = 50, MAX_POLLS = 40, MAX_READ = 200;
 const ID = /^[ec]\d{1,15}$/;
 // The one action a row offers (it opens the same place as the row, with a word on what to do there).
 const ACT = { meeting_set: 'calendar', meeting_changed: 'calendar', meeting_proposed: 'vote', round_open: 'answer', question_open: 'answer',
-  question_remind: 'answer', todo_remind: 'answer', task_assigned: 'answer', question_added: 'answer' };
+  question_remind: 'answer', todo_remind: 'answer', task_assigned: 'answer', question_added: 'answer', cost_remind: 'settle' };
 const SAME = { answer: 'a', answer_changed: 'a', vote: 'v', qanswer: 'q' }; // the same person again: only their newest row
 
 function readState(s, h) {
@@ -85,7 +85,7 @@ export async function bellFeed(request, env, user, h) {
   const av = new Map(us.map((u) => [u.id, { avatar: u.avatar || '', avatarImg: u.img ? `/api/users/${u.id}/avatar?v=${u.img}` : '' }]));
   const rset = new Set(read.r);
   const items = list.map((r) => {
-    const { e, poll, type } = r, tab = e.kind === 'cost_added' ? 'costs' : h.EV_TAB[type], act = r.type === 'chat' ? 'reply' : ACT[e.kind] || '';
+    const { e, poll, type } = r, tab = e.kind === 'cost_added' || e.kind === 'cost_remind' ? 'costs' : h.EV_TAB[type], act = r.type === 'chat' ? 'reply' : ACT[e.kind] || '';
     return { id: r.id, kind: r.mention ? 'mention' : r.type === 'chat' ? 'chat' : e.kind, type, at: e.at,
       poll: { id: poll.id, title: poll.title, icon: poll.icon || '' },
       who: e.actor_id ? { name: e.name, ...(av.get(e.actor_id) || { avatar: '', avatarImg: '' }) } : null,

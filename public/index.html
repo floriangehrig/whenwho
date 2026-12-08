@@ -3474,9 +3474,10 @@
   .ck-row{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 0;border-top:1px solid var(--line)} .ck-row:first-child{border-top:0}
   .ck-row .who{display:flex;align-items:center;gap:6px;min-width:0;flex:1;font-size:14px}
   .ck-row .who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .ck-row .who b:last-child{flex-shrink:0;max-width:45%} /* who gets the money: kept whole when short ("Du"), the payer's name gives way first */
   .ck-row .arr{color:var(--muted);flex:none;display:inline-flex} .ck-row .arr svg{width:15px;height:15px}
   .ck-row .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .ck-row .btn.sm{flex:none}
+  .ck-row .btn.sm{flex:none} .ck-row .ck-rm{width:38px;height:34px;padding:0;justify-content:center} .ck-row .ck-rm svg{width:17px;height:17px}
   .ck-row.me{padding-inline:var(--s2);border-radius:var(--r);background:color-mix(in srgb,var(--accent) 7%,var(--card));border-top-color:transparent}
   .ck-row.me+.ck-row{border-top-color:transparent} .ck-row.me+.ck-row.me{margin-top:var(--s2)} /* highlighted rows never touch */
   .ck-even{display:flex;align-items:center;gap:6px;margin:0;padding:6px 0} .ck-even svg{width:15px;height:15px;color:var(--yes)}
@@ -3513,7 +3514,8 @@
   .ck-foot{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line)}
   .ck-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 var(--s5)}
   @media (max-width:760px){ .ck-cols{grid-template-columns:minmax(0,1fr)} }
-  @media (max-width:480px){ .ck-row .btn.sm>span{display:none} .ck-row .btn.sm{width:38px;height:34px;padding:0;justify-content:center} .ck-row .btn.sm svg{width:17px;height:17px} }
+  @media (max-width:480px){ .ck-row .btn.sm>span{display:none} .ck-row .btn.sm{width:38px;height:34px;padding:0;justify-content:center} .ck-row .btn.sm svg{width:17px;height:17px}
+    .ck-row:has([data-ck="remind"]) .who .ck-av{display:none} /* Remind + Paid: the names get the avatars' room */ }
   /* add / edit sheet */
   .ck-sb{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3) var(--s4) var(--s4);overflow:auto;min-height:0}
   .ck-amt{display:flex;align-items:center;gap:var(--s2)}
@@ -12470,8 +12472,8 @@ const BELL_POLL=180e3;
 const BELL_K={chat:['chat','accent'],mention:['chat','accent'],answer:['check','yes'],answer_changed:['check','yes'],vote:['check','yes'],qanswer:['check','yes'],
   meeting_set:['cal','ifn'],meeting_changed:['cal','ifn'],meeting_proposed:['cal','ifn'],meeting_cancelled:['cal','no'],round_open:['repeat','accent'],
   poll_closed:['lock','muted'],poll_reopened:['unlock','accent'],question_added:['ask','maybe'],question_open:['ask','maybe'],question_remind:['clock','maybe'],
-  todo_remind:['clock','maybe'],task_assigned:['star','maybe'],cost_added:['coins','accent']};
-const BELL_ACT={reply:['reply','Reply'],calendar:['calplus','Add to calendar'],vote:['check','Vote'],answer:['next','Answer']};
+  todo_remind:['clock','maybe'],task_assigned:['star','maybe'],cost_added:['coins','accent'],cost_remind:['coins','maybe']};
+const BELL_ACT={reply:['reply','Reply'],calendar:['calplus','Add to calendar'],vote:['check','Vote'],answer:['next','Answer'],settle:['coins','Settle up']};
 function bellButton(){
   if(!ME.user) return '';
   const n=BELL.unread, open=!!($('nbdlg')&&$('nbdlg').open);
@@ -15422,7 +15424,9 @@ function costsDraw(){
   // The kitty's side shows only its coin (the card it sits in says what it is), so names keep their room on a phone.
   const who=p=>p===KITTY?`<span class="ck-kav" role="img" aria-label="${esc(t('Kitty'))}" title="${esc(t('Kitty'))}">${ICON.coins}</span>`:`${ckAv(p)}<b>${esc(ckName(p))}</b>`;
   const srow=(s,i)=>{ const me=d.me&&(s.from===d.me||s.to===d.me), may=d.editor||(can&&me);
-    return `<div class="ck-row${me?' me':''}"><span class="who">${who(s.from)}<span class="arr" aria-label="${t('pays')}">${ICON.next}</span>${who(s.to)}</span><span class="amt">${money(s.amount,s.currency)}</span>${may?`<button type="button" class="btn sm${s.from===d.me?' primary':''}" data-ck="pay" data-i="${i}" title="${esc(t('Mark paid'))}" aria-label="${esc(t('Mark paid'))}">${ICON.check}<span>${t('Mark paid')}</span></button>`:''}</div>`; };
+    // Remind whoever pays: organisers any of them, anyone else the people who owe them (never the kitty, never yourself).
+    const rem=s.from!==KITTY&&s.to!==KITTY&&s.from!==d.me&&(d.editor||(can&&s.to===d.me));
+    return `<div class="ck-row${me?' me':''}"><span class="who">${who(s.from)}<span class="arr" aria-label="${t('pays')}">${ICON.next}</span>${who(s.to)}</span><span class="amt">${money(s.amount,s.currency)}</span>${rem?`<button type="button" class="btn sm ck-rm" data-ck="remind" data-i="${i}" title="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}" aria-label="${esc(t('Remind {a}',{a:ckPerson(s.from)}))}">${ICON.bellring}</button>`:''}${may?`<button type="button" class="btn sm${s.from===d.me?' primary':''}" data-ck="pay" data-i="${i}" title="${esc(t('Mark paid'))}" aria-label="${esc(t('Mark paid'))}">${ICON.check}<span>${t('Mark paid')}</span></button>`:''}</div>`; };
   // Payments with the kitty (share out what's left / top it up) live in the Kitty card; Settle up is about people.
   const sIdx=d.settle.map((s,i)=>[s,i]), pSet=sIdx.filter(([s])=>s.from!==KITTY&&s.to!==KITTY), kSet=sIdx.filter(([s])=>s.from===KITTY||s.to===KITTY);
   const settle=pSet.length?pSet.map(([s,i])=>srow(s,i)).join('')
@@ -15444,7 +15448,7 @@ function costsDraw(){
     return `<button type="button" class="ck-it" data-ck="edit" data-id="${esc(c.id)}"><span class="ck-ic">${ICON.receipt}</span><span class="ck-tt"><b>${esc(c.title)}</b><span>${ckAv(c.paidBy,'sm')}${esc(how)}${c.on?' · '+esc(dayLabel(c.on)):''}</span></span><span class="ck-r"><b>${money(c.amount,c.currency)}</b>${eff?`<span class="${eff>0?'p':'n'}" title="${esc(t('What this means for you'))}">${eff>0?'+':'−'}${money(Math.abs(eff),c.currency)}</span>`:''}</span></button>`; };
   const rsw=ckSeries()?`<div class="seg ck-rs" role="group" aria-label="${t('Rounds')}"><button type="button" data-ck="all" class="${D.all?'on':''}">${t('All rounds')}</button><button type="button" data-ck="this" class="${D.all?'':'on'}">${t('This round')}</button></div>`:'';
   el.innerHTML=head+(D.err?`<div class="err">${esc(D.err)}</div>`:'')+chips+`<div class="ck-cols"><div>
-    ${kitH}${sh(t('Settle up'),t('The fewest payments that make everyone even. Tick one when it’s paid: it’s recorded here, nothing is sent.'))}<div class="ck-rows">${settle}</div>
+    ${kitH}${sh(t('Settle up'),t('The fewest payments that make everyone even. Tick one when it’s paid: it’s recorded here, nothing is sent.'),d.settle.length?ib(navigator.share?'share':'copy',navigator.share?t('Share who pays whom'):t('Copy who pays whom'),'data-ck="share"','sm',navigator.share?t('Share'):t('Copy')):'')}<div class="ck-rows">${settle}</div>
     ${balH?sh(t('Balances'),t('Paid minus share. Green gets money back, red owes.'))+balH:''}</div>
     <div>${sh(t('Spending'),'',rsw)}${list.length?`<div class="ck-list">${list.map(row).join('')}</div>`:`<p class="muted small">${t('No costs in this round yet.')}</p>`}</div></div>
     <div class="ck-foot"><span class="grow"></span>${ib('download',t('Download as CSV'),'data-ck="csv"','sm',t('CSV'))}</div>`;
@@ -15578,6 +15582,21 @@ async function costPay(i){
     await costsLoad(); toast(t('Marked as paid: {a} → {b}',{a:ckName(s.from),b:ckName(s.to)})); }
   catch(e){ toast(e.message); }
 }
+// Who pays whom as plain text for the group chat: "Settle up for “Ski trip”:\n• Chloe → Ben: €53.10\n…\nAll costs: <link>".
+function costsShareText(){
+  const d=costsFor().d; if(!d) return '';
+  const lines=d.settle.map(s=>`• ${ckPerson(s.from)} → ${ckPerson(s.to)}: ${money(s.amount,s.currency)}`);
+  return [t('Settle up for “{t}”:',{t:P.data.poll.title}),...(lines.length?lines:[t('Everyone is even.')]),'',`${t('All costs:')} ${shareLink(P.id)}&tab=costs`].join('\n');
+}
+// Reminds whoever pays in settle-up row i (push / bell for accounts, email for guests with an address, once a day).
+async function costRemind(i,b){
+  const D=costsFor(), s=D.d&&D.d.settle[i], id=P.id; if(!s) return; const who=ckPerson(s.from);
+  if(b) b.disabled=true;
+  try{ const r=await api('POST','/polls/'+id+'/costs/remind',{rid:P.myResp&&P.myResp.id,from:s.from},headers());
+    toast(r.ok?t('Reminder sent to {a}',{a:who}):t('{a} can’t be reached here (no account or email). Share who pays whom instead.',{a:who})); }
+  catch(e){ toast(e.message); }
+  finally{ if(b) b.disabled=false; }
+}
 function costsCsv(){
   const d=costsFor().d; if(!d) return; const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"', num=(v,c)=>(v/10**curDigits(c)).toFixed(curDigits(c));
   const cols=[...d.people.map(p=>p.id),...(d.costs.some(ckKittyRow)?[KITTY]:[])], kn={pay:t('Payment'),in:t('Into the kitty'),cost:t('Cost')};
@@ -15594,6 +15613,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   else if(k==='in') costOpen(null,'in');
   else if(k==='edit') costOpen(D.d.costs.find(c=>c.id===b.dataset.id));
   else if(k==='pay') costPay(+b.dataset.i);
+  else if(k==='remind') costRemind(+b.dataset.i,b);
+  else if(k==='share') shareOrCopy(P.data.poll.title,costsShareText());
   else if(k==='csv') costsCsv();
   else if(k==='all'||k==='this'){ D.all=k==='all'; store.set('costAll:'+P.id,D.all?'1':'0'); costsDraw(); } });
 function germanText(){ return {
@@ -15620,6 +15641,16 @@ function germanText(){ return {
 "Exact": "Genau",
 "Former member": "Ehemaliges Mitglied",
 "Mark paid": "Bezahlt",
+"Remind {a}": "{a} erinnern",
+"Share who pays whom": "Teilen, wer wem was zahlt",
+"Copy who pays whom": "Kopieren, wer wem was zahlt",
+"Settle up for “{t}”:": "Ausgleichen bei „{t}“:",
+"All costs:": "Alle Kosten:",
+"Reminder sent to {a}": "Erinnerung an {a} geschickt",
+"{a} can’t be reached here (no account or email). Share who pays whom instead.": "{a} ist hier nicht erreichbar (kein Konto, keine E-Mail). Teile stattdessen, wer wem was zahlt.",
+"They were reminded today already": "Diese Person wurde heute schon erinnert",
+"Nothing to remind about": "Hier gibt es nichts zu erinnern",
+"Only organisers and whoever is owed can send a reminder": "Nur die Organisation und wer Geld bekommt, können erinnern",
 "Marked as paid: {a} → {b}": "Als bezahlt markiert: {a} → {b}",
 "No costs in this round yet.": "In dieser Runde noch keine Kosten.",
 "No costs yet.": "Noch keine Kosten.",

@@ -91,6 +91,23 @@ Still bookkeeping only. No migration: the reserved id `KITTY = 'kitty'` stands w
   an amount per person (sent as `each`), others pick themselves. "Kitty (€x left)" is the first Paid by / From option once a kitty
   exists. List rows: "Anna → Kitty" with a coin tile; CSV gets a Kitty column.
 
+## Asking people to pay
+Still no money moves; the app only tells people what they owe.
+- **Share who pays whom** (`data-ck="share"`, in the Settle up header once there's a payment to make, `costsShareText`): plain text for
+  the group chat through the share sheet, or copied where there is none: "Settle up for “Ski trip”:", one "• Chloe → Ben: €53.10" line
+  per settle-up row (kitty rows too, names not "You"), and "All costs: <poll link>&tab=costs". Only the rows the caller sees.
+- **Remind** (ringing bell, icon only, `data-ck="remind"`, `costRemind`) on a settle-up row: organisers on every row, anyone else on the
+  rows where they get the money. Never on a kitty row or a row you pay.
+  `POST /api/polls/:id/costs/remind { rid?, from }` (`remindCost` in `src/costs.js`): works out settle-up again on the server and
+  reminds `from` of what they owe (organisers: all of it; others: only what's owed to them; 400 "Nothing to remind about" otherwise).
+  Accounts (also a guest row whose address has an account) get a `cost_remind` event: type `questions`, `tagged` = them (`TAGGED_KINDS`),
+  ref `{ l: [{ to, a, c }] }`, text "Olga reminds you to settle up: €30.00 to Olga" (`costLines`), push / bell open `&tab=costs`,
+  bell action "Settle up". Guests with an address get `costMail` (mail kind `reminder`, quota, their personal link with `&tab=costs`,
+  the organiser gets the usual copy). Nobody to reach → `{ ok: false, reach: false }` and the page suggests sharing the text.
+  Once per person per poll in `COST_REMIND_GAP` (20 h, `login_attempts` kind `cremind`, key `c:<poll>:<person>`): 429 "They were reminded
+  today already". Organisers' reminders set the poll's email language (`adoptLang`), like the other reminders.
+- Phones: rows with both buttons drop the avatars so the names keep their room; the receiver's name shrinks last.
+
 ## Data rights
 - `USER_DATA.expenses`: the export includes costs I paid, entered or am in. Account deletion deletes the ones I paid or entered.
   My shares in other people's costs stay: a participant id, no name. With "keep anonymously" my participant row is unlinked
@@ -123,3 +140,10 @@ Event text: `evText` `cost_added` ("Anna added a cost: Groceries (€54.40)").
     "From the kitty first" is on by default, the card shows 30 left, sharing it out leaves 0 and everyone even, nothing spills sideways at 375 px.
 16. From the kitty first: a cost a person paid with X from the kitty adds X to the kitty's balance and takes it off the payer; shares are
     unchanged; X above the amount, a cover without people or on a kitty-paid cost is refused.
+Reminders (`test/cost-remind.test.js`, `e2e/cost-remind.spec.mjs`):
+17. Remind: an account gets a tagged `cost_remind` event in their bell (Costs tab), a guest with an address an email with their personal
+    link on the Costs tab, in the organiser's language.
+18. The same person once a day (429); only organisers or whoever is owed may remind; never yourself, the kitty, or someone who owes nothing.
+19. Someone with no account and no address: `reach: false`, not throttled.
+20. On the page: Share gives "Settle up for …", the rows and the Costs link; Remind shows "Reminder sent to Ben", again "already",
+    Chloe without address "can't be reached"; German phone light + dark: both buttons fit in each row, nothing spills sideways.

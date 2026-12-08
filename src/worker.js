@@ -28,7 +28,7 @@ import { meetingQuestions, questionCta } from './meeting-mail.js';
 import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 import { bellRoute } from './bell.js';
-import { costsRoute, costMergeStmts, costCount } from './costs.js';
+import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-IRH62pQikVrvnXlxvb1OpLp4gxo87W4IgdZycGXFZGM=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-XrXH7AehtRwXpZE2X72woeH/1yTvyQr7eDeZ3xrzSmw=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -4395,7 +4395,7 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', cost_added: 'answers', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', cost_added: 'answers', cost_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer', 'cost_added']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 14; // also the notification bell's history (src/bell.js)
@@ -4464,7 +4464,7 @@ async function ntFor(env, poll, uid) {
   return x ? ntRow(poll, x) : null;
 }
 const ntOut = (r) => ({ prefs: r.prefs, own: r.own, types: r.types });
-const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned']); // tagged = the only accounts it is for (empty = everyone)
+const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned', 'cost_remind']); // tagged = the only accounts it is for (empty = everyone)
 const wants = (a, type, ch, ev) => {
   if (!a.types.includes(type)) return false;
   if (TAGGED_KINDS.has(ev.kind) && (ev.tagged || []).length && !ev.tagged.includes(a.uid)) return false; // only people who may answer / were reminded
@@ -4512,6 +4512,10 @@ function evText(ev, poll, lang) {
       const r = parseJ(ev.ref) || {}, amt = r.a ? ` (${moneyText(r.a, r.c, lang)})` : '';
       return de ? `${n} hat Kosten eingetragen: ${r.t || ''}${amt}` : `${n} added a cost: ${r.t || ''}${amt}`;
     }
+    case 'cost_remind': {
+      const r = parseJ(ev.ref) || {}, list = costLines(Array.isArray(r.l) ? r.l : [], langOf(lang), moneyText).join(', ');
+      return ev.name ? (de ? `${n} erinnert dich ans Ausgleichen: ${list}` : `${n} reminds you to settle up: ${list}`) : (de ? `Bitte ausgleichen: ${list}` : `Please settle up: ${list}`);
+    }
     case 'round_open': { const r = parseJ(ev.ref) || {}; return (de ? 'Neue Runde offen: ' : 'A new round is open: ') + periodText({ ...poll, lang }, { start_date: r.s, end_date: r.e }); }
     case 'poll_closed': return de ? 'Die Umfrage ist geschlossen' : 'The poll is closed';
     case 'poll_reopened': return de ? 'Die Umfrage ist wieder offen' : 'The poll is open again';
@@ -4544,7 +4548,7 @@ async function notifyEvent(env, poll, ev) {
   const who = actor ? { av: actor.avatar || '', icon: await avatarIcon(env, actor) } : {};
   const badge = type === 'chat' ? await unreadTotals(env, [...new Set(subs.map((x) => x.user_id))]) : null;
   await pushSend(env, subs, (s) => ({ kind: type === 'chat' ? 'chat' : ev.kind, title: String(poll.title || '').slice(0, 120), tag, poll: poll.id, at,
-    url: `/?p=${poll.id}${ev.kind === 'task_assigned' ? '&tab=lists' : ev.kind === 'cost_added' ? '&tab=costs' : EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
+    url: `/?p=${poll.id}${ev.kind === 'task_assigned' ? '&tab=lists' : ev.kind === 'cost_added' || ev.kind === 'cost_remind' ? '&tab=costs' : EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
     ...(badge ? { badge: badge[s.user_id] || 0 } : {}), ...(ev.push ? ev.push(s.lang) : {}) }), tag);
 }
 // Unread chat messages per account across its polls (same rule as myPolls), for the app icon badge.
@@ -7000,7 +7004,8 @@ const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256
   participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
 // Worker helpers handed to src/costs.js (Costs tab).
 const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
-  accountParticipant, personByKey, canEditResponse, fireEvent };
+  accountParticipant, personByKey, canEditResponse, fireEvent, notifyEvent, participantRows, personalLinks, sendMail, emailEnabled, siteUrl,
+  mailBlocks, moneyText, recordFail, adoptLang, EMAIL_RE };
 // Worker helpers handed to src/feeds.js (calendar links).
 const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeEqual, now, addDays, isDate, jsonList, effStatus, inMeeting, siteUrl,
   checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };
