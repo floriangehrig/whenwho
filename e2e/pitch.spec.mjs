@@ -154,10 +154,21 @@ test('guest pitch: not for signed-in people or deep links, also for guests who a
   const owner = await makePoll(browser, baseURL);
   // The owner (signed in) never sees it.
   const op = await owner.ctx.newPage();
+  await op.addInitScript(() => localStorage.setItem('tour', JSON.stringify({ manage: 1 }))); // the owner's own tour stays away
   await op.goto(`/?p=${owner.id}`);
   await expect(op.getByText('E2E pitch picnic').first()).toBeVisible();
   await op.waitForTimeout(900);
   await expect(op.locator('#pitchdlg')).toHaveCount(0);
+  // …but can play it from the ? menu: same pages, minus Create your account.
+  await op.locator('.helpdd > summary').click();
+  await op.locator('[data-pitch]').click();
+  const od = op.locator('#pitchdlg');
+  await expect(od).toBeVisible();
+  await expect(od.locator('.pt-dots button')).toHaveCount(5);
+  await expect(od.locator('.pt-accs')).toHaveCount(0);
+  for (let k = 0; k < 4; k++) await od.getByRole('button', { name: 'Next' }).click();
+  await od.getByRole('button', { name: 'Go to the poll' }).click();
+  await expect(od).toBeHidden();
 
   // A guest who already answered on this device still gets it, without the invitation to answer.
   const g = await browser.newContext();

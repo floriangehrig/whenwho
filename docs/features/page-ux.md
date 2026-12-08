@@ -3,7 +3,7 @@
 Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, reload from the header.
 
 - **Guest pitch** (every time an invite is opened or refreshed while signed out): a short animated intro in `dialog#pitchdlg.dlg.pitch` (`pitchOpen`, `pitchGo`,
-  `pitchHtml`, classes `pt-*`). Pages (`PITCH.n`, 6, or 4 in the installed app): **this poll** (`ownerName` "invited you", tile, title, description, chips for dates /
+  `pitchHtml`, classes `pt-*`). Pages (`PITCH.n`, 6, or 4 in the installed app, one fewer when signed in): **this poll** (`ownerName` "invited you", tile, title, description, chips for dates /
   reply-by / people / answer mode, the first 7 days popping in) · **how it works** (an example week: `pitchDemo` taps days with a fake finger, bars
   rise, Thursday lights up; loops) · **questions and to-dos** (`pitchQHtml`: up to 3 of this round's questions with Required, the first two to-do
   items of `signup` questions, else marked examples; a "Your part" strip whose steps tick off in `pitchTodo`, loops) · **Home Screen
@@ -21,8 +21,8 @@ Guest pitch, guided tour and demos, To do strip, swipe to close, undo / redo, re
   plain manifest back for signed-in people. Running as the installed app, boot takes `app=1` off the address: guests get the intro on its **create
   your account** page (`pitchResume()`, sessionStorage `fromIcon` = the poll, so a refresh does the same; another invite starts at page 1),
   signed-in people go to the home page. Guest keys don't travel (an iPhone app has its own storage). Nothing else is remembered; localStorage `pitch` = `"off"` keeps it away (tests). Closing it starts the guest tour (first time only) without its Welcome step
-  (`PITCH.after`, step `welcome:1`); I have an account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`) shows it
-  again for signed-out guests. The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only.
+  (`PITCH.after`, step `welcome:1`); I have an account skips the tour for this page load. ? menu → What is when-who? (`data-pitch`, `pitchShow()`) shows it
+  again on any open poll, signed in too (then without the create your account page; it only opens by itself for signed-out guests, `pitchCan()`). The Worker adds `ownerName` (the owner's account name) to `GET /api/polls/:id` for signed-out callers only.
   Reduced motion: no animations, demos show their end state. Tests: `e2e/pitch.spec.mjs` (`quiet()` sets `pitch` to `"off"` so other specs skip it).
 - **Guided tour** (page only): spotlight walkthrough (`tourStart` / `tourShow` / `tourSteps(key)`, classes `tour-*`). Tours by page and role:
   `home`, `new`, `account`, and on a poll `answer` (people answering, viewers) ‹ `edit` (+ planner, questions editor, dates) ‹ `manage`

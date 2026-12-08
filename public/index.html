@@ -4378,7 +4378,7 @@ function tourKey(){
 function tourButton(){
   const tour=!!tourKey(), help=!!CONFIG.help;
   return `<details class="dd helpdd"><summary class="tourb" title="${t('Help')}" aria-label="${t('Help')}">${ICON.ask}</summary>
-    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchCan()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a>${ME.user?'':`<a href="#" data-forgetme title="${t('Remove what this browser remembers about your answers')}">${ICON.trash}${t('Forget this browser')}</a>`}</div></details>`; }
+    <div class="ddp right menu">${help?`<a href="#" data-helpopen>${ICON.spark}${t('Ask for help')}</a>`:''}${tour?`<a href="#" data-tour>${ICON.tap}${t('Take the tour')}</a>`:''}${pitchShow()?`<a href="#" data-pitch>${ICON.info}${t('What is when-who?')}</a>`:''}<a href="#" data-tipreset title="${t('Show the tour, tips and hints you closed or skipped again')}">${ICON.undo}${t('Reset info popups')}</a>${ME.user?'':`<a href="#" data-forgetme title="${t('Remove what this browser remembers about your answers')}">${ICON.trash}${t('Forget this browser')}</a>`}</div></details>`; }
 // ? menu → Reset info popups: forget which tours, nudges, hint bars and prompts were seen / dismissed on this device.
 function tipReset(){
   store.del('tour'); store.del('pushAsk');
@@ -4835,7 +4835,9 @@ window.addEventListener('scroll',()=>tourPlace(),{passive:true});
 // Add to Home Screen: animated call-to-action · its steps per device · create an account (form in the page). On every page load, before the guest tour; Skip, Esc, a swipe down or Go to the poll
 // land on the poll, and the tour then starts without its own Welcome card. ? menu → What is when-who? shows it again.
 const PITCH={i:0,n:4,tm:[],tried:false,deep:false,after:false,auto:false,next:null};
-const pitchCan=()=>{ const d=P.data; return !ME.user&&new URLSearchParams(location.search).has('p')&&!!(d&&!d.draft&&d.poll); };
+// pitchShow: on any open poll (? menu → What is when-who?, signed in too); pitchCan: also signed out (opens by itself).
+const pitchShow=()=>{ const d=P.data; return new URLSearchParams(location.search).has('p')&&!!(d&&!d.draft&&d.poll); };
+const pitchCan=()=>!ME.user&&pitchShow();
 // The Home Screen pages show to everyone who isn't running the installed app already.
 const pitchHome=()=>!pushStandalone();
 // Whose steps to start on: this device's, or the iPhone's on a computer that can't install the site.
@@ -4909,8 +4911,8 @@ function pitchHtml(){
   const chips=[when&&chip('cal',esc(when)), i.deadline&&chip('deadline',t('Reply by {date}',{date:esc(dayLabel(i.deadline))})),
     pc?chip('users',pc===1?t('1 person so far'):t('{n} people so far',{n:pc})):'', chip(ansMode()==='days'?'day':'clock',ANS[ansMode()]||ANS.days)].filter(Boolean).join('');
   const day=k=>`<div class="pt-d"><b>${esc(wk?WD[wdOf(k)]:parseD(k).toLocaleDateString(LOC,{weekday:'short'}))}</b>${wk?'':`<span>${parseD(k).getDate()}</span>`}</div>`;
-  const home=pitchHome();
-  PITCH.n=home?6:4;
+  const home=pitchHome(), acc=!ME.user; // signed in: no Create your account page
+  PITCH.n=3+(home?2:0)+(acc?1:0);
   return `<div class="dlg-h pt-h"><span class="pt-brand">${ICON.logo}<span>when-who</span></span><span class="grow"></span><button type="button" class="btn sm ghost pt-skip" data-ptskip>${t('Skip')}</button></div>
   <div class="pt-body">
     <section class="pt-s" aria-label="${esc(t('This poll'))}">
@@ -4932,7 +4934,7 @@ function pitchHtml(){
     <section class="pt-s pt-qs" hidden aria-label="${esc(t('Questions and to-dos'))}">${pitchQHtml()}</section>
     ${home?`<section class="pt-s pt-cta" hidden aria-label="${esc(t('Add to Home Screen'))}"></section>
     <section class="pt-s pt-home" hidden aria-label="${esc(t('How to add it'))}"><h2 class="pt-t">${t('How to add it')}</h2><div class="pt-hs"></div></section>`:''}
-    <section class="pt-s pt-accs" hidden aria-label="${esc(t('Create your free account'))}">${pitchAccHtml()}</section>
+    ${acc?`<section class="pt-s pt-accs" hidden aria-label="${esc(t('Create your free account'))}">${pitchAccHtml()}</section>`:''}
   </div>
   <div class="pt-f"><div class="pt-dots">${Array.from({length:PITCH.n},(_,k)=>`<button type="button" data-ptgo="${k}" aria-label="${esc(t('Step {n}',{n:k+1}))}"></button>`).join('')}</div><span class="grow"></span>
     <button type="button" class="btn ghost" data-ptgo="p">${t('Back')}</button><button type="button" class="btn primary" data-ptgo="n">${t('Next')}</button>
