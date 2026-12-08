@@ -28,6 +28,7 @@ import { meetingQuestions, questionCta } from './meeting-mail.js';
 import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 import { bellRoute } from './bell.js';
+import { costsRoute, costMergeStmts, costCount } from './costs.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -75,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-jR7IFL2rFJg5iJgrntTWY5VEEhh3f+Qghvis/JJzPfs=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-6biFs0HjeIdiY3vLN4YDI4CF/K1v885ZfGAyCmxJuoA=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -282,6 +283,7 @@ async function route(request, env, ctx, url) {
     if (b && c === 'react' && !d && m === 'POST') return reactChat(request, env, id, b);
   }
   if (a === 'notes' || a === 'files') return notesRoute(request, env, url, id, a, b, c, d, NOTE_HELPERS); // Docs tab (src/notes.js)
+  if (a === 'costs') return costsRoute(request, env, ctx, url, id, b, c, COST_HELPERS); // Costs tab (src/costs.js)
   if (a === 'participants') {
     if (!b && m === 'GET') return listParticipants(request, env, id);
     if (!b && m === 'POST') return addParticipants(request, env, id);
@@ -1052,7 +1054,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0049';
+const USER_DATA_REVIEWED = '0050';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1064,6 +1066,8 @@ const USER_DATA = {
     del: `DELETE FROM shared_busy WHERE participant_id IN (${MINE}) OR poll_id IN (${OWNED})` },
   poll_groups: { rows: `SELECT * FROM poll_groups WHERE poll_id IN (${OWNED})`,
     del: `DELETE FROM poll_groups WHERE poll_id IN (${OWNED})` }, // my contact groups linked to my polls (name + icon copy)
+  expenses: { rows: `SELECT * FROM expenses WHERE paid_by IN (${MINE}) OR created_by IN (${MINE}) OR EXISTS (SELECT 1 FROM json_each(expenses.split) j WHERE json_extract(j.value, '$.p') IN (${MINE})) OR poll_id IN (${OWNED})`,
+    del: `DELETE FROM expenses WHERE paid_by IN (${MINE}) OR created_by IN (${MINE}) OR poll_id IN (${OWNED})` }, // Costs tab; my share in others' costs stays (a participant id, no name)
   participants: { rows: `SELECT * FROM participants WHERE user_id = ? OR poll_id IN (${OWNED})`,
     del: `DELETE FROM participants WHERE user_id = ? OR poll_id IN (${OWNED})` },
   messages: { rows: `SELECT * FROM messages WHERE user_id = ? OR poll_id IN (${OWNED})`,
@@ -3148,6 +3152,7 @@ async function getPoll(request, env, ctx, url, id) {
     if (read) Object.assign(out.chat, await chatPeekInfo(env, id, null, reqLang(request)));
   }
   out.notes = { n: (await env.DB.prepare('SELECT COUNT(*) AS n FROM poll_notes WHERE poll_id = ?').bind(id).first('n')) || 0, can: caps.edit }; // Docs tab
+  out.costs = { n: await costCount(env, id) }; // Costs tab
   return json(out);
 }
 
@@ -3233,7 +3238,7 @@ async function deletePoll(request, env, id) {
 }
 // Everything stored for one poll (answers, people, rounds, chat, shared busy hours, notes, files), poll row last.
 // Call dropFileObjects(env, 'poll_id = ?', id) first so the files' R2 objects go too.
-const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden', 'note_versions', 'note_comments', 'poll_notes', 'poll_files']
+const pollDeleteStmts = (env, id) => ['responses', 'form_answers', 'participants', 'instances', 'messages', 'chat_reads', 'shared_busy', 'poll_groups', 'answer_watch', 'poll_events', 'poll_hidden', 'note_versions', 'note_comments', 'poll_notes', 'poll_files', 'expenses']
   .map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE poll_id = ?`).bind(id))
   .concat(env.DB.prepare('DELETE FROM polls WHERE id = ?').bind(id));
 
@@ -3362,6 +3367,7 @@ async function deleteInstance(request, env, id, iid) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM responses WHERE instance_id = ?').bind(iid),
     env.DB.prepare('DELETE FROM shared_busy WHERE instance_id = ?').bind(iid),
+    env.DB.prepare('UPDATE expenses SET instance_id = NULL WHERE instance_id = ?').bind(iid), // costs stay, for the whole poll
     env.DB.prepare('DELETE FROM instances WHERE id = ?').bind(iid),
   ]);
   return json({ ok: true });
@@ -4389,8 +4395,8 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
-const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer']); // same person again within EV_GAP: logged, not pushed again
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', cost_added: 'answers', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer', 'cost_added']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 14; // also the notification bell's history (src/bell.js)
 const DIGESTS_PER_RUN = 40;  // emails per hourly run (Resend free tier: 100 a day for the whole site)
@@ -4465,6 +4471,11 @@ const wants = (a, type, ch, ev) => {
   const v = a.prefs[type][ch];
   return type === 'chat' ? v === 'all' || (v === 'mentions' && (ev.tagged || []).includes(a.uid)) : !!v;
 };
+// An amount in minor units as money text (cost events): 5440 EUR -> "€54.40" / "54,40 €".
+function moneyText(v, cur, lang) {
+  try { const f = new Intl.NumberFormat(langOf(lang) === 'de' ? 'de-DE' : 'en-GB', { style: 'currency', currency: cur || 'EUR' });
+    return f.format(v / 10 ** f.resolvedOptions().maximumFractionDigits); } catch { return String(v); }
+}
 // Event text in a language (push body and email line).
 function evText(ev, poll, lang) {
   const de = langOf(lang) === 'de', n = ev.name || '?';
@@ -4496,6 +4507,10 @@ function evText(ev, poll, lang) {
     case 'task_assigned': {
       const r = parseJ(ev.ref) || {}, x = r.t || '';
       return ev.name ? (de ? `${n} hat dir eine Aufgabe gegeben: ${x}` : `${n} gave you a to-do: ${x}`) : (de ? `Neue Aufgabe für dich: ${x}` : `New to-do for you: ${x}`);
+    }
+    case 'cost_added': {
+      const r = parseJ(ev.ref) || {}, amt = r.a ? ` (${moneyText(r.a, r.c, lang)})` : '';
+      return de ? `${n} hat Kosten eingetragen: ${r.t || ''}${amt}` : `${n} added a cost: ${r.t || ''}${amt}`;
     }
     case 'round_open': { const r = parseJ(ev.ref) || {}; return (de ? 'Neue Runde offen: ' : 'A new round is open: ') + periodText({ ...poll, lang }, { start_date: r.s, end_date: r.e }); }
     case 'poll_closed': return de ? 'Die Umfrage ist geschlossen' : 'The poll is closed';
@@ -4529,7 +4544,7 @@ async function notifyEvent(env, poll, ev) {
   const who = actor ? { av: actor.avatar || '', icon: await avatarIcon(env, actor) } : {};
   const badge = type === 'chat' ? await unreadTotals(env, [...new Set(subs.map((x) => x.user_id))]) : null;
   await pushSend(env, subs, (s) => ({ kind: type === 'chat' ? 'chat' : ev.kind, title: String(poll.title || '').slice(0, 120), tag, poll: poll.id, at,
-    url: `/?p=${poll.id}${ev.kind === 'task_assigned' ? '&tab=lists' : EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
+    url: `/?p=${poll.id}${ev.kind === 'task_assigned' ? '&tab=lists' : ev.kind === 'cost_added' ? '&tab=costs' : EV_TAB[type] ? '&tab=' + EV_TAB[type] : ''}`, body: evText(ev, poll, s.lang).slice(0, 200), ...who,
     ...(badge ? { badge: badge[s.user_id] || 0 } : {}), ...(ev.push ? ev.push(s.lang) : {}) }), tag);
 }
 // Unread chat messages per account across its polls (same rule as myPolls), for the app icon badge.
@@ -4964,15 +4979,17 @@ async function guestData(request, env, url, action) {
   const ids = JSON.stringify(rows.map((r) => r.id));
   const IN_IDS = 'participant_id IN (SELECT value FROM json_each(?1))';
   const LOOSE = "participant_id IS NULL AND LOWER(TRIM(email)) = ?1"; // answers kept after their person was removed
+  const COST_IDS = 'paid_by IN (SELECT value FROM json_each(?1)) OR created_by IN (SELECT value FROM json_each(?1))';
   if (action === 'export') {
     const resp = (await env.DB.prepare(`SELECT * FROM responses WHERE ${IN_IDS}`).bind(ids).all()).results
       .concat((await env.DB.prepare(`SELECT * FROM responses WHERE ${LOOSE}`).bind(addr).all()).results);
     const forms = (await env.DB.prepare(`SELECT * FROM form_answers WHERE ${IN_IDS}`).bind(ids).all()).results;
+    const costs = (await env.DB.prepare(`SELECT * FROM expenses WHERE ${COST_IDS}`).bind(ids).all()).results;
     const pollIds = JSON.stringify([...new Set([...rows, ...resp].map((r) => r.poll_id))]);
     const polls = (await env.DB.prepare('SELECT id, title FROM polls WHERE id IN (SELECT value FROM json_each(?))').bind(pollIds).all()).results;
     const out = { exported_at: now(), site: 'when-who', email: addr,
       note: 'Everything when-who stores that was entered without an account with this email address, one list per database table.',
-      polls, participants: rows.map(cleanRow), responses: resp.map(cleanRow), form_answers: forms.map(cleanRow) };
+      polls, participants: rows.map(cleanRow), responses: resp.map(cleanRow), form_answers: forms.map(cleanRow), expenses: costs.map(cleanRow) };
     return new Response(JSON.stringify(out, null, 2), { headers: {
       'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store',
       'content-disposition': `attachment; filename="when-who-guest-data-${now().slice(0, 10)}.json"` } });
@@ -4981,10 +4998,11 @@ async function guestData(request, env, url, action) {
     env.DB.prepare(`DELETE FROM shared_busy WHERE ${IN_IDS}`).bind(ids),
     env.DB.prepare(`DELETE FROM form_answers WHERE ${IN_IDS}`).bind(ids),
     env.DB.prepare(`DELETE FROM responses WHERE ${IN_IDS}`).bind(ids),
+    env.DB.prepare(`DELETE FROM expenses WHERE ${COST_IDS}`).bind(ids),
     env.DB.prepare(`DELETE FROM responses WHERE ${LOOSE}`).bind(addr),
     env.DB.prepare('DELETE FROM participants WHERE id IN (SELECT value FROM json_each(?1))').bind(ids),
   ]);
-  const answers = (res[2].meta.changes || 0) + (res[3].meta.changes || 0);
+  const answers = (res[2].meta.changes || 0) + (res[4].meta.changes || 0);
   if (emailEnabled(env)) {
     const de = reqLang(request) === 'de';
     const text = de ? `Alles, was ohne Konto mit ${addr} bei when-who eingetragen war, wurde gelöscht (${rows.length} Einträge in Umfragen, ${answers} Antworten).`
@@ -6433,6 +6451,8 @@ const removeParticipantStmts = (env, pid, answers) => [
     : env.DB.prepare('UPDATE responses SET participant_id = NULL WHERE participant_id = ?').bind(pid),
   env.DB.prepare('DELETE FROM form_answers WHERE participant_id = ?').bind(pid), // answers to questions need a person
   env.DB.prepare('DELETE FROM shared_busy WHERE participant_id = ?').bind(pid),
+  // Costs: with their answers, the costs they paid or entered go too; otherwise they stay (a former member, balances unchanged).
+  ...(answers ? [env.DB.prepare('DELETE FROM expenses WHERE paid_by = ?1 OR created_by = ?1').bind(pid)] : []),
   env.DB.prepare('DELETE FROM participants WHERE id = ?').bind(pid),
 ];
 // Body: { into: participantId }. Moves all answers of :pid to `into`; where both answered the same round, the newer answer wins.
@@ -6479,6 +6499,7 @@ async function mergeInto(env, src, dst) {
     env.DB.prepare('UPDATE form_answers SET participant_id = ? WHERE participant_id = ?').bind(dst.id, src.id),
     env.DB.prepare('UPDATE responses SET participant_id = ?, name = ? WHERE participant_id IN (?, ?)').bind(dst.id, dst.name, src.id, dst.id),
     env.DB.prepare('DELETE FROM participants WHERE id = ?').bind(src.id),
+    ...costMergeStmts(env, src.id, dst.id), // Costs tab: paid by, entered by and places in splits
     env.DB.prepare('DELETE FROM shared_busy WHERE participant_id IN (?, ?)').bind(src.id, dst.id), // re-shared on their next visit
     // If the merged one was an account, the remaining person now belongs to that account.
     src.user_id
@@ -6977,6 +6998,9 @@ const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAd
 const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256, now, ID_RE, EMAIL_RE, MAX_ADD_OPTIONS, loadPoll, loadInstance, isAdmin,
   checkPassword, requireInvited, userOf, formIdentity, formPerson, questionsOf, canAnswer, effStatus, parseExtra, jsonList, fireEvent, notifyEvent,
   participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
+// Worker helpers handed to src/costs.js (Costs tab).
+const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
+  accountParticipant, personByKey, canEditResponse, fireEvent };
 // Worker helpers handed to src/feeds.js (calendar links).
 const FEED_HELPERS = { HttpError, json, body, requireUser, secret, sha256, safeEqual, now, addDays, isDate, jsonList, effStatus, inMeeting, siteUrl,
   checkThrottle, recordFail, FAIL_WINDOW_MIN, icsEscape, meetingToIcs, buildIcsMulti, meetingAnswerTexts };

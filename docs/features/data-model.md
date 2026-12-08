@@ -16,3 +16,4 @@ Tables every feature builds on (see `migrations/0001_initial.sql`).
   `fill` (0015) = the Quick fill rules behind it plus the hand-made layer (`{ rules, base }`), so "Clear all" can keep the
   Quick fill marks; only returned by `GET .../responses/:rid` (the answer's owner or the organiser).
 - `poll_notes` / `poll_files` (0044): the Docs tab's Markdown notes and uploaded files per poll (uploads off by default), see [notes](notes.md).
+- `expenses` (0050): the Costs tab's costs and recorded settle-up payments per poll (paid by / split among participants), see [costs](costs.md).

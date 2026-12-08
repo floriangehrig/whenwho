@@ -1,4 +1,4 @@
-// The organiser's six poll tabs fit on a phone in German, the longest language (docs/features/page-ux.md).
+// The organiser's seven poll tabs (with Costs) fit on a phone in German, the longest language (docs/features/page-ux.md).
 import { expect, test } from '@playwright/test';
 import { quiet, signIn } from './helpers.mjs';
 
@@ -15,7 +15,7 @@ test('poll tabs: German labels fit next to each other on a phone', async ({ brow
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/?p=${id}&tab=answers`);
     await expect(page.locator('.atabs [data-atab="answers"]')).toHaveText('Zeiten');
-    await expect(page.locator('.atabs [data-atab]')).toHaveCount(6);
+    await expect(page.locator('.atabs [data-atab]')).toHaveCount(7); // + Costs
     const over = await page.locator('.atabs').evaluate((e) => e.scrollWidth - e.clientWidth);
     expect(over, `tab bar at ${width} px`).toBeLessThanOrEqual(0);
   }

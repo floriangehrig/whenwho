@@ -28,6 +28,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [ai](docs/features/ai.md): Fill with AI, Generate a poll, Help assistant (`HELP_DOC`)
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets
 - [notes](docs/features/notes.md): Docs tab: Markdown notes per poll (`src/notes.js`), file uploads to R2 (built, off)
+- [costs](docs/features/costs.md): Costs tab: who paid what, splits, balances, fewest settle-up payments (`expenses`, `src/costs.js`)
 - [stats](docs/features/stats.md): usage stats (`?stats`, owner only via `STATS_EMAIL`, `src/stats.js`): daily totals, email kinds
 - [data-rights](docs/features/data-rights.md): export, account deletion (`USER_DATA`), retention
 - [guest-mode](docs/features/guest-mode.md): using the app without an account, claiming guest answers on sign-up, guest data delete / export

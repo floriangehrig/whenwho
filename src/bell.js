@@ -85,7 +85,7 @@ export async function bellFeed(request, env, user, h) {
   const av = new Map(us.map((u) => [u.id, { avatar: u.avatar || '', avatarImg: u.img ? `/api/users/${u.id}/avatar?v=${u.img}` : '' }]));
   const rset = new Set(read.r);
   const items = list.map((r) => {
-    const { e, poll, type } = r, tab = h.EV_TAB[type], act = r.type === 'chat' ? 'reply' : ACT[e.kind] || '';
+    const { e, poll, type } = r, tab = e.kind === 'cost_added' ? 'costs' : h.EV_TAB[type], act = r.type === 'chat' ? 'reply' : ACT[e.kind] || '';
     return { id: r.id, kind: r.mention ? 'mention' : r.type === 'chat' ? 'chat' : e.kind, type, at: e.at,
       poll: { id: poll.id, title: poll.title, icon: poll.icon || '' },
       who: e.actor_id ? { name: e.name, ...(av.get(e.actor_id) || { avatar: '', avatarImg: '' }) } : null,
