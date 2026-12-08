@@ -76,6 +76,7 @@ test('two lists: overview → list → back on a phone, side by side on desktop,
   await expect(page.locator('#pane-lists .ls-ov')).toBeVisible();
   await expect(page.locator('#pane-lists .ls-card')).toBeVisible();
   await expect(page.locator('#pane-lists .ls-back')).toBeHidden();
+  await expect(page.locator('#pane-lists .ls-d')).toBeVisible(); // boundingBox is null until the layout settles
   const [a, b] = await Promise.all([page.locator('#pane-lists .ls-ov').boundingBox(), page.locator('#pane-lists .ls-d').boundingBox()]);
   expect(b.x).toBeGreaterThan(a.x + a.width - 1);
   await page.screenshot({ path: '.e2e-results/lists-tab-desktop.png' });
