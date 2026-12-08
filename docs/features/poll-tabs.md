@@ -7,7 +7,9 @@ The tab bar of a poll, which optional tabs a poll has, and the yellow dots on ta
   who sees which tab: accounts-and-roles.md). **Settings** is a gear icon at the right end (organisers with `manage`; `.aset`).
 - Desktop shows every tab with its label (the row still scrolls sideways as a fallback on narrow windows).
 - Phones (≤ 560 px): icon above label. With more than 5 content tabs, the 5th and later fold into **More ⋯** (`nav[data-fold]`,
-  `.ovf` buttons hidden, `details.amore` menu). When a folded tab is open, More shows that tab's icon and label (`tabMoreSync`).
+  `.ovf` buttons hidden, `details.amore` menu). A tab picked from More takes the 4th slot and the 4th tab moves into More
+  (`tabFold`, pinned in `P.tabPin` until another tab is picked from More), so the open tab is always in the row and
+  "⋯ More" never changes. `tabMoreSync` re-applies the fold and rebuilds the menu rows (with counts) on every tab switch.
 - `nav[data-tabs]` lists the tabs; `qTabsSync` re-renders the bar when that list changes.
 
 ## Switching tabs off (0051)
@@ -29,6 +31,7 @@ The tab bar of a poll, which optional tabs a poll has, and the yellow dots on ta
 
 ## Acceptance
 - An organiser with all 7 content tabs sees 4 + More + gear on a 360 px phone, no label cut off, in English and German.
+- Picking People from More: People shows in the 4th slot (marked open), Lists moves into More, and More still reads "⋯ More" and opens again.
 - Switching Costs off in Settings removes the tab for everyone after saving; switching it on shows the old costs again.
 - Someone else adds a doc → I see a yellow dot on Docs (or on More) until I open Docs. My own new doc gives me no dot.
 - Tests: `test/poll-tabs.test.js` (Worker), `e2e/poll-tabs.spec.mjs` (page).

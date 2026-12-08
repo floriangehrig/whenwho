@@ -4,17 +4,37 @@ import { openTab, quiet, signIn, watchErrors } from './helpers.mjs';
 
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
-test('a folded tab opens from More, and More then shows it', async ({ browser, baseURL }) => {
+test('a tab picked from More takes the 4th slot; "⋯ More" stays and opens again', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   await signIn(ctx, baseURL, 'Olga'); await quiet(ctx);
   const { id } = await (await ctx.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E more', kind: 'single', startDate: day(1), endDate: day(5) } })).json();
   const page = await ctx.newPage(); const errors = watchErrors(page);
   await page.goto(`/?p=${id}&tab=answers`);
-  await page.locator('.atabs .amore > summary').click();
+  const summary = page.locator('.atabs .amore > summary'), visible = () => page.locator('.atabs > [data-atab]:visible').evaluateAll((l) => l.map((b) => b.dataset.atab));
+  const menu = () => page.locator('.atabs [data-amenu]').evaluateAll((l) => l.map((b) => b.dataset.amenu));
+  await expect.poll(visible).toEqual(['answers', 'meetings', 'questions', 'lists', 'settings']);
+  await summary.click();
+  await expect.poll(menu).toEqual(['costs', 'docs', 'people']);
   await page.locator('.atabs [data-amenu="people"]').click();
   await expect(page.locator('#pane-people')).toBeVisible();
-  await expect(page.locator('.atabs .amore > summary')).toHaveText('People');
+  // People takes Lists' slot, Lists goes into More; More keeps its ⋯ and name and isn't marked open.
+  await expect.poll(visible).toEqual(['answers', 'meetings', 'questions', 'people', 'settings']);
+  await expect(page.locator('.atabs > [data-atab="people"]')).toHaveClass(/\bon\b/);
+  await expect(summary).toHaveText('More');
+  await expect(summary).not.toHaveClass(/\bon\b/);
   await expect(page.locator('.atabs .amore')).not.toHaveAttribute('open', '');
+  await summary.click();
+  await expect(page.locator('.atabs .amore')).toHaveAttribute('open', '');
+  await expect.poll(menu).toEqual(['lists', 'costs', 'docs']);
+  // People keeps its slot when another tab in the row is opened; a second pick from More swaps again.
+  await page.locator('.atabs .amore [data-amenu="docs"]').click();
+  await expect(page.locator('#pane-docs')).toBeVisible();
+  await expect.poll(visible).toEqual(['answers', 'meetings', 'questions', 'docs', 'settings']);
+  await page.locator('.atabs > [data-atab="answers"]').click();
+  await expect.poll(visible).toEqual(['answers', 'meetings', 'questions', 'docs', 'settings']);
+  await summary.click();
+  await page.locator('.atabs [data-amenu="lists"]').click();
+  await expect.poll(visible).toEqual(['answers', 'meetings', 'questions', 'lists', 'settings']);
   await page.locator('.atabs .aset').click();
   await expect(page.locator('#pane-settings')).toBeVisible();
   expect(errors).toEqual([]);

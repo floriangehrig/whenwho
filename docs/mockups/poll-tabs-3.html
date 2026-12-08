@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Poll tab bar, round 3</title>
+<style>
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+  :root{
+    --brand:#0B1F3A; --brand-2:#132E55; --on-brand-muted:#A9B8D3;
+    --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+    --bg:#F5F7FB; --card:#fff; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+    --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7; --maybe:#E8A317;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+    --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em} h2{font-size:18px;margin:0;font-weight:650} h3.part{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:36px 0 0}
+  .page{max-width:1320px;margin:0 auto;padding:28px 20px 80px}
+  .lead{color:var(--muted);max-width:800px;margin:0}
+  .opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:20px;box-shadow:var(--shadow-sm)}
+  .opt-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--empty);color:var(--ink-2)} .tag.rec{background:#E3F6EA;color:#0B7A3B}
+  .opt p{margin:6px 0 0;color:var(--ink-2);font-size:14px;max-width:860px}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13.5px;max-width:900px}
+  .pc ul{margin:0;padding-left:18px} .pc b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .frames{display:flex;gap:24px;margin-top:16px;align-items:flex-start;flex-wrap:wrap}
+  .fl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;max-width:360px}
+  .frame{background:var(--bg);border:1px solid var(--line-strong);border-radius:22px;overflow:hidden;position:relative;width:360px;height:430px}
+  svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .hdr{background:linear-gradient(160deg,var(--brand),var(--brand-2));color:#fff;padding:14px 16px 40px}
+  .hdr .t{font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .hdr .av{width:34px;height:34px;border-radius:10px;background:#D2603A;display:grid;place-items:center;font-weight:700;font-size:15px}
+  .hdr .m{font-size:12.5px;color:var(--on-brand-muted);margin-top:4px}
+  .cardx{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);padding:14px 16px;margin:12px 10px 0}
+  .cardx h3{margin:0 0 6px;font-size:17px}
+  .ph-l{height:10px;border-radius:6px;background:var(--empty);margin:9px 0} .ph-l.s{width:60%} .ph-l.m{width:80%}
+  .dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card)}
+
+  /* today's bar (D), as built */
+  .tb{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);margin:-28px 10px 0;position:relative;z-index:2}
+  .tb .it{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 1px 10px;font-size:11.5px;font-weight:600;color:var(--muted);position:relative;white-space:nowrap}
+  .tb .it.on{color:var(--accent)} .tb .it.on::after{content:"";position:absolute;left:5px;right:5px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+  .tb .it .dot{top:6px;left:calc(50% + 6px)}
+  .tb .gear{flex:none;width:44px;display:grid;place-items:center;color:var(--muted);border-left:1px solid var(--line)}
+  .tb .it .chev{display:inline-flex;align-items:center;gap:1px}
+  .tb .it .chev svg{width:11px;height:11px;stroke-width:2.4}
+  .tb .it.more.act{color:var(--accent)}
+  .tb .it .lab{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .menu{position:absolute;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-pop);padding:6px;min-width:196px}
+  .menu div{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14.5px;font-weight:500;color:var(--ink-2);position:relative}
+  .menu div.on{background:var(--accent-weak);color:var(--accent-ink);font-weight:600}
+  .menu .sub{margin-left:auto;font-size:12px;color:var(--muted)} .menu .sub.new{color:#8A5A00;font-weight:600}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+  .note{position:absolute;right:10px;font-size:11px;font-weight:700;color:#0B7A3B;background:#E3F6EA;border-radius:6px;padding:2px 7px;z-index:6}
+  /* sheet */
+  .scrim{position:absolute;inset:0;background:rgba(15,23,42,.35);z-index:4}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-pop);padding:10px 14px 18px;z-index:5}
+  .sheet .grab{width:38px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 10px}
+  .sheet .ttl{font-size:13px;font-weight:700;color:var(--muted);margin:0 2px 8px}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .tiles div{border:1px solid var(--line);border-radius:12px;padding:9px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink-2);position:relative}
+  .tiles div svg{width:21px;height:21px;color:var(--accent)} .tiles div.on{border-color:var(--accent);background:var(--accent-weak);color:var(--accent-ink)}
+  .tiles .s{font-size:10.5px;font-weight:500;color:var(--muted)} .tiles .s.new{color:#8A5A00;font-weight:650}
+  .tiles .dot{top:7px;right:9px}
+  /* I: two-row grid */
+  .grid2{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);margin:-28px 10px 0;position:relative;z-index:2;padding:4px}
+  .grid2 .it{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 1px;font-size:11.5px;font-weight:600;color:var(--muted);border-radius:10px;position:relative;white-space:nowrap}
+  .grid2 .it.on{background:var(--accent-weak);color:var(--accent-ink)} .grid2 .it .dot{top:5px;left:calc(50% + 6px)}
+  /* J: all squeezed */
+  .tb.sq .it{font-size:10px;gap:2px;padding:9px 0 10px;letter-spacing:-.01em} .tb.sq .it svg{width:19px;height:19px} .tb.sq .gear{width:36px}
+  /* K: switcher */
+  .sw{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);margin:-28px 10px 0;position:relative;z-index:2;padding:6px}
+  .sw .cur{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--accent-weak);color:var(--accent-ink);font-weight:650;font-size:15px}
+  .sw .cur .c{margin-left:auto;display:flex} .sw .cur .c svg{width:16px;height:16px}
+  .sw .nv{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted);border:1px solid var(--line);position:relative}
+  .sw .nv .dot{top:5px;right:5px}
+  .sw-list{position:absolute;left:10px;right:10px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);padding:6px}
+  .sw-list div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:14.5px;font-weight:550;color:var(--ink-2);position:relative}
+  .sw-list div.on{background:var(--accent-weak);color:var(--accent-ink)} .sw-list .sub{margin-left:auto;font-size:12px;color:var(--muted)} .sw-list .sub.new{color:#8A5A00;font-weight:650}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Poll tab bar, round 3</h1>
+  <p class="lead">The bug: after picking Kosten in "⋯ Mehr", that button turns into "Kosten" and the ⋯ is gone, so it looks as if More can't be opened again. Part 1 keeps today's bar and fixes that (plus small polish). Part 2 has other directions. All at 360&nbsp;px in German; same poll everywhere, with one new cost by someone else (yellow dot).</p>
+
+  <h3 class="part">Part 1 · Today's bar, optimized</h3>
+
+  <section class="opt">
+    <div class="opt-h"><h2>D0 · Today (the bug)</h2></div>
+    <p>After picking Kosten, the More slot says "Kosten" with the coins icon: no ⋯, no hint that tapping it opens the menu again.</p>
+    <div class="frames">
+      <div><div class="fl">Kosten picked from Mehr</div><div class="frame" data-f="d0"></div></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="opt-h"><h2>D1 · The picked tab moves into the row, "Mehr" stays</h2><span class="tag rec">my pick</span></div>
+    <p>A tab picked from Mehr takes the last visible slot (Listen moves into Mehr), so the row always shows the open tab with its name, and "⋯ Mehr" never changes. The menu rows show what's inside: counts and "1 neu". The dot sits on Mehr while something under it is new.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>⋯ Mehr is always there and always does the same thing</li><li>The open tab is always visible and named</li><li>Like Android and most mail apps</li></ul></div><div><b>Con</b><ul><li>The 4th slot changes (Listen ↔ Kosten)</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Before: Zeiten open, Mehr has a new cost</div><div class="frame" data-f="d1a"></div></div>
+      <div><div class="fl">Mehr tapped: counts and "1 neu" in the menu</div><div class="frame" data-f="d1b"></div></div>
+      <div><div class="fl">Kosten picked: it takes the 4th slot, Listen goes into Mehr</div><div class="frame" data-f="d1c"></div></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="opt-h"><h2>D2 · Keep the slot, add a ▾</h2><span class="tag">smallest change</span></div>
+    <p>As today, the More slot shows the picked tab, but with a small ▾ after the name, so it reads as a menu. The tabs never move.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Smallest change; tabs stay in place</li></ul></div><div><b>Con</b><ul><li>The ▾ is small; "Kosten ▾" is still less clear than "⋯ Mehr"</li><li>Long names (Personen ▾) get tight</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Kosten picked</div><div class="frame" data-f="d2"></div></div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="opt-h"><h2>D3 · "Mehr" opens a sheet with all tabs</h2></div>
+    <p>"⋯ Mehr" stays as it is (like D1) but opens a sheet from the bottom with every tab as a tile, counts and new items included, Einstellungen too. The open tab is highlighted. Easy to hit with a thumb.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Big touch targets; a full overview in one place</li><li>Counts and dots fit naturally</li></ul></div><div><b>Con</b><ul><li>A sheet is heavier than a small menu for 3 items</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Mehr tapped</div><div class="frame" data-f="d3"></div></div>
+    </div>
+  </section>
+
+  <h3 class="part">Part 2 · Other directions</h3>
+
+  <section class="opt">
+    <div class="opt-h"><h2>I · Two rows, nothing hidden</h2></div>
+    <p>All 8 (with Einstellungen) as a 4 × 2 grid of icon + name. No More, no hidden dots. Costs one more row of height (~50&nbsp;px).</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Every tab visible and named</li></ul></div><div><b>Con</b><ul><li>Taller; looks like a menu rather than tabs</li></ul></div></div>
+    <div class="frames"><div><div class="fl">Kosten open</div><div class="frame" data-f="i"></div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="opt-h"><h2>J · All in one row, smaller labels</h2></div>
+    <p>Today's look, but all 7 tabs plus the gear in one row: labels at 10&nbsp;px. Nothing hidden.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Smallest step from today; nothing hidden</li></ul></div><div><b>Con</b><ul><li>Small text, and even at 10 px "Personen" gets cut in German</li><li>No room for another tab later</li></ul></div></div>
+    <div class="frames"><div><div class="fl">Kosten open</div><div class="frame" data-f="j"></div></div></div>
+  </section>
+
+  <section class="opt">
+    <div class="opt-h"><h2>K · One switcher button</h2></div>
+    <p>One wide button names the open tab ("Kosten ▾"); tapping it lists all tabs with counts. Icons left and right step to the previous / next tab (swipe does the same).</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Very calm; scales to any number of tabs</li></ul></div><div><b>Con</b><ul><li>Other tabs aren't visible until you open the list</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Kosten open</div><div class="frame" data-f="k1"></div></div>
+      <div><div class="fl">List open</div><div class="frame" data-f="k2"></div></div>
+    </div>
+  </section>
+  <p class="lead" style="margin-top:20px">Round 2's F (all icons, the open tab as a named pill) is still an option too: docs/mockups/poll-tabs-2.html.</p>
+</div>
+<script>
+const I={
+  zeiten:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  termine:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  fragen:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/>',
+  listen:'<path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/>',
+  kosten:'<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/>',
+  notizen:'<path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/>',
+  personen:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/>',
+  mehr:'<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  down:'<path d="m6 9 6 6 6-6"/>', left:'<path d="m15 5-7 7 7 7"/>', right:'<path d="m9 5 7 7-7 7"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
+const N={zeiten:'Zeiten',termine:'Termine',fragen:'Fragen',listen:'Listen',kosten:'Kosten',notizen:'Notizen',personen:'Personen',gear:'Einstellungen'};
+const SUB={termine:'2',fragen:'1 offen',listen:'3 offen',kosten:'1 neu',notizen:'2',personen:'5'};
+const hdr='<div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 3 Antworten</div></div>';
+const body=k=>`<div class="cardx"><h3>${N[k]}</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div></div>`;
+const it=(k,on,dot,label)=>`<div class="it${on?' on':''}">${ic(k)}<span class="lab">${label||N[k]}</span>${dot?'<span class="dot"></span>':''}</div>`;
+const gear=`<div class="gear">${ic('gear')}</div>`;
+const more=(dot,act)=>`<div class="it more${act?' act':''}">${ic('mehr')}<span class="lab">Mehr</span>${dot?'<span class="dot"></span>':''}</div>`;
+const menu=(keys,on,top)=>`<div class="menu" style="top:${top}px;right:52px">${keys.map(k=>`<div class="${k===on?'on':''}">${ic(k)}${N[k]}<span class="sub${k==='kosten'&&on!=='kosten'?' new':''}">${k==='kosten'&&on==='kosten'?'':SUB[k]}</span></div>`).join('')}</div>`;
+const F={
+  d0:hdr+`<div class="tb">${it('zeiten')}${it('termine')}${it('fragen')}${it('listen')}${it('kosten',true)}${gear}</div>`+body('kosten')+'<span class="note" style="top:150px;right:16px">no ⋯ any more</span>',
+  d1a:hdr+`<div class="tb">${it('zeiten',true)}${it('termine')}${it('fragen')}${it('listen')}${more(true)}${gear}</div>`+body('zeiten'),
+  d1b:hdr+`<div class="tb">${it('zeiten',true)}${it('termine')}${it('fragen')}${it('listen')}${more(true)}${gear}</div>`+body('zeiten')+menu(['kosten','notizen','personen'],'zeiten',140),
+  d1c:hdr+`<div class="tb">${it('zeiten')}${it('termine')}${it('fragen')}${it('kosten',true)}${more()}${gear}</div>`+body('kosten')+'<span class="note" style="top:150px">⋯ Mehr: Listen, Notizen, Personen</span>',
+  d2:hdr+`<div class="tb">${it('zeiten')}${it('termine')}${it('fragen')}${it('listen')}<div class="it on">${ic('kosten')}<span class="chev">Kosten${ic('down')}</span></div>${gear}</div>`+body('kosten'),
+  d3:hdr+`<div class="tb">${it('zeiten',true)}${it('termine')}${it('fragen')}${it('listen')}${more(true)}${gear}</div>`+body('zeiten')+`<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="tiles">${['zeiten','termine','fragen','listen','kosten','notizen','personen','gear'].map(k=>`<div class="${k==='zeiten'?'on':''}">${ic(k)}${k==='gear'?'Einstell.':N[k]}<span class="s${k==='kosten'?' new':''}">${SUB[k]||'&nbsp;'}</span>${k==='kosten'?'<span class="dot"></span>':''}</div>`).join('')}</div></div>`,
+  i:hdr+`<div class="grid2">${['zeiten','termine','fragen','listen','kosten','notizen','personen','gear'].map(k=>`<div class="it${k==='kosten'?' on':''}">${ic(k)}<span>${k==='gear'?'Einstell.':N[k]}</span></div>`).join('')}</div>`+body('kosten'),
+  j:hdr+`<div class="tb sq">${it('zeiten')}${it('termine')}${it('fragen')}${it('listen')}${it('kosten',true)}${it('notizen')}${it('personen')}${gear}</div>`+body('kosten'),
+  k1:hdr+`<div class="sw"><div class="nv">${ic('left')}</div><div class="cur">${ic('kosten')}Kosten<span class="c">${ic('down')}</span></div><div class="nv">${ic('right')}</div><div class="nv">${ic('gear')}</div></div>`+body('kosten'),
+  k2:hdr+`<div class="sw"><div class="nv">${ic('left')}</div><div class="cur">${ic('zeiten')}Zeiten<span class="c">${ic('down')}</span></div><div class="nv">${ic('right')}</div><div class="nv">${ic('gear')}</div></div>`+body('zeiten')+`<div class="sw-list" style="top:150px">${['zeiten','termine','fragen','listen','kosten','notizen','personen'].map(k=>`<div class="${k==='zeiten'?'on':''}">${ic(k)}${N[k]}<span class="sub${k==='kosten'?' new':''}">${SUB[k]||''}</span></div>`).join('')}</div>`,
+};
+document.querySelectorAll('[data-f]').forEach(f=>f.innerHTML=F[f.dataset.f]);
+</script>
+</body>
+</html>

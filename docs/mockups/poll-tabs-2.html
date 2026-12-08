@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Poll tab bar, round 2</title>
+<style>
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+  :root{
+    --brand:#0B1F3A; --brand-2:#132E55; --on-brand-muted:#A9B8D3;
+    --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+    --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+    --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7; --maybe:#E8A317;
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --r:10px; --r-lg:14px;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+    --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em} h2{font-size:18px;margin:0;font-weight:650}
+  .page{max-width:1320px;margin:0 auto;padding:28px 20px 80px}
+  .lead{color:var(--muted);max-width:780px;margin:0}
+  .opt{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s5);box-shadow:var(--shadow-sm)}
+  .opt-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--empty);color:var(--ink-2)}
+  .tag.rec{background:#E3F6EA;color:#0B7A3B}
+  .opt p{margin:6px 0 0;color:var(--ink-2);font-size:14px;max-width:860px}
+  .pc{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;margin-top:10px;font-size:13.5px;max-width:900px}
+  .pc ul{margin:0;padding-left:18px} .pc b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .frames{display:flex;gap:var(--s5);margin-top:var(--s4);align-items:flex-start;flex-wrap:wrap}
+  .fl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .frame{background:var(--bg);border:1px solid var(--line-strong);border-radius:22px;overflow:hidden;position:relative;width:360px;height:560px}
+  .frame.dt{width:880px;height:300px;border-radius:12px}
+
+  svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  /* simplified poll header */
+  .hdr{background:linear-gradient(160deg,var(--brand),var(--brand-2));color:#fff;padding:14px 16px 16px}
+  .hdr .t{font-size:19px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+  .hdr .av{width:34px;height:34px;border-radius:10px;background:#D2603A;display:grid;place-items:center;font-weight:700;font-size:15px}
+  .hdr .m{font-size:12.5px;color:var(--on-brand-muted);margin-top:4px}
+  .dt .hdr{padding:18px 28px 20px} .dt .hdr .t{font-size:23px}
+  .content{padding:12px 10px}
+  .cardx{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:14px 16px}
+  .cardx h3{margin:0 0 6px;font-size:17px}
+  .ph-l{height:10px;border-radius:6px;background:var(--empty);margin:9px 0} .ph-l.s{width:60%} .ph-l.m{width:80%}
+  .dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card)}
+  .cnt{font-size:11px;font-weight:700;background:var(--empty);color:var(--ink-2);border-radius:999px;padding:0 6px;line-height:17px}
+  .cnt.new{background:#FDF1D6;color:#8A5A00}
+
+  /* ---------- E: bottom tab bar ---------- */
+  .E-bar{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:6px 4px 14px;box-shadow:0 -4px 16px rgba(15,23,42,.05)}
+  .E-bar button{flex:1;font:inherit;font-size:11px;font-weight:600;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;position:relative;border-radius:10px}
+  .E-bar button svg{width:22px;height:22px}
+  .E-bar button.on{color:var(--accent)} .E-bar button.on svg{background:var(--accent-weak);border-radius:999px;padding:2px 12px;width:46px;height:26px;box-sizing:border-box}
+  .E-bar .dot{top:4px;left:calc(50% + 8px)}
+  .E-sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;box-shadow:var(--shadow-pop);padding:10px 14px 18px}
+  .E-sheet .grab{width:38px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 12px}
+  .E-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .E-grid div{border:1px solid var(--line);border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--ink-2);position:relative}
+  .E-grid div svg{width:22px;height:22px;color:var(--accent)}
+  .E-grid .sub{font-size:11px;font-weight:500;color:var(--muted)}
+  .E-grid .dot{top:8px;right:10px}
+  .scrim{position:absolute;inset:0;background:rgba(15,23,42,.35)}
+  .sendbar{position:absolute;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:8px 14px;font-size:12.5px;color:var(--muted)}
+  .sendbar b{background:var(--accent);color:#fff;border-radius:10px;padding:7px 14px;font-size:13px}
+
+  /* ---------- F: icons, active one with label ---------- */
+  .F-bar{display:flex;align-items:center;gap:2px;background:var(--card);border-bottom:1px solid var(--line);padding:6px 8px}
+  .F-bar button{font:inherit;border:0;background:none;color:var(--muted);height:38px;min-width:38px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;padding:0 9px;font-size:13.5px;font-weight:650;flex:none}
+  .F-bar button.on{background:var(--accent-weak);color:var(--accent-ink);padding:0 12px}
+  .F-bar .dot{top:6px;right:5px}
+  .frame:not(.dt) .F-bar{gap:0;padding:6px 4px}
+  .frame:not(.dt) .F-bar button{min-width:34px;padding:0 7px}
+  .frame:not(.dt) .F-bar button.on{padding:0 11px 0 9px;gap:5px}
+  .frame:not(.dt) .F-bar .gear{padding:0 6px 0 9px}
+  .F-bar .sp{flex:1}
+  .F-bar .gear{border-left:1px solid var(--line);border-radius:0;padding-left:10px;height:26px}
+  .dt .F-bar{padding:8px 24px;gap:4px}
+  .dt .F-bar button{padding:0 12px}
+  .tip{position:absolute;background:var(--ink);color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap}
+
+  /* ---------- G: sticky underline tabs, scrollable, counts ---------- */
+  .G-bar{display:flex;align-items:stretch;background:var(--card);border-bottom:1px solid var(--line);position:relative}
+  .G-scroll{display:flex;overflow:hidden;flex:1;padding:0 6px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .G-scroll button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--muted);padding:12px 10px 13px;white-space:nowrap;position:relative;display:flex;align-items:center;gap:6px;flex:none}
+  .G-scroll button.on{color:var(--accent)}
+  .G-scroll button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+  .G-gear{border:0;background:none;color:var(--muted);padding:0 14px;border-left:1px solid var(--line)}
+  .stuck{position:absolute;left:0;right:0;top:0;z-index:2;box-shadow:0 4px 14px rgba(15,23,42,.08)}
+  .mini{background:var(--brand);color:#fff;font-size:14px;font-weight:650;padding:9px 14px;display:flex;align-items:center;gap:8px}
+  .mini .av{width:22px;height:22px;border-radius:6px;background:#D2603A;display:grid;place-items:center;font-size:11px}
+
+  /* ---------- H: overview hub ---------- */
+  .H-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .H-tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;position:relative;box-shadow:var(--shadow-sm)}
+  .H-tile .h{display:flex;align-items:center;gap:7px;font-weight:650;font-size:14px}
+  .H-tile .h svg{color:var(--accent)}
+  .H-tile .s{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+  .H-tile .dot{top:10px;right:10px}
+  .H-tile.wide{grid-column:span 2;display:flex;justify-content:space-between;align-items:center}
+  .H-back{display:flex;align-items:center;gap:6px;background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px;font-weight:650;font-size:15px}
+  .H-back .bk{color:var(--accent);display:flex;align-items:center;gap:2px;font-size:14px}
+  .H-back .sw{margin-left:auto;display:flex;gap:4px;color:var(--muted)}
+  .H-back .sw span{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;position:relative}
+  .H-back .sw span.on{background:var(--accent-weak);color:var(--accent)}
+  .dt-side{display:flex;height:calc(100% - 80px)}
+  .rail{width:200px;background:var(--card);border-right:1px solid var(--line);padding:10px 8px}
+  .rail div{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2);position:relative}
+  .rail div.on{background:var(--accent-weak);color:var(--accent-ink)}
+  .rail div .cnt{margin-left:auto}
+  .rail hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Poll tab bar, round 2</h1>
+  <p class="lead">Today the phone shows 4 tabs, "Mehr" and the gear; Kosten, Notizen and Personen are hidden behind "Mehr", which doesn't say what's in it or that something is new. Four new directions, all at 360&nbsp;px in German (the tightest case), plus desktop. Same poll in each: all tabs on, a new cost by someone else (yellow dot).</p>
+
+  <!-- ================= E ================= -->
+  <section class="opt">
+    <div class="opt-h"><h2>E · Bottom tab bar, like an app</h2><span class="tag">phone only</span></div>
+    <p>On phones the tabs move to a fixed bar at the bottom, in thumb reach: Zeiten, Termine, Fragen, Listen and "Mehr". "Mehr" opens a sheet with big tiles that show what's inside (count, yellow dot), including Einstellungen. The Send bar sits above the tab bar. Desktop stays as today.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Feels like a native app (installed to the Home Screen)</li><li>Always visible, no scrolling up to switch</li><li>The sheet shows what's behind Mehr</li></ul></div><div><b>Con</b><ul><li>Two bars at the bottom when answering (Send + tabs)</li><li>Costs ~64 px of screen height all the time</li><li>Phone and desktop work differently</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Phone · Zeiten open</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="content"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div></div></div>
+        <div class="sendbar" style="bottom:70px"><span>Nicht beantwortet</span><b>Senden</b></div>
+        <div class="E-bar">
+          <button class="on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Zeiten</button>
+          <button><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Termine</button>
+          <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg>Fragen</button>
+          <button><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg>Listen</button>
+          <button><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/></svg>Mehr<span class="dot"></span></button>
+        </div>
+      </div></div>
+      <div><div class="fl">Phone · Mehr tapped</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="content"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div></div></div>
+        <div class="scrim"></div>
+        <div class="E-sheet"><div class="grab"></div>
+          <div class="E-grid">
+            <div><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg>Kosten<span class="sub">1 neu</span><span class="dot"></span></div>
+            <div><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg>Notizen<span class="sub">2</span></div>
+            <div><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg>Personen<span class="sub">5</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-weight:600;font-size:14px;color:var(--ink-2)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= F ================= -->
+  <section class="opt">
+    <div class="opt-h"><h2>F · All tabs as icons, the open one with its name</h2><span class="tag rec">my pick</span></div>
+    <p>No "Mehr" at all: every tab is a round icon button in one row, the open tab grows into a pill with its name. All 8 fit at 360&nbsp;px even in German. Yellow dots sit on the icons. Long-press / hover shows the name. On desktop every tab shows its name, as today. The bar joins the content (no floating card).</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Nothing hidden: Kosten, Notizen, Personen one tap away</li><li>Dots always visible</li><li>Icon-first, compact; same component on phone and desktop</li></ul></div><div><b>Con</b><ul><li>Icons must be learned (only the open tab is named)</li><li>Pill width changes when switching (animated)</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Phone · Zeiten open</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="F-bar">
+          <button class="on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Zeiten</button>
+          <button><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg><span class="dot"></span></button>
+          <button><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg></button>
+          <span class="sp"></span>
+          <button class="gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+        </div>
+        <div class="content"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div></div></div>
+      </div></div>
+      <div><div class="fl">Phone · Personen open (long-press shows a name)</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="F-bar">
+          <button><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg></button>
+          <button><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg><span class="dot"></span></button>
+          <button><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg></button>
+          <button class="on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg>Personen</button>
+          <span class="sp"></span>
+          <button class="gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+        </div>
+        <span class="tip" style="top:143px;left:150px">Kosten · 1 neu</span>
+        <div class="content"><div class="cardx"><h3>Personen</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div></div></div>
+      </div></div>
+      <div><div class="fl">Desktop · names on every tab</div><div class="frame dt">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="F-bar">
+          <button class="on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Zeiten</button>
+          <button><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Termine</button>
+          <button><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg>Fragen</button>
+          <button><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg>Listen</button>
+          <button><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg>Kosten<span class="cnt new">1 neu</span></button>
+          <button><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg>Notizen</button>
+          <button><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg>Personen</button>
+          <span class="sp"></span>
+          <button class="gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
+        </div>
+        <div class="content" style="padding:14px 24px"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div></div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= G ================= -->
+  <section class="opt">
+    <div class="opt-h"><h2>G · Classic tabs that scroll and stick</h2></div>
+    <p>Underlined text tabs, as on desktop today, in one row you swipe sideways; a fade at the right edge says there's more, and the open tab scrolls into view. When you scroll the page down, the poll header shrinks to one line and the tab bar sticks under it, so you can switch tabs from anywhere.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Every tab has its name</li><li>Familiar pattern; sticky bar saves scrolling up</li></ul></div><div><b>Con</b><ul><li>On phones only ~3½ tabs are visible; the rest need a swipe</li><li>Dots on hidden tabs are out of sight</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Phone · top of the page</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="G-bar"><div class="G-scroll">
+          <button class="on">Zeiten</button><button>Termine</button><button>Fragen</button><button>Listen</button><button>Kosten<span class="cnt new">1</span></button><button>Notizen</button><button>Personen</button></div>
+          <button class="G-gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div>
+        <div class="content"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div></div></div>
+      </div></div>
+      <div><div class="fl">Phone · scrolled down: header shrinks, tabs stick</div><div class="frame">
+        <div class="content" style="padding-top:96px"><div class="cardx"><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div></div></div>
+        <div class="stuck"><div class="mini"><span class="av">S</span>Sommerfest am See</div>
+        <div class="G-bar"><div class="G-scroll">
+          <button>Listen</button><button class="on">Kosten</button><button>Notizen</button><button>Personen</button></div>
+          <button class="G-gear"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= H ================= -->
+  <section class="opt">
+    <div class="opt-h"><h2>H · Overview first, then one area at a time</h2><span class="tag">biggest change</span></div>
+    <p>The poll opens on an overview: one tile per area with what matters there ("2 Termine vorgeschlagen", "1 neue Ausgabe", "3 Aufgaben offen"). Tapping a tile opens that area full width with a back arrow and small icon buttons to jump to a neighbour. Desktop gets a side rail with the same list and counts. Zeiten stays the first tile, so answering is still one tap.</p>
+    <div class="pc"><div><b>Pro</b><ul><li>Shows what's going on in every area at a glance</li><li>Scales to any number of areas</li><li>Natural home for dots and counts</li></ul></div><div><b>Con</b><ul><li>One extra tap to reach the content</li><li>Guests who only answer see more than they need (could skip straight to Zeiten)</li><li>Largest rebuild</li></ul></div></div>
+    <div class="frames">
+      <div><div class="fl">Phone · overview</div><div class="frame">
+        <div class="hdr"><div class="t"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="content"><div class="H-grid">
+          <div class="H-tile wide"><div><div class="h"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Zeiten</div><div class="s">Du hast noch nicht geantwortet</div></div><span style="background:var(--accent);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:650">Antworten</span></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Termine</div><div class="s">2 vorgeschlagen</div></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4M12 16.8v.1"/></svg>Fragen</div><div class="s">1 offen</div></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg>Listen</div><div class="s">3 Aufgaben offen</div></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg>Kosten</div><div class="s">1 neue Ausgabe · du bekommst 12 €</div><span class="dot"></span></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg>Notizen</div><div class="s">Anfahrt, Ablauf</div></div>
+          <div class="H-tile"><div class="h"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.6 3 5.2"/></svg>Personen</div><div class="s">5 eingeladen</div></div>
+        </div></div>
+      </div></div>
+      <div><div class="fl">Phone · Kosten opened from the overview</div><div class="frame">
+        <div class="hdr" style="padding:10px 16px"><div class="t" style="font-size:16px"><span class="av" style="width:26px;height:26px;font-size:12px">S</span>Sommerfest am See</div></div>
+        <div class="H-back"><span class="bk"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Übersicht</span>
+          <div class="sw"><span><svg viewBox="0 0 24 24"><path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5h9M11.5 13.5h9M11.5 20h9"/></svg></span><span class="on"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg></span><span><svg viewBox="0 0 24 24"><path d="M14 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M14 3.5v5h5M9 13h6M9 16.5h4"/></svg></span></div></div>
+        <div class="content"><div class="cardx"><h3>Kosten</h3><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div><div class="ph-l"></div><div class="ph-l m"></div><div class="ph-l s"></div></div></div>
+      </div></div>
+      <div><div class="fl">Desktop · side rail with counts</div><div class="frame dt">
+        <div class="hdr" style="padding:14px 24px"><div class="t" style="font-size:20px"><span class="av">S</span>Sommerfest am See</div><div class="m">Mi., 9. Dez. – So., 13. Dez. · 0 Antworten</div></div>
+        <div class="dt-side">
+          <div class="rail">
+            <div class="on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Zeiten</div>
+            <div><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Termine<span class="cnt">2</span></div>
+            <div><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6"/></svg>Kosten<span class="cnt new">1 neu</span></div>
+            <div style="color:var(--muted)">… Fragen, Listen, Notizen</div>
+          </div>
+          <div class="content" style="flex:1;padding:14px 20px"><div class="cardx"><h3>Zeiten</h3><div class="ph-l"></div><div class="ph-l m"></div></div></div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

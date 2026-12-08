@@ -2565,10 +2565,12 @@
     .card.atabs .amore>summary.on{color:var(--accent)}
     .card.atabs .amore>summary.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
     .card.atabs .amore>summary .tdot{position:absolute;top:6px;left:calc(50% + 6px);margin:0}
+
     .card.atabs>.aset{flex:none;margin-left:0;padding:9px 10px 10px;justify-content:center;border-left:1px solid var(--line);border-radius:0}
     .card.atabs>.aset .ti svg{width:21px;height:21px}
     .card.atabs .ddp{min-width:200px}
     .card.atabs button .count{position:absolute;top:4px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10.5px}
+    .card.atabs .amore .ddp button .tdot,.card.atabs .amore .ddp button .count{position:static;margin:0} /* in the More menu: count, then dot, at the row's end */
     /* compact buttons: icon only (or icon + short label) */
     .btn .bl{display:none} .btn .bs,.sm-only{display:inline}
     .btn.ib{padding-inline:10px;min-width:38px;gap:5px;flex-shrink:0}
@@ -14382,10 +14384,20 @@ function tabDotsSync(){ const todo=P.todoTabs||new Set(), nw=tabNew();
   const nav=document.querySelector('.atabs'); if(!nav) return;
   const fold=(nav.dataset.fold||'').split(',').filter(Boolean), md=nav.querySelector('[data-tdotmore]');
   if(md) md.hidden=!fold.some(k=>k!==P.atab&&(todo.has(k)||nw.has(k))); }
-// Phones: the More button shows the open tab when that tab is folded into it.
+// Phones: past 5 tabs, the last ones go into "⋯ More" (desktop shows them all). A tab picked from More takes the 4th slot
+// and the tab there moves into More, so the open tab is always in the row and More always looks and works the same.
+// The picked tab keeps its slot (P.tabPin) until another one is picked from More.
+function tabFold(main){ if(main.length<=5) return [];
+  const base=main.slice(4).map(x=>x[0]); if(base.includes(P.atab)) P.tabPin=P.atab; else if(P.atab===main[3][0]) P.tabPin=null; // the 4th tab picked back from More
+  const pin=base.includes(P.tabPin)?P.tabPin:null;
+  return pin?[main[3][0],...base.filter(k=>k!==pin)]:base; }
+const tabMoreRows=fold=>pollTabList().filter(x=>fold.includes(x[0])).map(([k,l])=>`<button type="button" role="menuitem" data-amenu="${k}">${ICON[TAB_ICON[k]]}<span class="grow">${l}</span>${tabCnt(k)}<span class="tdot" data-tdot="${k}" hidden></span></button>`).join('');
+function tabCnt(k){ const d=P.data, n=k==='meetings'?inst().meetings.length:k==='questions'?qTabN():k==='lists'?tkOpen().length:k==='docs'?d.notes.n:k==='costs'?d.costs.n:0;
+  return n?`<span class="count${k==='lists'?' need':''}">${n}</span>`:''; }
 function tabMoreSync(){ const nav=document.querySelector('.atabs'), mb=nav&&nav.querySelector('.amore'); if(!mb) return;
-  const fold=(nav.dataset.fold||'').split(','), cur=fold.includes(P.atab)?pollTabList().find(x=>x[0]===P.atab):null, s=mb.querySelector('summary');
-  s.classList.toggle('on',!!cur); s.querySelector('.ti').innerHTML=cur?ICON[TAB_ICON[cur[0]]]:ICON.more; s.querySelector('.aml').textContent=cur?cur[1]:t('More');
+  const fold=tabFold(pollTabList().filter(x=>x[0]!=='settings'));
+  if(nav.dataset.fold!==fold.join()){ nav.dataset.fold=fold.join(); nav.querySelectorAll(':scope>[data-atab]').forEach(b=>b.classList.toggle('ovf',fold.includes(b.dataset.atab))); }
+  mb.querySelector('.ddp').innerHTML=tabMoreRows(fold); // fresh counts
   mb.open=false; }
 ICON.tabs=svgI('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M3.5 9.5h17M9.5 4.5v5"/>');
 // Close the More menu of the tab bar on a click outside it.
@@ -14399,10 +14411,9 @@ function pollTabs(){
     if(P.atab==='questions'&&tl.some(x=>x[0]==='lists')&&(!tl.some(x=>x[0]==='questions')||(url&&qList().some(q=>q.type==='signup')&&!qList().some(q=>q.type!=='signup')))) P.atab='lists'; }
   if(!pollTabList().some(x=>x[0]===P.atab)) P.atab='answers';
   const tl=pollTabList(), main=tl.filter(x=>x[0]!=='settings'), set=tl.find(x=>x[0]==='settings');
-  const fold=main.length>5?main.slice(4).map(x=>x[0]):[]; // phones: past 5 tabs, the last ones go into More (desktop shows them all)
+  const fold=tabFold(main); // phones: More (tabFold)
   const cnt=k=>k==='meetings'?`<span class="count" id="mtabn"${inst().meetings.length?'':' hidden'}>${inst().meetings.length}</span>`:k==='questions'?(n=>`<span class="count" id="qtabn"${n?'':' hidden'}>${n}</span>`)(qTabN()):k==='lists'?(n=>`<span class="count need" id="ltabn"${n?'':' hidden'}>${n}</span>`)(tkOpen().length):k==='docs'?(n=>`<span class="count" id="dtabn"${n?'':' hidden'}>${n}</span>`)(P.data.notes.n):k==='costs'?(n=>`<span class="count" id="ctabn"${n?'':' hidden'}>${n}</span>`)(P.data.costs.n):'';
-  const cur=fold.includes(P.atab)?main.find(x=>x[0]===P.atab):null;
-  const more=fold.length?`<details class="amore"><summary class="${cur?'on':''}" aria-label="${t('More')}"><span class="ti">${cur?ICON[TAB_ICON[cur[0]]]:ICON.more}</span><span class="aml">${cur?cur[1]:t('More')}</span><span class="tdot" data-tdotmore hidden></span></summary><div class="ddp right menu pickm" role="menu">${main.filter(x=>fold.includes(x[0])).map(([k,l])=>`<button type="button" role="menuitem" data-amenu="${k}" class="${P.atab===k?'on':''}">${ICON[TAB_ICON[k]]}<span class="grow">${l}</span><span class="tdot" data-tdot="${k}" hidden></span></button>`).join('')}</div></details>`:'';
+  const more=fold.length?`<details class="amore"><summary aria-label="${t('More')}"><span class="ti">${ICON.more}</span><span class="aml">${t('More')}</span><span class="tdot" data-tdotmore hidden></span></summary><div class="ddp right menu pickm" role="menu">${tabMoreRows(fold)}</div></details>`:'';
   return `<nav class="card tabs atabs" data-tabs="${tl.map(x=>x[0]).join()}" data-fold="${fold.join()}" aria-label="${P.data.isAdmin?t('Manage this poll'):t('Poll sections')}">${main.map(([k,l])=>`<button type="button" data-atab="${k}" class="${P.atab===k?'on':''}${fold.includes(k)?' ovf':''}"><span class="ti">${ICON[TAB_ICON[k]]}</span>${l}<span class="tdot" data-tdot="${k}" hidden></span>${cnt(k)}</button>`).join('')}${more}${set?`<button type="button" data-atab="settings" class="aset${P.atab==='settings'?' on':''}" title="${set[1]}"><span class="ti">${ICON.gear}</span><span class="sr">${set[1]}</span></button>`:''}</nav>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-msub]'); if(!b||!P.data) return; e.preventDefault(); if(b.dataset.msub!==P.msub){ setMsub(b.dataset.msub); moSlide($(P.msub==='plan'?'mplan':'meetings'),P.msub==='plan'?1:-1); } });
