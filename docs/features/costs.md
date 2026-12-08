@@ -64,6 +64,25 @@ Table `expenses`, one row per cost or recorded payment:
 - Removed people show as "Former member".
 - The trip / holiday poll presets no longer carry a hand-filled "Costs" table in their notes: one line points to this tab.
 
+## Shared kitty
+Money put in upfront ("everyone puts €75 in") that costs are paid from; what's left is shared out at the end, a shortfall is topped up.
+Still bookkeeping only. No migration: the reserved id `KITTY = 'kitty'` stands where a participant id goes.
+- **Put in:** `kind = 'in'`, `paid_by` = who put it in, `split = [{ p: 'kitty', w: amount }]`, `title = ''`, mode `exact`.
+  `POST …/costs { kind: 'in', amount, currency, each: [pid…] }` adds one row per person in one batch (≤ `SPLIT_MAX`, no duplicates).
+- **Paid from the kitty:** a normal cost with `paidBy: 'kitty'`. The kitty can't be in a cost's split, nor pay an `in` row.
+- **Payments:** a `pay` row may go from or to the kitty (sharing out / topping up), never kitty → kitty.
+- The maths is unchanged: `sharesOf` treats `in` like `pay`; the kitty is one more party in `balancesOf` / `settleUp`.
+  Kitty balance < 0 = money left in it (settle-up: kitty → people), > 0 = overspent (people → kitty).
+- Permissions: non-organisers put in only for themselves (403 "Only organisers can record what others put in") and record kitty
+  payments only to or from themselves. No `cost_added` event for `in`; `costs.n` counts only `cost` rows.
+- Hidden answers: others still see the kitty's balance (`balances[cur].kitty`) next to their own.
+- Page (`ckKitty`, `ckKittyRow`, `KITTY`): a **Kitty** section above Settle up once any kitty row exists: put in / spent, the big
+  "left" (or red "short") figure, a spent bar, contributor chips, a **Put in** button (`data-ck="in"`), and the kitty's settle rows
+  under "Share out what's left" / "Top up" (its side shows only a coin tile). Settle up lists only people-to-people payments.
+  Balances leave the kitty out. The sheet of a new entry has a **Cost · Into the kitty** switch; organisers tick several people with
+  an amount per person (sent as `each`), others pick themselves. "Kitty (€x left)" is the first Paid by / From option once a kitty
+  exists. List rows: "Anna → Kitty" with a coin tile; CSV gets a Kitty column.
+
 ## Data rights
 - `USER_DATA.expenses`: the export includes costs I paid, entered or am in. Account deletion deletes the ones I paid or entered.
   My shares in other people's costs stay: a participant id, no name. With "keep anonymously" my participant row is unlinked
@@ -88,3 +107,9 @@ Event text: `evText` `cost_added` ("Anna added a cost: Groceries (€54.40)").
 8. Merging people moves their costs; deleting the poll deletes them; a guest deleting their data deletes theirs.
 9. Account export includes my costs; deletion removes them, or keeps them with "keep anonymously".
 10. On the page: open Costs, add two costs, see the settle-up row, mark it paid, and settle-up is empty. No console errors.
+11. Kitty maths: leftover settles kitty → people, overspend people → kitty, and recording those payments zeroes everyone.
+12. `each` adds one `in` row per person; a cost paid from the kitty shows in balances; `costs.n` ignores `in`.
+13. The kitty is refused in a cost's split, as an `in` payer and on both sides of a payment; non-organisers put in only for themselves.
+14. In a poll that hides answers, others see the kitty's balance.
+15. On the page (English desktop, German phone light + dark): everyone puts 30 in, the kitty pays 60, the card shows 30 left,
+    sharing it out leaves 0 and everyone even, nothing spills sideways at 375 px.

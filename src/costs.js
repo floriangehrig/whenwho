@@ -4,17 +4,21 @@
 
 export const COSTS_PER_POLL = 500, AMOUNT_MAX = 100_000_000, SPLIT_MAX = 200, SHARE_MAX = 100, COST_TITLE_MAX = 120;
 export const COST_MODES = ['equal', 'shares', 'exact'];
+// The shared kitty: a pseudo-party that can stand where a person id goes. Money put in is a row kind 'in' (paid_by = who put it
+// in, split = [{ p: 'kitty', w: amount }]); a cost can be paid by 'kitty'; a 'pay' can go to or from it (sharing out / topping up).
+export const KITTY = 'kitty';
 const CUR_RE = /^[A-Z]{3}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, CID_RE = /^[A-Za-z0-9]{6,24}$/;
 
 // ---------- the money maths (pure, exported for tests) ----------
 // Who owes what of one cost: Map pid -> minor units. equal / shares split by weight; the cents that don't divide go one
 // each to the people with the largest remainders (ties: participant id order), so the shares always add up to the amount.
-// The same person listed twice (after a merge) is counted once per entry. A payment ('pay') is exact: all of it is the receiver's.
+// The same person listed twice (after a merge) is counted once per entry. A payment ('pay') and money put into the kitty
+// ('in') are exact: all of it is the receiver's.
 export function sharesOf(c) {
   const out = new Map(), add = (p, v) => out.set(p, (out.get(p) || 0) + v);
   const split = Array.isArray(c.split) ? c.split : [];
   if (!split.length) return out;
-  if (c.mode === 'exact' || c.kind === 'pay') { for (const s of split) add(s.p, s.w); return out; }
+  if (c.mode === 'exact' || c.kind === 'pay' || c.kind === 'in') { for (const s of split) add(s.p, s.w); return out; }
   const ws = split.map((s) => ({ p: s.p, w: c.mode === 'shares' ? s.w : 1 }));
   const W = ws.reduce((a, s) => a + s.w, 0);
   const parts = ws.map((s) => ({ p: s.p, v: Math.floor((c.amount * s.w) / W), r: (c.amount * s.w) % W }));
@@ -104,7 +108,8 @@ async function listCosts(request, env, url, id, h) {
     const seen = new Set(costs.flatMap((r) => [r.paid_by, ...h_json(r.split).map((s) => s.p)]));
     if (a.me) seen.add(a.me.id);
     people = ps.filter((p) => seen.has(p.id));
-    bal = Object.fromEntries(Object.entries(balances).map(([c, b]) => [c, a.me && b[a.me.id] ? { [a.me.id]: b[a.me.id] } : {}]));
+    // My own balance, plus the kitty's (what's left in it is everyone's business).
+    bal = Object.fromEntries(Object.entries(balances).map(([c, b]) => [c, Object.fromEntries(Object.entries(b).filter(([p]) => (a.me && p === a.me.id) || p === KITTY))]));
     st = settle.filter((s) => a.me && (s.from === a.me.id || s.to === a.me.id));
   }
   // Answer ids -> person (any round), so the page can pre-select the people of a meeting.
@@ -115,22 +120,28 @@ async function listCosts(request, env, url, id, h) {
 }
 
 // Validates a cost: { kind?, title, amount, currency, paidBy, mode, split: [{ p, w? }], on?, round? }.
+// kind 'in' (money into the kitty) needs only amount, currency and paidBy: its split is always the kitty.
 async function costFields(env, id, b, h) {
-  const kind = b.kind === 'pay' ? 'pay' : 'cost';
-  const title = kind === 'pay' ? '' : h.str(b.title, COST_TITLE_MAX, 'What for', true);
+  const kind = b.kind === 'pay' || b.kind === 'in' ? b.kind : 'cost';
+  const title = kind === 'cost' ? h.str(b.title, COST_TITLE_MAX, 'What for', true) : '';
   const amount = h.int(b.amount, 1, AMOUNT_MAX, 'Amount');
   const currency = typeof b.currency === 'string' && CUR_RE.test(b.currency) ? b.currency : null;
   if (!currency) throw new h.HttpError(400, 'Invalid currency');
-  const mode = kind === 'pay' ? 'exact' : b.mode == null ? 'equal' : b.mode;
+  const mode = kind === 'cost' ? (b.mode == null ? 'equal' : b.mode) : 'exact';
   if (!COST_MODES.includes(mode)) throw new h.HttpError(400, 'Invalid split');
+  if (kind === 'in') b = { ...b, split: [{ p: KITTY, w: amount }] };
   if (!Array.isArray(b.split) || !b.split.length) throw new h.HttpError(400, 'Pick who it is split among');
   if (b.split.length > SPLIT_MAX) throw new h.HttpError(400, `Split among up to ${SPLIT_MAX} people`);
   const { results: ps } = await env.DB.prepare('SELECT id FROM participants WHERE poll_id = ?').bind(id).all();
   const ids = new Set(ps.map((p) => p.id)), seen = new Set();
-  const paidBy = typeof b.paidBy === 'string' && ids.has(b.paidBy) ? b.paidBy : null;
+  // Where the kitty may stand: paying a cost, receiving money put in, either side of a payment (not both).
+  const payerOk = (p) => ids.has(p) || (p === KITTY && kind !== 'in');
+  const inSplitOk = (p) => ids.has(p) ? kind !== 'in' : p === KITTY && kind !== 'cost';
+  const paidBy = typeof b.paidBy === 'string' && payerOk(b.paidBy) ? b.paidBy : null;
   if (!paidBy) throw new h.HttpError(400, 'Pick who paid');
   const split = b.split.map((s) => {
-    const p = s && typeof s.p === 'string' && ids.has(s.p) ? s.p : null;
+    if (s && s.p === KITTY && kind === 'cost') throw new h.HttpError(400, 'The kitty can pay a cost, not share in it');
+    const p = s && typeof s.p === 'string' && inSplitOk(s.p) ? s.p : null;
     if (!p) throw new h.HttpError(404, 'Person not found');
     if (seen.has(p)) throw new h.HttpError(400, 'Someone is in the split twice');
     seen.add(p);
@@ -140,6 +151,7 @@ async function costFields(env, id, b, h) {
   });
   if (mode === 'exact' && split.reduce((a, s) => a + s.w, 0) !== amount) throw new h.HttpError(400, 'The amounts must add up to the total');
   if (kind === 'pay' && (split.length !== 1 || split[0].p === paidBy)) throw new h.HttpError(400, 'A payment goes to one other person');
+  if (kind === 'pay' && paidBy === KITTY && split[0].p === KITTY) throw new h.HttpError(400, 'A payment goes to one other person');
   if (b.on != null && b.on !== '' && !(typeof b.on === 'string' && DATE_RE.test(b.on) && h.isDate(b.on))) throw new h.HttpError(400, 'Invalid date');
   let round = null;
   if (b.round != null && b.round !== '') {
@@ -154,23 +166,32 @@ async function addCost(request, env, ctx, id, h) {
   const b = await h.body(request);
   const a = await access(request, env, id, b.rid, h);
   if (!a.can) throw new h.HttpError(403, a.poll.hide_results ? 'Only organisers can add costs in this poll' : 'Answer the poll first to add costs', { code: 'cost_who' });
-  const f = await costFields(env, id, b, h);
-  // Someone who isn't an organiser enters costs that involve themselves (they paid or a payment they made / got).
-  if (!a.editor && f.kind === 'pay' && f.paidBy !== a.me.id && f.split[0].p !== a.me.id) throw new h.HttpError(403, 'Only organisers can record other people’s payments');
+  // Money into the kitty for several people at once ("everyone puts in €75"): each: [pid…], one 'in' row per person.
+  const each = b.kind === 'in' && Array.isArray(b.each) ? b.each : null;
+  if (each && (!each.length || each.length > SPLIT_MAX || new Set(each).size !== each.length)) throw new h.HttpError(400, 'Pick who puts money in');
+  const fs = [];
+  for (const p of each || [b.paidBy]) fs.push(await costFields(env, id, { ...b, paidBy: p }, h));
+  for (const f of fs) {
+    // Someone who isn't an organiser enters costs that involve themselves (they paid or a payment they made / got),
+    // and puts money into the kitty only for themselves.
+    if (!a.editor && f.kind === 'pay' && f.paidBy !== a.me.id && f.split[0].p !== a.me.id) throw new h.HttpError(403, 'Only organisers can record other people’s payments');
+    if (!a.editor && f.kind === 'in' && f.paidBy !== a.me.id) throw new h.HttpError(403, 'Only organisers can record what others put in');
+  }
   const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM expenses WHERE poll_id = ?').bind(id).first('n');
-  if (n >= COSTS_PER_POLL) throw new h.HttpError(400, `A poll can have at most ${COSTS_PER_POLL} costs`);
-  const cid = h.randomId(12), at = h.now();
+  if (n + fs.length > COSTS_PER_POLL) throw new h.HttpError(400, `A poll can have at most ${COSTS_PER_POLL} costs`);
+  const at = h.now(), cids = fs.map(() => h.randomId(12));
   await env.DB.batch([
-    env.DB.prepare(`INSERT INTO expenses (id, poll_id, instance_id, kind, title, amount, currency, paid_by, mode, split, spent_on, created_by, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(cid, id, f.round, f.kind, f.title, f.amount, f.currency, f.paidBy, f.mode,
-      JSON.stringify(f.split), f.on, a.me ? a.me.id : null, at, at),
+    ...fs.map((f, i) => env.DB.prepare(`INSERT INTO expenses (id, poll_id, instance_id, kind, title, amount, currency, paid_by, mode, split, spent_on, created_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(cids[i], id, f.round, f.kind, f.title, f.amount, f.currency, f.paidBy, f.mode,
+      JSON.stringify(f.split), f.on, a.me ? a.me.id : null, at, at)),
     touchPoll(env, id, at),
   ]);
+  const f = fs[0], cid = cids[0];
   if (f.kind === 'cost') {
     const name = a.me ? a.me.name : a.user ? a.user.name : '';
     h.fireEvent(ctx, env, a.poll, { kind: 'cost_added', actor: a.user && a.user.id, name, ref: JSON.stringify({ t: f.title.slice(0, 80), a: f.amount, c: f.currency }) });
   }
-  return h.json({ ok: true, cost: rowOut(await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(cid).first()) }, 201);
+  return h.json({ ok: true, n: fs.length, cost: rowOut(await env.DB.prepare('SELECT * FROM expenses WHERE id = ?').bind(cid).first()) }, 201);
 }
 async function loadCost(env, id, cid, h) {
   const r = CID_RE.test(cid || '') && await env.DB.prepare('SELECT * FROM expenses WHERE id = ? AND poll_id = ?').bind(cid, id).first();

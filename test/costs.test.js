@@ -144,6 +144,69 @@ describe('costs API', () => {
   });
 });
 
+describe('shared kitty', () => {
+  it('keeps the kitty as one more party: leftover goes back, overspend is topped up', () => {
+    const inn = (p, a) => ({ kind: 'in', amount: a, currency: 'EUR', paid_by: p, mode: 'exact', split: [{ p: 'kitty', w: a }] });
+    const fromKitty = (a) => ({ kind: 'cost', amount: a, currency: 'EUR', paid_by: 'kitty', mode: 'equal', split: [{ p: 'A' }, { p: 'B' }, { p: 'C' }] });
+    // Everyone puts in 100, the kitty pays 240: 60 left, 20 back to each.
+    const c = [inn('A', 10000), inn('B', 10000), inn('C', 10000), fromKitty(24000)];
+    const b = balancesOf(c);
+    expect(b.EUR.kitty).toBe(-6000);
+    const s = settleUp(b);
+    expect(s).toEqual(expect.arrayContaining([{ from: 'kitty', to: 'A', amount: 2000, currency: 'EUR' }]));
+    expect(s.every((x) => x.from === 'kitty')).toBe(true);
+    const pays = (list) => list.map((x) => ({ kind: 'pay', amount: x.amount, currency: x.currency, paid_by: x.from, mode: 'exact', split: [{ p: x.to, w: x.amount }] }));
+    for (const v of Object.values(balancesOf([...c, ...pays(s)]).EUR)) expect(v).toBe(0);
+    // Overspent by 30: everyone tops up 10.
+    const o = [inn('A', 10000), inn('B', 10000), inn('C', 10000), fromKitty(33000)];
+    const so = settleUp(balancesOf(o));
+    expect(so.every((x) => x.to === 'kitty' && x.amount === 1000)).toBe(true);
+    for (const v of Object.values(balancesOf([...o, ...pays(so)]).EUR)) expect(v).toBe(0);
+  });
+
+  it('puts money in for several people at once, pays a cost from the kitty and shares out the rest', async () => {
+    const { olga, p, O, B, C } = await trip();
+    const r = await add(p, olga, { kind: 'in', amount: 3000, currency: 'EUR', each: [O, B, C] });
+    expect(r.status).toBe(201);
+    expect(r.data.n).toBe(3);
+    expect(r.data.cost).toMatchObject({ kind: 'in', title: '', split: [{ p: 'kitty', w: 3000 }] });
+    expect((await add(p, olga, { title: 'Food', amount: 6000, currency: 'EUR', paidBy: 'kitty', split: [{ p: O }, { p: B }, { p: C }] })).status).toBe(201);
+    let l = await costs(p, olga);
+    expect(l.data.balances.EUR).toEqual({ kitty: -3000, [O]: 1000, [B]: 1000, [C]: 1000 });
+    expect(l.data.settle.every((s) => s.from === 'kitty' && s.amount === 1000)).toBe(true);
+    // Only costs count for the tab badge.
+    expect((await api(`/api/polls/${p.id}`, { as: olga })).data.costs).toEqual({ n: 1 });
+    for (const s of l.data.settle) expect((await add(p, olga, { kind: 'pay', amount: s.amount, currency: 'EUR', paidBy: s.from, split: [{ p: s.to, w: s.amount }] })).status).toBe(201);
+    l = await costs(p, olga);
+    expect(l.data.settle).toEqual([]);
+  });
+
+  it('keeps the kitty in its place and lets non-organisers put in only for themselves', async () => {
+    const { olga, ben, p, key, rid, O, B, C } = await trip();
+    expect((await add(p, olga, { title: 'X', amount: 100, currency: 'EUR', paidBy: O, split: [{ p: 'kitty' }, { p: O }] })).status).toBe(400);
+    expect((await add(p, olga, { kind: 'in', amount: 100, currency: 'EUR', paidBy: 'kitty' })).status).toBe(400);
+    expect((await add(p, olga, { kind: 'pay', amount: 100, currency: 'EUR', paidBy: 'kitty', split: [{ p: 'kitty', w: 100 }] })).status).toBe(400);
+    expect((await add(p, olga, { kind: 'in', amount: 100, currency: 'EUR', each: [O, O] })).status).toBe(400);
+    expect((await add(p, ben, { kind: 'in', amount: 100, currency: 'EUR', paidBy: O })).status).toBe(403);
+    expect((await add(p, ben, { kind: 'in', amount: 100, currency: 'EUR', each: [B, C] })).status).toBe(403);
+    expect((await add(p, ben, { kind: 'in', amount: 100, currency: 'EUR', paidBy: B })).status).toBe(201);
+    expect((await add(p, null, { rid, kind: 'in', amount: 100, currency: 'EUR', paidBy: C }, key)).status).toBe(201);
+    // Ben records the kitty paying him back; he can't record it paying Olga.
+    expect((await add(p, ben, { kind: 'pay', amount: 50, currency: 'EUR', paidBy: 'kitty', split: [{ p: B, w: 50 }] })).status).toBe(201);
+    expect((await add(p, ben, { kind: 'pay', amount: 50, currency: 'EUR', paidBy: 'kitty', split: [{ p: O, w: 50 }] })).status).toBe(403);
+  });
+
+  it('shows the kitty’s balance to everyone when the poll hides answers', async () => {
+    const { olga, ben, p, O, B } = await trip();
+    await api(`/api/polls/${p.id}`, { method: 'PATCH', as: olga, body: { hideResults: true } });
+    await add(p, olga, { kind: 'in', amount: 5000, currency: 'EUR', paidBy: O });
+    const l = await costs(p, ben);
+    expect(l.data.balances.EUR).toEqual({ kitty: -5000 });
+    expect(l.data.costs).toEqual([]);
+    void B;
+  });
+});
+
 describe('costs and your data', () => {
   it('exports my costs and deletes them with my account; keep-anonymously leaves them', async () => {
     for (const keep of [false, true]) {

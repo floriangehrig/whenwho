@@ -5,11 +5,11 @@ import { quiet, signIn, watchErrors } from './helpers.mjs';
 
 const SHOTS = process.env.CK_SHOTS || '';
 
-async function setup(browser, baseURL, { lang = 'en', phone = false } = {}) {
+async function setup(browser, baseURL, { lang = 'en', phone = false, dark = false } = {}) {
   const ctx = await browser.newContext({ locale: lang === 'de' ? 'de-DE' : 'en-GB', ...(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } : {}) });
   await signIn(ctx, baseURL, 'Olga');
   await quiet(ctx);
-  await ctx.addInitScript((l) => { try { localStorage.setItem('lang', JSON.stringify(l)); } catch { /* blocked */ } }, lang);
+  await ctx.addInitScript(([l, d]) => { try { localStorage.setItem('lang', JSON.stringify(l)); if (d) localStorage.setItem('theme', '"dark"'); } catch { /* blocked */ } }, [lang, dark]);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   const h = { origin: baseURL };
@@ -91,3 +91,47 @@ test('the Costs tab fits a phone in German', async ({ browser, baseURL }) => {
   expect(errors).toEqual([]);
   await ctx.close();
 });
+
+// Shared kitty: everyone puts 30 in, the kitty pays a 60 dinner, 30 is left and shared back out.
+for (const v of [{ lang: 'en' }, { lang: 'de', phone: true }, { lang: 'de', phone: true, dark: true }]) {
+  test(`kitty: put in, pay from it, share out what's left (${v.lang}${v.phone ? ' phone' : ''}${v.dark ? ' dark' : ''})`, async ({ browser, baseURL }) => {
+    const de = v.lang === 'de', tag = `${v.lang}${v.phone ? '-phone' : ''}${v.dark ? '-dark' : ''}`;
+    const { ctx, page, errors } = await setup(browser, baseURL, v);
+    await page.locator('[data-atab="costs"]').click();
+    await page.locator('#costs [data-ck="add"]').click();
+    const dlg = page.locator('#ckdlg');
+    await dlg.locator('[data-cf="kind"][data-v="in"]').click();
+    await expect(dlg.locator('.ck-p.on')).toHaveCount(3);
+    await dlg.locator('#cf_amt').fill('30');
+    await expect(dlg.locator('#cf_tot')).toContainText(de ? '90,00 €' : '€90.00');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/kitty-sheet-${tag}.png` });
+    await dlg.getByRole('button', { name: de ? 'Speichern' : 'Save' }).click();
+    await expect(dlg).toBeHidden();
+    await expect(page.locator('#costs .ck-kt')).toBeVisible();
+    await expect(page.locator('#costs .ck-kp .ck-chip')).toHaveCount(3);
+
+    // A dinner paid from the kitty.
+    await page.locator('#costs [data-ck="add"]').click();
+    await dlg.locator('#cf_amt').fill('60');
+    await dlg.locator('#cf_t').fill(de ? 'Abendessen' : 'Dinner');
+    await dlg.locator('#cf_by').selectOption('kitty');
+    await dlg.getByRole('button', { name: de ? 'Speichern' : 'Save' }).click();
+    await expect(dlg).toBeHidden();
+    await expect(page.locator('#costs .ck-kh .ck-r b')).toHaveText(de ? '30,00 €' : '€30.00');
+    const kRows = page.locator('#costs .ck-kt .ck-row');
+    await expect(kRows).toHaveCount(3);
+    await expect(page.locator('#costs .ck-ks')).toHaveText(de ? 'Rest verteilen' : 'Share out what’s left');
+    if (v.phone) {
+      const over = await page.evaluate(() => [...document.querySelectorAll('#costs *')].filter((e) => {
+        const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5); }).map((e) => e.className));
+      expect(over).toEqual([]);
+    }
+    if (SHOTS) await page.locator('#pane-costs').screenshot({ path: `${SHOTS}/kitty-tab-${tag}.png` });
+    // Share it out: the kitty is empty and everyone is even.
+    for (let i = 0; i < 3; i++) { await kRows.first().locator('[data-ck="pay"]').click(); await expect(kRows).toHaveCount(2 - i); }
+    await expect(page.locator('#costs .ck-kh .ck-r b')).toHaveText(de ? '0,00 €' : '€0.00');
+    await expect(page.locator('#costs .ck-even')).toHaveText(de ? 'Alle sind quitt.' : 'Everyone is even.');
+    expect(errors).toEqual([]);
+    await ctx.close();
+  });
+}
