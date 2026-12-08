@@ -21,9 +21,9 @@ for (const lang of ['en', 'de']) {
     const id = (await made.json()).id;
     const op = await owner.newPage();
     const oerr = watchErrors(op);
-    await op.goto(`/?p=${id}&tab=questions`);
-    await op.locator('.qaskdd > summary').click();
-    await op.locator('.qaskdd').getByRole('button', { name: T.list }).click();
+    await op.goto(`/?p=${id}&tab=lists`); // lists start on the Lists tab
+    await op.locator('#pane-lists .qaskdd > summary').click();
+    await op.locator('#pane-lists .qaskdd').getByRole('button', { name: T.list }).click();
     await op.locator('#qe_label').fill('Who brings what?');
     await op.locator('#qeForm [data-qeo]').first().fill('Salad');
     await op.locator('#qeForm [data-qeos]').first().selectOption('1');
@@ -40,27 +40,29 @@ for (const lang of ['en', 'de']) {
     await gp.goto(`/?p=${id}&tab=questions`);
     await gp.locator('#fq_name').fill('Gus');
     const salad = gp.locator('.qopt.tk', { hasText: 'Salad' });
-    await salad.locator('.qpick').click();
-    await expect(salad.locator('.qpick')).toHaveAttribute('aria-checked', 'true');
-    await expect(salad.locator('.tk-n')).toHaveText(T.full);
+    await salad.locator('[data-qtask="claim"]').click();
+    await expect(salad).toHaveClass(/\bon\b/);
+    await expect(salad.locator('[data-qtask="drop"]')).toBeVisible();
     await expect(gp.locator('#todo')).toContainText(T.part);
-    await salad.locator('.tk-d').click();
-    await expect(salad.locator('.tk-d')).toHaveAttribute('aria-pressed', 'true');
+    await salad.locator('.tk-ck').click(); // my item's box ticks it done
+    await expect(salad.locator('.tk-ck')).toHaveAttribute('aria-checked', 'true');
     await expect(salad).toHaveClass(/done/);
 
     // Owner: Salad is full; assigns Drinks to Gus.
     await op.reload();
-    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-p')).toContainText('Gus');
+    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-sub')).toContainText('Gus');
+    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-n')).toHaveText(T.done);
     const drinks = op.locator('.qopt.tk', { hasText: 'Drinks' });
     await drinks.locator('[data-tkpick]').click();
     const dlg = op.locator('#tkpdlg');
     await dlg.locator('[data-tkp]', { hasText: 'Gus' }).click();
     await dlg.locator('[data-tkpok]').click();
-    await expect(drinks.locator('.tk-p', { hasText: 'Gus' }).locator('.tk-by')).toBeVisible();
+    await expect(drinks.locator('.tk-sub')).toContainText('Gus');
+    await expect(drinks.locator('.tk-sub .tk-by')).toBeVisible();
 
     // Assign while editing: a new item, given to Gus in the editor, is his once the list is saved.
-    await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('.qmore > summary').first().click();
-    await op.locator('.qcard', { hasText: 'Who brings what?' }).locator('.qmore [data-qedit]').first().click();
+    await op.locator('.ls-card', { hasText: 'Who brings what?' }).locator('.qmore > summary').first().click();
+    await op.locator('.ls-card', { hasText: 'Who brings what?' }).locator('.qmore [data-qedit]').first().click();
     await expect(op.locator('#qeForm [data-qeas]').nth(1)).toHaveClass(/has/); // Drinks: Gus already
     await op.locator('#qeForm [data-qeoadd=""]').click();
     await op.locator('#qeForm [data-qeo]').nth(2).fill('Ice');
@@ -69,13 +71,14 @@ for (const lang of ['en', 'de']) {
     await dlg.locator('[data-tkpok]').click();
     await expect(op.locator('#qeForm [data-qeas]').nth(2)).toHaveClass(/has/);
     await op.locator('#qeForm .primary').click();
-    await expect(op.locator('.qopt.tk', { hasText: 'Ice' }).locator('.tk-p', { hasText: 'Gus' }).locator('.tk-by')).toBeVisible();
+    await expect(op.locator('.qopt.tk', { hasText: 'Ice' }).locator('.tk-sub .tk-by')).toBeVisible();
 
     // Guest: the assigned item is theirs and can't be dropped.
     await gp.reload();
     const gd = gp.locator('.qopt.tk', { hasText: 'Drinks' });
-    await expect(gd.locator('.qpick')).toHaveAttribute('aria-checked', 'true');
-    await expect(gd.locator('.qpick')).toBeDisabled();
+    await expect(gd).toHaveClass(/\bon\b/);
+    await expect(gd.locator('.tk-lk')).toBeVisible(); // a lock instead of ×: only the organiser takes it off
+    await expect(gd.locator('[data-qtask="drop"]')).toHaveCount(0);
 
     expect(oerr).toEqual([]);
     expect(gerr).toEqual([]);

@@ -76,15 +76,15 @@ test('To-dos template in Settings → Questions, to-do list on a phone', async (
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/?p=${id}&tab=questions`);
   const row = page.locator('.qopt.tk', { hasText: long });
-  await row.locator('.qpick').click();
-  await expect(row.locator('.tk-d')).toBeVisible();
+  await row.locator('[data-qtask="claim"]').click();
+  await expect(row.locator('[data-qtask="drop"]')).toBeVisible();
   const m = await row.evaluate((el) => {
-    const r = el.getBoundingClientRect(), pick = el.querySelector('.qpick').getBoundingClientRect(), done = el.querySelector('.tk-d').getBoundingClientRect();
-    return { rowW: r.width, pickW: pick.width, doneBelow: done.top >= pick.bottom - 1, doneH: done.height, scroll: document.documentElement.scrollWidth };
+    const r = el.getBoundingClientRect(), text = el.querySelector('.tk-l').getBoundingClientRect(), drop = el.querySelector('[data-qtask="drop"]').getBoundingClientRect();
+    return { right: r.right, textW: text.width, dropIn: drop.right <= r.right + 0.5, dropH: drop.height, scroll: document.documentElement.scrollWidth };
   });
   expect(m.scroll).toBeLessThanOrEqual(375);
-  expect(m.pickW).toBeGreaterThan(m.rowW - 20);
-  expect(m.doneBelow).toBe(true);
-  expect(m.doneH).toBeGreaterThanOrEqual(36);
+  expect(m.textW).toBeGreaterThan(180); // the text keeps most of the row: small actions next to it
+  expect(m.dropIn).toBe(true);
+  expect(m.dropH).toBeGreaterThanOrEqual(36);
   expect(errs).toEqual([]);
 });

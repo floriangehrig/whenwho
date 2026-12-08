@@ -113,12 +113,13 @@ packs their own rain jacket) and some for **one person** (the first-aid kit = an
   packed by me / still needing people; Mine = items I took plus all `each` items.
   Editor: "People needed" is a select (`tkSlSel`: Any · 1–20 · **Everyone**), in the list editor (`data-qeos`) and the Settings editor (`data-mqtsl`).
   The page mappers (`qFromPreset`, the draft mapper, `qdup`, `mqtOpt`) keep `each`.
-- **Lists tab:** to-do lists live on their own poll tab **Lists** (`pollTabList` adds `lists` when the poll has a `signup` question; icon
-  `usercheck`, count `#ltabn` = items still needing people). Questions shows only non-signup questions and is hidden when there are none
+- **Lists tab:** to-do lists live on their own poll tab **Lists** (`pollTabList`: always for organisers, for others once the poll has a
+  `signup` question; icon `checklist`, count `#ltabn` = items still needing people; layout: "Lists tab: overview → list" below). Questions shows only non-signup questions and is hidden when there are none
   (admins still see it, to add one). One renderer: `qListsMode()` / `qTabQs()` pick the questions, `qHost()` moves the single `#questions`
   element into `qhost_questions` or `qhost_lists`, `qTabsSync()` redraws the tab bar after a list is added or removed. Links and jumps
   (`qTabOf`, the To do strip, `qOpenEditor`, `?tab=lists`, the `task_assigned` push) open the tab the list is on.
-  Saving a new list from the Questions tab moves to Lists. An old `?tab=questions` link to a poll with only lists opens Lists (`ATAB_URL`).
+  A list is started on the Lists tab only (New list, empty state); a list preset added from Questions moves to Lists. An old
+  `?tab=questions` link to a poll with lists and no questions opens Lists (`ATAB_URL`).
 - **Presets:** built-in question presets `b_pack`, `b_packcamp`, `b_packhike` (**Packing list**, **Camping packing list**, **Day hike packing
   list**, category `lists` in `PRESET_CATS`; sections, a mix of Everyone and 1-person items). Weekend trip, Holiday and Day hike get the to-do packing list instead of their Docs note / "Bring" list (one home).
 
@@ -129,3 +130,29 @@ packs their own rain jacket) and some for **one person** (the first-aid kit = an
 - [x] E4 `/api/me/todo` doesn't count `each` items.
 - [x] E5 A meeting / round template keeps `each` in its copies.
 - [x] E6 Browser: the owner adds the built-in Packing list preset; a guest ticks Rain jacket and sees "1 of N packed" and "Your bag 1 of …"; People needed sets Everyone. At 375 px in German nothing overflows.
+
+## Lists tab: overview → list, new rows (2026-12-08)
+Mockup: `docs/mockups/lists-tab.html` (option B, checklist icon).
+- **Tab:** organisers always see **Lists** (also before the first list), guests once the poll has a list. Its own switch in Settings → Tabs is
+  part of poll-tabs.md. Icon `checklist` for the tab, the type tile, the To do strip and every "To-do list" button (`usercheck` stays for people).
+- **One home:** a list is started only on the Lists tab. The Questions tab's Ask menu and empty state no longer offer "To-do list"
+  (the New poll page still does, it has no Lists tab).
+- **Empty:** "No lists yet" with three starts: To-do list (`data-qtpl="signup"`), Packing list (built-in preset `b_pack`, `data-lsnew="pack"`), From a preset.
+- **Overview** (`lsOverview`, two or more lists): one row per list: tile, name, a yellow pill with what is still mine ("1 for you" / "2 to pack"),
+  or a green "All done", the progress text and a bar (`lsProg`). Tapping opens it (`P.lsOpen`, not saved; `data-lsopen`); the back button returns.
+  One list opens straight away, without a back button. From 900 px wide the overview and the open list sit side by side (the first list is open).
+- **Open list** (`lsDetail`): tile, name, help line, ⋯ menu, a progress bar, then the list.
+- **Rows** (`qTasks`, everywhere a to-do list shows): state on the left, text with who / how many under it, one action on the right.
+  - free: dashed box, "I’ll do it" (`claim`); someone else's with room: their avatar, "Me too"; full: "Full".
+  - mine: a box I tick done / untick (`done` / `undone`); × drops it (`drop`), not on items the organiser gave me (a lock shows instead).
+  - Everyone items: round tick (packed), "n of N packed", the Everyone pill.
+  - organisers: dashed person-plus (`data-tkpick`) on items with room or with assigned people.
+- **Filter** All · Still open · Mine sits above every list with three or more items, Mine with my count.
+
+### Acceptance criteria: Lists tab
+- [x] L1 An organiser opens a poll without lists: the Lists tab is there with the empty state; a guest sees no Lists tab. The Questions tab offers no To-do list.
+- [x] L2 Packing list in the empty state adds the built-in packing list and opens it.
+- [x] L3 With two lists the tab shows the overview; tapping one opens it, back returns to the overview. With one list it opens directly with no back button.
+- [x] L4 A guest takes a free item with "I’ll do it", ticks it done with the box, unticks it and drops it with ×.
+- [x] L5 At 375 px in German nothing overflows on the overview, an open list and the empty state; at 1200 px overview and list sit side by side.
+- Tests: `e2e/lists-tab.spec.mjs` (L1–L3, L5), `e2e/tasks.spec.mjs` (L4: take, tick, assign, locked item).

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Lists tab and list redesign</title>
+<!-- Mockup only. Tokens copied from public/index.html. All frames are drawn by the script below so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --brand:#0B1F3A; --brand-2:#132E55; --on-brand-muted:#A9B8D3;
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500; --no:#D64545;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none}
+.page{max-width:1500px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:820px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--accent);color:#fff}
+.seg button svg{width:17px;height:17px}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s5);box-shadow:var(--shadow-sm)}
+.part>h2{font-size:18px;margin:0;font-weight:650} .part>p{margin:6px 0 0;color:var(--ink-2);font-size:14px;max-width:880px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s5);margin-top:var(--s4);align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:var(--s2);width:375px}
+.col.wide{width:900px;max-width:100%}
+.col>h3{margin:0;font-size:14.5px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.rec{align-self:flex-start;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--yes-bg);color:var(--yes)}
+.notes{font-size:13px;color:var(--ink-2);margin:4px 0 0;padding-left:18px} .notes li{margin:3px 0}
+.notes .pro::marker{content:'＋ ';color:var(--yes)} .notes .con::marker{content:'− ';color:var(--no)}
+
+/* phone frame */
+.phone{position:relative;width:375px;height:740px;background:var(--bg);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.phone.short{height:420px}
+.hdr{flex:none;background:linear-gradient(160deg,var(--brand),var(--brand-2));color:#fff;padding:14px 16px 16px}
+.hdr .t{font-size:18px;font-weight:700;letter-spacing:-.01em} .hdr .m{font-size:12.5px;color:var(--on-brand-muted)}
+.ph-body{flex:1;overflow-y:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.ph-body>*{flex:none}
+.desk{width:900px;max-width:100%;height:600px;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.desk .hdr{padding:16px 24px 18px} .desk .hdr .t{font-size:22px}
+
+/* poll tab bar: phone = icon above label, 4 + More + gear; desktop = labels */
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line);padding:2px 2px 0}
+.tabs button{flex:1 1 0;min-width:0;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;font-weight:600;position:relative;cursor:pointer;white-space:nowrap}
+.tabs button svg{width:20px;height:20px}
+.tabs button.on{color:var(--accent)}
+.tabs button.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.tabs button.gear{flex:0 0 44px}
+.tabs .new{position:absolute;top:5px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card)}
+.desk .tabs{padding:4px 14px 0}
+.desk .tabs button{flex:none;flex-direction:row;gap:7px;font-size:14.5px;padding:12px 14px 14px}
+.desk .tabs button svg{display:none} .desk .tabs button.gear{margin-left:auto} .desk .tabs button.gear svg{display:block;width:19px;height:19px}
+
+/* shared */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;flex:none}
+.ib svg{width:19px;height:19px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);height:40px;padding:0 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn.sm{height:32px;font-size:13px;padding:0 10px;border-radius:9px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.soft{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.btn svg{width:16px;height:16px}
+.tile{flex:none;width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent);font-size:18px}
+.tile svg{width:19px;height:19px}
+.pill{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--sunken);border:1px solid var(--line);color:var(--ink-2)}
+.pill.warn{background:var(--maybe-bg);border-color:transparent;color:var(--maybe-ink)}
+.pill.ok{background:var(--yes-bg);border-color:transparent;color:var(--yes)}
+.pill.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.pill svg{width:12px;height:12px}
+.av{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--c,var(--accent));box-shadow:0 0 0 2px var(--card)}
+.av.c1{--c:#7C5CFF}.av.c2{--c:#E0663D}.av.c3{--c:#12A150}.av.c4{--c:#C2418F}.av.c5{--c:#2B8FB8}
+.avs{display:inline-flex;align-items:center} .avs .av+.av{margin-left:-7px}
+.prog{height:6px;border-radius:3px;background:var(--empty);overflow:hidden;display:block}
+.prog i{display:block;height:100%;background:var(--yes);border-radius:3px}
+.muted{color:var(--muted)} .sm{font-size:12.5px}
+.ws-h{display:flex;align-items:center;gap:var(--s2);min-height:40px}
+.ws-h h2{font-size:17px;margin:0;flex:1}
+.flt{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.flt button{border:0;background:none;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
+.flt button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.flt button b{font-weight:700;color:var(--accent);margin-left:3px}
+
+/* settings rows */
+.mrows{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow b{display:block;font-size:14px} .mrow small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.mrow.hi{background:color-mix(in srgb,var(--maybe) 12%,transparent);padding:8px;border-radius:10px;grid-template-columns:36px minmax(0,1fr) auto}
+.sw{width:42px;height:26px;border-radius:13px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm)}
+.sw.on{background:var(--accent)} .sw.on::after{left:19px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s2);padding:var(--s5) var(--s4)}
+.empty .big{width:56px;height:56px;border-radius:16px;background:var(--accent-weak);color:var(--accent);display:grid;place-items:center}
+.empty .big svg{width:28px;height:28px}
+.empty h3{margin:4px 0 0;font-size:16px} .empty p{margin:0;color:var(--muted);font-size:13px;max-width:280px}
+.starts{display:grid;grid-template-columns:1fr;gap:var(--s2);width:100%;margin-top:var(--s2)}
+.start{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:var(--s3);align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.start b{display:block;font-size:14px} .start small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.start>svg{color:var(--muted)}
+
+/* list card (A: stacked; B: overview rows) */
+.lc{overflow:hidden}
+.lc-h{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3);cursor:pointer}
+.lc-h b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-h .sub{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap;min-width:0}
+.lc-h .sub span{overflow:hidden;text-overflow:ellipsis}
+.lc-h .prog{margin-top:6px}
+.lc-h .x{display:flex;align-items:center;gap:2px}
+.lc-h .cv{color:var(--muted)}
+.lc-b{border-top:1px solid var(--line)}
+
+/* section header inside a list */
+.sec{display:flex;align-items:center;gap:var(--s2);padding:14px var(--s3) 6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sec .n{margin-left:auto;font-weight:600;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.sec svg{width:14px;height:14px}
+
+/* item row: state · text + who · one action. 52px, one line of text when it fits. */
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line)}
+.sec+.it{border-top:0}
+.it .l{min-width:0}
+.it .l b{display:block;font-weight:550;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.it .l small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden}
+.it .l small .avs .av{width:18px;height:18px;font-size:8px;box-shadow:0 0 0 1.5px var(--card)}
+.it .l small .avs .av+.av{margin-left:-5px}
+.it .x{display:flex;align-items:center;gap:4px}
+/* the state mark on the left */
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line-strong);background:var(--card);display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
+.ck svg{width:15px;height:15px}
+.ck.mine{border-color:var(--accent)}
+.ck.done{background:var(--yes);border-color:var(--yes)}
+.ck.round{border-radius:50%}
+.ck.free{border-style:dashed;background:none;cursor:default}
+.ck.other{border:0;background:none;cursor:default;position:relative;width:30px;height:30px}
+.ck.other .av{width:22px;height:22px;font-size:9px}
+.ck.other .avs .av+.av{position:absolute;right:-2px;bottom:-2px;margin:0}
+.ck.other .avs .av:first-child:not(:last-child){position:absolute;left:0;top:0}
+.it.done .l b{text-decoration:line-through;color:var(--muted)}
+.it.mine{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+.take{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.take svg{width:14px;height:14px}
+.asg{width:32px;height:32px;border-radius:50%;border:1.5px dashed var(--line-strong);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.asg svg{width:15px;height:15px}
+.addit{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line);color:var(--muted)}
+.addit .pl{width:26px;height:26px;border-radius:8px;border:2px dashed var(--line-strong);display:grid;place-items:center}
+.addit .pl svg{width:14px;height:14px}
+.addit input{border:0;background:none;outline:none;height:36px;min-width:0;font-size:14.5px}
+.slots{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--line-strong);font-size:12.5px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+.slots svg{width:13px;height:13px;color:var(--muted)}
+/* "you" strip */
+.you{display:flex;align-items:center;gap:var(--s2);padding:10px var(--s3);border-radius:12px;background:var(--maybe-bg);color:var(--maybe-ink);font-size:13px;font-weight:600}
+.you svg{width:17px;height:17px}
+.you span{flex:1;min-width:0}
+/* B overview rows */
+.ov{display:flex;flex-direction:column}
+.ov .lc-h{border-top:1px solid var(--line)} .ov .lc-h:first-child{border-top:0}
+/* B detail head */
+.dh{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) var(--s2) 4px}
+.dh .tt{flex:1;min-width:0} .dh .tt b{display:block;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dh .tt small{font-size:12.5px;color:var(--muted)}
+.dbar{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3) var(--s3)}
+.dbar .prog{flex:1}
+.dbar small{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* desktop two-pane */
+.split{flex:1;display:grid;grid-template-columns:290px minmax(0,1fr);gap:var(--s4);padding:var(--s4) 24px;min-height:0}
+.split>.card{overflow:auto}
+.ov .lc-h.on{background:var(--accent-weak)}
+.icands{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s3)}
+.icand{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:var(--s3);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card);text-align:center}
+.icand.on{border-color:var(--accent);background:var(--accent-weak)}
+.icand .row{display:flex;gap:14px;color:var(--ink-2)} .icand .row svg{width:24px;height:24px} .icand .row svg+svg{width:18px;height:18px;align-self:center;color:var(--muted)}
+.icand b{font-size:13px} .icand small{font-size:11.5px;color:var(--muted);line-height:1.3}
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+const svgI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+  cal:svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  star:svgI('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  ask:svgI('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
+  usercheck:svgI('<circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 12.5-4.3M15.5 18l2 2 4-4.5"/>'),
+  coins:svgI('<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7M3.5 11v4c0 1.4 2.5 2.5 5.5 2.5 1 0 1.9-.1 2.7-.3"/><ellipse cx="16" cy="15" rx="4.5" ry="2"/><path d="M11.5 15v3c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-3"/>'),
+  note:svgI('<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12.5h6M9 16h6"/>'),
+  users:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+  gear:svgI('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  more:svgI('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  check:svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus:svgI('<path d="M12 5v14M5 12h14"/>'),
+  chevd:svgI('<path d="m6 9 6 6 6-6"/>'),
+  chevr:svgI('<path d="m9 6 6 6-6 6"/>'),
+  back:svgI('<path d="M15 18l-6-6 6-6"/>'),
+  userplus:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>'),
+  copy:svgI('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'),
+  lock:svgI('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  bag:svgI('<rect x="4" y="7.5" width="16" height="13" rx="2.5"/><path d="M9 7.5V5.5a3 3 0 0 1 6 0v2"/>'),
+  // ---- candidates for the new Lists icon ----
+  checklist:svgI('<path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5H20.5M11.5 13.5H20.5M11.5 20H20.5"/>'),
+  clipboard:svgI('<rect x="5" y="4.5" width="14" height="17" rx="2.5"/><path d="M9 4.5V3h6v1.5"/><path d="M8.5 13l2.3 2.3 4.7-4.8"/>'),
+  listbox:svgI('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7.5 9.2l1.4 1.4 2.4-2.6M14 9.5h3M7.5 15.2l1.4 1.4 2.4-2.6M14 15.5h3"/>'),
+};
+let S={lang:'de',ic:'checklist'};
+const T=(en,de)=>S.lang==='de'?de:en;
+const ICANDS=[['checklist',T('Checklist','Checkliste'),T('Ticked rows. Reads as "list" at 20 px, no clash with Questions or People.','Abgehakte Zeilen. Wirkt auch bei 20 px klar als „Liste“, kein Verwechseln mit Fragen oder Personen.')],
+  ['clipboard',T('Clipboard','Klemmbrett'),T('Classic "to-do", but close to Docs (a page) at a glance.','Klassisch „Aufgaben“, aber auf einen Blick nah an Notizen (Seite).')],
+  ['listbox',T('Box list','Kästchen-Liste'),T('Distinct, but busier; the two checks get small on phones.','Eindeutig, aber unruhiger; die Häkchen werden am Handy klein.')]];
+const L=()=>I[S.ic];
+
+// ---------- tab bars ----------
+function phTabs(on,{lists=true,icon}={}){
+  const tb=[['cal',T('Availability','Zeiten'),'answers'],['star',T('Meetings','Termine'),'meetings'],['ask',T('Questions','Fragen'),'questions']];
+  if(lists) tb.push([icon||S.ic,T('Lists','Listen'),'lists']); else tb.push(['coins',T('Costs','Kosten'),'costs']);
+  return `<div class="tabs">${tb.map(([ic,l,k])=>`<button class="${k===on?'on':''}">${I[ic]}<span>${l}</span></button>`).join('')}<button>${I.more}<span>${T('More','Mehr')}</span></button><button class="gear">${I.gear}<span>&nbsp;</span></button></div>`;
+}
+function dkTabs(on){
+  const tb=[['answers',T('Availability','Zeiten')],['meetings',T('Meetings','Termine')],['questions',T('Questions','Fragen')],['lists',T('Lists','Listen')],['costs',T('Costs','Kosten')],['docs',T('Docs','Notizen')],['people',T('People','Personen')]];
+  return `<div class="tabs">${tb.map(([k,l])=>`<button class="${k===on?'on':''}">${l}</button>`).join('')}<button class="gear">${I.gear}</button></div>`;
+}
+const hdr=()=>`<div class="hdr"><div class="t">${T('Weekend in the Alps','Wochenende in den Alpen')}</div><div class="m">${T('Fri 12 – Sun 14 June · 7 people','Fr 12. – So 14. Juni · 7 Personen')}</div></div>`;
+
+// ---------- item rows ----------
+// kind: free | mine | done | other | each | eachdone ; adm adds the assign slot on free items
+function it(kind,label,o={}){
+  const who=o.who||'', adm=o.adm;
+  if(kind==='each'||kind==='eachdone'){ const d=kind==='eachdone';
+    return `<div class="it${d?' done':''}"><button class="ck round${d?' done':''}">${d?I.check:''}</button><span class="l"><b>${label}</b><small>${o.n}</small></span><span class="x"><span class="pill ev">${I.users}${T('Everyone','Alle')}</span></span></div>`; }
+  if(kind==='free') return `<div class="it"><span class="ck free"></span><span class="l"><b>${label}</b><small>${o.need||T('Nobody yet','Noch niemand')}</small></span><span class="x">${adm?`<button class="asg" title="${T('Assign to…','Zuteilen an …')}">${I.userplus}</button>`:''}<button class="take">${I.plus}${T('I’ll do it','Mach ich')}</button></span></div>`;
+  if(kind==='other') return `<div class="it"><span class="ck other"><span class="avs">${o.av}</span></span><span class="l"><b>${label}</b><small>${who}</small></span><span class="x">${o.full?`<span class="pill">${T('Full','Voll')}</span>`:`<button class="take">${I.plus}${T('Me too','Ich auch')}</button>`}</span></div>`;
+  const d=kind==='done';
+  return `<div class="it mine${d?' done':''}"><button class="ck mine${d?' done':''}" title="${T('Done','Fertig')}">${d?I.check:''}</button><span class="l"><b>${label}</b><small>${who}</small></span><span class="x">${o.lock?`<span class="muted" title="${T('The organiser gave you this','Vom Orga zugeteilt')}">${I.lock}</span>`:''}</span></div>`;
+}
+const youTxt=()=>T('You · ','Du · ');
+const secH=(name,n)=>`<div class="sec">${name}<span class="n">${n}</span></div>`;
+const addRow=(ph)=>`<div class="addit"><span class="pl">${I.plus}</span><input placeholder="${ph}"><span class="slots">${I.users}1</span></div>`;
+
+const avs={me:`<span class="av">${T('Y','D')}</span>`,ma:'<span class="av c2">MA</span>',jo:'<span class="av c1">JO</span>',li:'<span class="av c3">LI</span>',be:'<span class="av c4">BE</span>'};
+
+function todoItems(adm){ return [
+  secH(T('Food','Essen'),T('3 of 4','3 von 4')),
+  it('mine',T('Bread rolls for Saturday','Brötchen für Samstag'),{who:youTxt()+T('tick when done','abhaken, wenn erledigt')}),
+  it('done',T('Barbecue meat','Grillfleisch'),{who:T('You · Jonas · done','Du · Jonas · fertig')}),
+  it('other',T('Salad','Salat'),{av:avs.ma,who:'Mara · '+T('1 more needed','1 weitere gesucht')}),
+  it('free',T('Dessert','Nachtisch'),{adm,need:T('1 person needed','1 Person gesucht')}),
+  secH(T('Car & house','Auto & Haus'),T('1 of 2','1 von 2')),
+  it('other',T('Drive (5 seats)','Fahren (5 Plätze)'),{av:avs.jo+avs.li,who:'Jonas, Lina',full:1}),
+  it('free',T('Hut keys from Mrs Berger','Hüttenschlüssel bei Fr. Berger'),{adm}),
+];}
+function packItems(){ return [
+  secH(T('Everyone brings','Bringt jede:r mit'),T('Your bag 2 of 4','Deine Tasche 2 von 4')),
+  it('eachdone',T('Rain jacket','Regenjacke'),{n:T('5 of 7 packed','5 von 7 eingepackt')}),
+  it('eachdone',T('Hiking boots','Wanderschuhe'),{n:T('4 of 7 packed','4 von 7 eingepackt')}),
+  it('each',T('Sleeping bag liner','Hüttenschlafsack'),{n:T('2 of 7 packed','2 von 7 eingepackt')}),
+  it('each',T('ID card','Ausweis'),{n:T('6 of 7 packed','6 von 7 eingepackt')}),
+  secH(T('For the group','Für die Gruppe'),T('1 of 2','1 von 2')),
+  it('other',T('First-aid kit','Erste-Hilfe-Set'),{av:avs.be,who:'Ben',full:1}),
+  it('free',T('Board game','Brettspiel')),
+];}
+const flt=(n)=>`<div class="flt"><button class="on">${T('All','Alle')}</button><button>${T('Still open','Noch offen')}</button><button>${T('Mine','Meine')}<b>${n}</b></button></div>`;
+
+function lcHead(tile,name,sub,pct,{open,chev='d',x=''}={}){
+  return `<div class="lc-h"><span class="tile">${tile}</span><span style="min-width:0"><b>${name}</b><span class="sub"><span>${sub}</span></span><span class="prog"><i style="width:${pct}%"></i></span></span><span class="x">${x}<span class="cv">${chev==='d'?`<span style="display:inline-flex;transform:rotate(${open?180:0}deg)">${I.chevd}</span>`:I.chevr}</span></span></div>`;
+}
+const youStrip=()=>`<div class="you">${L()}<span>${T('You have 1 open to-do and 2 things to pack','Du hast 1 offene Aufgabe und 2 Sachen zum Einpacken')}</span>${I.chevr}</div>`;
+
+// ---------- frames ----------
+function fTabsNow(){ return `<div class="phone short">${hdr()}${phTabs('questions',{lists:false})}<div class="ph-body"><div class="card" style="padding:12px"><div class="ws-h"><h2>${T('Questions','Fragen')}</h2><button class="btn sm primary">${I.plus}${T('Ask','Fragen')}</button></div><div class="muted sm">${T('A list only gets its own tab once you add one, from Ask → To-do list.','Eine Liste bekommt erst einen Reiter, wenn man sie über Fragen → Aufgabenliste anlegt.')}</div></div></div></div>`; }
+function fTabsNew(){ return `<div class="phone short">${hdr()}${phTabs('lists')}<div class="ph-body"><div class="card" style="padding:12px"><div class="muted sm">${T('Lists sits next to Questions from the start, for organisers. Guests see it once there is a list (like Meetings).','Listen steht für Orgas von Anfang an neben Fragen. Gäste sehen den Reiter, sobald es eine Liste gibt (wie bei Termine).')}</div></div></div></div>`; }
+function fSettings(){ const rows=[['star',T('Meetings','Termine'),T('Plan meetings and show them to everyone','Termine planen und allen zeigen'),1],['ask',T('Questions','Fragen'),T('Questions and questionnaires','Fragen und Fragebögen'),1],[S.ic,T('Lists','Listen'),T('To-do and packing lists','Aufgaben- und Packlisten'),1,1],['coins',T('Costs','Kosten'),T('Who paid what, and who owes whom','Wer hat was bezahlt, wer schuldet wem'),0],['note',T('Docs','Notizen'),T('Shared notes, like an agenda or directions','Gemeinsame Notizen, z. B. Ablauf oder Anfahrt'),0]];
+  return `<div class="phone short"><div class="ph-body"><div class="card" style="padding:4px 12px"><div class="sec" style="padding-left:0">${T('Tabs','Tabs')}</div><div class="mrows">${rows.map(([ic,l,h,on,hi])=>`<div class="mrow${hi?' hi':''}"><span class="tile">${I[ic]}</span><span><b>${l}</b><small>${h}</small></span><span class="sw${on?' on':''}"></span></div>`).join('')}</div></div></div></div>`; }
+function fEmpty(){ return `<div class="phone">${hdr()}${phTabs('lists')}<div class="ph-body"><div class="card"><div class="empty"><span class="big">${L()}</span><h3>${T('No lists yet','Noch keine Listen')}</h3><p>${T('Who brings what, who does what: people take items themselves, you can assign the rest.','Wer bringt was, wer macht was: Alle tragen sich selbst ein, den Rest teilst du zu.')}</p>
+  <div class="starts">
+    <button class="start"><span class="tile">${L()}</span><span><b>${T('To-do list','Aufgabenliste')}</b><small>${T('Each item done by one or more people','Jeder Punkt wird von einer oder mehreren Personen erledigt')}</small></span>${I.chevr}</button>
+    <button class="start"><span class="tile">${I.bag}</span><span><b>${T('Packing list','Packliste')}</b><small>${T('Everyone packs their own, plus shared things','Jede:r packt selbst, dazu gemeinsame Sachen')}</small></span>${I.chevr}</button>
+    <button class="start"><span class="tile">${I.copy}</span><span><b>${T('From a preset…','Aus einer Vorlage …')}</b><small>${T('Camping, day hike, barbecue …','Camping, Tageswanderung, Grillen …')}</small></span>${I.chevr}</button>
+  </div></div></div></div></div>`; }
+
+// A: stacked list cards on one page (like Questions today), each foldable
+function fA(){ return `<div class="phone">${hdr()}${phTabs('lists')}<div class="ph-body">
+  ${youStrip()}
+  <div class="ws-h"><h2 style="font-size:16px">${T('Lists','Listen')}</h2><button class="btn sm primary">${I.plus}${T('New list','Neue Liste')}</button></div>
+  <div class="card lc">${lcHead('🍖',T('Who brings what','Wer bringt was'),T('4 of 6 taken · 1 for you','4 von 6 vergeben · 1 für dich'),66,{open:1,x:`<button class="ib">${I.more}</button>`})}
+    <div class="lc-b"><div style="padding:10px 12px 0">${flt(2)}</div>${todoItems(true).join('')}${addRow(T('Add a to-do','Neue Aufgabe'))}</div></div>
+  <div class="card lc">${lcHead('🧳',T('Packing list','Packliste'),T('Your bag 2 of 4','Deine Tasche 2 von 4'),50,{x:`<button class="ib">${I.more}</button>`})}</div>
+  </div></div>`; }
+// B: overview → one list at a time
+function fB1(){ return `<div class="phone">${hdr()}${phTabs('lists')}<div class="ph-body">
+  ${youStrip()}
+  <div class="card"><div class="ws-h" style="padding:6px 6px 0 12px"><h2 style="font-size:16px">${T('Lists','Listen')}</h2><button class="btn sm primary">${I.plus}${T('New list','Neue Liste')}</button></div>
+  <div class="ov">${lcHead('🍖',T('Who brings what','Wer bringt was'),`<span class="pill warn">${T('1 for you','1 für dich')}</span> ${T('4 of 6 taken','4 von 6 vergeben')}`,66,{chev:'r'})}
+  ${lcHead('🧳',T('Packing list','Packliste'),`<span class="pill warn">${T('2 to pack','2 einpacken')}</span> ${T('Your bag 2 of 4','Deine Tasche 2 von 4')}`,50,{chev:'r'})}
+  ${lcHead('🧹',T('Clean-up on Sunday','Aufräumen am Sonntag'),`<span class="pill ok">${I.check}${T('All done','Alles erledigt')}</span>`,100,{chev:'r'})}</div></div>
+  <div class="muted sm" style="text-align:center">${T('With one list, the tab opens it straight away.','Bei nur einer Liste öffnet der Reiter sie direkt.')}</div>
+  </div></div>`; }
+function fB2(pack){ return `<div class="phone">${hdr()}${phTabs('lists')}<div class="ph-body">
+  <div class="card"><div class="dh"><button class="ib">${I.back}</button><span class="tile">${pack?'🧳':'🍖'}</span><span class="tt"><b>${pack?T('Packing list','Packliste'):T('Who brings what','Wer bringt was')}</b><small>${pack?T('Everyone packs their own · 2 shared','Jede:r packt selbst · 2 gemeinsam'):T('Saturday barbecue','Grillabend am Samstag')}</small></span><button class="ib">${I.more}</button></div>
+  <div class="dbar"><span class="prog"><i style="width:${pack?50:66}%"></i></span><small>${pack?T('Your bag 2 of 4','Deine Tasche 2 von 4'):T('4 of 6 taken','4 von 6 vergeben')}</small></div>
+  <div style="padding:0 12px 4px;display:flex;justify-content:space-between;align-items:center;gap:8px">${flt(pack?4:2)}${pack?'':`<button class="ib" title="${T('By person','Nach Person')}">${I.users}</button>`}</div>
+  ${(pack?packItems():todoItems(true)).join('')}${addRow(pack?T('Add an item','Neuer Punkt'):T('Add a to-do','Neue Aufgabe'))}</div>
+  </div></div>`; }
+function fBdesk(){ return `<div class="desk">${hdr()}${dkTabs('lists')}<div class="split">
+  <div class="card"><div class="ws-h" style="padding:6px 6px 0 12px"><h2 style="font-size:16px">${T('Lists','Listen')}</h2><button class="btn sm primary">${I.plus}${T('New list','Neue Liste')}</button></div>
+  <div class="ov"><div class="on-wrap">${lcHead('🍖',T('Who brings what','Wer bringt was'),`<span class="pill warn">${T('1 for you','1 für dich')}</span>`,66,{chev:'r'}).replace('lc-h','lc-h on')}</div>
+  ${lcHead('🧳',T('Packing list','Packliste'),`<span class="pill warn">${T('2 to pack','2 einpacken')}</span>`,50,{chev:'r'})}
+  ${lcHead('🧹',T('Clean-up on Sunday','Aufräumen am Sonntag'),`<span class="pill ok">${I.check}${T('All done','Alles erledigt')}</span>`,100,{chev:'r'})}</div></div>
+  <div class="card"><div class="dh" style="padding-left:12px"><span class="tile">🍖</span><span class="tt"><b>${T('Who brings what','Wer bringt was')}</b><small>${T('Saturday barbecue','Grillabend am Samstag')}</small></span>${flt(2)}<button class="ib">${I.users}</button><button class="ib">${I.more}</button></div>
+  <div class="dbar"><span class="prog"><i style="width:66%"></i></span><small>${T('4 of 6 taken','4 von 6 vergeben')}</small></div>
+  ${todoItems(true).join('')}${addRow(T('Add a to-do','Neue Aufgabe'))}</div>
+  </div></div>`; }
+
+function render(){
+  const ic=ICANDS.map(([k,l,h])=>`<button class="icand${S.ic===k?' on':''}" data-ic="${k}"><span class="row">${I[k]}${I[k]}</span><b>${l}${k==='checklist'?' ★':''}</b><small>${h}</small></button>`).join('');
+  document.getElementById('app').innerHTML=`
+  <h1>${T('Lists: own tab by default, new icon, cleaner rows','Listen: eigener Reiter ab Start, neues Icon, aufgeräumte Zeilen')}</h1>
+  <p class="lead">${T('Mockup only. Lists (to-do and packing lists) get their own tab for organisers from the start, their own switch under Settings → Tabs, a list icon instead of the person-with-tick, and a reworked list view. Two layouts to choose from (A / B).','Nur Mockup. Listen (Aufgaben- und Packlisten) haben für Orgas von Anfang an einen eigenen Reiter, einen eigenen Schalter unter Optionen → Tabs, ein Listen-Icon statt Person-mit-Haken und eine überarbeitete Listenansicht. Zwei Layouts zur Wahl (A / B).')}</p>
+  <div class="bar"><span class="lb">${T('Language','Sprache')}</span><div class="seg"><button data-l="de" class="${S.lang==='de'?'on':''}">Deutsch</button><button data-l="en" class="${S.lang==='en'?'on':''}">English</button></div>
+    <span class="lb">${T('Icon','Icon')}</span><div class="seg">${ICANDS.map(([k])=>`<button data-ic="${k}" class="${S.ic===k?'on':''}" title="${k}">${I[k]}</button>`).join('')}</div></div>
+
+  <section class="part"><h2>1 · ${T('Tab and icon','Reiter und Icon')}</h2>
+    <p>${T('Today Lists only appears once a list exists, and you create one from the Questions tab. New: Lists is always there for organisers (4th tab, before More), switchable on its own. The person-with-tick (usercheck) stays for "assigned / taken"; the tab, the type tile and the To do strip use the new icon.','Heute erscheint Listen erst, wenn es eine Liste gibt, und angelegt wird sie im Reiter Fragen. Neu: Listen ist für Orgas immer da (4. Reiter, vor Mehr) und lässt sich einzeln abschalten. Die Person mit Haken bleibt für „zugeteilt / übernommen“; Reiter, Typ-Kachel und To-do-Leiste bekommen das neue Icon.')}</p>
+    <div class="icands">${ic}</div>
+    <div class="cols">
+      <div class="col"><h3>${T('Today','Heute')}<small>${T('Organiser, poll without a list','Orga, Umfrage ohne Liste')}</small></h3>${fTabsNow()}</div>
+      <div class="col"><h3>${T('New','Neu')}<small>${T('Lists tab from the start','Listen-Reiter von Anfang an')}</small></h3>${fTabsNew()}</div>
+      <div class="col"><h3>${T('Settings → Tabs','Optionen → Tabs')}<small>${T('Lists gets its own switch (no longer tied to Questions)','Listen bekommt einen eigenen Schalter (nicht mehr an Fragen gekoppelt)')}</small></h3>${fSettings()}</div>
+    </div></section>
+
+  <section class="part"><h2>2 · ${T('Empty Lists tab','Leerer Listen-Reiter')}</h2>
+    <p>${T('What an organiser sees before the first list: one explanation line and three ways to start. "To-do list" moves out of the Ask menu on Questions (one home).','Was Orgas vor der ersten Liste sehen: eine Zeile Erklärung und drei Startpunkte. „Aufgabenliste“ verschwindet aus dem Fragen-Menü (ein Zuhause).')}</p>
+    <div class="cols"><div class="col"><h3>${T('Organiser','Orga')}<small>${T('Phone, 375 px','Handy, 375 px')}</small></h3>${fEmpty()}</div></div></section>
+
+  <section class="part"><h2>3 · ${T('The list itself','Die Liste selbst')}</h2>
+    <p>${T('Same new row in both options: state on the left (dashed = free, avatars = someone else, box = yours, tick it when done), the text with who / how many under it, one action on the right ("I’ll do it", "Me too", "Full"). Taking and ticking done are no longer two controls on one row. Filters are always there, with a count on Mine.','In beiden Varianten dieselbe neue Zeile: links der Stand (gestrichelt = frei, Avatare = jemand anderes, Kästchen = deins, abhaken wenn erledigt), der Text mit wer / wie viele darunter, rechts genau eine Aktion („Mach ich“, „Ich auch“, „Voll“). Übernehmen und Erledigt sind nicht mehr zwei Schalter in einer Zeile. Filter sind immer da, mit Zahl bei Meine.')}</p>
+    <div class="cols">
+      <div class="col"><h3>A · ${T('Stacked','Gestapelt')}<small>${T('All lists on one page, each folds (like Questions)','Alle Listen untereinander, einzeln aufklappbar (wie Fragen)')}</small></h3>${fA()}
+        <ul class="notes"><li class="pro">${T('No extra tap; same pattern as Questions','Kein Extra-Tipp; gleiches Muster wie Fragen')}</li><li class="pro">${T('Less to build','Weniger Umbau')}</li><li class="con">${T('A long packing list pushes the next list far down','Eine lange Packliste schiebt die nächste weit nach unten')}</li><li class="con">${T('Filters per list, not for the whole tab','Filter pro Liste, nicht für den ganzen Reiter')}</li></ul></div>
+      <div class="col"><span class="rec">${T('Recommended','Empfohlen')}</span><h3>B · ${T('Overview → list','Übersicht → Liste')}<small>${T('Compact list of lists, tap one to open it','Kompakte Liste der Listen, antippen öffnet sie')}</small></h3>${fB1()}
+        <ul class="notes"><li class="pro">${T('"What’s left for me" per list at a glance (yellow pills)','„Was ist für mich offen“ pro Liste auf einen Blick (gelbe Pillen)')}</li><li class="pro">${T('One list fills the screen; one list = opens directly','Eine Liste füllt den Bildschirm; nur eine Liste = öffnet direkt')}</li><li class="con">${T('One more tap with several lists','Ein Tipp mehr bei mehreren Listen')}</li></ul></div>
+      <div class="col"><h3>B · ${T('A to-do list open','Aufgabenliste offen')}<small>${T('Organiser: dashed + assigns','Orga: gestricheltes + teilt zu')}</small></h3>${fB2(false)}</div>
+      <div class="col"><h3>B · ${T('A packing list open','Packliste offen')}<small>${T('Round tick = your own bag','Runder Haken = deine eigene Tasche')}</small></h3>${fB2(true)}</div>
+      <div class="col wide"><h3>B · ${T('Desktop','Desktop')}<small>${T('Overview and list side by side','Übersicht und Liste nebeneinander')}</small></h3>${fBdesk()}</div>
+    </div></section>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-l],[data-ic]'); if(!b) return; if(b.dataset.l) S.lang=b.dataset.l; if(b.dataset.ic) S.ic=b.dataset.ic; render(); });
+render();
+</script>
+</body>
+</html>

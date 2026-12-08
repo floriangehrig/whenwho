@@ -21,9 +21,9 @@ for (const lang of ['en', 'de']) {
     const id = (await made.json()).id;
     const op = await owner.newPage();
     const oerr = watchErrors(op);
-    await op.goto(`/?p=${id}&tab=questions`);
-    await op.locator('.qaskdd > summary').click();
-    await op.locator('.qaskdd').getByRole('button', { name: T.list }).click();
+    await op.goto(`/?p=${id}&tab=lists`); // lists start on the Lists tab
+    await op.locator('#pane-lists .qaskdd > summary').click();
+    await op.locator('#pane-lists .qaskdd').getByRole('button', { name: T.list }).click();
     await op.locator('#qe_label').fill('Who brings what?');
     // First row is an item; then a Food section with two items, a Drinks section with one.
     const f = op.locator('#qeForm');
@@ -42,7 +42,7 @@ for (const lang of ['en', 'de']) {
     await f.locator('.primary').click();
     await expect(op.locator('.tk-sh')).toHaveCount(3);
     // Reopening the editor shows the header rows again.
-    const card = op.locator('.qcard', { hasText: 'Who brings what?' });
+    const card = op.locator('.ls-card', { hasText: 'Who brings what?' });
     await card.locator('.qmore > summary').click(); // Edit sits in the ⋯ menu
     await card.locator('.qmore [data-qedit]').click();
     await expect(op.locator('#qeForm [data-qesec]')).toHaveCount(2);
@@ -59,8 +59,8 @@ for (const lang of ['en', 'de']) {
     await expect(sh('Food')).toContainText(T.of(0, 2));
     await expect(gp.locator('.tk-sh').last()).toContainText(lang === 'de' ? 'Sonstiges' : 'Other'); // Speaker, without a section, goes last
     const burgers = gp.locator('.qopt.tk', { hasText: 'Burgers' });
-    await burgers.locator('.qpick').click();
-    await expect(burgers.locator('.qpick')).toHaveAttribute('aria-checked', 'true');
+    await burgers.locator('[data-qtask="claim"]').click();
+    await expect(burgers).toHaveClass(/\bon\b/);
     await expect(sh('Food')).toContainText(T.of(1, 2));
     expect(await noSideways(gp)).toBe(true);
 

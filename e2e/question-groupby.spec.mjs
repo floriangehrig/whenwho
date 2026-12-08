@@ -35,7 +35,7 @@ test('lists tab: by person, filters', async ({ browser, baseURL }) => {
   await expect(bar.locator('[data-qgrp]')).toHaveText(['By person']);
 
   // Only the to-do list is here; the questions stay on Questions.
-  await expect(list.locator('.tksec')).toContainText('Who brings what');
+  await expect(list.locator('.ls-card')).toContainText('Who brings what');
   await expect(list).not.toContainText('Coming by car?');
 
   // Person: Drinks is unassigned, Grill is mine; other questions after them.
@@ -61,7 +61,7 @@ test('lists tab: by person, filters', async ({ browser, baseURL }) => {
 
   // Questions: the two unanswered ones are there, the to-do list isn't.
   await page.locator('.atabs [data-atab="questions"]').click();
-  await expect(page.locator('#questions .tksec')).toHaveCount(0);
+  await expect(page.locator('#questions .ls-card')).toHaveCount(0);
   await expect(page.locator('#questions')).toContainText('Coming by car?');
   // Compact view (a closed question shows its result) works there.
   const fold = page.locator('#questions [data-qfold]');
