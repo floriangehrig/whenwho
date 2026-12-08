@@ -130,3 +130,41 @@ test('history and comments', async ({ browser, baseURL }) => {
   expect(errors, errors.join('\n')).toEqual([]);
   await ctx.close();
 });
+
+test('preview lock: read the note, links open, the choice is kept, new notes open for writing', async ({ browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { ctx, page, errors, notes, api } = await newPoll(browser, baseURL);
+  const ed = page.locator('#dx_ed');
+  const r0 = await page.request.post(api, { headers: { origin: baseURL }, data: { title: 'Links', body: 'See [the site](https://example.com/x) now.\n\n- [ ] Box' } });
+  expect(r0.ok()).toBe(true);
+  await page.reload();
+  await page.getByRole('navigation', { name: 'Manage this poll' }).getByRole('button', { name: 'Docs' }).click();
+  await page.locator('#docs').getByText('Links').click();
+  await expect(ed).toHaveAttribute('contenteditable', 'true');
+
+  // Preview: no editing, no toolbar, the link opens in a new tab.
+  await page.locator('[data-dxlock="1"]').click();
+  await expect(ed).not.toHaveAttribute('contenteditable', /.*/);
+  await expect(page.locator('.dx-bar')).toHaveCount(0);
+  await expect(page.locator('#docdlg')).toHaveClass(/\bro\b/);
+  const [tab] = await Promise.all([ctx.waitForEvent('page'), ed.getByRole('link', { name: 'the site' }).click()]);
+  await expect.poll(() => tab.url()).toContain('example.com/x'); await tab.close();
+  expect((await notes())[0].body).toBe('See [the site](https://example.com/x) now.\n\n- [ ] Box');
+
+  // Kept on this device: reopening the note shows the preview again; Edit switches back.
+  await page.locator('[data-dxback]').click();
+  await page.locator('#docs').getByText('Links').click();
+  await expect(page.locator('[data-dxlock="0"]')).toBeVisible();
+  await page.locator('[data-dxlock="0"]').click();
+  await expect(ed).toHaveAttribute('contenteditable', 'true');
+  await page.locator('[data-dxlock="1"]').click();
+
+  // A new note opens for writing even with the preview on.
+  await page.locator('[data-dxback]').click();
+  await page.getByRole('button', { name: 'New note' }).click();
+  await page.locator('#dxtpl').getByRole('button', { name: /Blank/ }).click();
+  await expect(page.locator('#dx_ti')).toBeFocused();
+  await expect(ed).toHaveAttribute('contenteditable', 'true');
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

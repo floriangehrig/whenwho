@@ -862,7 +862,9 @@
   @keyframes dxBack{from{background:transparent}}
   @media (prefers-reduced-motion:reduce){ .docdlg[open],.docdlg::backdrop{animation:none} }
   .dx-top{flex:none;display:flex;align-items:center;gap:var(--s2);padding:calc(var(--s2) + env(safe-area-inset-top)) calc(var(--s3) + env(safe-area-inset-right)) var(--s2) calc(var(--s3) + env(safe-area-inset-left));border-bottom:1px solid var(--line)}
-  .dx-top .qb{width:36px;height:36px} .dx-top .qb svg{width:18px;height:18px} .dx-top .dx-more{position:relative;z-index:30;margin:0} #dx_save{display:flex;align-items:center}
+  .dx-top .qb{width:36px;height:36px;flex:none} .dx-top>.dx-more{flex:none} #dx_save{min-width:0;overflow:hidden} .dx-top .qb svg{width:18px;height:18px} .dx-top .dx-more{position:relative;z-index:30;margin:0} #dx_save{display:flex;align-items:center}
+  .dx-top .btn.dx-lock{flex:none;height:36px;gap:6px;padding:0 var(--s3)} .dx-top .btn.dx-lock svg{width:16px;height:16px}
+  @media (max-width:640px){ .dx-top .btn.dx-lock{width:36px;padding:0;justify-content:center} .dx-lock-l{display:none} .dx-top .dsave.ok{font-size:0;gap:0} }
   .dsave{display:inline-flex;align-items:center;gap:3px;border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--muted)}
   .dsave svg{width:12px;height:12px} .dsave.ok svg{color:var(--yes)} .dsave.warn{color:var(--no);font-weight:600} button.dsave{cursor:pointer;text-decoration:underline}
   .dx-barw{flex:none;position:relative;z-index:20;border-bottom:1px solid var(--line);background:var(--card)}
@@ -13749,7 +13751,7 @@ async function docsNew(tpl){
   if(!tpl) return dxTplOpen(); // asks for a template first (or Blank)
   const D=docsFor(), id=P.id;
   try{ const r=await api('POST','/polls/'+id+'/notes',{title:tpl.title||t('Untitled note'),body:tpl.body||''}); if(P.id!==id) return;
-    D.list.push(r.note); docsCount(); docsDraw(); docsOpen(r.note.id); const ti=$('dx_ti'); if(ti){ ti.focus(); ti.select(); } }
+    D.list.push(r.note); docsCount(); docsDraw(); DX.fresh=r.note.id; docsOpen(r.note.id); const ti=$('dx_ti'); if(ti){ ti.focus(); ti.select(); } }
   catch(e){ toast(e.message); }
 }
 async function docsDelete(nid){
@@ -13791,7 +13793,7 @@ async function docsFlush(nid,force){
 const docsFlushAll=()=>{ const D=P.docs; if(D&&D.live) Object.keys(D.live).forEach(nid=>{ if(D.live[nid].dirty) docsFlush(nid); }); };
 
 // ---- the open note: a full-screen dialog that slides up, with its own address (?p=…&doc=…) ----
-const DX={nid:null,ed:null,u:[],r:[],at:0,pop:'',range:null,sl:{open:false,q:'',sel:0}};
+const DX={lock:(()=>{ try{ return localStorage.getItem('dxLock')==='1'; }catch(e){ return false; } })(),fresh:null,nid:null,ed:null,u:[],r:[],at:0,pop:'',range:null,sl:{open:false,q:'',sel:0}};
 const docsUp=()=>!!(CONFIG.uploads&&CONFIG.uploads.on);
 const mb=n=>(n/1048576).toLocaleString(LOC,{maximumFractionDigits:1});
 const dxQs=nid=>{ const q=new URLSearchParams(location.search); if(nid) q.set('doc',nid); else q.delete('doc'); return location.pathname+'?'+q; };
@@ -13813,8 +13815,8 @@ function docsShow(nid){ const n=docsFor().list.find(x=>x.id===nid); if(!n) retur
 function docsHide(){ const d=$('docdlg'), nid=DX.nid, L=docsFor().live[nid];
   if(L&&L.dirty){ dxRead(); if(!L.title.trim()) L.title=t('Untitled note'); docsFlush(nid); }
   else if(L&&!L.title.trim()) L.title=t('Untitled note');
+  const to=$('toast'); if(to&&to.parentNode!==document.body) document.body.appendChild(to); // before the dialog is emptied, or it goes with it
   dxToolsOff(); DX.nid=null; DX.ed=null; DX.pop=''; DX.sl.open=false; DX.side=''; DX.toc=false; DX.find=false; if(d){ if(d.open) d.close(); d.innerHTML=''; }
-  const to=$('toast'); if(to&&to.parentNode!==document.body) document.body.appendChild(to);
   docsDraw(); }
 async function docsReload(nid){ const D=docsFor(); delete D.live[nid]; DX.ed=null; await docsLoad(); if(DX.nid===nid){ if(D.list.some(n=>n.id===nid)) dxDraw(); else docsClose(); } }
 const dxNote=()=>{ const D=docsFor(); return D.list&&D.list.find(n=>n.id===DX.nid); };
@@ -13853,14 +13855,20 @@ function dxMenu(){ const el=$('dx_menu'), D=docsFor(); if(!el) return; const k=D
     +b('md',ICON.download,t('Download (.md)'))+(can&&ME.user?b('tpl',ICON.copy,t('Save as template')):'')+(canManage()&&P.data.emailEnabled?b('send',ICON.mail,t('Email to everyone')):'')+(can?(k>0?b('up',svgI('<path d="M12 19V5M6 11l6-6 6 6"/>'),t('Move up')):'')+(k<D.list.length-1?b('down',svgI('<path d="M12 5v14M6 13l6 6 6-6"/>'),t('Move down')):'')+b('del',ICON.trash,t('Delete'),'danger'):''); }
 function dxConf(){ const el=$('dx_conf'), L=dxLive(); if(!el) return; const c=L&&L.conflict;
   el.innerHTML=c?`<div class="notice warn withic doc-conf">${ICON.info}<span class="grow minw">${c.by?t('{name} changed this note meanwhile.',{name:esc(c.by)}):t('Someone else changed this note meanwhile.')}</span><button type="button" class="btn sm" data-docreload>${t('Reload')}</button><button type="button" class="btn sm danger" data-dockeep>${t('Keep mine')}</button></div>`:''; }
-function dxDraw(){ const d=$('docdlg'), n=dxNote(); if(!d||!n) return; const can=docsCan(), L=can?docsLive(n):null;
+// Preview / Edit: editors can lock a note to read it (links open, nothing changes by a stray tap). Kept per device (localStorage dxLock);
+// a note just created opens for writing.
+const dxLocked=n=>docsCan()&&!!DX.lock&&DX.fresh!==n.id;
+function dxLockSet(on){ dxRead(); DX.lock=on; DX.fresh=null; try{ localStorage.setItem('dxLock',on?'1':'0'); }catch(e){}
+  const sc=$('dx_body')&&$('dx_body').scrollTop; dxDraw(); if($('dx_body')) $('dx_body').scrollTop=sc||0;
+  if(!on&&DX.ed) DX.ed.focus({preventScroll:true}); toast(on?t('Preview: links open, nothing can be changed'):t('Editing')); }
+function dxDraw(){ const d=$('docdlg'), n=dxNote(); if(!d||!n) return; const may=docsCan(), lock=dxLocked(n), can=may&&!lock, L=may?docsLive(n):null;
   d.setAttribute('aria-label',L?L.title:n.title); d.classList.toggle('ro',!can); DX.pop=''; DX.sl.open=false; DX.u=[]; DX.r=[]; DX.at=0;
-  const parts=mdParts(L?L.body:n.body);
-  d.innerHTML=`<header class="dx-top"><button type="button" class="qb" data-dxback title="${t('Back')}" aria-label="${t('Back')}">${svgI('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span class="grow minw" id="dx_save" aria-live="polite">${L?docsChipHtml(n.id,L):''}</span>${dxTopBtns(can)}
+  const parts=mdParts(L?L.body:n.body), to=$('toast'); if(to&&d.contains(to)) document.body.appendChild(to); // toast() may have moved it in here
+  d.innerHTML=`<header class="dx-top"><button type="button" class="qb" data-dxback title="${t('Back')}" aria-label="${t('Back')}">${svgI('<path d="M19 12H5M11 6l-6 6 6 6"/>')}</button><span class="grow minw" id="dx_save" aria-live="polite">${L?docsChipHtml(n.id,L):''}</span>${may?(lock?`<button type="button" class="btn sm dx-lock" data-dxlock="0" title="${t('Edit')}" aria-label="${t('Edit')}">${ICON.edit}<span class="dx-lock-l">${t('Edit')}</span></button>`:`<button type="button" class="qb dx-lock" data-dxlock="1" title="${t('Preview')}" aria-label="${t('Preview')}">${ICON.eye}</button>`):''}${dxTopBtns(may)}
       <details class="dd qmore dx-more"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm" id="dx_menu"></div></details></header>
     ${can?dxBar():''}${dxFindHtml()}
     <div class="dx-body" id="dx_body"><nav class="dx-toc" id="dx_toc" aria-label="${t('Outline')}"></nav><article class="dx-page"><div id="dx_conf"></div>
-      ${can?`<textarea class="dx-ti" id="dx_ti" rows="1" maxlength="120" placeholder="${t('Title')}" aria-label="${t('Title')}">${esc(L.title)}</textarea>`:`<h2 class="dx-ti">${esc(n.title)}</h2>`}
+      ${can?`<textarea class="dx-ti" id="dx_ti" rows="1" maxlength="120" placeholder="${t('Title')}" aria-label="${t('Title')}">${esc(L.title)}</textarea>`:`<h2 class="dx-ti">${esc(L?L.title:n.title)}</h2>`}
       <p class="dx-meta" id="dx_meta">${esc(dxMetaText(n))}</p>
       <div class="md dx-ed" id="dx_ed"${can?` contenteditable="true" role="textbox" aria-multiline="true" aria-label="${t('Text')}" spellcheck="true" data-ph="${t('Start writing, or type / for headings, lists and tables')}"`:''}>${parts.map(p=>p.html).join('')||(can?'':`<p class="muted">${t('No text yet.')}</p>`)}</div></article><aside class="dx-side" id="dx_side" hidden></aside>
       <button type="button" class="btn sm dx-cmb" id="dx_cmb" hidden>${ICON.chat}${t('Comment')}</button></div><div class="dx-scrim" id="dx_scrim" hidden></div><style id="dx_fold"></style>`;
@@ -14102,6 +14110,7 @@ function dxWire(d){
     if(hd){ e.preventDefault(); dxFold(hd); return; }
     const a=inEd(e)&&tg.closest('a'); if(a){ e.preventDefault(); if(e.metaKey||e.ctrlKey){ window.open(a.href,'_blank','noopener'); return; } dxPop('link'); return; }
     if(ds.dxback!==undefined) docsClose();
+    else if(ds.dxlock!==undefined) dxLockSet(ds.dxlock==='1');
     else if(ds.docretry){ const L=dxLive(); if(L){ L.st='saving'; L.dirty=true; docsFlush(DX.nid); } }
     else if(ds.docreload!==undefined) docsReload(DX.nid);
     else if(ds.dockeep!==undefined) docsFlush(DX.nid,true);
@@ -15586,7 +15595,7 @@ function costsDraw(){
     return `<button type="button" class="ck-it" data-ck="edit" data-id="${esc(c.id)}"><span class="ck-ic">${ICON.receipt}</span><span class="ck-tt"><b>${esc(c.title)}</b><span>${ckAv(c.paidBy,'sm')}${esc(how)}${c.on?' · '+esc(dayLabel(c.on)):''}</span></span><span class="ck-r"><b>${money(c.amount,c.currency)}</b>${eff?`<span class="${eff>0?'p':'n'}" title="${esc(t('What this means for you'))}">${eff>0?'+':'−'}${money(Math.abs(eff),c.currency)}</span>`:''}</span></button>`; };
   const rsw=ckSeries()?`<div class="seg ck-rs" role="group" aria-label="${t('Rounds')}"><button type="button" data-ck="all" class="${D.all?'on':''}">${t('All rounds')}</button><button type="button" data-ck="this" class="${D.all?'':'on'}">${t('This round')}</button></div>`:'';
   el.innerHTML=head+(D.err?`<div class="err">${esc(D.err)}</div>`:'')+chips+`<div class="ck-cols"><div>
-    ${kitH}${sh(t('Settle up'),t('The fewest payments that make everyone even. Tick one when it’s paid: it’s recorded here, nothing is sent.'),d.settle.length?ib(navigator.share?'share':'copy',navigator.share?t('Share who pays whom'):t('Copy who pays whom'),'data-ck="share"','sm',navigator.share?t('Share'):t('Copy')):'')}<div class="ck-rows">${settle}</div>
+    ${kitH}${sh(t('Settle up'),t('The fewest payments that make everyone even. Tick one when it’s paid: it’s recorded here, nothing is sent.'),d.settle.length?ib(navigator.share?'share':'copy',navigator.share?t('Share who pays whom'):t('Copy who pays whom'),'data-ck="share"','sm',navigator.share?t('Share'):t('Copy')):'')}<div class="ck-rows">${settle}</div>${payH}
     ${balH?sh(t('Balances'),t('Paid minus share. Green gets money back, red owes.'))+balH:''}</div>
     <div>${sh(t('Spending'),'',rsw)}${list.length?`<div class="ck-list">${list.map(row).join('')}</div>`:`<p class="muted small">${t('No costs in this round yet.')}</p>`}</div></div>
     <div class="ck-foot"><span class="grow"></span>${ib('download',t('Download as CSV'),'data-ck="csv"','sm',t('CSV'))}</div>`;
@@ -16184,6 +16193,8 @@ function germanText(){ return {
 "Bold": "Fett",
 "Italic": "Kursiv",
 "Heading {n}": "Überschrift {n}",
+"Editing": "Bearbeiten",
+"Preview: links open, nothing can be changed": "Vorschau: Links öffnen sich, nichts lässt sich ändern",
 "A preset already has this name": "Eine Vorlage hat schon diesen Namen",
 "Add a comment": "Kommentar schreiben",
 "Address": "Adresse",

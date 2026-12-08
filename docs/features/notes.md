@@ -57,6 +57,10 @@ Mockup: `docs/mockups/docs-features.html` (numbers 1, 3, 5, 6, 7, 8). Code: page
   The passage is highlighted (first match of the quoted text; a quote that is no longer in the text shows as “text changed”). Header 💬 (count of
   open threads) opens the comments: quote, who, when, text, replies, Reply, Resolve / Reopen (author, or cap `edit`), Delete (author, or cap `manage`);
   “Show resolved”. A press on highlighted text opens its thread. Note cards show the open count.
+- **Preview / Edit:** editors get an eye button in the note header (Preview): the note shows as readers see it (no toolbar, title and
+  text not editable, links open in a new tab, a press on highlighted text opens its comment thread); a pencil **Edit** button switches back.
+  The choice is kept on the device (localStorage `dxLock` = `1` / `0`, `DX.lock`); a note just created (`DX.fresh`) always opens for writing.
+  Switching keeps the text not yet saved (it still saves by itself) and the scroll position.
 
 ### API (writing tools)
 - `GET …/notes/:nid/versions` (cap `edit`) → `{ versions: [{ id, at, by, title, adds, dels }], cur: { adds, dels } }`; `GET …/versions/:vid` → `{ version: { id, at, by, title, body } }`.
@@ -131,6 +135,7 @@ Tests: `test/notes.test.js` (Worker), `e2e/notes.spec.mjs` (browser).
 - [x] Versions: a save over another person's change keeps the old text; same person within 10 min doesn't; `snap` does; max 30; editors only (403 otherwise); Compare + Restore in the page.
 - [x] Comments: a signed-in participant comments on selected text, replies, resolves; guests 403 on write and can read; delete by author / manage only; the passage is highlighted.
 - [x] Versions and comments: deleted with the note and the poll, in the export; on account deletion comments are deleted, versions unlinked.
+- [x] Preview: an editor's note turns read-only (no toolbar, links open), the text doesn't change, the choice is kept when the note is opened again, Edit switches back, a new note opens for writing.
 - [x] All of it at 375 px in German without overflow; light and dark.
 
 ## Constitution check
