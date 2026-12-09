@@ -26,11 +26,11 @@ test('packing list: a guest ticks Everyone items in the Lists tab; questions sta
   await expect(nav.locator('[data-atab="lists"]')).toContainText('Listen');
   await expect(page.locator('#pane-lists #questions .ws-h h2')).toHaveText('Listen');
   const jacket = page.locator('#pane-lists .qopt.tk', { hasText: 'Rain jacket' });
-  await expect(jacket.locator('.tk-ev')).toContainText('Alle');
+  await expect(page.locator('#pane-lists .tk-sh').first()).toContainText('Bringen alle mit');
   await page.locator('#fq_name').fill('Gus');
   await jacket.locator('[data-qtask="done"]').click();
   await expect(jacket).toHaveClass(/packed/);
-  await expect(jacket.locator('.tk-pn')).toContainText('1 von');
+  await expect(jacket.locator('.tk-pn')).toHaveAttribute('title', /^1 von/);
   await expect(page.locator('#pane-lists')).toContainText('Deine Tasche 1 von 2');
   // The one-person item still works as before.
   await page.locator('#pane-lists .qopt.tk', { hasText: 'First-aid kit' }).locator('[data-qtask="claim"]').click();

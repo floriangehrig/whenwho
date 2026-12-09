@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · To-do lists: compact, templates, batch edit, by person</title>
+<!-- Mockup only. Tokens copied from public/index.html. All frames are drawn by the script below so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --brand:#0B1F3A; --brand-2:#132E55; --on-brand-muted:#A9B8D3;
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500; --no:#D64545;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none}
+.page{max-width:1500px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:820px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--accent);color:#fff}
+.seg button svg{width:17px;height:17px}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s5);box-shadow:var(--shadow-sm)}
+.part>h2{font-size:18px;margin:0;font-weight:650} .part>p{margin:6px 0 0;color:var(--ink-2);font-size:14px;max-width:880px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s5);margin-top:var(--s4);align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:var(--s2);width:375px}
+.col.wide{width:900px;max-width:100%}
+.col>h3{margin:0;font-size:14.5px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.rec{align-self:flex-start;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--yes-bg);color:var(--yes)}
+.notes{font-size:13px;color:var(--ink-2);margin:4px 0 0;padding-left:18px} .notes li{margin:3px 0}
+.notes .pro::marker{content:'＋ ';color:var(--yes)} .notes .con::marker{content:'− ';color:var(--no)}
+
+/* phone frame */
+.phone{position:relative;width:375px;height:740px;background:var(--bg);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.phone.short{height:420px}
+.hdr{flex:none;background:linear-gradient(160deg,var(--brand),var(--brand-2));color:#fff;padding:14px 16px 16px}
+.hdr .t{font-size:18px;font-weight:700;letter-spacing:-.01em} .hdr .m{font-size:12.5px;color:var(--on-brand-muted)}
+.ph-body{flex:1;overflow-y:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.ph-body>*{flex:none}
+.desk{width:900px;max-width:100%;height:600px;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.desk .hdr{padding:16px 24px 18px} .desk .hdr .t{font-size:22px}
+
+/* poll tab bar: phone = icon above label, 4 + More + gear; desktop = labels */
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line);padding:2px 2px 0}
+.tabs button{flex:1 1 0;min-width:0;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;font-weight:600;position:relative;cursor:pointer;white-space:nowrap}
+.tabs button svg{width:20px;height:20px}
+.tabs button.on{color:var(--accent)}
+.tabs button.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.tabs button.gear{flex:0 0 44px}
+.tabs .new{position:absolute;top:5px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card)}
+.desk .tabs{padding:4px 14px 0}
+.desk .tabs button{flex:none;flex-direction:row;gap:7px;font-size:14.5px;padding:12px 14px 14px}
+.desk .tabs button svg{display:none} .desk .tabs button.gear{margin-left:auto} .desk .tabs button.gear svg{display:block;width:19px;height:19px}
+
+/* shared */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;flex:none}
+.ib svg{width:19px;height:19px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);height:40px;padding:0 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn.sm{height:32px;font-size:13px;padding:0 10px;border-radius:9px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.soft{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.btn svg{width:16px;height:16px}
+.tile{flex:none;width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent);font-size:18px}
+.tile svg{width:19px;height:19px}
+.pill{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--sunken);border:1px solid var(--line);color:var(--ink-2)}
+.pill.warn{background:var(--maybe-bg);border-color:transparent;color:var(--maybe-ink)}
+.pill.ok{background:var(--yes-bg);border-color:transparent;color:var(--yes)}
+.pill.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.pill svg{width:12px;height:12px}
+.av{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--c,var(--accent));box-shadow:0 0 0 2px var(--card)}
+.av.c1{--c:#7C5CFF}.av.c2{--c:#E0663D}.av.c3{--c:#12A150}.av.c4{--c:#C2418F}.av.c5{--c:#2B8FB8}
+.avs{display:inline-flex;align-items:center} .avs .av+.av{margin-left:-7px}
+.prog{height:6px;border-radius:3px;background:var(--empty);overflow:hidden;display:block}
+.prog i{display:block;height:100%;background:var(--yes);border-radius:3px}
+.muted{color:var(--muted)} .sm{font-size:12.5px}
+.ws-h{display:flex;align-items:center;gap:var(--s2);min-height:40px}
+.ws-h h2{font-size:17px;margin:0;flex:1}
+.flt{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.flt button{border:0;background:none;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
+.flt button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.flt button b{font-weight:700;color:var(--accent);margin-left:3px}
+
+/* settings rows */
+.mrows{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow b{display:block;font-size:14px} .mrow small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.mrow.hi{background:color-mix(in srgb,var(--maybe) 12%,transparent);padding:8px;border-radius:10px;grid-template-columns:36px minmax(0,1fr) auto}
+.sw{width:42px;height:26px;border-radius:13px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm)}
+.sw.on{background:var(--accent)} .sw.on::after{left:19px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s2);padding:var(--s5) var(--s4)}
+.empty .big{width:56px;height:56px;border-radius:16px;background:var(--accent-weak);color:var(--accent);display:grid;place-items:center}
+.empty .big svg{width:28px;height:28px}
+.empty h3{margin:4px 0 0;font-size:16px} .empty p{margin:0;color:var(--muted);font-size:13px;max-width:280px}
+.starts{display:grid;grid-template-columns:1fr;gap:var(--s2);width:100%;margin-top:var(--s2)}
+.start{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:var(--s3);align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.start b{display:block;font-size:14px} .start small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.start>svg{color:var(--muted)}
+
+/* list card (A: stacked; B: overview rows) */
+.lc{overflow:hidden}
+.lc-h{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3);cursor:pointer}
+.lc-h b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-h .sub{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap;min-width:0}
+.lc-h .sub span{overflow:hidden;text-overflow:ellipsis}
+.lc-h .prog{margin-top:6px}
+.lc-h .x{display:flex;align-items:center;gap:2px}
+.lc-h .cv{color:var(--muted)}
+.lc-b{border-top:1px solid var(--line)}
+
+/* section header inside a list */
+.sec{display:flex;align-items:center;gap:var(--s2);padding:14px var(--s3) 6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sec .n{margin-left:auto;font-weight:600;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.sec svg{width:14px;height:14px}
+
+/* item row: state · text + who · one action. 52px, one line of text when it fits. */
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line)}
+.sec+.it{border-top:0}
+.it .l{min-width:0}
+.it .l b{display:block;font-weight:550;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.it .l small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden}
+.it .l small .avs .av{width:18px;height:18px;font-size:8px;box-shadow:0 0 0 1.5px var(--card)}
+.it .l small .avs .av+.av{margin-left:-5px}
+.it .x{display:flex;align-items:center;gap:4px}
+/* the state mark on the left */
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line-strong);background:var(--card);display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
+.ck svg{width:15px;height:15px}
+.ck.mine{border-color:var(--accent)}
+.ck.done{background:var(--yes);border-color:var(--yes)}
+.ck.round{border-radius:50%}
+.ck.free{border-style:dashed;background:none;cursor:default}
+.ck.other{border:0;background:none;cursor:default;position:relative;width:30px;height:30px}
+.ck.other .av{width:22px;height:22px;font-size:9px}
+.ck.other .avs .av+.av{position:absolute;right:-2px;bottom:-2px;margin:0}
+.ck.other .avs .av:first-child:not(:last-child){position:absolute;left:0;top:0}
+.it.done .l b{text-decoration:line-through;color:var(--muted)}
+.it.mine{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+.take{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.take svg{width:14px;height:14px}
+.asg{width:32px;height:32px;border-radius:50%;border:1.5px dashed var(--line-strong);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.asg svg{width:15px;height:15px}
+.addit{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line);color:var(--muted)}
+.addit .pl{width:26px;height:26px;border-radius:8px;border:2px dashed var(--line-strong);display:grid;place-items:center}
+.addit .pl svg{width:14px;height:14px}
+.addit input{border:0;background:none;outline:none;height:36px;min-width:0;font-size:14.5px}
+.slots{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--line-strong);font-size:12.5px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+.slots svg{width:13px;height:13px;color:var(--muted)}
+/* "you" strip */
+.you{display:flex;align-items:center;gap:var(--s2);padding:10px var(--s3);border-radius:12px;background:var(--maybe-bg);color:var(--maybe-ink);font-size:13px;font-weight:600}
+.you svg{width:17px;height:17px}
+.you span{flex:1;min-width:0}
+/* B overview rows */
+.ov{display:flex;flex-direction:column}
+.ov .lc-h{border-top:1px solid var(--line)} .ov .lc-h:first-child{border-top:0}
+/* B detail head */
+.dh{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) var(--s2) 4px}
+.dh .tt{flex:1;min-width:0} .dh .tt b{display:block;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dh .tt small{font-size:12.5px;color:var(--muted)}
+.dbar{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3) var(--s3)}
+.dbar .prog{flex:1}
+.dbar small{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* desktop two-pane */
+.split{flex:1;display:grid;grid-template-columns:290px minmax(0,1fr);gap:var(--s4);padding:var(--s4) 24px;min-height:0}
+.split>.card{overflow:auto}
+.ov .lc-h.on{background:var(--accent-weak)}
+.icands{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s3)}
+.icand{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:var(--s3);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card);text-align:center}
+.icand.on{border-color:var(--accent);background:var(--accent-weak)}
+.icand .row{display:flex;gap:14px;color:var(--ink-2)} .icand .row svg{width:24px;height:24px} .icand .row svg+svg{width:18px;height:18px;align-self:center;color:var(--muted)}
+.icand b{font-size:13px} .icand small{font-size:11.5px;color:var(--muted);line-height:1.3}
+</style>
+</head><body>
+<style>
+/* ---- compact rows (both options) ---- */
+.it{min-height:44px;padding:4px var(--s3);grid-template-columns:24px minmax(0,1fr) auto;gap:10px}
+.ck{width:22px;height:22px;border-radius:7px}
+.ck svg{width:13px;height:13px}
+.it .l b{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .l small{font-size:11.5px;margin-top:0}
+.it .x .avs .av{width:24px;height:24px;font-size:9.5px}
+.take{height:28px;padding:0 10px;font-size:12px;border-width:1px}
+.asg{width:28px;height:28px}
+.cnt{font-size:11.5px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ev{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:650;color:var(--accent-ink)}
+.ev svg{width:13px;height:13px}
+.sec{padding:12px var(--s3) 4px;gap:6px}
+.sec .chev{display:inline-flex;color:var(--muted)}
+.sec .av{width:18px;height:18px;font-size:8px;box-shadow:none}
+.sec .gic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--accent-weak);color:var(--accent)}
+.sec .gic svg{width:11px;height:11px}
+.sec .gic.open{background:var(--maybe-bg);color:var(--maybe-ink)}
+.tools{display:flex;align-items:center;gap:6px;padding:0 var(--s3) var(--s2)}
+.tools .sp{flex:1}
+.seg2{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.seg2 button{border:0;background:none;height:28px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:650;color:var(--muted);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.seg2 button svg{width:14px;height:14px}
+.seg2 button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.ibs{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);display:grid;place-items:center;padding:0}
+.ibs svg{width:16px;height:16px}
+.ibs.on{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.dh{padding:6px 6px 4px 10px}
+.dh .tile{width:32px;height:32px;font-size:16px}
+.dh .tt b{font-size:15.5px}
+.dh .tt small{display:flex;align-items:center;gap:6px}
+.mini{width:56px;height:5px;border-radius:3px;background:var(--empty);overflow:hidden;display:inline-block}
+.mini i{display:block;height:100%;background:var(--yes)}
+
+/* menu + sheet */
+.ddp{position:absolute;right:12px;top:118px;width:250px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:6px;z-index:5}
+.ddp button{display:flex;align-items:center;gap:10px;width:100%;height:40px;border:0;background:none;padding:0 10px;border-radius:8px;font-size:14px;text-align:left}
+.ddp button.hi{background:var(--sunken)}
+.ddp button svg{width:17px;height:17px;color:var(--muted)}
+.ddp button .grow{flex:1} .ddp button small{color:var(--muted);font-size:12px}
+.ddp .sep{height:1px;background:var(--line);margin:5px 4px}
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.35);z-index:4}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;z-index:5;padding:6px var(--s3) var(--s4);display:flex;flex-direction:column;gap:var(--s2);max-height:86%;}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--line-strong);margin:2px auto 4px}
+.sh-h{display:flex;align-items:center;gap:8px} .sh-h b{flex:1;font-size:16px}
+.srch{display:flex;align-items:center;gap:8px;height:38px;border:1px solid var(--line-strong);border-radius:10px;padding:0 10px;color:var(--muted);font-size:13.5px}
+.cats{display:flex;gap:6px;overflow:hidden}
+.cats span{flex:none;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:650;color:var(--ink-2);display:inline-flex;align-items:center}
+.cats span.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tpls{display:flex;flex-direction:column;overflow:auto}
+.tpl{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}
+.tpl:first-child{border-top:0}
+.tpl b{display:block;font-size:14px} .tpl small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl .tile{width:36px;height:36px}
+.tpl.open{background:var(--sunken);border-radius:10px;padding:8px}
+.prev{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--ink-2);padding:2px 0 4px 46px}
+.prev span{display:inline-flex;align-items:center;gap:4px} .prev svg{width:12px;height:12px;color:var(--muted)}
+
+/* A: text batch editor */
+.ted{margin:0 var(--s3) var(--s2);border:1.5px solid var(--accent);border-radius:12px;background:var(--card);font:13.5px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;padding:8px 10px;color:var(--ink)}
+.ted .h{font-weight:700;color:var(--accent-ink)}
+.ted .tok{display:inline-block;padding:0 5px;border-radius:5px;background:var(--accent-weak);color:var(--accent-ink);font-weight:600;line-height:1.45}
+.ted .tok.ev{background:var(--yes-bg);color:var(--yes)}
+.ted .cur{display:inline-block;width:1.5px;height:15px;background:var(--accent);vertical-align:-2px}
+.ted .sug{position:relative}
+.ac{display:flex;gap:6px;flex-wrap:wrap;padding:0 var(--s3) var(--s2)}
+.ac>span{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 4px;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:600;background:var(--card)}
+.ac .av{width:20px;height:20px;font-size:8px;box-shadow:none}
+.hint{font-size:11.5px;color:var(--muted);padding:0 var(--s3) var(--s2);display:flex;gap:10px;flex-wrap:wrap}
+.hint code{font:600 11px ui-monospace,monospace;background:var(--sunken);border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--ink-2)}
+.savebar{display:flex;gap:8px;justify-content:flex-end;padding:var(--s2) var(--s3) var(--s3);border-top:1px solid var(--line)}
+
+/* B: select mode */
+.it.sel{background:var(--accent-weak)}
+.sbox{width:22px;height:22px;border-radius:50%;border:2px solid var(--line-strong);display:grid;place-items:center;color:#fff}
+.sbox.on{background:var(--accent);border-color:var(--accent)}
+.sbox svg{width:13px;height:13px}
+.abar{position:absolute;left:10px;right:10px;bottom:12px;background:var(--brand);color:#fff;border-radius:14px;padding:6px;display:flex;align-items:center;gap:2px;box-shadow:0 10px 28px rgba(15,23,42,.3);z-index:3}
+.abar .n{font-size:12.5px;font-weight:700;padding:0 8px;white-space:nowrap}
+.abar button{flex:1;min-width:0;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;padding:5px 2px;border-radius:9px;white-space:nowrap}
+.abar button svg{width:18px;height:18px}
+.abar button.on{background:rgba(255,255,255,.14)}
+.pk{display:flex;flex-direction:column}
+.pk .r{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;border-top:1px solid var(--line)}
+.pk .r:first-child{border-top:0}
+.pk .r b{font-size:14px;font-weight:550} .pk .r small{display:block;font-size:11.5px;color:var(--muted)}
+.pk .r .av{width:30px;height:30px;font-size:11px;box-shadow:none}
+.pk .gic2{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent-weak);color:var(--accent)}
+.pk .gic2 svg{width:16px;height:16px}
+.drop{border:1.5px dashed var(--line-strong);border-radius:10px;margin:4px var(--s3) 6px;min-height:36px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}
+.addit{min-height:44px;grid-template-columns:24px minmax(0,1fr) auto}
+.addit .pl{width:22px;height:22px;border-radius:7px}
+</style>
+<div class="page" id="app"></div>
+<script>
+const svgI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+  cal:svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  star:svgI('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  ask:svgI('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
+  users:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+  user:svgI('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'),
+  gear:svgI('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  more:svgI('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  check:svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus:svgI('<path d="M12 5v14M5 12h14"/>'),
+  chevd:svgI('<path d="m6 9 6 6 6-6"/>'),
+  chevr:svgI('<path d="m9 6 6 6-6 6"/>'),
+  back:svgI('<path d="M15 18l-6-6 6-6"/>'),
+  x:svgI('<path d="M6 6l12 12M18 6 6 18"/>'),
+  userplus:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>'),
+  copy:svgI('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'),
+  lock:svgI('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  checklist:svgI('<path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5H20.5M11.5 13.5H20.5M11.5 20H20.5"/>'),
+  spark:svgI('<path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8zM19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8z"/>'),
+  edit:svgI('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
+  text:svgI('<path d="M4 6h16M4 12h10M4 18h13"/>'),
+  sel:svgI('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>'),
+  folder:svgI('<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+  trash:svgI('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
+  search:svgI('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'),
+  group:svgI('<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="4" cy="6" r=".5"/>'),
+  layers:svgI('<path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="m3 12.5 9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>'),
+};
+let S={lang:'de'};
+const T=(en,de)=>S.lang==='de'?de:en;
+
+function phTabs(){
+  const tb=[['cal',T('Availability','Zeiten')],['star',T('Meetings','Termine')],['ask',T('Questions','Fragen')],['checklist',T('Lists','Listen'),1]];
+  return `<div class="tabs">${tb.map(([ic,l,on])=>`<button class="${on?'on':''}">${I[ic]}<span>${l}</span></button>`).join('')}<button>${I.more}<span>${T('More','Mehr')}</span></button><button class="gear">${I.gear}<span>&nbsp;</span></button></div>`;
+}
+const hdr=()=>`<div class="hdr"><div class="t">${T('Weekend in the Alps','Wochenende in den Alpen')}</div><div class="m">${T('Fri 12 – Sun 14 June · 5 people','Fr 12. – So 14. Juni · 5 Personen')}</div></div>`;
+const AV={me:['Y','D',''],ma:['MA','MA','c2'],jo:['JO','JO','c1'],li:['LI','LI','c3'],be:['BE','BE','c4']};
+const av=k=>`<span class="av ${AV[k][2]}">${T(AV[k][0],AV[k][1])}</span>`;
+const avs=(...k)=>`<span class="avs">${k.map(av).join('')}</span>`;
+const NM={me:()=>T('You','Du'),ma:()=>'Mara',jo:()=>'Jonas',li:()=>'Lina',be:()=>'Ben'};
+
+// ---- one compact row: state · text · who on the right ----
+// kind: free | mine | done | other | full | each | eachdone
+function row(kind,label,o={}){
+  const sub=o.sub?`<small>${o.sub}</small>`:'';
+  if(o.select!==undefined) return `<div class="it${o.select?' sel':''}"><span class="sbox${o.select?' on':''}">${o.select?I.check:''}</span><span class="l"><b>${label}</b>${sub}</span><span class="x">${o.right||''}</span></div>`;
+  if(kind==='each'||kind==='eachdone'){ const d=kind==='eachdone';
+    return `<div class="it${d?' done':''}"><button class="ck round${d?' done':''}">${d?I.check:''}</button><span class="l"><b>${label}</b></span><span class="x"><span class="cnt">${o.n}</span></span></div>`; }
+  if(kind==='free') return `<div class="it"><span class="ck free"></span><span class="l"><b>${label}</b>${sub}</span><span class="x">${o.adm?`<button class="asg">${I.userplus}</button>`:''}<button class="take">${T('I’ll do it','Mach ich')}</button></span></div>`;
+  if(kind==='other'||kind==='full') return `<div class="it"><span class="ck free" style="border-style:solid;border-color:var(--line)"></span><span class="l"><b>${label}</b>${sub}</span><span class="x">${avs(...o.who)}${kind==='other'?`<button class="take">${T('Me too','Ich auch')}</button>`:''}</span></div>`;
+  const d=kind==='done';
+  return `<div class="it mine${d?' done':''}"><button class="ck mine${d?' done':''}">${d?I.check:''}</button><span class="l"><b>${label}</b>${sub}</span><span class="x">${o.lock?`<span class="muted">${I.lock}</span>`:''}${avs(...(o.who||['me']))}</span></div>`;
+}
+const sec=(name,n,{ic='',fold=0}={})=>`<div class="sec"><span class="chev" style="transform:rotate(${fold?-90:0}deg)">${I.chevd}</span>${ic}${name}<span class="n">${n}</span></div>`;
+const addRow=()=>`<div class="addit"><span class="pl">${I.plus}</span><input placeholder="${T('Add items – paste many at once','Punkte hinzufügen – auch mehrere einfügen')}"><span class="slots">${I.users}1</span></div>`;
+const head=(sub,pct)=>`<div class="dh"><span class="tile">🏔️</span><span class="tt"><b>${T('Hut weekend','Hüttenwochenende')}</b><small><span class="mini"><i style="width:${pct}%"></i></span>${sub}</small></span><button class="ib">${I.more}</button></div>`;
+const gEv=`<span class="gic">${I.users}</span>`, gOpen=`<span class="gic open">${I.user}</span>`;
+
+// ---- shared frames ----
+function fMenu(){ return `<div class="phone short" style="height:520px">${hdr()}${phTabs()}<div class="ph-body">
+  <div class="card"><div class="ws-h" style="padding:6px 8px 6px 12px"><h2 style="font-size:16px">${T('Lists','Listen')}</h2><button class="btn sm primary">${I.plus}${T('New list','Neue Liste')}</button></div></div>
+  <div class="card" style="opacity:.55">${head(T('2 for you','2 für dich'),60)}</div></div>
+  <div class="ddp">
+    <button>${I.checklist}<span class="grow">${T('Empty list','Leere Liste')}</span></button>
+    <button class="hi">${I.copy}<span class="grow">${T('From a template…','Aus einer Vorlage …')}</span>${I.chevr}</button>
+    <button>${I.spark}<span class="grow">${T('Describe it','Beschreiben')}</span><small>AI</small></button>
+  </div></div>`; }
+function fSheet(){ const tp=[
+  ['🧳',T('Packing list','Packliste'),T('Rain jacket, toothbrush, first-aid kit … · 14','Regenjacke, Zahnbürste, Erste-Hilfe-Set … · 14'),1],
+  ['⛺',T('Camping','Camping'),T('Tent, stove, sleeping mat … · 18','Zelt, Kocher, Isomatte … · 18')],
+  ['🥾',T('Day hike','Tageswanderung'),T('Water, snacks, map … · 9','Wasser, Snacks, Karte … · 9')],
+  ['🍖',T('Barbecue','Grillen'),T('Grill, charcoal, salads, drinks … · 11','Grill, Kohle, Salate, Getränke … · 11')],
+  ['🎂',T('Birthday party','Geburtstag'),T('Cake, decoration, present … · 8','Kuchen, Deko, Geschenk … · 8')],
+  ['⭐',T('My: Ski trip 2025','Meine: Skiurlaub 2025'),T('Saved from a poll · 22','Aus einer Umfrage gespeichert · 22')]];
+  return `<div class="phone" style="height:640px">${hdr()}${phTabs()}<div class="ph-body"></div><div class="scrim"></div>
+  <div class="sheet"><span class="grab"></span><div class="sh-h"><b>${T('Templates','Vorlagen')}</b><button class="ib">${I.x}</button></div>
+  <div class="srch">${I.search}${T('Search templates','Vorlagen suchen')}</div>
+  <div class="cats"><span class="on">${T('All','Alle')}</span><span>${T('Trips','Reisen')}</span><span>${T('Food','Essen')}</span><span>${T('Party','Feier')}</span><span>${T('Mine','Meine')}</span></div>
+  <div class="tpls">${tp.map(([e,n,s,open])=>`<div class="tpl${open?' open':''}"><span class="tile">${e}</span><span style="min-width:0"><b>${n}</b><small>${s}</small></span>${open?`<button class="btn sm primary">${T('Use','Nehmen')}</button>`:I.chevr}
+   ${open?`<div class="prev"><span>${I.users}${T('Everyone: 9','Alle: 9')}</span><span>${I.user}${T('One person: 5','Eine Person: 5')}</span><span>${I.folder}${T('Clothes · Bathroom · Group','Kleidung · Bad · Gruppe')}</span></div>`:''}</div>`).join('')}</div></div></div>`; }
+
+// ---- A: sections stay, "By person" view, text editor for batch edit ----
+function fAview(){ return `<div class="phone">${hdr()}${phTabs()}<div class="ph-body"><div class="card">
+  ${head(T('2 for you · 7 of 11 taken','2 für dich · 7 von 11 vergeben'),64)}
+  <div class="tools"><div class="seg2"><button class="on">${I.folder}${T('Sections','Bereiche')}</button><button>${I.users}${T('People','Personen')}</button></div><span class="sp"></span><button class="ibs" title="${T('Mine only','Nur meine')}">${I.user}</button><button class="ibs" title="${T('Edit all','Alle bearbeiten')}">${I.edit}</button></div>
+  ${sec(T('Everyone brings','Bringen alle mit'),T('Your bag 2 of 4','Deine Tasche 2/4'))}
+  ${row('eachdone',T('Rain jacket','Regenjacke'),{n:'4/5'})}
+  ${row('eachdone',T('Hiking boots','Wanderschuhe'),{n:'3/5'})}
+  ${row('each',T('Sleeping bag liner','Hüttenschlafsack'),{n:'2/5'})}
+  ${row('each',T('ID card','Ausweis'),{n:'5/5'})}
+  ${sec(T('Food','Essen'),'3/4')}
+  ${row('mine',T('Bread rolls for Saturday','Brötchen für Samstag'))}
+  ${row('done',T('Barbecue meat','Grillfleisch'),{who:['me','jo']})}
+  ${row('other',T('Salad','Salat'),{who:['ma'],sub:T('1 more needed','1 weitere:r gesucht')})}
+  ${row('free',T('Dessert','Nachtisch'),{adm:1})}
+  ${sec(T('Group','Gruppe'),'1/3',{fold:1})}
+  ${addRow()}
+  </div></div></div>`; }
+function fAperson(){ return `<div class="phone">${hdr()}${phTabs()}<div class="ph-body"><div class="card">
+  ${head(T('2 for you · 7 of 11 taken','2 für dich · 7 von 11 vergeben'),64)}
+  <div class="tools"><div class="seg2"><button>${I.folder}${T('Sections','Bereiche')}</button><button class="on">${I.users}${T('People','Personen')}</button></div><span class="sp"></span><button class="ibs">${I.user}</button><button class="ibs">${I.edit}</button></div>
+  ${sec(T('Everyone','Alle'),'4',{ic:gEv,fold:1})}
+  ${sec(T('You','Du'),'2',{ic:av('me')})}
+  ${row('mine',T('Bread rolls for Saturday','Brötchen für Samstag'))}
+  ${row('done',T('Barbecue meat','Grillfleisch'),{who:['me','jo']})}
+  ${sec('Mara','2',{ic:av('ma')})}
+  ${row('other',T('Salad','Salat'),{who:['ma']})}
+  ${row('full',T('First-aid kit','Erste-Hilfe-Set'),{who:['ma'],sub:T('Group','Gruppe')})}
+  ${sec('Jonas','2',{ic:av('jo')})}
+  ${row('full',T('Barbecue meat','Grillfleisch'),{who:['jo','me']})}
+  ${row('full',T('Drive (5 seats)','Fahren (5 Plätze)'),{who:['jo']})}
+  ${sec(T('Nobody yet','Noch offen'),'2',{ic:gOpen})}
+  ${row('free',T('Dessert','Nachtisch'),{adm:1})}
+  ${row('free',T('Hut keys','Hüttenschlüssel'),{adm:1,sub:T('Group','Gruppe')})}
+  </div></div></div>`; }
+function fAedit(){ return `<div class="phone">${hdr()}${phTabs()}<div class="ph-body"><div class="card">
+  ${head(T('Editing · 11 items','Bearbeiten · 11 Punkte'),64)}
+  <div class="tools"><div class="seg2"><button class="on">${I.text}${T('Text','Text')}</button><button>${I.checklist}${T('Rows','Zeilen')}</button></div></div>
+  <div class="ted">
+<div class="h"># ${T('Everyone brings','Bringen alle mit')}</div>
+<div>${T('Rain jacket','Regenjacke')} <span class="tok ev">@${T('everyone','alle')}</span></div>
+<div>${T('Hiking boots','Wanderschuhe')} <span class="tok ev">@${T('everyone','alle')}</span></div>
+<div class="h"># ${T('Food','Essen')}</div>
+<div>${T('Bread rolls','Brötchen')} <span class="tok">@${T('me','ich')}</span></div>
+<div>${T('Barbecue meat','Grillfleisch')} <span class="tok">@Jonas</span> <span class="tok">@${T('me','ich')}</span></div>
+<div>${T('Salad','Salat')} <span class="tok">@Mara</span> <span class="tok">×2</span></div>
+<div>${T('Dessert','Nachtisch')}</div>
+<div class="h"># ${T('Group','Gruppe')}</div>
+<div>${T('First-aid kit','Erste-Hilfe-Set')} <span class="tok">@Ma</span><span class="cur"></span></div>
+  </div>
+  <div class="ac">${['ma','be'].map(k=>`<span>${av(k)}${NM[k]()}</span>`).join('')}</div>
+  <div class="hint"><span><code>#</code> ${T('section','Bereich')}</span><span><code>@</code> ${T('person','Person')}</span><span><code>@${T('everyone','alle')}</code> ${T('each brings one','jede:r bringt')}</span><span><code>×2</code> ${T('people','Personen')}</span></div>
+  <div class="savebar"><button class="btn sm">${T('Cancel','Abbrechen')}</button><button class="btn sm primary">${T('Save','Speichern')}</button></div>
+  </div></div></div>`; }
+
+// ---- B: grouped by who (default), select mode + action bar ----
+function fBview(){ return `<div class="phone">${hdr()}${phTabs()}<div class="ph-body"><div class="card">
+  ${head(T('2 for you · 7 of 11 taken','2 für dich · 7 von 11 vergeben'),64)}
+  <div class="tools"><div class="seg2"><button class="on">${T('All','Alle')}</button><button>${T('Open','Offen')}</button><button>${T('Mine','Meine')} <b style="color:var(--accent)">2</b></button></div><span class="sp"></span><button class="ibs" title="${T('Select','Auswählen')}">${I.sel}</button></div>
+  ${sec(T('Everyone brings','Bringen alle mit'),T('Your bag 2/4','Deine Tasche 2/4'),{ic:gEv})}
+  ${row('eachdone',T('Rain jacket','Regenjacke'),{n:'4/5'})}
+  ${row('eachdone',T('Hiking boots','Wanderschuhe'),{n:'3/5'})}
+  ${row('each',T('Sleeping bag liner','Hüttenschlafsack'),{n:'2/5'})}
+  ${sec(T('You','Du'),'1/2',{ic:av('me')})}
+  ${row('mine',T('Bread rolls for Saturday','Brötchen für Samstag'))}
+  ${row('done',T('Barbecue meat','Grillfleisch'),{who:['me','jo']})}
+  ${sec('Mara','0/2',{ic:av('ma')})}
+  ${row('other',T('Salad','Salat'),{who:['ma']})}
+  ${row('full',T('First-aid kit','Erste-Hilfe-Set'),{who:['ma']})}
+  ${sec('Jonas','2/2',{ic:av('jo'),fold:1})}
+  ${sec(T('Nobody yet','Noch offen'),'2',{ic:gOpen})}
+  ${row('free',T('Dessert','Nachtisch'),{adm:1})}
+  ${row('free',T('Hut keys','Hüttenschlüssel'),{adm:1})}
+  ${addRow()}
+  </div></div></div>`; }
+function fBselect(){ return `<div class="phone">${hdr()}${phTabs()}<div class="ph-body" style="padding-bottom:90px"><div class="card">
+  <div class="dh"><button class="ib">${I.x}</button><span class="tt"><b>${T('3 selected','3 ausgewählt')}</b><small>${T('Tap items, or a heading for all of its items','Punkte antippen, oder eine Überschrift für alle darunter')}</small></span><button class="btn sm">${T('All','Alle')}</button></div>
+  ${sec(T('Everyone brings','Bringen alle mit'),'',{ic:gEv})}
+  ${row('',T('Rain jacket','Regenjacke'),{select:0})}
+  ${row('',T('Hiking boots','Wanderschuhe'),{select:0})}
+  ${row('',T('Sleeping bag liner','Hüttenschlafsack'),{select:0})}
+  ${sec('Mara','',{ic:av('ma')})}
+  ${row('',T('Salad','Salat'),{select:0,right:avs('ma')})}
+  ${row('',T('First-aid kit','Erste-Hilfe-Set'),{select:1,right:avs('ma')})}
+  ${sec(T('Nobody yet','Noch offen'),'',{ic:gOpen})}
+  ${row('',T('Dessert','Nachtisch'),{select:1})}
+  ${row('',T('Hut keys','Hüttenschlüssel'),{select:1})}
+  ${row('',T('Charcoal','Grillkohle'),{select:0})}
+  </div></div>
+  <div class="abar"><span class="n">3</span><button class="on">${I.userplus}${T('Give to…','Zuteilen …')}</button><button>${I.users}${T('Everyone','Alle')}</button><button>${I.folder}${T('Section','Bereich')}</button><button>${I.trash}${T('Delete','Löschen')}</button></div></div>`; }
+function fBpick(){ const r=(ic,n,s,on)=>`<div class="r">${ic}<span><b>${n}</b>${s?`<small>${s}</small>`:''}</span><span class="sbox${on?' on':''}">${on?I.check:''}</span></div>`;
+  return `<div class="phone" style="height:640px">${hdr()}${phTabs()}<div class="ph-body"></div><div class="scrim"></div>
+  <div class="sheet"><span class="grab"></span><div class="sh-h"><b>${T('Give 3 items to…','3 Punkte zuteilen an …')}</b><button class="ib">${I.x}</button></div>
+  <div class="pk">
+   ${r(`<span class="gic2">${I.users}</span>`,T('Everyone','Alle'),T('Each person brings their own','Jede:r bringt eigenes mit'))}
+   ${r(av('me'),T('You','Du'),T('2 items','2 Punkte'))}
+   ${r(av('ma'),'Mara',T('2 items','2 Punkte'),1)}
+   ${r(av('jo'),'Jonas',T('2 items','2 Punkte'))}
+   ${r(av('li'),'Lina',T('nothing yet','noch nichts'))}
+   ${r(av('be'),'Ben',T('nothing yet','noch nichts'),1)}
+   ${r(`<span class="gic2" style="background:var(--maybe-bg);color:var(--maybe-ink)">${I.user}</span>`,T('Nobody (free to take)','Niemand (frei zum Nehmen)'),'')}
+  </div>
+  <div class="hint" style="padding:0">${T('Two people picked: each item goes to both. Long-press a person to split the items between them.','Zwei Personen gewählt: jeder Punkt geht an beide. Lange drücken = Punkte aufteilen.')}</div>
+  <button class="btn primary" style="width:100%">${T('Give to Mara + Ben','An Mara + Ben geben')}</button></div></div>`; }
+
+function render(){
+  document.getElementById('app').innerHTML=`
+  <h1>${T('To-do lists: compact rows, templates, batch edit, group by person','Aufgabenlisten: kompakte Zeilen, Vorlagen, Sammelbearbeitung, nach Person gruppiert')}</h1>
+  <p class="lead">${T('Mockup only. Rows shrink from 52 to 44 px, who has it moves to the right as avatars, the sub-line only shows when it says something. Packing list is no longer its own start: it is one of the templates.','Nur Mockup. Zeilen schrumpfen von 52 auf 44 px, wer es hat steht rechts als Avatar, die Unterzeile kommt nur, wenn sie etwas sagt. Packliste ist kein eigener Start mehr, sondern eine der Vorlagen.')}</p>
+  <div class="bar"><span class="lb">${T('Language','Sprache')}</span><div class="seg"><button data-l="de" class="${S.lang==='de'?'on':''}">Deutsch</button><button data-l="en" class="${S.lang==='en'?'on':''}">English</button></div></div>
+
+  <section class="part"><h2>1 · ${T('＋ New list → templates (both options)','＋ Neue Liste → Vorlagen (beide Varianten)')}</h2>
+    <p>${T('The menu has three entries: Empty list, From a template…, Describe it (AI). Packing list, Camping, Day hike, Barbecue … and your own saved lists live in one template sheet with a preview before you use one.','Das Menü hat drei Einträge: Leere Liste, Aus einer Vorlage …, Beschreiben (KI). Packliste, Camping, Tageswanderung, Grillen … und eigene gespeicherte Listen stehen in einem Vorlagen-Fenster, mit Vorschau vor dem Übernehmen.')}</p>
+    <div class="cols"><div class="col"><h3>${T('＋ menu','＋-Menü')}</h3>${fMenu()}</div><div class="col"><h3>${T('Template sheet','Vorlagen-Fenster')}<small>${T('Tap one to preview, Use adds it','Antippen = Vorschau, Nehmen fügt hinzu')}</small></h3>${fSheet()}</div></div></section>
+
+  <section class="part"><h2>A · ${T('Claude’s proposal: sections stay, People is a view, batch edit as text','Claudes Vorschlag: Bereiche bleiben, Personen ist eine Ansicht, Sammelbearbeitung als Text')}</h2>
+    <p>${T('The list keeps its sections (Food, Group …). A switch Sections / People regroups the same items by who has them. ✎ turns the whole list into one text box: one line per item, # for a section, @name to assign, @everyone, ×2 for people needed. Pasting a list from WhatsApp just works.','Die Liste behält ihre Bereiche (Essen, Gruppe …). Ein Umschalter Bereiche / Personen gruppiert dieselben Punkte nach wer sie hat. ✎ macht die ganze Liste zu einem Textfeld: eine Zeile pro Punkt, # für Bereich, @Name zum Zuteilen, @alle, ×2 für Personenzahl. Eine Liste aus WhatsApp einfügen klappt direkt.')}</p>
+    <div class="cols">
+      <div class="col"><h3>A · ${T('By section','Nach Bereich')}</h3>${fAview()}</div>
+      <div class="col"><h3>A · ${T('By person','Nach Person')}</h3>${fAperson()}</div>
+      <div class="col"><h3>A · ${T('Edit all as text','Alles als Text bearbeiten')}<small>${T('Typing @Ma suggests people','@Ma tippen schlägt Personen vor')}</small></h3>${fAedit()}
+        <ul class="notes"><li class="pro">${T('Fastest for typing 20 items or pasting a list','Am schnellsten für 20 Punkte tippen oder eine Liste einfügen')}</li><li class="pro">${T('Sections and people both kept, nothing lost','Bereiche und Personen bleiben beide erhalten')}</li><li class="con">${T('A syntax to learn (#, @, ×); fiddly on a phone keyboard','Eine Schreibweise lernen (#, @, ×); am Handy etwas fummelig')}</li><li class="con">${T('Renaming an item in text must keep who took it (matched by line)','Umbenennen im Text muss die Zuteilung behalten (Zuordnung je Zeile)')}</li></ul></div>
+    </div></section>
+
+  <section class="part"><h2>B · ${T('Your idea: grouped by who, batch edit by selecting','Deine Idee: nach wer gruppiert, Sammelbearbeitung per Auswahl')}</h2>
+    <p>${T('Who brings what IS the layout: Everyone brings · You · Mara · Jonas · Nobody yet. Sections become a tag on the item. ◎ starts select mode: tap items (or a heading to take all its items), then one action bar: Give to…, Everyone, Section, Delete. Give to… allows several people.','Wer bringt was IST das Layout: Bringen alle mit · Du · Mara · Jonas · Noch offen. Bereiche werden zu einer Markierung am Punkt. ◎ startet die Auswahl: Punkte antippen (oder eine Überschrift für alle darunter), dann eine Aktionsleiste: Zuteilen …, Alle, Bereich, Löschen. Zuteilen geht an mehrere Personen.')}</p>
+    <div class="cols">
+      <div class="col"><span class="rec">${T('Recommended','Empfohlen')}</span><h3>B · ${T('The list','Die Liste')}<small>${T('Grouped by who, filter on top','Nach wer gruppiert, Filter oben')}</small></h3>${fBview()}</div>
+      <div class="col"><h3>B · ${T('Select mode','Auswahl')}</h3>${fBselect()}</div>
+      <div class="col"><h3>B · ${T('Give to…','Zuteilen …')}<small>${T('Same picker as today, now for many items','Derselbe Auswähler wie heute, jetzt für viele Punkte')}</small></h3>${fBpick()}
+        <ul class="notes"><li class="pro">${T('Answers the real question at a glance: what is Mara bringing?','Beantwortet die eigentliche Frage auf einen Blick: Was bringt Mara mit?')}</li><li class="pro">${T('No syntax; all taps, works one-handed on a phone','Keine Schreibweise; nur Tippen, einhändig am Handy')}</li><li class="pro">${T('Reuses the person picker and the add row (paste many lines = many items)','Nutzt den Personen-Auswähler und die Eingabezeile (mehrere Zeilen einfügen = mehrere Punkte)')}</li><li class="con">${T('Sections (Clothes, Bathroom) get weaker on big packing lists','Bereiche (Kleidung, Bad) treten bei großen Packlisten zurück')}</li><li class="con">${T('An item two people share shows under both','Ein Punkt, den zwei teilen, steht bei beiden')}</li></ul></div>
+    </div></section>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; S.lang=b.dataset.l; render(); });
+render();
+</script>
+</body>
+</html>

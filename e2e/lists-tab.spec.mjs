@@ -13,7 +13,7 @@ const TODO = { type: 'signup', label: 'Wer bringt was', icon: '🍖', link: { to
   { label: 'Brötchen für Samstag', section: 'Essen' }, { label: 'Salat', slots: 2, section: 'Essen' },
   { label: 'Hüttenschlüssel bei Frau Berger abholen', section: 'Auto & Haus' }] };
 
-test('organiser: Lists is there before the first list; Packing list starts one; guests see no empty tab', async ({ browser, baseURL }) => {
+test('organiser: Lists is there before the first list; a template starts one; guests see no empty tab', async ({ browser, baseURL }) => {
   const headers = { origin: baseURL };
   const owner = await browser.newContext({ viewport: { width: 375, height: 800 }, hasTouch: true });
   await signIn(owner, baseURL, 'Olga'); await quiet(owner); await german(owner);
@@ -35,9 +35,14 @@ test('organiser: Lists is there before the first list; Packing list starts one; 
   await expect(gp.locator('.atabs [data-atab="answers"]')).toBeVisible();
   await expect(gp.locator('.atabs [data-atab="lists"], .atabs [data-amenu="lists"]')).toHaveCount(0);
 
-  // Packing list adds the built-in list and opens it (one list: no back button).
+  // From a template… shows only list templates; the Packing list adds the built-in list and opens it (one list: no back button).
   await page.goto(`/?p=${id}&tab=lists`);
-  await page.locator('#pane-lists .ls-starts [data-lsnew="pack"]').click();
+  await page.locator('#pane-lists .ls-starts [data-lstpl]').click();
+  const sheet = page.locator('#psdlg');
+  await expect(sheet.locator('#ps_h')).toHaveText('Vorlagen');
+  await sheet.locator('[data-psrow="b_pack"]').click();
+  await expect(sheet.locator('.ps-lmeta')).toContainText('Alle:');
+  await sheet.locator('[data-psuse="b_pack"]').click();
   await expect(page.locator('#pane-lists .ls-card')).toContainText('Packliste');
   await expect(page.locator('#pane-lists .qopt.tk.each').first()).toBeVisible();
   await expect(page.locator('#pane-lists .ls-back')).toHaveCount(0);

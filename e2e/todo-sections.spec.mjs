@@ -1,5 +1,5 @@
-// To-do sections (docs/features/todos.md): at phone width the owner adds two sections in the editor, a guest sees the headers
-// with "n of m", folds one (kept after a reload) and filters to Mine.
+// To-do sections and groups by who (docs/features/todos.md): at phone width the owner adds two sections in the editor; a guest sees
+// them as tags, takes an item (it moves under You), folds Nobody yet (kept after a reload) and filters to Mine.
 import { expect, test } from '@playwright/test';
 import { quiet, signIn, watchErrors } from './helpers.mjs';
 
@@ -9,8 +9,8 @@ const noSideways = (page) => page.evaluate(() => document.documentElement.scroll
 for (const lang of ['en', 'de']) {
   test(`to-do sections: add, fold, filter at 375px (${lang})`, async ({ browser, baseURL }) => {
     const T = lang === 'de'
-      ? { list: 'Aufgabenliste', mine: 'Meine', open: 'Noch offen', of: (a, b) => `${a} von ${b}` }
-      : { list: 'To-do list', mine: 'Mine', open: 'Still open', of: (a, b) => `${a} of ${b}` };
+      ? { list: 'Leere Liste', you: 'Du', nobody: 'Noch niemand' }
+      : { list: 'Empty list', you: 'You', nobody: 'Nobody yet' };
     const setLang = (ctx) => ctx.addInitScript((l) => { try { localStorage.setItem('lang', JSON.stringify(l)); } catch { /* blocked */ } }, lang);
     const vp = { viewport: { width: 375, height: 812 } };
 
@@ -40,7 +40,9 @@ for (const lang of ['en', 'de']) {
     await f.locator('[data-qeo]').nth(3).fill('Beer');
     expect(await noSideways(op)).toBe(true);
     await f.locator('.primary').click();
-    await expect(op.locator('.tk-sh')).toHaveCount(3);
+    // Nobody has anything yet: no group headers, the sections show as tags.
+    await expect(op.locator('.tk-sh')).toHaveCount(0);
+    await expect(op.locator('.qopt.tk', { hasText: 'Burgers' }).locator('.tk-tag')).toHaveText('Food');
     // Reopening the editor shows the header rows again.
     const card = op.locator('.ls-card', { hasText: 'Who brings what?' });
     await card.locator('.qmore > summary').click(); // Edit sits in the ⋯ menu
@@ -56,23 +58,26 @@ for (const lang of ['en', 'de']) {
     await gp.goto(`/?p=${id}&tab=questions`);
     await gp.locator('#fq_name').fill('Gus');
     const sh = (l) => gp.locator('.tk-sh', { hasText: l });
-    await expect(sh('Food')).toContainText(T.of(0, 2));
-    await expect(gp.locator('.tk-sh').last()).toContainText(lang === 'de' ? 'Sonstiges' : 'Other'); // Speaker, without a section, goes last
     const burgers = gp.locator('.qopt.tk', { hasText: 'Burgers' });
+    await expect(burgers.locator('.tk-tag')).toHaveText('Food');
     await burgers.locator('[data-qtask="claim"]').click();
     await expect(burgers).toHaveClass(/\bon\b/);
-    await expect(sh('Food')).toContainText(T.of(1, 2));
+    // Grouped by who: You (Burgers), then Nobody yet (the other three).
+    await expect(gp.locator('.tk-sh')).toHaveCount(2);
+    await expect(gp.locator('.tk-sh').first()).toContainText(T.you);
+    await expect(sh(T.nobody)).toContainText('3');
     expect(await noSideways(gp)).toBe(true);
 
-    // Fold Drinks: Beer goes away, and stays folded after a reload.
-    await sh('Drinks').click();
-    await expect(sh('Drinks')).toHaveAttribute('aria-expanded', 'false');
+    // Fold Nobody yet: Beer goes away, and stays folded after a reload.
+    await sh(T.nobody).click();
+    await expect(sh(T.nobody)).toHaveAttribute('aria-expanded', 'false');
     await expect(gp.locator('.qopt.tk', { hasText: 'Beer' })).toHaveCount(0);
     await gp.reload();
-    await expect(sh('Drinks')).toHaveAttribute('aria-expanded', 'false');
+    await expect(sh(T.nobody)).toHaveAttribute('aria-expanded', 'false');
     await expect(gp.locator('.qopt.tk', { hasText: 'Beer' })).toHaveCount(0);
+    await sh(T.nobody).click();
 
-    // Mine: only Burgers is left, under Food.
+    // Mine: only Burgers is left, under You.
     await gp.locator('.tk-flt [data-tkf="mine"]').click();
     await expect(gp.locator('.qopt.tk')).toHaveCount(1);
     await expect(gp.locator('.qopt.tk')).toContainText('Burgers');

@@ -8,8 +8,8 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
 for (const lang of ['en', 'de']) {
   test(`to-do list: take, tick done, assign (${lang})`, async ({ browser, baseURL }) => {
     const T = lang === 'de'
-      ? { list: 'Aufgabenliste', add: 'Aufgabe', full: 'Voll', part: 'Aufgaben · 1', done: 'Fertig', assign: 'Zuteilen an …' }
-      : { list: 'To-do list', add: 'To-do', full: 'Full', part: 'To-dos · 1', done: 'Done', assign: 'Assign to…' };
+      ? { list: 'Leere Liste', add: 'Aufgabe', full: 'Voll', part: 'Aufgaben · 1', done: 'Fertig', assign: 'Zuteilen an …' }
+      : { list: 'Empty list', add: 'To-do', full: 'Full', part: 'To-dos · 1', done: 'Done', assign: 'Assign to…' };
     const setLang = (ctx) => ctx.addInitScript((l) => { try { localStorage.setItem('lang', JSON.stringify(l)); } catch { /* blocked */ } }, lang);
 
     // Owner: a poll with a to-do list made in the editor.
@@ -50,14 +50,15 @@ for (const lang of ['en', 'de']) {
 
     // Owner: Salad is full; assigns Drinks to Gus.
     await op.reload();
-    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-sub')).toContainText('Gus');
-    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-n')).toHaveText(T.done);
+    await expect(op.locator('.qopt.tk', { hasText: 'Salad' }).locator('.tk-avs')).toHaveAttribute('title', 'Gus');
+    await expect(op.locator('.qopt.tk', { hasText: 'Salad' })).toHaveClass(/done/);
+    await expect(op.locator('.tk-sh', { hasText: 'Gus' })).toBeVisible(); // grouped by who
     const drinks = op.locator('.qopt.tk', { hasText: 'Drinks' });
     await drinks.locator('[data-tkpick]').click();
     const dlg = op.locator('#tkpdlg');
     await dlg.locator('[data-tkp]', { hasText: 'Gus' }).click();
     await dlg.locator('[data-tkpok]').click();
-    await expect(drinks.locator('.tk-sub')).toContainText('Gus');
+    await expect(drinks.locator('.tk-avs')).toHaveAttribute('title', 'Gus');
     await expect(drinks.locator('.tk-sub .tk-by')).toBeVisible();
 
     // Assign while editing: a new item, given to Gus in the editor, is his once the list is saved.

@@ -165,3 +165,33 @@ Mockup: `docs/mockups/lists-tab.html` (option B, checklist icon).
 - [x] L6 ✨ on the Lists tab sends `kind: 'lists'`, shows the drafted list with its item count, and adding it opens the list with its everyone items.
   The Worker keeps only lists and returns `everyone` apart. The open list's ⋯ menu shows fully at 360 px, says "Liste bearbeiten" and has no grip.
 - Tests: `e2e/lists-tab.spec.mjs` (L1–L3, L5, L6), `test/ai-lists.test.js` (L6, Worker), `e2e/tasks.spec.mjs` (L4: take, tick, assign, locked item).
+
+## Compact rows, grouped by who, templates, batch edit (2026-12-09)
+Mockup: `docs/mockups/todos-compact.html` (option B). Replaces the section headers and the Packing list start above.
+- **＋ New list / empty state:** Empty list (`data-qtpl="signup"`), **From a template…** (`data-lstpl` → `lsTplOpen`), Describe it (✨).
+  Packing lists are only templates now (no `data-lsnew`). The template sheet is the preset sheet (`prsOpen` with `ctx.lists`, `prsLMode`):
+  title "Templates", only presets with a to-do list (built-ins and my own, also poll presets with a list), chips only for categories that have one,
+  each row shows its first items and count (`lsTplSum`), the preview shows Everyone / one person counts, sections and the items (`lsTplPrev`).
+  Use (`lsTplUse`) adds only the preset's lists and opens the first.
+- **Rows (`qTasks`):** 44 px. Left: box I tick (mine), round tick (Everyone item), green box (everyone who took it is done), dashed (room), faint (full).
+  Under the text (`.tk-sub`): the section as a tag (`.tk-tag`), "1 more needed", "assigned" (`.tk-by`, any assigned person). Right: who has it as
+  avatars (`tkAvs`, names in the title), the organiser's person-plus, then I'll do it / Me too / × / lock. Everyone items show "4/5" packed (`.tk-pn`).
+- **Grouped by who:** Everyone brings (`each`, sorted by section, count "Your bag a of b") · You · each person (in order of first item) ·
+  Taken (others when names are hidden) · Nobody yet. An item two people share is under both. When everything is under Nobody yet there are no
+  headers. Groups fold (`[data-tksec]`, `tkfold:<poll>` = `qid:group`). The All · Still open · Mine filter stays.
+- **Select mode (organisers, `P.tksel = { q, ids }`):** ◎ (`data-tkselon`) next to the filter. Rows get a round select box (`data-tksel`), a heading
+  selects all its items (`data-tkselg`), the tools line shows × · "n selected" · All / None; Escape leaves. The action bar (`tkABar`, fixed at the
+  bottom) has **Give to…** (cap `manage`; the person picker without a limit, pre-ticked = people who have all selected items; `tkSetPeople` per
+  item), **Everyone** / **One person** (sets `each`, or back to 1 person), **Section** (a menu: existing sections, New section…, No section) and
+  **Delete** (confirm). Everyone / Section / Delete change `q.options` through `saveQuestions` (`tkEditOpts`); people's own items are deleted with
+  `remove`. Each action ends select mode.
+- **Paste:** pasting two or more lines into "Add items, or paste a list" adds one item per line (`tkLines` drops bullets, numbers, boxes).
+  Organisers add them to the list, nobody has them yet, People needed from the stepper, up to 40 items (`MAX_Q_OPTIONS`); others add them as their own items one by one.
+
+### Acceptance criteria: compact rows and batch edit
+- [x] B1 With items taken, the list shows group headers by who (person, Nobody yet); sections show as tags. (`e2e/todo-batch.spec.mjs`, `e2e/todo-sections.spec.mjs`)
+- [x] B2 Pasting three lines adds three untaken items, bullets removed.
+- [x] B3 Select two items → Everyone: they move under Everyone brings as Everyone items.
+- [x] B4 A heading selects its items; Give to… a guest gives each selected item to them.
+- [x] B5 Section → New section… tags the item; Delete removes it. At 375 px in German nothing scrolls sideways.
+- [x] B6 From a template… shows only list templates with a preview; Use adds the Packing list and opens it. (`e2e/lists-tab.spec.mjs`)
