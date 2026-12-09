@@ -23,7 +23,7 @@ Before changing a feature, read its doc. After changing it, update the doc in th
 - [chat](docs/features/chat.md): poll chat, threads, reactions, tags, guest read access, drawer
 - [notifications](docs/features/notifications.md): Web Push, notify prefs / events / digests, device guides, onboarding, nudge, subscribe bar, notification bell (`src/bell.js`)
 - [questions](docs/features/questions.md): questions / questionnaires, AI generate, Remind, after-meeting, in meetings, every round, placeholders
-- [todos](docs/features/todos.md): to-do lists (question type `signup`, `src/tasks.js`): take items, add your own, assign, slots, done ticks, grouped by who, templates, batch edit
+- [todos](docs/features/todos.md): to-do lists (question type `signup`, `src/tasks.js`): take items, add your own, assign, slots, done ticks, grouped by who, templates, batch edit, lists for every meeting + Bring tab + what-to-bring push (`src/bring.js`)
 - [meetings](docs/features/meetings.md): answers in a meeting, place search, Quick Suggest, Suggest with AI
 - [ai](docs/features/ai.md): Fill with AI, Generate a poll, Help assistant (`HELP_DOC`)
 - [presets](docs/features/presets.md): poll presets, built-ins, question presets

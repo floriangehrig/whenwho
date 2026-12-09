@@ -2256,7 +2256,8 @@
   .mtabs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0;margin:0 0 -1px;border:0;border-bottom:2px solid transparent;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
   .mtabs button:hover{color:var(--ink)} .mtabs button.on{color:var(--accent);border-color:var(--accent)} .mtabs button svg{width:15px;height:15px;flex:none}
   .mtabs .count{margin:0;background:var(--empty);color:var(--ink-2)} .mtabs .count.amb{background:var(--maybe-bg);color:var(--maybe-ink)}
-  .mtp{display:flex;flex-direction:column;gap:10px;min-width:0} .mtp[hidden]{display:none} .mdesc-f[hidden]{display:none}
+  .mtp{display:flex;flex-direction:column;gap:10px;min-width:0} .mtp[hidden]{display:none}
+  .mbr{display:flex;flex-direction:column;gap:var(--s4);min-width:0} .mbr-l{min-width:0} .mbr-h{display:flex;align-items:center;gap:8px;margin-bottom:6px} .mbr-h b{font-weight:650;min-width:0} .mdesc-f[hidden]{display:none}
   .mdesc :is(.ifld,.mxadd)[hidden]{display:none} .mcd .mdesc{gap:var(--s3)} .mdesc .mxadd{align-self:flex-start;color:var(--accent);margin-left:-10px}
   .mincrow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer} .mincrow .mcd-cv svg{transform:rotate(-90deg)} .mincrow:hover .mtitle{color:var(--accent)}
   .mcd .mdesc-f{justify-content:flex-end;margin:0} .mdesc-f .btn.sm{min-height:36px;padding:0 14px;font-size:13.5px}
@@ -3524,6 +3525,9 @@
   .mqt-b{display:flex;flex-direction:column;gap:10px;padding:0 14px 12px} .mqt-b>input{min-height:42px} .mqt-toks{gap:6px 8px} .mqt .qtok{height:32px}
   .mqt-o{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);background:var(--card)} .mqt-o>*+*{border-top:1px solid var(--line)}
   .mqt-o .qeopt{min-height:46px;padding:0 4px 0 12px} .mqt-o .qeopt>.qb{flex:none;width:38px;height:38px} .mqt-o .qeopt .tk-sl{flex:none;margin:0} .mqt-o .qeopt .tk-sl input{flex:none;width:50px;height:36px;min-height:36px} .mqt-o .qeopt input[type=text]{border-color:transparent;box-shadow:none;background:transparent} .mqt-o .qeopt input[type=text]:focus{border-color:var(--accent);box-shadow:var(--ring)}
+  /* list templates (Settings → Lists): Who per item; on phones it goes under the item's text (the text keeps the whole row) */
+  .mqt-o .qeopt .tk-sl.pp .tile.avatar{width:22px;height:22px;flex:none} .mqt-o .qeopt .tk-sl.pp .tile.avatar .tile-i{font-size:9px} .mqt-o .qeopt .tk-sl select{max-width:8.5em}
+  @media (max-width:560px){ .mqt-o .qeopt.mqt-tk{flex-wrap:wrap;row-gap:0;padding-bottom:6px} .mqt-o .qeopt.mqt-tk>input[type=text]{flex:1 0 calc(100% - 28px)} .mqt-o .qeopt.mqt-tk .tk-sl{margin-left:auto} }
   .mqt-o .qeadd{align-self:stretch;justify-content:flex-start;min-height:44px;border:0;border-top:1px solid var(--line);border-radius:0;color:var(--accent-ink)} .mqt-o>.qeadd:first-child{border-top:0} .mqt-o .mqt-addo{min-height:46px;padding:0 12px;font-size:13.5px} .mqt-addo>svg{width:16px;height:16px}
   .mqt-f{display:flex;align-items:center;gap:var(--s2)} .mqt-f .btn{min-height:40px} .mqt-k{display:inline-flex;align-items:center;gap:6px;min-width:0;height:40px;margin:0;padding:0 8px 0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);color:var(--muted)} .mqt-k svg{width:16px;height:16px;flex:none}
   .mqt-k select{border:0;background:transparent;box-shadow:none;width:auto;min-width:0;max-width:none;min-height:0;height:36px;margin:0;padding:0 20px 0 0;appearance:none;font-size:13.5px;font-weight:600;color:var(--ink)} .mqt-k{position:relative} .mqt-k svg:last-child{position:absolute;right:8px;pointer-events:none}
@@ -3660,6 +3664,8 @@ const ERR_DE = [
   [/^“(.+)” has already answered these questions\. If that's you, open the poll on the device you used, or answer under another name\.$/, (m,n)=>`„${n}“ hat diese Fragen schon beantwortet. Wenn du das bist, öffne die Umfrage auf dem Gerät, mit dem du geantwortet hast, oder antworte unter einem anderen Namen.`],
   [/^Please answer: (.+)$/, (m,q)=>`Bitte beantworte: ${q}`],
   [/^Up to (\d+) questions per round$/, (m,n)=>`Höchstens ${n} Fragen pro Runde`],
+  [/^Up to (\d+) lists for new meetings$/, (m,n)=>`Höchstens ${n} Listen für neue Termine`],
+  [/^Up to (\d+) lists for every round$/, (m,n)=>`Höchstens ${n} Listen für jede Runde`],
   [/^Up to (\d+) options per question$/, (m,n)=>`Höchstens ${n} Optionen pro Frage`],
   [/^At most (\d+) quick fill rules$/, (m,n)=>`Höchstens ${n} Regeln für Schnell ausfüllen`],
   [/^(.+) needs an email address$/, (m,n)=>`${n} braucht eine E-Mail-Adresse`],
@@ -6929,6 +6935,7 @@ function renderNew({edit=null}={}){
       ${answerChips(['n_com','n_reqmail','n_invonly'],{com:true,req:false,inv:false})}`,'',NOPEN)}
     ${sset('meetdef','pin',t('Meetings'),meetDefRows('n','','',false,false),'',NOPEN)}
     ${sset('questions','ask',t('Questions'),`${meetQsRows('n',[])}<div id="nrBox" class="hide">${roundQsRows('nr',[])}</div><div class="card ws qws nq"><div id="questions"></div></div>`,'<span id="nqn"></span>',NOPEN)}
+    ${sset('lists','checklist',t('Lists'),`${meetLsRows('nl',[])}<div id="nrlBox" class="hide">${roundLsRows('nrl',[])}</div>`,'',NOPEN)}
     ${sset('tabs','tabs',t('Tabs'),tabRows('n',TABS_OFF_NEW),'<span id="ntabsx"></span>',NOPEN)}
     ${sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'hide',pw:'pw',hideOn:false})}`,'',NOPEN)}
@@ -6993,8 +7000,8 @@ function renderNew({edit=null}={}){
   // Presets: the rail above the form fills it in (title, settings) and carries the questions along (NP.qs).
   const NP={pick:'blank',qs:null,notes:null}; // notes: the preset's Docs notes, created with the poll
   const formData=()=>{ const kind=getR('kind'), pv=patValue('np'), pk=pickerValue('new'), d={title:v0('title').trim(),description:v0('desc'),kind,answerMode:getR('ans'),hourStart:pv.hs,hourEnd:pv.he,dayPattern:pv.pat,
-      hideResults:$('hide').checked,allowComments:$('n_com').checked,requireEmail:$('n_reqmail').checked,invitedOnly:$('n_invonly').checked,icon:pk.emoji||'',meetLocation:v0('n_mloc').trim(),meetNote:v0('n_mnote').trim(),tabsOff:tabsOffVal('n')}; if($('n_mauto')&&$('n_mauto').checked) d.autoMeetings=true; if($('n_mapply')&&$('n_mapply').checked) d.meetApply=true; const mq=mqtClean(MQT.n); if(mq.length) d.meetQuestions=mq;
-    if(kind==='series'){ const rq=mqtClean(MQT.nr).map(({id,...x})=>x); if(rq.length) d.roundQuestions=rq; }
+      hideResults:$('hide').checked,allowComments:$('n_com').checked,requireEmail:$('n_reqmail').checked,invitedOnly:$('n_invonly').checked,icon:pk.emoji||'',meetLocation:v0('n_mloc').trim(),meetNote:v0('n_mnote').trim(),tabsOff:tabsOffVal('n')}; if($('n_mauto')&&$('n_mauto').checked) d.autoMeetings=true; if($('n_mapply')&&$('n_mapply').checked) d.meetApply=true; const mq=mqtJoin('n'); if(mq.length) d.meetQuestions=mq;
+    if(kind==='series'){ const rq=mqtJoin('nr').map(({id,...x})=>x); if(rq.length) d.roundQuestions=rq; }
     if(kind==='series') Object.assign(d,{unit:v0('unit'),every:Math.max(1,+v0('every')||1),openDays:+v0('openDays')||0,deadlineDays:v0('dlDays')===''?null:+v0('dlDays')});
     if(kind==='single'&&v0('start')&&v0('end')) d.days=Math.max(1,Math.round((new Date(v0('end'))-new Date(v0('start')))/86400e3)+1);
     if(mail){ d.notifyOpen=kind==='series'&&$('notify').checked; d.remindDays=$('remind').checked&&v0('remindDays')!==''?+v0('remindDays'):null; }
@@ -7011,7 +7018,7 @@ function renderNew({edit=null}={}){
     const cnt=PAT.np.count; delete PAT.np; patternPicker('np',{pat:d.dayPattern||null,hs:d.hourStart??8,he:d.hourEnd??24,hours:(d.answerMode||'days')!=='days',noDom:kind==='weekly',multi:true}); PAT.np.count=cnt; patRefresh('np',true);
     $('hide').checked=!!d.hideResults; $('n_com').checked=d.allowComments!==false; $('n_reqmail').checked=!!d.requireEmail; $('n_invonly').checked=!!d.invitedOnly; $('pw').value='';
     { const off=d.tabsOff||(pr?[]:TABS_OFF_NEW); OPT_TABS().forEach(([k])=>{ const c=$('n_tab_'+k); if(c) c.checked=!off.includes(k); }); }
-    $('n_mloc').value=d.meetLocation||''; $('n_mnote').value=d.meetNote||''; $('n_mauto').checked=!!d.autoMeetings; $('n_mapply').checked=!!d.meetApply; MQT.n=mqtClone(d.meetQuestions); mqtDraw('n'); MQT.nr=mqtClone(d.roundQuestions,false,10); mqtDraw('nr');
+    $('n_mloc').value=d.meetLocation||''; $('n_mnote').value=d.meetNote||''; $('n_mauto').checked=!!d.autoMeetings; $('n_mapply').checked=!!d.meetApply; MQT.n=mqtOf(d.meetQuestions,false); mqtDraw('n'); MQT.nl=mqtOf(d.meetQuestions,true); mqtDraw('nl'); MQT.nr=mqtOf(d.roundQuestions,false,false,10); mqtDraw('nr'); MQT.nrl=mqtOf(d.roundQuestions,true,false,10); mqtDraw('nrl');
     if(mail){ if($('notify')) $('notify').checked=pr?!!d.notifyOpen:true; const rm=$('remind'); rm.checked=pr?d.remindDays!=null:true; $('remindDays').value=d.remindDays??2; rm.dispatchEvent(new Event('change',{bubbles:true})); }
     if(!keepQs){ NP.qs=d.questions&&d.questions.length?JSON.parse(JSON.stringify(d.questions)):null; NP.qsEdited=false; qDraftSet(NP.qs||[]); NP.qs=NP.qs&&qDraftItems(); }
     NP.notes=d.notes&&d.notes.length?d.notes.map(n=>({title:n.title,body:n.body||''})):null;
@@ -7091,7 +7098,7 @@ function renderNew({edit=null}={}){
   f.addEventListener('change',e=>{ const n=e.target.name||e.target.id;
     if(e.target.type==='radio') e.target.closest('.choice').querySelectorAll('.ch').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
     if(e.target.id==='unit') setUnit();
-    if(n==='kind'){ const v=getR('kind'); $('seriesBox').classList.toggle('hide',v!=='series'); $('nrBox').classList.toggle('hide',v!=='series'); $('singleBox').classList.toggle('hide',v!=='single'); $('weeklyBox').classList.toggle('hide',v!=='weekly'); if(mail) $('notifyRow').classList.toggle('hide',v!=='series');
+    if(n==='kind'){ const v=getR('kind'); $('seriesBox').classList.toggle('hide',v!=='series'); $('nrBox').classList.toggle('hide',v!=='series'); $('nrlBox').classList.toggle('hide',v!=='series'); $('singleBox').classList.toggle('hide',v!=='single'); $('weeklyBox').classList.toggle('hide',v!=='weekly'); if(mail) $('notifyRow').classList.toggle('hide',v!=='series');
       PAT.np.noDom=v==='weekly'; patRefresh('np',true);
       if(v==='weekly'&&getR('ans')==='days') f.querySelector('[data-for="ans"] [data-sans="slots"]').click(); }
     if(n==='ans') patShowHours('np',getR('ans')!=='days');
@@ -7152,8 +7159,8 @@ function renderNew({edit=null}={}){
     if($('n_mapply').checked) body.meetApply=true;
     if($('n_invonly').checked) body.invitedOnly=true;
     body.tabsOff=tabsOffVal('n');
-    { const er=mqtErr(MQT.n); if(er) return fail(er); const mq=mqtClean(MQT.n); if(mq.length) body.meetQuestions=mq; }
-    if(kind==='series'){ const er=mqtErr(MQT.nr); if(er) return fail(er); const rq=mqtClean(MQT.nr); if(rq.length) body.roundQuestions=rq; }
+    { const er=mqtJoinErr('n'); if(er) return fail(er); const mq=mqtJoin('n'); if(mq.length) body.meetQuestions=mq; }
+    if(kind==='series'){ const er=mqtJoinErr('nr'); if(er) return fail(er); const rq=mqtJoin('nr'); if(rq.length) body.roundQuestions=rq; }
     if(NP.qs&&NP.qs.length) body.questions=NP.qs;
     if(NP.notes&&NP.notes.length&&!edit) body.notes=NP.notes; // Docs notes from the preset (a poll being edited has them already)
     const pk=pickerValue('new'); body.icon=pk.emoji; if(pk.image) body.image=pk.image;
@@ -8550,7 +8557,8 @@ function renderHeader(){
       return `<button type="button" class="stbtn" data-istatus="${i.id}" data-to="${cl?'closed':'open'}" title="${esc(lb)}">${ICON[cl?'lock':'unlock']}<span>${cl?t('Close'):t('Reopen')}</span></button>`; })():''}</div>
     <h1><a class="ph-re" href="?p=${encodeURIComponent(p.id)}" data-preload title="${t('Reload')}">${esc(p.title)}</a></h1></div>${remindOk()?`<button type="button" class="pbell" data-remind title="${t('Remind people what’s still open for them')}" aria-label="${t('Remind people what’s still open for them')}" aria-haspopup="dialog">${ICON.bellring}</button>`:''}${pbellBtn(d)}</div>
     <div class="meta">${d.role&&d.role!=='owner'?`<span class="chip" title="${esc(t('Your role in this poll')+': '+roleHelp(d.role))}">${ICON[ROLE_IC[d.role]]}<span>${esc(roleName(d.role))}</span></span>`:''}${roundChip(d,i)}${d.isAdmin&&p.kind==='series'&&d.instances.length>1&&i.id!==d.instances[d.instances.length-1].id?`<a href="#" class="chip" data-sroundgo>${t('Earlier round · see all rounds')}</a>`:''}${i.meetings.length?(()=>{ const nc=i.meetings.filter(m=>!m.proposed).length, np=i.meetings.length-nc;
-      return `<a href="#" class="chip" data-atab="meetings"${d.isAdmin?' data-msubgo="list"':''} id="mchip">${nc?`★ ${nc} ${nc===1?t('meeting'):t('meetings')}`:''}${nc&&np?' · ':''}${np?t('{n} to vote on',{n:np}):''}</a>`; })():''}${i.questions&&i.questions.length?`<a href="#" class="chip" data-atab="questions">${ICON.ask}<span>${i.questions.length===1?t('1 question'):t('{n} questions',{n:i.questions.length})}</span></a>`:''}${i.deadline?`<span class="chip keepl" title="${t('Reply by {date}',{date:esc(dayLabel(i.deadline))})}">${ICON.deadline}<span><span class="bl">${t('Reply by ')}</span>${esc(dayLabel(i.deadline))}</span></span>`:''}${n!=null?(pc>n?`<span class="chip keepl" title="${d.instances.length>1?t('{n} of the {pc} people in this poll answered this round',{n,pc}):t('{n} of the {pc} people in this poll answered',{n,pc})}">${ICON.users}<span>${n}/${pc}<span class="bl"> ${t('answered')}</span></span></span>`
+      return `<a href="#" class="chip" data-atab="meetings"${d.isAdmin?' data-msubgo="list"':''} id="mchip">${nc?`★ ${nc} ${nc===1?t('meeting'):t('meetings')}`:''}${nc&&np?' · ':''}${np?t('{n} to vote on',{n:np}):''}</a>`; })():''}${(()=>{ const qn=(i.questions||[]).filter(q=>q.type!=='signup').length, ln=(i.questions||[]).length-qn; // lists aren't questions: their own chip
+      return (qn?`<a href="#" class="chip" data-atab="questions">${ICON.ask}<span>${qn===1?t('1 question'):t('{n} questions',{n:qn})}</span></a>`:'')+(ln&&!d.draft?`<a href="#" class="chip" data-atab="lists">${ICON.checklist}<span>${ln===1?t('1 list'):t('{n} lists',{n:ln})}</span></a>`:''); })()}${i.deadline?`<span class="chip keepl" title="${t('Reply by {date}',{date:esc(dayLabel(i.deadline))})}">${ICON.deadline}<span><span class="bl">${t('Reply by ')}</span>${esc(dayLabel(i.deadline))}</span></span>`:''}${n!=null?(pc>n?`<span class="chip keepl" title="${d.instances.length>1?t('{n} of the {pc} people in this poll answered this round',{n,pc}):t('{n} of the {pc} people in this poll answered',{n,pc})}">${ICON.users}<span>${n}/${pc}<span class="bl"> ${t('answered')}</span></span></span>`
       :`<span class="chip keepl" title="${n} ${n===1?t('answer'):t('answers')}">${ICON.users}<span>${n}<span class="bl"> ${n===1?t('answer'):t('answers')}</span></span></span>`):''}${p.hasPassword&&canManage()?`<span class="chip" title="${t('Password')}">${ICON.lock}<span class="bl">${t('Password')}</span></span>`:''}</div>
     <div id="todo" class="todo" role="status" hidden></div>
     ${p.description?`<div class="desc">${esc(p.description)}</div>`:''}
@@ -8897,20 +8905,34 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-mcd]'); i
   const n=document.querySelector(`[data-mcd="${CSS.escape(id)}"]`); if(n) n.focus({preventScroll:true}); });
 // Tabs of the open meeting (Details | Questions), the same while reading and editing. The picked one is kept per meeting while the
 // page is open (P.mtabOf); untouched: Questions when I still have some to answer, decided once my answers are known so it doesn't jump.
-function mTab(m){ if(!P.mtabOf||P.mtabOf.poll!==P.id) P.mtabOf={poll:P.id}; const T=P.mtabOf;
-  if(!qMeetHas(m)) return 'd';
+function mTab(m){ if(!P.mtabOf||P.mtabOf.poll!==P.id) P.mtabOf={poll:P.id}; const T=P.mtabOf, hq=qMeetHas(m), hb=mHasB(m);
+  if(!hq&&!hb) return 'd';
   if(T[m.id]) return T[m.id];
-  if(!P.form) return 'd';
-  return T[m.id]=qMeetTodo(m)?'q':'d'; }
+  if(!P.form||!P.form.can) return 'd'; // decided once my answers (and what I may answer) are known
+  return T[m.id]=hq&&qMeetTodo(m)?'q':hb&&lsMeetTodo(m)?'b':'d'; }
+// Once my answers are known (loadForm), an untouched open meeting card turns to the tab with something for me (Questions, then Bring).
+function mTabRecheck(){ const root=$('meetings'); if(!root||!P.data) return;
+  root.querySelectorAll('.mtabs').forEach(tl=>{ const b=tl.querySelector('[data-mtabb]'), T=P.mtabOf||{}; if(!b||(T.poll===P.id&&T[b.dataset.m])) return;
+    const m=(inst().meetings||[]).find(x=>x.id===b.dataset.m), k=m&&mTab(m), to=k&&tl.querySelector(`[data-mtabb="${k}"]`);
+    if(to&&to.getAttribute('aria-selected')!=='true') mTabGo(to); }); }
 const mTabSet=(id,k)=>{ if(!P.mtabOf||P.mtabOf.poll!==P.id) P.mtabOf={poll:P.id}; P.mtabOf[id]=k; };
 const qMeetShown=m=>qLinked(m.id).filter(q=>qMayFill(q)||canSee()||q.vis!=='owner');
+// Lists that come with a meeting (docs/features/todos.md → Lists for every meeting): its card's Bring tab, not Questions.
+const lsLinked=mid=>qList().filter(q=>q.type==='signup'&&q.link&&q.link.to==='meetings'&&(q.link.ids||[]).includes(mid)&&(qMayFill(q)||canSee()||q.vis!=='owner'));
+const mHasB=m=>!!P.data&&!P.data.draft&&lsLinked(m.id).length>0;
+// What I still have to bring: items I have and haven't ticked done, Everyone items I haven't packed.
+const lsMeetTodo=m=>!P.form?0:lsLinked(m.id).filter(qMayFill).reduce((n,q)=>{ const a=tkMine(q), dn=tkMine(q,'done'); return n+qOpts(q).filter(o=>!dn.has(o.id)&&(o.each||a.has(o.id))).length; },0);
+const lsTabN=m=>{ const n=lsMeetTodo(m); return `<span class="count amb" data-mbn="${m.id}"${n?'':' hidden'} title="${t('{n} to bring',{n})}">${n}</span>`; };
+function lsMeetBlock(m){ const ls=lsLinked(m.id), px='mb'+m.id+'_';
+  return `<div class="mbr" data-mbr="${m.id}">${ls.map(q=>`<div class="mbr-l">${ls.length>1?`<div class="mbr-h"><span class="mqx-ic">${q.icon?`<span class="qemo-s">${esc(q.icon)}</span>`:ICON.checklist}</span><b>${esc(q.label)}</b></div>`:''}${qTasks(q,px)}</div>`).join('')}</div>`; }
 // Has a Questions tab: there is something in it, or I could ask something.
 const qMeetHas=m=>!!(P.data.isAdmin&&!P.data.draft)||qMeetShown(m).length>0||qAfterOf(m).length>0;
 const mTabN=m=>{ const todo=qMeetTodo(m), n=qMeetShown(m).length+qAfterOf(m).length; return `<span class="count${todo?' amb':''}" data-mtn="${m.id}"${n?'':' hidden'}${todo?` title="${t('{n} to answer',{n:todo})}"`:''}>${todo||n}</span>`; };
-function mTabs(m,det,qs){ if(!qMeetHas(m)) return det;
-  const tab=mTab(m), tb=(k,ic,l,n)=>`<button type="button" role="tab" id="mt_${k}_${m.id}" aria-controls="mp_${k}_${m.id}" data-mtabb="${k}" data-m="${m.id}" aria-selected="${tab===k}" tabindex="${tab===k?0:-1}"${tab===k?' class="on"':''}>${ICON[ic]}<span>${l}</span>${n}</button>`,
+function mTabs(m,det,qs,br){ const hq=qMeetHas(m), hb=!!br&&mHasB(m); if(!hq&&!hb) return det;
+  let tab=mTab(m); if(tab==='b'&&!hb||tab==='q'&&!hq) tab='d';
+  const tb=(k,ic,l,n)=>`<button type="button" role="tab" id="mt_${k}_${m.id}" aria-controls="mp_${k}_${m.id}" data-mtabb="${k}" data-m="${m.id}" aria-selected="${tab===k}" tabindex="${tab===k?0:-1}"${tab===k?' class="on"':''}>${ICON[ic]}<span>${l}</span>${n}</button>`,
     pn=(k,h)=>`<div class="mtp" id="mp_${k}_${m.id}" role="tabpanel" aria-labelledby="mt_${k}_${m.id}" data-mtp="${k}"${tab===k?'':' hidden'}>${h}</div>`;
-  return `<div class="mtabs" role="tablist">${tb('d','note',t('Details'),'')}${tb('q','ask',t('Questions'),mTabN(m))}</div>${pn('d',det)}${pn('q',qs())}`; }
+  return `<div class="mtabs" role="tablist">${tb('d','note',t('Details'),'')}${hq?tb('q','ask',t('Questions'),mTabN(m)):''}${hb?tb('b','checklist',t('Bring'),lsTabN(m)):''}</div>${pn('d',det)}${hq?pn('q',qs()):''}${hb?pn('b',br()):''}`; }
 // Questions about m I may answer and haven't.
 const qMeetTodo=m=>!P.form||(!ME.user&&!P.form.pid&&!P.myResp)?0:qLinked(m.id).filter(q=>qMayFill(q)&&!q.closed&&qEmpty(qGet(q,myExtra().a))).length;
 function renderMeetings(listOnly){
@@ -8960,7 +8982,7 @@ function renderMeetings(listOnly){
       const now=m.id===focusId, head=`<button type="button" class="mcd-h" data-mcd="${m.id}" aria-expanded="${open}">${dateTile(m)}<span class="mcd-t"><span class="mtitle">${esc(m.title||d.poll.title)}</span><span class="tm">${day}${m.allDay?allDayText(m):`${hh(m.start)}–${hh(m.end)}`}</span>${!open&&m.location?`<span class="mcd-l">${esc(m.location)}</span>`:''}</span><span class="pill need" data-mcdn="${m.id}"${n?'':' hidden'}>${t('{n} open',{n})}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>`;
       const place=where||(d.isAdmin&&!edit?`<button type="button" class="mlocadd" data-mdesc="${m.id}" data-mfocus="loc">${ICON.pin}<span>${t('Add place')}</span></button>`:'');
       const body=!open?'':edit?`<div class="mcd-b">${descEditor(m.id,m.note||'','',m.extra||'',m.inc,m.location)}</div>`
-        :`<div class="mcd-b">${mTabs(m,`<div class="mcd-f"><div class="mmeta">${place}<span class="mwho-t">${ICON.users}<span>${esc(whoText(m))}</span></span>${range?`<span>${ICON.repeat}<span>${esc(range[0].toUpperCase()+range.slice(1))}</span></span>`:''}</div>${mNotes(m)}</div>`,()=>qMeetBlock(m))}<div class="mcd-a">${sentL}<span class="grow"></span>${acts(true)}</div></div>`;
+        :`<div class="mcd-b">${mTabs(m,`<div class="mcd-f"><div class="mmeta">${place}<span class="mwho-t">${ICON.users}<span>${esc(whoText(m))}</span></span>${range?`<span>${ICON.repeat}<span>${esc(range[0].toUpperCase()+range.slice(1))}</span></span>`:''}</div>${mNotes(m)}</div>`,()=>qMeetBlock(m),()=>lsMeetBlock(m))}<div class="mcd-a">${sentL}<span class="grow"></span>${acts(true)}</div></div>`;
       return `<div class="mcd${open?' open':''}${now?' next':''}" data-mtg="${m.id}">${head}${body}</div>`; }
     // Compact: date, time and place plus the icon buttons; no title (unless a batch edit is changing it) or description.
     if(fold) return `<div class="meet${m.proposed?' prop':''}${m.id===focusId?' next':''}${on?' sel':''}${chc}" data-mtg="${m.id}"${sel?` data-mpick="${m.id}" role="checkbox" aria-checked="${!!on}" tabindex="0"`:''}>${sel?`<input type="checkbox" class="mchk" tabindex="-1" aria-hidden="true"${on?' checked':''}>`:''}${dateTile(m)}<div class="mbody">${ch&&ch.has('title')?`<div class="mtitle">${esc(m.title||d.poll.title)}</div>`:''}<div class="mhead"><div class="mmeta">${tm}${where}</div>${acts(false)}</div></div></div>`;
@@ -9219,7 +9241,7 @@ async function loadForm(){
   try{ const r=await api('GET',`/polls/${P.id}/instances/${inst().id}/form?${q}`,null,fHeaders());
     Object.assign(P.form,{id:r.id,pid:r.pid,name:r.name,extra:r.extra||{},can:new Set(r.can),mine:r.mine?new Set(r.mine):null,occ:r.occ||{}}); }
   catch(e){}
-  qSaved(); qSentSet(); renderQuestions(); qAfterPrompt();
+  qSaved(); qSentSet(); renderQuestions(); mTabRecheck(); qAfterPrompt();
 }
 // ---- "How was it?": after-meeting questions pop up once a meeting I was in has happened (newest one in the last 14 days).
 // Skipped ones are remembered per poll (localStorage qskip:<poll>). A meeting of the round before opens that round.
@@ -9414,7 +9436,7 @@ function qTrend(q){ const rows=(P.data.form||{}).rows; if(!rows||(q.vis==='owner
   const all=q.anon?qAnonList(q)||[]:rows.map(r=>(r.extra||{})[q.id]);
   return qOccs(q).slice(0,8).map(o=>{ const vs=all.map(x=>+((x||{})[o.key])).filter(v=>v>0); return {o,n:vs.length,avg:vs.length?vs.reduce((s,v)=>s+v,0)/vs.length:0}; }).filter(x=>x.n); }
 function qTally(q){ const as=qAnswers(q); if(!as) return null; const m=new Map(); for(const o of qOpts(q)) m.set(o.id,[]); as.forEach(x=>(Array.isArray(x.v)?x.v:[]).forEach(id=>m.has(id)&&m.get(id).push(x.name))); return m; }
-const qLinked=mid=>qList().filter(q=>!qAfter(q)&&(q.link.ids||[]).includes(mid));
+const qLinkedAll=mid=>qList().filter(q=>!qAfter(q)&&(q.link.ids||[]).includes(mid)), qLinked=mid=>qLinkedAll(mid).filter(q=>q.type!=='signup'); // lists: lsLinked
 function qTop(q){ const tl=Q_CHOICE.has(q.type)&&qTally(q); if(!tl) return null; let best=null,n=0; for(const o of qOpts(q)){ const k=tl.get(o.id).length; if(k>n){ n=k; best=o; } } return best?{o:best,n}:null; }
 const Q_TILE={radio:'Choice',check:'Multi',select:'List',rating:'Stars',short:'Text',long:'Text',yesno:'Yes/no',signup:'To-dos'};
 const qGroups=()=>inst().groups||[];
@@ -9776,7 +9798,7 @@ function qCard(q,sec){
       <button type="button" data-qmv="${q.id}" data-d="-1">${ICON.up}<span class="grow">${t('Move up')}</span></button><button type="button" data-qmv="${q.id}" data-d="1">${ICON.down}<span class="grow">${t('Move down')}</span></button>
       <button type="button" data-qdup="${q.id}">${ICON.copy}<span class="grow">${t('Duplicate')}</span></button><button type="button" data-qprsq="${q.id}">${ICON.copy}<span class="grow">${t('Save as preset')}</span></button>${P.data.draft?'':`<button type="button" data-qclose="${q.id}">${ICON[q.closed?'unlock':'lock']}<span class="grow">${q.closed?t('Reopen answers'):t('Close answers')}</span></button>`}${qRemindOk()&&!q.closed?`<button type="button" data-qremind="${q.id}">${ICON.bell}<span class="grow">${t('Remind who hasn’t answered')}</span></button>`:''}
       ${qRepMenu(q)}
-      ${qGroups().length?`<div class="menu-sep"></div><div class="qm-h">${t('Move to')}</div>${q.grp?`<button type="button" data-qmvto="${q.id}" data-g="">${ICON.x}<span class="grow">${t('No questionnaire')}</span></button>`:''}${qGroups().filter(g=>g.id!==q.grp).map(g=>`<button type="button" data-qmvto="${q.id}" data-g="${g.id}">${g.icon?`<span class="qemo-s">${esc(g.icon)}</span>`:ICON.note}<span class="grow">${esc(g.label)}</span></button>`).join('')}`:''}
+      ${qGroups().length&&q.type!=='signup'?`<div class="menu-sep"></div><div class="qm-h">${t('Move to')}</div>${q.grp?`<button type="button" data-qmvto="${q.id}" data-g="">${ICON.x}<span class="grow">${t('No questionnaire')}</span></button>`:''}${qGroups().filter(g=>g.id!==q.grp).map(g=>`<button type="button" data-qmvto="${q.id}" data-g="${g.id}">${g.icon?`<span class="qemo-s">${esc(g.icon)}</span>`:ICON.note}<span class="grow">${esc(g.label)}</span></button>`).join('')}`:''}
       <div class="menu-sep"></div><button type="button" class="danger" data-qrm="${q.id}">${ICON.trash}<span class="grow">${t('Delete')}</span></button></div></details></span>`:'';
   if(!d.draft) return sec?qTkSec(q,acts):qRow(q,acts);
   const title=`<div class="mtitle">${esc(q.label)}${q.req?`<span class="qreq" title="${t('Required')}">*</span>`:''}${q.closed?` <span class="tag x">${t('closed')}</span>`:''}</div>`;
@@ -10214,10 +10236,12 @@ function qMeetAsk(m,big){ if(!P.data.isAdmin||P.data.draft) return '';
 function qMeetRefresh(){ const root=$('meetings'); if(!root||!P.data) return;
   root.querySelectorAll('[data-mcdn]').forEach(x=>{ const m=(inst().meetings||[]).find(y=>y.id===x.dataset.mcdn), n=m&&!x.closest('.mcd').classList.contains('open')?qMeetTodo(m):0; x.hidden=!n; x.textContent=t('{n} open',{n}); });
   root.querySelectorAll('[data-vplc]').forEach(x=>{ const k=x.dataset.vplc, g=k==='*'?null:vgOf(k); x.innerHTML=topPlaceRows(k==='*'?tellMeets():g?g.opts:[]); });
-  if(!root.querySelector('[data-mqx]')) return;
+  if(!root.querySelector('[data-mqx],[data-mbr]')) return;
   const back=keepFocus(root), ms=inst().meetings||[];
   root.querySelectorAll('[data-mqx]').forEach(el=>{ const m=ms.find(x=>x.id===el.dataset.mqx); el.outerHTML=m?el.dataset.v==='e'?qMeetManage(m):qMeetBlock(m,el.dataset.v==='1'):''; });
   root.querySelectorAll('[data-mtn]').forEach(c=>{ const m=ms.find(x=>x.id===c.dataset.mtn); if(m) c.outerHTML=mTabN(m); });
+  root.querySelectorAll('[data-mbr]').forEach(el=>{ const m=ms.find(x=>x.id===el.dataset.mbr); el.outerHTML=m?lsMeetBlock(m):''; });
+  root.querySelectorAll('[data-mbn]').forEach(c=>{ const m=ms.find(x=>x.id===c.dataset.mbn); if(m) c.outerHTML=lsTabN(m); });
   qWire(root); back(); }
 // Remember the focused field (by id) and put focus, text and caret back after a redraw.
 function keepFocus(root){ const fa=document.activeElement; if(!fa||!fa.id||!root.contains(fa)) return ()=>{};
@@ -10408,7 +10432,7 @@ const qDd=(id,ic,label,inner,cls='')=>`<details class="dd qdd ${cls}" data-qdd="
 function qEditor(){
   const e=P.qedit, ty=e.type||'radio', inM=!!e.inMeet, ms=inst().meetings, linked=new Set(e.link.ids||[]), choice=Q_CHOICE.has(ty), tk=ty==='signup';
   const tog=(id,on,ic,lbl,tp='')=>`<div class="qetog">${ICON[ic]}<label for="${id}">${lbl}</label>${swc(id,on,lbl)}</div>`;
-  const typeDd=ty==='group'?'':qDd('type',(Q_KIND[ty]||Q_KIND.radio)[0],t(Q_KIND[ty][1]),Object.entries(Q_KIND).map(([k,[ic,l]])=>pickItem('data-qetype',k,t(l),k===ty,ICON[ic])).join(''),'qetyp');
+  const typeDd=ty==='group'||tk?'':qDd('type',(Q_KIND[ty]||Q_KIND.radio)[0],t(Q_KIND[ty][1]),Object.entries(Q_KIND).filter(([k])=>k!=='signup').map(([k,[ic,l]])=>pickItem('data-qetype',k,t(l),k===ty,ICON[ic])).join(''),'qetyp');
   const search=(k,n)=>n>6?`<input type="search" class="qdd-s" data-qsearch="${k}" placeholder="${t('Search')}" aria-label="${t('Search')}">`:'';
   const reps=ms.filter(m=>linked.has(m.id)&&m.repeat).length;
   const af=qAfter(e), lms=af?ms.filter(m=>!m.proposed):ms;
@@ -10441,7 +10465,7 @@ function qEditor(){
     <div class="qe-pick"><span class="qe-sub">${t('Applies to')}</span>${linkDd}<span class="qe-sub">${t('Who can answer')}</span>${whoDd}</div>
     <div class="muted small">${t('Its questions use these settings unless they have their own.')}</div>${acts}</div></${FT}>`;
   const gs=qGroups(), g=gs.find(x=>x.id===e.grp);
-  const grpDd=gs.length?qDd('grp','note',esc(g?g.label:t('No questionnaire')),pickItem('data-qegrp','',t('No questionnaire'),!g,ICON.x)+gs.map(x=>pickItem('data-qegrp',x.id,esc(x.label),!!g&&g.id===x.id,x.icon?`<span class="qemo-s">${esc(x.icon)}</span>`:ICON.note)).join('')):'';
+  const grpDd=gs.length&&!tk?qDd('grp','note',esc(g?g.label:t('No questionnaire')),pickItem('data-qegrp','',t('No questionnaire'),!g,ICON.x)+gs.map(x=>pickItem('data-qegrp',x.id,esc(x.label),!!g&&g.id===x.id,x.icon?`<span class="qemo-s">${esc(x.icon)}</span>`:ICON.note)).join('')):'';
   if(tk&&!e.tkx){ e.options=tkRowsOf(e.options||[]); e.tkx=1; }
   const opts=(e.options&&e.options.length?e.options:[{id:qNewId(),label:''}]);
   // To-dos: organisers can give items to people right here (saved with the list, qeAsgSave). Not on the New poll page (nobody there yet).
@@ -10452,7 +10476,7 @@ function qEditor(){
     <div class="muted small qtok-prev" data-qtokprev${pv?'':' hidden'}>${esc(pv)}</div>`;
   const help=`<input type="text" id="qe_help" maxlength="500" value="${esc(e.help||'')}" placeholder="${t('Note (optional)')}" aria-label="${t('Note (optional)')}">`;
   return `<${FT} class="meet qcard qedit${inM?' inm':''}" id="qeForm" data-qtokscope novalidate>${iconDd}<div class="mbody">
-    <div class="qe-top">${typeDd}<input type="text" id="qe_label" class="qe-label" data-qtokmain maxlength="200" required value="${esc(e.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}"></div>
+    <div class="qe-top">${typeDd}<input type="text" id="qe_label" class="qe-label" data-qtokmain maxlength="200" required value="${esc(e.label||'')}" placeholder="${tk?t('List name, e.g. Rehearsal'):t('Question')}" aria-label="${tk?t('List name'):t('Question')}"></div>
     ${inM?'':help}
     ${inM?'':rep}
     ${tk?`<div class="qeopts tkopts">${opts.map((o,i)=>o.sec?`<div class="qeopt tksec">${ICON.chevd}<input type="text" data-qesec="${o.id}" id="qeo_${o.id}" maxlength="60" value="${esc(o.label)}" autocomplete="off" placeholder="${t('Section, e.g. Food')}" aria-label="${t('Section')}"><button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove section')}" aria-label="${t('Remove section')}">${ICON.x}</button></div>`:`<div class="qeopt tkr"><span class="qmark box"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}" aria-label="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}">${tkSlSel(`data-qeos="${o.id}"`,o)}${tkAmEd(o)}${asg&&!o.each?qeAsgBtn(e,o):''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.x}</button></div>`).join('')}
@@ -10463,7 +10487,7 @@ function qEditor(){
     ${inM?`<details class="qe-more"${P.qemore?' open':''}><summary><span class="xtile">${ICON.gear}</span><span class="qrw-t"><span class="mtitle">${t('Settings')}</span><span class="qrw-s" id="qe_sum">${esc(qeSum())}</span></span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></summary><div class="qe-mb">${help}${rep}`:''}<div class="qe-pick">${grpDd?`<span class="qe-sub">${t('Questionnaire')}</span>${grpDd}`:''}${g?`<span class="qe-sub"></span>${tog('qe_own',!!e.own,'gear',t('Own settings'),t('Off: this question uses the questionnaire’s Applies to and Who can answer. On: set them for this question only.'))}`:''}${!g||e.own?`<span class="qe-sub">${t('Applies to')}</span>${linkDd}${sc==='meet'?'':`<span class="qe-sub">${t('Who can answer')}</span>${whoDd}`}`:''}</div>${sc==='meet'?qeTplBox(e,tpo):''}${qeScopeBox(e,tpo)}
     <div class="qegrid">${choice?tog('qe_place',e.place,'pin',t('Places'),t('Options are places: suggestions search OpenStreetMap and get a map link. The top one can be set as the meeting’s place.')):''}${choice&&ty!=='select'?tog('qe_add',e.add,'plus',t('People can add options')):''}${tk?tog('qe_add',e.add!==false,'plus',t('People can add their own')):''}
       ${ty==='yesno'?tog('qe_cnt',!!e.count,'users',t('Ask how many'))+(e.count?`<input type="text" id="qe_cntl" class="qe-cntl" maxlength="60" value="${esc(e.count.label||'')}" placeholder="${t('e.g. How many guests?')}" aria-label="${t('Count label')}">`:''):''}
-      ${tog('qe_req',e.req,'bell',t('Required'))}${tk?'':qeAnonTog(e,tog)}${tog('qe_priv',e.vis==='owner','lock',t('Only I see the answers'),t('For personal things like dietary or health needs. Others see neither the answers nor the counts.'))}</div>${inM?'</div></details>':''}
+      ${tk?'':tog('qe_req',e.req,'bell',t('Required'))+qeAnonTog(e,tog)}${tog('qe_priv',e.vis==='owner','lock',t('Only I see the answers'),t('For personal things like dietary or health needs. Others see neither the answers nor the counts.'))}</div>${inM?'</div></details>':''}
     ${acts}</div></${FT}>`;
 }
 // A question edited inside a meeting: the editor in a sheet (#qedlg), open while P.qedit.inMeet is set. Closing it with ✕, Esc or a
@@ -10533,6 +10557,19 @@ document.addEventListener('change',e=>{ const f=e.target.closest&&e.target.close
 document.addEventListener('pointerdown',e=>{ document.querySelectorAll('.tk-amd[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
 function tkSlSel(attr,o){ const v=o.each?'each':String(o.slots||''), ns=[...new Set([...Array.from({length:20},(_,i)=>i+1),...(o.slots>20?[o.slots]:[])])];
   return `<label class="tk-sl${o.each?' ev':''}" title="${t('People needed')}">${ICON[o.each?'users':'user']}<select ${attr} aria-label="${t('People needed')}"><option value=""${v===''?' selected':''}>${t('Any')}</option>${ns.map(n=>`<option value="${n}"${v===String(n)?' selected':''}>${n}</option>`).join('')}<option value="each"${v==='each'?' selected':''}>${t('Everyone')}</option></select></label>`; }
+// Who brings a list template's item (Settings → Lists): Everyone, any number / 1–20 people, or one person of the poll (o.to, given to
+// them in every copy; src/bring.js). ppl = the poll's people, null where there are none yet (New poll page): then only people needed.
+function mqtWhoSel(attr,o,ppl){ if(!ppl) return tkSlSel(attr,o);
+  const to=(o.to||[])[0], v=o.each?'each':to?'p:'+to:String(o.slots||''), ns=[...new Set([...Array.from({length:20},(_,i)=>i+1),...(o.slots>20&&!to?[o.slots]:[])])];
+  const who=to?ppl.find(x=>x.id===to):null, ps=to&&!who?[...ppl,{id:to,name:'?'}]:ppl;
+  return `<label class="tk-sl${o.each?' ev':to?' pp':''}" title="${t('Who brings it')}">${to?avatarOf({name:(who||{}).name||'?'}):ICON[o.each?'users':'user']}<select ${attr} aria-label="${t('Who brings it')}">
+    <option value="each"${v==='each'?' selected':''}>${t('Everyone')}</option><option value=""${v===''?' selected':''}>${t('Up for grabs')}</option>
+    <optgroup label="${t('People needed')}">${ns.map(n=>`<option value="${n}"${v===String(n)?' selected':''}>${n===1?t('1 person'):t('{n} people',{n})}</option>`).join('')}</optgroup>
+    ${ps.length?`<optgroup label="${t('Given to')}">${ps.map(x=>`<option value="p:${esc(x.id)}"${v==='p:'+x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`:''}</select></label>`; }
+// The poll's people for the Who pick (Settings only; loaded once, then the box redraws).
+function mqtPeople(pre){ if(!mqtLp(pre)||!['s','r'].includes(mqtB(pre))||!P.data||P.data.draft) return null;
+  if(!P.qparts&&!P.qpartsAsk){ P.qpartsAsk=1; qLoadParts().then(()=>mqtDraw(pre)); }
+  return P.qparts||[]; }
 function tkRowsOf(os){ const out=[]; let cur='';
   for(const o of [...os.filter(o=>!o.section&&!o.sec),...os.filter(o=>o.section&&!o.sec)]){ const {section,...x}=o;
     if((section||'')!==cur){ cur=section; out.push({id:qNewId(),sec:1,label:section}); } out.push(x); }
@@ -10552,7 +10589,7 @@ function qeRead(){ const e=P.qedit, v=id=>$(id)?$(id).value:undefined, c=id=>$(i
   if($('qe_rep')) e.repeat=c('qe_rep');
   if($('qe_own')) e.own=c('qe_own');
   { const r=document.querySelector('#qeForm input[name="qe_msc"]:checked'); if(r) e.msc=r.value; }
-  e.req=c('qe_req'); e.vis=c('qe_priv')?'owner':'all';
+  e.req=$('qe_req')?c('qe_req'):e.req; e.vis=c('qe_priv')?'owner':'all';
   if($('qe_anon')) e.anon=c('qe_anon')||undefined;
   return e; }
 // ---- Moving a question with Applies to (docs/features/questions.md). Every meeting = a template in Settings → Questions: the
@@ -10973,7 +11010,7 @@ document.addEventListener('input',e=>{ const f={mb_title:'title',mb_loc:'loc',mb
 // questions, edited in place, + Ask). id '*' = every scheduled meeting of this round (description only).
 // "In the invite": which parts of the answers go into this meeting's description (m.inc; the Worker renders them live).
 // Only questions that belong here: this meeting's own (mid) and the whole round's; Plan new (no mid) only the round's.
-const incQs=mid=>({own:mid?qLinked(mid):[],round:qList().filter(q=>!qAfter(q)&&(!q.link||q.link.to==='poll'))});
+const incQs=mid=>({own:mid?qLinkedAll(mid):[],round:qList().filter(q=>!qAfter(q)&&(!q.link||q.link.to==='poll'))});
 // One list of switches: general parts, then answers to this meeting's questions; general questions fold at the end (P.incGen).
 // The poll link is on unless turned off (inc.noLink).
 function incPicker(inc,mid){
@@ -11026,7 +11063,7 @@ function mTabGo(b,focus){ const ed=b.closest('.mcd-b'), k=b.dataset.mtabb; mTabS
   ed.querySelectorAll('[data-mtp]').forEach(x=>{ x.hidden=x.dataset.mtp!==k; }); if(focus) b.focus(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mtabb]'); if(b) mTabGo(b); });
 document.addEventListener('keydown',e=>{ const b=e.target.closest&&e.target.closest('[data-mtabb]'); if(!b||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')) return; e.preventDefault();
-  const o=[...b.parentNode.querySelectorAll('[data-mtabb]')].find(x=>x!==b); if(o) mTabGo(o,true); });
+  const all=[...b.parentNode.querySelectorAll('[data-mtabb]')], o=all[(all.indexOf(b)+(e.key==='ArrowRight'?1:all.length-1))%all.length]; if(o&&o!==b) mTabGo(o,true); });
 function descEditor(id,val,help,extra,inc,loc){
   const one=id!=='*', m=one&&(inst().meetings||[]).find(x=>x.id===id), xOn=!!extra||P.mxOpen;
   const rows=v=>Math.min(10,Math.max(3,String(v||'').split('\n').length+1));
@@ -12749,7 +12786,7 @@ const BELL_POLL=180e3;
 const BELL_K={chat:['chat','accent'],mention:['chat','accent'],answer:['check','yes'],answer_changed:['check','yes'],vote:['check','yes'],qanswer:['check','yes'],
   meeting_set:['cal','ifn'],meeting_changed:['cal','ifn'],meeting_proposed:['cal','ifn'],meeting_cancelled:['cal','no'],round_open:['repeat','accent'],
   poll_closed:['lock','muted'],poll_reopened:['unlock','accent'],question_added:['ask','maybe'],question_open:['ask','maybe'],question_remind:['clock','maybe'],
-  todo_remind:['clock','maybe'],task_assigned:['star','maybe'],cost_added:['coins','accent'],cost_remind:['coins','maybe']};
+  todo_remind:['clock','maybe'],task_assigned:['star','maybe'],bring:['checklist','maybe'],cost_added:['coins','accent'],cost_remind:['coins','maybe']};
 const BELL_ACT={reply:['reply','Reply'],calendar:['calplus','Add to calendar'],vote:['check','Vote'],answer:['next','Answer'],settle:['coins','Settle up']};
 function bellButton(){
   if(!ME.user) return '';
@@ -14679,7 +14716,8 @@ function adminPanes(){
       ${answerChips(['s_com','s_reqmail','s_invonly'],{com:p.allowComments,req:p.requireEmail,inv:p.invitedOnly})}`,
       `${p.allowComments?ICON.chat:''}${p.requireEmail?ICON.mail:''}${p.invitedOnly?ICON.users:''}`):''}
     ${man?sset('meetdef','pin',t('Meetings'),meetDefRows('s',p.meetLocation,p.meetNote,p.autoMeetings,p.meetApply),`${p.autoMeetings?ICON.cal:''}${p.meetApply?ICON.repeat:''}${p.meetLocation?ICON.pin:''}${p.meetNote?ICON.note:''}`):''}
-    ${man?sset('questions','ask',t('Questions'),laterRow('s_hlater',p.hideLater)+meetQsRows('s',mqtClone(p.meetQuestions,true))+(series?roundQsRows('r',mqtClone(p.roundQuestions,true,10)):''),`${(p.meetQuestions||[]).length?ICON.ask:''}${series&&(p.roundQuestions||[]).length?ICON.repeat:''}`):''}
+    ${man?sset('questions','ask',t('Questions'),laterRow('s_hlater',p.hideLater)+meetQsRows('s',mqtOf(p.meetQuestions,false,true))+(series?roundQsRows('r',mqtOf(p.roundQuestions,false,true,10)):''),`${mqtOf(p.meetQuestions,false).length?ICON.ask:''}${series&&mqtOf(p.roundQuestions,false).length?ICON.repeat:''}`):''}
+    ${man?sset('lists','checklist',t('Lists'),meetLsRows('sl',mqtOf(p.meetQuestions,true,true))+(series?roundLsRows('rl',mqtOf(p.roundQuestions,true,true,10)):''),`${mqtOf(p.meetQuestions,true).length?ICON.cal:''}${series&&mqtOf(p.roundQuestions,true).length?ICON.repeat:''}`):''}
     ${man?sset('tabs','tabs',t('Tabs'),tabRows('s',p.tabsOff||[]),tabsOffIcons(p.tabsOff||[])):''}
     ${man?sset('privacy','lock',t('Privacy'),`
       ${privacyRows({hide:'s_hide',pw:'s_pw',clear:'s_pwclear',hideOn:p.hideResults,has:p.hasPassword})}`,
@@ -14769,7 +14807,7 @@ document.addEventListener('click',e=>{
   if(k){ const w=$('pkwrap'), open=w.hidden; w.hidden=!open; k.setAttribute('aria-expanded',open); }
 });
 // A collapsible Settings section (open state kept while the page is open). body is trusted markup; extra = icons shown when closed.
-const SSET_C={details:'#4f7cff',dates:'#8b5cf6',rounds:'#8b5cf6',when:'#8b5cf6',answering:'#16a34a',meetdef:'#0ea5a4',questions:'#6366f1',tabs:'var(--accent)',privacy:'#e0912b',email:'#e0508f'};
+const SSET_C={details:'#4f7cff',dates:'#8b5cf6',rounds:'#8b5cf6',when:'#8b5cf6',answering:'#16a34a',meetdef:'#0ea5a4',questions:'#6366f1',lists:'var(--yes)',tabs:'var(--accent)',privacy:'#e0912b',email:'#e0508f'};
 // open: a fixed open map (New poll), so the open state isn't kept in P.
 // Settings / New poll → Meetings: location and description filled into the planner for every new meeting.
 // Series: questions asked in every round (Settings → Questions, New poll → Questions when Recurring). Prefix r / nr.
@@ -14787,31 +14825,47 @@ function meetDefRows(pre,loc,note,auto,apply){
 // Settings / New poll → Questions: the questions every new meeting gets (prefix s / n; Apply to all meetings in Meetings gives them to existing ones too).
 // Settings → Questions: questions that aren't open yet (before / after a meeting) are greyed out or hidden for the people answering.
 const laterRow=(id,hide)=>`<div class="mrows mqt-later">${srow('clock',t('Not open yet'),'',segRadio(id,[['grey','clock',t('Greyed out'),t('Greyed out, with the date they open')],['hide','eyeoff',t('Hidden'),t('Hidden until they open')]],hide?'hide':'grey',t('Questions that aren’t open yet')),{cls:'mrow-seg',tip:t('Questions that open later, before or after a meeting. Organisers always see them.')})}</div>`;
+// Settings / New poll → Lists: lists every meeting gets (prefix sl / nl; picked by meeting title, shown on the meeting card under Bring) and
+// every round gets (rl / nrl). Same engine and storage as the question templates (meet_questions / round_questions), own boxes.
+function meetLsRows(pre,qs){
+  return `<div class="mdef-q">${mqtHead(pre,'cal',t('Every meeting'),qs,tip(t('Each meeting it comes with gets its own copy, so ticks count per meeting. People find it on the meeting under Bring. An item given to a person is theirs in every copy.')))}${mqtBox(pre,qs)}</div>`;
+}
+function roundLsRows(pre,qs){
+  return `<div class="mdef-q rqs">${mqtHead(pre,'repeat',t('Every round'),qs,tip(t('Each new round gets a fresh copy of these lists. New ones are added to the current round too.')))}${mqtBox(pre,qs)}</div>`;
+}
 function meetQsRows(pre,qs){
   return `<div class="mdef-q">${mqtHead(pre,'ask',t('Every meeting'),qs,tip(t('Asked in each meeting: right away, some days before it or some days after it. Every meeting they fit shows them, and people answer right in the meeting. Editing one in a meeting edits it here.')))}${mqtBox(pre,qs)}${pre==='s'?mscBox('s_msc','upcoming',true):''}</div>`;
 }
 // ---- Questions for new meetings: templates (a question without id, link or who), max 5. Edited in Settings / New poll → Meetings
 // and Plan new → Details (prefix 'dm', the list is P.dmeta.qs). MQT[pre] = the live list; typing writes into it at once.
 // Prefixes: s / n / dm = questions for new meetings (5), r / nr = questions for every round of a series (10, with template ids and placeholders).
-const MQT={}, MQT_MAX=8, mqtRound=pre=>pre==='r'||pre==='nr', mqtMax=pre=>mqtRound(pre)?10:MQT_MAX, MQT_KINDS=[['place','pin','Vote on the place'],['radio','radio','Multiple choice'],['check','check','Checkboxes'],['yesno','users','Yes / no'],['long','note','Text'],['rating','star','Rating'],['signup','checklist','To-dos']];
+// Lists (to-do lists, type signup) have their own boxes (prefix + 'l': sl / rl in Settings → Lists, nl / nrl on the New poll page); the
+// question boxes never offer them, so a question can't turn into a list or the other way round. Both are saved in the same template list.
+const mqtLp=pre=>/^(sl|rl|nl|nrl)$/.test(pre), mqtB=pre=>mqtLp(pre)?pre.slice(0,-1):pre;
+const MQT={}, MQT_MAX=8, mqtRound=pre=>mqtB(pre)==='r'||mqtB(pre)==='nr', mqtMax=pre=>mqtRound(pre)?10:MQT_MAX, MQT_KINDS=[['place','pin','Vote on the place'],['radio','radio','Multiple choice'],['check','check','Checkboxes'],['yesno','users','Yes / no'],['long','note','Text'],['rating','star','Rating']], MQT_LIST=['signup','checklist','List'];
+// A template list split for its two boxes (lists = the to-do lists), and both boxes of a prefix joined again for saving (questions first).
+const mqtOf=(l,lists,keep,max)=>mqtClone((Array.isArray(l)?l:[]).filter(x=>x&&x.type!=='group'&&(x.type==='signup')===lists),keep,max);
+const mqtJoin=pre=>[...mqtClean(MQT[pre]),...mqtClean(MQT[pre+'l'])];
+const mqtJoinErr=pre=>mqtErr(MQT[pre])||mqtErr(MQT[pre+'l']);
 // Choice questions and to-do lists have an option list; a to-do keeps its slots (people needed, 1–99, none = any number).
-const mqtList=x=>Q_CHOICE.has(x.type)||x.type==='signup', mqtOpt=o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)}); // section, amount: kept, edited in the list's own editor
+const mqtList=x=>Q_CHOICE.has(x.type)||x.type==='signup', mqtOpt=o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.to&&o.to.length&&!o.each?{to:o.to}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)}); // section, amount: kept, edited in the list's own editor
 const mqtKind=x=>x.place?'place':x.type==='select'?'radio':x.type==='short'?'long':x.type;
 const mqtClone=(l,keepId=false,max=MQT_MAX)=>(Array.isArray(l)?l:[]).map(qRawOf).filter(x=>x&&x.type!=='group').slice(0,max).map(({id,at,link,who,grp,own,closed,repeat,tpl,...x})=>JSON.parse(JSON.stringify({...(keepId&&id?{id}:{}),...x,...(x.options?{options:x.options.map(mqtOpt)}:{})})));
-const mqtNew=k=>{ const x=Q_TPL[k](); if(k==='rating') x.label=''; return x; };
+const mqtNew=k=>{ const x=Q_TPL[k](); if(k==='rating'||k==='signup') x.label=''; return x; };
 // Meeting templates (prefixes s / n / dm) open right away (no open), x.days before the meeting starts (open 'before') or after it ends ('after');
 // s also picks the meetings by title (meets; none = all). To-do lists always open right away.
-const mqtMeetPre=pre=>pre==='s'||pre==='n'||pre==='dm'||pre==='qe';
+const mqtMeetPre=pre=>['s','n','dm','qe'].includes(mqtB(pre));
 const mqtWhenTxt=x=>{ const n=x.days||0; return x.open==='before'?(!n?t('On the day'):n===1?t('1 day before'):t('{n} days before',{n})):x.open==='after'?(!n?t('After it ends'):n===1?t('1 day after'):t('{n} days after',{n})):t('Right away'); };
 // Meeting titles to pick from: the round's meetings, plus titles already picked.
 const mqtTitles=x=>{ const seen=new Map(); for(const m of (P.data&&!P.data.draft?inst().meetings:[])||[]) if(!m.cancelled){ const tt=meetTitle(m).trim(); if(tt&&!seen.has(tt.toLowerCase())) seen.set(tt.toLowerCase(),tt); }
   for(const tt of x.meets||[]) if(!seen.has(tt.toLowerCase())) seen.set(tt.toLowerCase(),tt); return [...seen.values()]; };
-function mqtWhen(pre,x,i){ if(!mqtMeetPre(pre)||x.type==='signup') return '';
+function mqtWhen(pre,x,i){ if(!mqtMeetPre(pre)) return ''; const tk=x.type==='signup';
   const op=x.open||'now', seg=(k,items,cur)=>`<div class="seg mqt-seg" role="radiogroup">${items.map(([v,ic,l])=>`<button type="button" role="radio" ${k}="${i}:${v}" class="${v===cur?'on':''}" aria-checked="${v===cur}">${ICON[ic]}<span>${l}</span></button>`).join('')}</div>`;
   const days=op==='now'?'':`<label class="mqt-days"><input type="number" data-mqtdays="${i}" min="0" max="30" inputmode="numeric" value="${esc(x.days||0)}" aria-label="${t('Days')}"><span>${op==='before'?t('day(s) before it starts'):t('day(s) after it ends')}</span></label>`;
-  const ts=pre==='s'||pre==='qe'?mqtTitles(x):[], pick=Array.isArray(x.meets), on=new Set((x.meets||[]).map(v=>v.toLowerCase()));
+  const ts=mqtB(pre)==='s'||pre==='qe'?mqtTitles(x):[], pick=Array.isArray(x.meets), on=new Set((x.meets||[]).map(v=>v.toLowerCase()));
   const meets=ts.length?`<div class="mqt-fl"><span class="mqt-fk">${pre==='qe'?t('Meetings'):t('Applies to')}</span>${seg('data-mqtmall',[['all','users',t('All meetings')],['pick','cal',t('Pick meetings')]],pick?'pick':'all')}
     ${pick?`<div class="mqt-pick">${ts.map((tt,j)=>{ const o=on.has(tt.toLowerCase()); return `<button type="button" class="mqt-pk${o?' on':''}" data-mqtmeet="${i}:${j}" aria-pressed="${o}">${o?ICON.check:ICON.plus}<span>${esc(tt)}</span></button>`; }).join('')}</div><div class="mqt-hint">${t('Picked by name, so the same meetings get it in every round.')}</div>`:''}</div>`:'';
+  if(tk) return meets.replace(`>${pre==='qe'?t('Meetings'):t('Applies to')}<`,`>${t('Comes with')}<`); // a list comes with its meetings right away
   return `<div class="mqt-fl"><span class="mqt-fk">${t('Opens')}</span>${seg('data-mqtopn',[['now','spark',t('Right away')],['before','sun',t('Before')],['after','star',t('After')]],op)}${days}</div>${meets}`; }
 // For saving: no empty labels or options. err() = why it can't be saved yet ('' = fine).
 const mqtClean=l=>(l||[]).filter(x=>(x.label||'').trim()).map(({meets,...x})=>({...x,...(meets&&meets.length?{meets}:{}),label:x.label.trim(),...(x.options?{options:x.options.filter(o=>(o.label||'').trim()).map(o=>mqtOpt({...o,label:o.label.trim().slice(0,120)}))}:{})}));
@@ -14825,24 +14879,26 @@ const mqtCount=(pre,l)=>t('{a} of {b}',{a:(l||[]).length,b:mqtMax(pre)});
 const mqtHead=(pre,ic,title,qs,tp)=>setHead(ic,title,tp,`<span class="pill" id="${pre}_mqt_of">${mqtCount(pre,qs)}</span>`,'');
 // Sub-line of a closed row: type and number of options (the number stays with its word when it wraps).
 function mqtSub(x,kd,pre){ const n=(x.options||[]).filter(o=>(o.label||'').trim()).length, tk=x.type==='signup', mp=mqtMeetPre(pre), k=(x.meets||[]).length;
-  return [t(kd[2]),mqtList(x)&&n?(tk?(n===1?t('1 item'):t('{n} items',{n})):n===1?t('1 option'):t('{n} options',{n})).replace(' ','\u00a0'):'',mp?mqtWhenTxt(tk?{}:x):'',
-    pre==='s'?(k===1?x.meets[0]:k?t('{n} meetings',{n:k}):t('All meetings')):''].filter(Boolean).join(' · '); }
+  return [tk?'':t(kd[2]),mqtList(x)&&n?(tk?(n===1?t('1 item'):t('{n} items',{n})):n===1?t('1 option'):t('{n} options',{n})).replace(' ','\u00a0'):'',mp&&!tk?mqtWhenTxt(x):'',
+    mqtB(pre)==='s'?(k===1?x.meets[0]:k?t('{n} meetings',{n:k}):t('All meetings')):''].filter(Boolean).join(' · '); }
 function mqtBox(pre,list){ if(list!==undefined) MQT[pre]=list; if(!MQT[pre]) MQT[pre]=[]; return `<div class="mqt" id="${pre}_mqt" data-mqtpre="${pre}">${mqtInner(pre)}</div>`; }
 function mqtInner(pre){ const l=MQT[pre]||[], oi=mqtOpenI(pre);
-  const rows=l.map((x,i)=>{ const k=mqtKind(x), kd=MQT_KINDS.find(z=>z[0]===k)||MQT_KINDS[1], choice=mqtList(x), tk=x.type==='signup', open=i===oi;
-    const head=`<button type="button" class="mqt-h" data-mqtopen="${i}" aria-expanded="${open}"><span class="xtile">${x.icon?`<span class="qemo-s">${esc(x.icon)}</span>`:ICON[kd[1]]}</span><span class="qrw-t"><span class="mtitle">${esc((x.label||'').trim()||t('Untitled question'))}</span>${open?'':`<span class="qrw-s">${esc(mqtSub(x,kd,pre))}</span>`}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>`;
+  const lp=mqtLp(pre), ppl=mqtPeople(pre);
+  const rows=l.map((x,i)=>{ const k=mqtKind(x), kd=x.type==='signup'?MQT_LIST:MQT_KINDS.find(z=>z[0]===k)||MQT_KINDS[1], choice=mqtList(x), tk=x.type==='signup', open=i===oi;
+    const head=`<button type="button" class="mqt-h" data-mqtopen="${i}" aria-expanded="${open}"><span class="xtile">${x.icon?`<span class="qemo-s">${esc(x.icon)}</span>`:ICON[kd[1]]}</span><span class="qrw-t"><span class="mtitle">${esc((x.label||'').trim()||(tk?t('Untitled list'):t('Untitled question')))}</span>${open?'':`<span class="qrw-s">${esc(mqtSub(x,kd,pre))}</span>`}</span><span class="mcd-cv" aria-hidden="true">${ICON.chevd}</span></button>`;
     if(!open) return `<div class="mqt-r">${head}</div>`;
     const kinds=MQT_KINDS.map(([v,,lb])=>`<option value="${v}"${v===k?' selected':''}>${t(lb)}</option>`).join('');
-    const opts=choice?`<div class="mqt-o">${(x.options||[]).map((o,j)=>`<div class="qeopt${x.place?' locbox':''}"><span class="qmark ${x.type==='check'||tk?'box':'dot'}"></span><input type="text" id="${pre}_mqo_${i}_${j}" data-mqto="${i}:${j}" maxlength="120" autocomplete="off" value="${esc(o.label||'')}" placeholder="${x.place?t('Place {n}',{n:j+1}):tk?t('To-do {n}',{n:j+1}):t('Option {n}',{n:j+1})}" aria-label="${tk?t('To-do {n}',{n:j+1}):t('Option {n}',{n:j+1})}">${x.place?`<div class="locsug" id="${pre}_mqo_${i}_${j}_sug" role="listbox" hidden></div>`:''}${tk?tkSlSel(`data-mqtsl="${i}:${j}"`,o):''}<button type="button" class="qb" data-mqtorm="${i}:${j}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
-      <button type="button" class="btn sm ghost withic qeadd" data-mqtoadd="${i}">${ICON.plus}<span>${x.place?t('Place'):tk?t('To-do'):t('Option')}</span></button>
+    const opts=choice?`<div class="mqt-o">${(x.options||[]).map((o,j)=>`<div class="qeopt${x.place?' locbox':''}${tk?' mqt-tk':''}"><span class="qmark ${x.type==='check'||tk?'box':'dot'}"></span><input type="text" id="${pre}_mqo_${i}_${j}" data-mqto="${i}:${j}" maxlength="120" autocomplete="off" value="${esc(o.label||'')}" placeholder="${x.place?t('Place {n}',{n:j+1}):tk?t('Item {n}',{n:j+1}):t('Option {n}',{n:j+1})}" aria-label="${tk?t('Item {n}',{n:j+1}):t('Option {n}',{n:j+1})}">${x.place?`<div class="locsug" id="${pre}_mqo_${i}_${j}_sug" role="listbox" hidden></div>`:''}${tk?mqtWhoSel(`data-mqtsl="${i}:${j}"`,o,ppl):''}<button type="button" class="qb" data-mqtorm="${i}:${j}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
+      <button type="button" class="btn sm ghost withic qeadd" data-mqtoadd="${i}">${ICON.plus}<span>${x.place?t('Place'):tk?t('Item'):t('Option')}</span></button>
       <div class="qetog mqt-addo">${ICON.users}<label for="${pre}_mqa_${i}">${x.place?t('People can suggest places'):tk?t('People can add their own'):t('People can add options')}</label><label class="sw"><input type="checkbox" id="${pre}_mqa_${i}" data-mqtaddo="${i}"${tk?(x.add!==false?' checked':''):x.add?' checked':''}><span></span></label></div></div>`:'';
     const rd=mqtRound(pre), pv=rd&&P.data&&!P.data.draft?qTokPrev(x.label,inst()):'';
-    return `<div class="mqt-r open"${rd?' data-qtokscope data-qtokrow':''}>${head}<div class="mqt-b"><input type="text" id="${pre}_mql_${i}" data-mqtl="${i}" data-qtokmain maxlength="200" value="${esc(x.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}">${rd?`<div class="qtoks mqt-toks">${qTokChips()}<span class="muted small qtok-prev" data-qtokprev${pv?'':' hidden'}>${esc(pv)}</span></div>`:''}${opts}${mqtWhen(pre,x,i)}
-      <div class="mqt-f"><label class="mqt-k" title="${t('Type')}">${ICON[kd[1]]}<select data-mqtkind="${i}" aria-label="${t('Type')}">${kinds}</select>${ICON.chevd}</label><span class="grow"></span><button type="button" class="btn sm ghost danger withic" data-mqtrm="${i}" title="${t('Remove question')}" aria-label="${t('Remove question')}">${ICON.trash}<span>${t('Remove')}</span></button></div></div></div>`; }).join('');
+    return `<div class="mqt-r open"${rd?' data-qtokscope data-qtokrow':''}>${head}<div class="mqt-b"><input type="text" id="${pre}_mql_${i}" data-mqtl="${i}" data-qtokmain maxlength="200" value="${esc(x.label||'')}" placeholder="${tk?t('List name, e.g. Rehearsal'):t('Question')}" aria-label="${tk?t('List name'):t('Question')}">${rd?`<div class="qtoks mqt-toks">${qTokChips()}<span class="muted small qtok-prev" data-qtokprev${pv?'':' hidden'}>${esc(pv)}</span></div>`:''}${opts}${mqtWhen(pre,x,i)}
+      <div class="mqt-f">${tk?'':`<label class="mqt-k" title="${t('Type')}">${ICON[kd[1]]}<select data-mqtkind="${i}" aria-label="${t('Type')}">${kinds}</select>${ICON.chevd}</label>`}<span class="grow"></span><button type="button" class="btn sm ghost danger withic" data-mqtrm="${i}" title="${tk?t('Remove list'):t('Remove question')}" aria-label="${tk?t('Remove list'):t('Remove question')}">${ICON.trash}<span>${t('Remove')}</span></button></div></div></div>`; }).join('');
+  if(lp) return `${rows||`<div class="mqt-none">${t('No lists yet')}</div>`}${l.length<mqtMax(pre)?`<div class="mqt-adds"><button type="button" class="btn sm ghost withic" data-mqtadd="signup">${ICON.plus}<span>${t('List')}</span></button>${ME.user?`<button type="button" class="btn sm ghost withic" data-mqtprs>${ICON.copy}<span>${t('From a template…')}</span></button>`:''}</div>`:''}`;
   const add=l.length<mqtMax(pre)?`<details class="dd qmore mqt-add"><summary class="btn sm ghost withic">${ICON.plus}<span>${t('Question')}</span></summary><div class="ddp menu pickm">${MQT_KINDS.map(([v,ic,lb])=>`<button type="button" data-mqtadd="${v}">${ICON[ic]}<span class="grow">${t(lb)}</span></button>`).join('')}${ME.user?`<div class="menu-sep"></div><button type="button" data-mqtprs>${ICON.copy}<span class="grow">${t('From a preset…')}</span></button>`:''}</div></details>`:'';
   return `${rows||`<div class="mqt-none">${t('No questions yet')}</div>`}${add}`; }
 // Settings: “Apply this change to” shows once a meeting template differs from the saved ones.
-function sMscShow(){ const b=$('s_msc_box'); if(b&&MQT.s) b.hidden=JSON.stringify(mqtClean(MQT.s))===JSON.stringify(mqtClone(P.data.poll.meetQuestions,true)); }
+function sMscShow(){ const b=$('s_msc_box'); if(b&&MQT.s) b.hidden=JSON.stringify(mqtClean(MQT.s))===JSON.stringify(mqtOf(P.data.poll.meetQuestions,false,true)); }
 ['input','change','click'].forEach(k=>document.addEventListener(k,e=>{ if(e.target.closest&&e.target.closest('#s_mqt')) setTimeout(sMscShow); }));
 function mqtDraw(pre,focus){ const box=$(pre+'_mqt'); if(!box) return; box.innerHTML=mqtInner(pre); if(pre==='s') sMscShow();
   box.querySelectorAll('[data-mqto]').forEach(inp=>{ const sg=$(inp.id+'_sug'); if(sg) placeSearch(inp,sg,v=>{ mqtSetOpt(pre,inp.dataset.mqto,v); }); });
@@ -14854,7 +14910,8 @@ document.addEventListener('input',e=>{ const x=e.target, box=x.closest&&x.closes
   if(x.dataset.mqtl!==undefined){ const q=l[+x.dataset.mqtl], tt=x.closest('.mqt-r').querySelector('.mtitle'); if(q) q.label=x.value; if(tt) tt.textContent=x.value.trim()||t('Untitled question'); }
   else if(x.dataset.mqto) mqtSetOpt(pre,x.dataset.mqto,x.value);
   else if(x.dataset.mqtdays!==undefined){ const q=l[+x.dataset.mqtdays], n=Math.max(0,Math.min(30,parseInt(x.value,10)||0)); if(q){ if(n) q.days=n; else delete q.days; } }
-  else if(x.dataset.mqtsl){ const [i,j]=x.dataset.mqtsl.split(':').map(Number), o=((l[i]||{}).options||[])[j], n=parseInt(x.value,10); if(o){ if(x.value==='each'){ o.each=true; delete o.slots; } else { delete o.each; if(n>=1) o.slots=Math.min(99,n); else delete o.slots; } } } });
+  else if(x.dataset.mqtsl){ const [i,j]=x.dataset.mqtsl.split(':').map(Number), o=((l[i]||{}).options||[])[j], n=parseInt(x.value,10); if(o){ delete o.to; if(x.value==='each'){ o.each=true; delete o.slots; } else if(x.value.startsWith('p:')){ delete o.each; o.to=[x.value.slice(2)]; o.slots=1; } else { delete o.each; if(n>=1) o.slots=Math.min(99,n); else delete o.slots; } }
+    if(o&&x.closest('.tk-sl')) mqtDraw(pre); } });
 document.addEventListener('change',e=>{ const x=e.target; if(x.dataset&&x.dataset.mqtaddo!==undefined){ const q=(MQT[x.closest('[data-mqtpre]').dataset.mqtpre]||[])[+x.dataset.mqtaddo]; if(q) q.add=x.checked||(q.type==='signup'?false:undefined); return; }
   if(!x.dataset||x.dataset.mqtkind===undefined) return; const pre=x.closest('[data-mqtpre]').dataset.mqtpre, l=MQT[pre], i=+x.dataset.mqtkind, old=l[i];
   const nx=mqtNew(x.value); if(old.id) nx.id=old.id; if(Q_CHOICE.has(nx.type)&&old.add) nx.add=true; if((old.label||'').trim()&&!(Q_TPL.place().label===old.label)&&!(Q_TPL.signup().label===old.label)) nx.label=old.label; if(mqtList(nx)&&old.options) nx.options=nx.type==='signup'?old.options:old.options.map(o=>({label:o.label})); if(old.meets) nx.meets=old.meets; if(old.open&&nx.type!=='signup'){ nx.open=old.open; if(old.days) nx.days=old.days; } l[i]=nx; mqtDraw(pre,`${pre}_mql_${i}`); });
@@ -14872,8 +14929,8 @@ document.addEventListener('click',async e=>{ const b=e.target.closest('[data-mqt
   if(ds.mqtrm!==undefined){ const i=+ds.mqtrm, o=mqtOpenI(pre); l.splice(i,1); mqtOpen(pre,o===null||o===i?null:o>i?o-1:o); mqtDraw(pre); return; }
   if(ds.mqtoadd!==undefined){ const x=l[+ds.mqtoadd]; (x.options=x.options||[]).push({label:''}); mqtDraw(pre,`${pre}_mqo_${ds.mqtoadd}_${x.options.length-1}`); return; }
   if(ds.mqtorm){ const [i,j]=ds.mqtorm.split(':').map(Number); l[i].options.splice(j,1); mqtDraw(pre); return; }
-  if(ds.mqtprs!==undefined){ await loadPresets(); prsOpen({mode:'questions',apply:pr=>{ if(!pr) return; const add=mqtClone((pr.data.questions||[]).filter(x=>!(x.link&&x.link.to==='after')),false,mqtMax(pre)).map(({link,...x})=>x);
-    const room=mqtMax(pre)-l.length; if(add.length>room) toast(mqtRound(pre)?t('Up to {n} questions for every round',{n:mqtMax(pre)}):t('Up to {n} questions for new meetings',{n:MQT_MAX})); if(add.length&&room>0) mqtOpen(pre,l.length); l.push(...add.slice(0,room)); mqtDraw(pre); }}); }
+  if(ds.mqtprs!==undefined){ await loadPresets(); const lp=mqtLp(pre); prsOpen({mode:'questions',...(lp?{lists:true}:{}),apply:pr=>{ if(!pr) return; const add=mqtOf((pr.data.questions||[]).filter(x=>!(x.link&&x.link.to==='after')),lp,false,mqtMax(pre)).map(({link,...x})=>x);
+    const room=mqtMax(pre)-l.length; if(add.length>room) toast(lp?t('Up to {n} lists',{n:mqtMax(pre)}):mqtRound(pre)?t('Up to {n} questions for every round',{n:mqtMax(pre)}):t('Up to {n} questions for new meetings',{n:MQT_MAX})); if(add.length&&room>0) mqtOpen(pre,l.length); l.push(...add.slice(0,room)); mqtDraw(pre); }}); }
 });
 // The questions a Plan new batch adds: one per template for each new meeting, or one linked to all of them (one).
 function mqtQuestions(list,ms,one){ const sets=one?[ms]:ms.map(m=>[m]), out=[];
@@ -15246,8 +15303,8 @@ function wireAdmin(){
   const p=P.data.poll, v=id=>{ const el=$(id); return el?el.value:undefined; };
   f.onsubmit=async e=>{ e.preventDefault(); const err=$('serr'); err.textContent='';
     const man=canManage();
-    const b=!man?{}:{ tabsOff:tabsOffVal('s'), title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtErr(MQT.s); if(er){ toast(er); return; } const mq=mqtClean(MQT.s); if(JSON.stringify(mq)!==JSON.stringify(mqtClone(P.data.poll.meetQuestions,true))){ b.meetQuestions=mq; const r=document.querySelector('input[name="s_msc"]:checked'); if(r) b.meetScope=r.value; } }
-      if(man&&MQT.r&&$('r_mqt')){ const er=mqtErr(MQT.r); if(er){ toast(er); return; } const rq=mqtClean(MQT.r); if(JSON.stringify(rq)!==JSON.stringify(mqtClone(P.data.poll.roundQuestions,true,10))) b.roundQuestions=rq; } if(man){ const pv=patValue('sp'); if(pv.empty){ toast(patEmptyMsg('sp')); return; } Object.assign(b,{hourStart:pv.hs, hourEnd:pv.he, dayPattern:pv.pat}); }
+    const b=!man?{}:{ tabsOff:tabsOffVal('s'), title:v('s_title'), description:v('s_desc'), hideResults:$('s_hide').checked, allowComments:$('s_com').checked, requireEmail:$('s_reqmail').checked, invitedOnly:$('s_invonly').checked, answerMode:v('s_ans'), meetLocation:v('s_mloc'), meetNote:v('s_mnote') }; if(man&&$('s_mauto')&&$('s_mauto').checked!==!!P.data.poll.autoMeetings) b.autoMeetings=$('s_mauto').checked; if(man&&$('s_mapply')&&$('s_mapply').checked!==!!P.data.poll.meetApply) b.meetApply=$('s_mapply').checked; if(man&&$('s_hlater')&&($('s_hlater').value==='hide')!==!!P.data.poll.hideLater) b.hideLater=$('s_hlater').value==='hide'; if(man&&MQT.s){ const er=mqtJoinErr('s'); if(er){ toast(er); return; } const mq=mqtJoin('s'), pm=P.data.poll.meetQuestions; if(JSON.stringify(mq)!==JSON.stringify([...mqtOf(pm,false,true),...mqtOf(pm,true,true)])){ b.meetQuestions=mq; const r=document.querySelector('input[name="s_msc"]:checked'); if(r) b.meetScope=r.value; } }
+      if(man&&MQT.r&&$('r_mqt')){ const er=mqtJoinErr('r'); if(er){ toast(er); return; } const rq=mqtJoin('r'), pr=P.data.poll.roundQuestions; if(JSON.stringify(rq)!==JSON.stringify([...mqtOf(pr,false,true,10),...mqtOf(pr,true,true,10)])) b.roundQuestions=rq; } if(man){ const pv=patValue('sp'); if(pv.empty){ toast(patEmptyMsg('sp')); return; } Object.assign(b,{hourStart:pv.hs, hourEnd:pv.he, dayPattern:pv.pat}); }
     if(man){ const pk=pickerValue('poll'); b.icon=pk.emoji; if(pk.image!==undefined) b.image=pk.image; }
     if($('s_open')) Object.assign(b,{openDays:+v('s_open'), deadlineDays:v('s_dld')===''?null:+v('s_dld')});
     if(man&&P.data.emailEnabled){ if($('s_notify')) b.notifyOpen=$('s_notify').checked; b.remindDays=$('s_remind').checked&&v('s_rdays')!==''?+v('s_rdays'):null; if($('s_qremind')) b.remindQuestions=$('s_qremind').checked; }
@@ -17432,6 +17489,8 @@ function germanText(){ return {
 "How many guests?": "Wie viele Gäste?",
 "1 question": "1 Frage",
 "{n} questions": "{n} Fragen",
+"1 list": "1 Liste",
+"{n} lists": "{n} Listen",
 "Ask": "Neue Frage",
 "Place": "Ort",
 "Required": "Pflicht",
@@ -17475,6 +17534,20 @@ function germanText(){ return {
 "1 item": "1 Eintrag",
 "Every new meeting": "Jeder neue Termin",
 "Ask in every round": "In jeder Runde fragen",
+"{n} to bring": "{n} mitzubringen",
+"Bring": "Mitbringen",
+"List name, e.g. Rehearsal": "Name der Liste, z. B. Probe",
+"List name": "Name der Liste",
+"Who brings it": "Wer bringt es mit",
+"Given to": "Für",
+"Up for grabs": "Frei",
+"Each meeting it comes with gets its own copy, so ticks count per meeting. People find it on the meeting under Bring. An item given to a person is theirs in every copy.": "Jeder Termin, zu dem sie gehört, bekommt eine eigene Kopie, Haken zählen also pro Termin. Man findet sie am Termin unter Mitbringen. Ein Punkt für eine Person gehört ihr in jeder Kopie.",
+"Each new round gets a fresh copy of these lists. New ones are added to the current round too.": "Jede neue Runde bekommt eine frische Kopie dieser Listen. Neue kommen auch in die aktuelle Runde.",
+"Comes with": "Kommt mit",
+"Untitled list": "Liste ohne Namen",
+"Item {n}": "Punkt {n}",
+"Remove list": "Liste entfernen",
+"Up to {n} lists": "Bis zu {n} Listen",
 "Only this round": "Nur diese Runde",
 "Add to every-round list": "Zur Liste für jede Runde hinzufügen",
 "Added to the questions for every round": "Zu den Fragen für jede Runde hinzugefügt",

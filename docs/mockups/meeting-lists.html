@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Lists apart from questions, a list with every meeting</title>
+<!-- Mockup only. Tokens copied from public/index.html. Frames are drawn by the script so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --no:#DC2626; --no-bg:#FDECEC;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page{max-width:1400px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:900px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s4)}
+.part h2{margin:0 0 4px;font-size:18px} .part>p{margin:0 0 var(--s4);color:var(--muted);max-width:900px}
+.frames{display:flex;gap:var(--s5);flex-wrap:wrap;align-items:flex-start}
+.frame>.cap{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;max-width:375px}
+.phone{width:375px;background:var(--bg);border:1px solid var(--line-strong);border-radius:22px;padding:14px 12px;overflow:hidden;position:relative}
+.phone.tall{min-height:560px}
+.cmp{width:100%;border-collapse:collapse;margin-top:var(--s4);font-size:13.5px}
+.cmp th,.cmp td{border-top:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.cmp th{color:var(--muted);font-weight:650;width:180px}
+.cmp td b{color:var(--yes)}
+.rec{margin-top:var(--s4);background:var(--accent-weak);color:var(--accent-ink);border-radius:var(--r);padding:var(--s3) var(--s4);font-weight:600;max-width:900px}
+.both{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)} @media (max-width:820px){.both{grid-template-columns:1fr}}
+.note{font-size:12.5px;color:var(--muted);max-width:375px;margin-top:8px}
+
+/* generic card + rows */
+.cd{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+.cd+.cd{margin-top:var(--s3)}
+.cd-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tile{width:34px;height:34px;border-radius:10px;background:var(--accent-weak);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.tile.y{background:var(--yes-bg);color:var(--yes)}
+.cd-h b{font-size:15px;font-weight:650;flex:1;min-width:0} .cd-h small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.gh{display:flex;align-items:center;gap:8px;padding:8px 14px 6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;background:var(--sunken);border-bottom:1px solid var(--line)}
+.gh .c{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.it{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it .tx{flex:1;min-width:0;font-weight:550}
+.box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.box.rd{border-radius:50%}
+.box.on{background:var(--yes);border-color:var(--yes)} .box svg{width:14px;height:14px;stroke-width:3}
+.av{width:24px;height:24px;border-radius:50%;background:#DDE6FF;color:var(--accent-ink);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.av.g{background:#FCE7D6;color:#9A4A0B}
+.pill{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.pill svg{width:13px;height:13px}
+.pill.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.pill.add{border-style:dashed;color:var(--muted);background:none;font-weight:500}
+.pill.p{background:#DDE6FF;border-color:transparent;color:var(--accent-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pr{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.gh2{border-color:transparent;background:none;color:var(--accent)}
+.muted{color:var(--muted)} .sm{font-size:12.5px}
+.x{color:var(--muted)}
+
+/* menus */
+.menu{background:var(--card);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);padding:6px;width:250px}
+.menu .mh{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 10px 4px}
+.menu .mi{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:8px;color:var(--ink-2);font-weight:550}
+.menu .mi svg{color:var(--muted)}
+.menu .mi.gone{color:var(--no);text-decoration:line-through;background:var(--no-bg)} .menu .mi.gone svg{color:var(--no)}
+.menu .mi.new{background:var(--yes-bg);color:#0B7A3B} .menu .mi.new svg{color:#0B7A3B}
+.menu .sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* meeting card */
+.mc-h{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.dt{width:44px;border-radius:10px;background:var(--accent-weak);color:var(--accent-ink);text-align:center;padding:4px 0;flex:none;line-height:1.1}
+.dt small{display:block;font-size:10.5px;font-weight:700;text-transform:uppercase} .dt b{font-size:17px}
+.mc-h .t{flex:1;min-width:0} .mc-h .t b{display:block;font-size:15px} .mc-h .t span{font-size:12.5px;color:var(--muted)}
+.tabs{display:flex;gap:4px;padding:0 10px;border-bottom:1px solid var(--line)}
+.tabs span{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent}
+.tabs span.on{color:var(--accent);border-color:var(--accent)}
+.tabs .n{background:var(--maybe-bg);color:var(--maybe-ink);border-radius:999px;font-size:11px;padding:0 6px;height:18px;display:inline-flex;align-items:center}
+.ln{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);background:var(--sunken)}
+
+/* template editor */
+.te{padding:4px 14px 12px}
+.te .lab{font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.inp{height:38px;border:1px solid var(--line-strong);border-radius:10px;padding:0 12px;display:flex;align-items:center;gap:8px;background:var(--card)}
+.inp.ph{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.er{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line)}
+.er .tx{flex:1;min-width:0;font-weight:550}
+.whobtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--line-strong);font-size:12.5px;font-weight:600;white-space:nowrap}
+.whobtn.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.whobtn.p{background:#DDE6FF;border-color:transparent;color:var(--accent-ink)}
+.whobtn.any{border-style:dashed;color:var(--muted)}
+.sw{width:36px;height:22px;border-radius:999px;background:var(--accent);position:relative;flex:none} .sw::after{content:'';position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+.srow{display:flex;align-items:center;gap:10px;min-height:44px}
+.srow .grow{flex:1;min-width:0}
+
+/* sheet (option B) */
+.dim{position:absolute;inset:0;background:rgba(15,23,42,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:10px 0 14px}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto 8px}
+.sheet .sh{display:flex;align-items:center;gap:10px;padding:4px 16px 10px}
+.sheet .sh b{font-size:16px;display:block} .sheet .sh span{font-size:12.5px;color:var(--muted)}
+.sheet .acts{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px 0}
+.bg-rows{opacity:.55}
+.push{background:rgba(255,255,255,.92);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.push .ap{width:30px;height:30px;border-radius:8px;background:var(--accent);flex:none}
+.push b{display:block}
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+let L='en';
+const T=(en,de)=>L==='de'?de:en;
+const I={
+ check:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg>',
+ list:'<svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/></svg>',
+ ask:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/></svg>',
+ radio:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>',
+ star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+ note:'<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"/></svg>',
+ pin:'<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+ users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+ plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+ x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ cal:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+ bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>',
+ chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+ copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
+ info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+ dots:'<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+};
+const box=(on,rd)=>`<span class="box${rd?' rd':''}${on?' on':''}">${on?I.check:''}</span>`;
+const av=(n,g)=>`<span class="av${g?' g':''}" title="${n}">${n[0]}</span>`;
+
+// ---------- Part 1: separation (same in both options) ----------
+function menus(){
+ return `<div class="frames">
+  <div class="frame"><div class="cap">${T('Questions tab · Ask ▾ and the question editor’s type','Fragen-Tab · Fragen ▾ und Typ im Fragen-Editor')}</div>
+   <div class="menu"><div class="mh">${T('Ask','Fragen')}</div>
+    <div class="mi">${I.pin}${T('Vote on the place','Über den Ort abstimmen')}</div>
+    <div class="mi">${I.radio}${T('Multiple choice','Multiple Choice')}</div>
+    <div class="mi">${I.star}${T('Rating','Bewertung')}</div>
+    <div class="mi">${I.note}${T('Text','Text')}</div>
+    <div class="mi gone">${I.list}${T('To-dos','To-dos')}</div>
+   </div><div class="note">${T('To-dos leave every question menu: Ask ▾, the editor’s type, the meeting card’s Ask something, Settings → Questions.','To-dos verschwinden aus jedem Fragen-Menü: Fragen ▾, Typ im Editor, „Etwas fragen“ an der Termin-Karte, Einstellungen → Fragen.')}</div></div>
+  <div class="frame"><div class="cap">${T('List editor','Listen-Editor')}</div>
+   <div class="menu" style="width:300px"><div class="mh">${T('Edit list','Liste bearbeiten')}</div>
+    <div class="mi gone">${I.radio}${T('Type: To-dos ▾ (switch to a question)','Typ: To-dos ▾ (in Frage umwandeln)')}</div>
+    <div class="mi gone">${I.copy}${T('Questionnaire: put the list in one','Fragebogen: Liste hineinlegen')}</div>
+    <div class="mi gone">${I.ask}${T('Required / Who may answer as for questions','Pflicht / Wer antworten darf wie bei Fragen')}</div>
+    <div class="sep"></div>
+    <div class="mi">${I.list}${T('Name, items, who brings what','Name, Einträge, wer bringt was')}</div>
+    <div class="mi">${I.cal}${T('For: whole poll · a meeting · every meeting','Für: ganze Umfrage · einen Termin · jeden Termin')}</div>
+   </div><div class="note">${T('A list can’t turn into a question or sit in a questionnaire, and a question can’t become a list.','Eine Liste wird nie zur Frage und liegt nie in einem Fragebogen; eine Frage wird nie zur Liste.')}</div></div>
+  <div class="frame"><div class="cap">${T('Settings','Einstellungen')}</div>
+   <div class="menu" style="width:300px"><div class="mh">${T('Settings','Einstellungen')}</div>
+    <div class="mi">${I.ask}${T('Questions · for every meeting / round','Fragen · für jeden Termin / jede Runde')}</div>
+    <div class="mi new">${I.list}${T('Lists · for every meeting / round','Listen · für jeden Termin / jede Runde')}</div>
+   </div><div class="note">${T('Lists get their own Settings section. Existing To-dos templates in Settings → Questions move there.','Listen bekommen einen eigenen Bereich in den Einstellungen. Vorhandene To-do-Vorlagen unter Fragen ziehen dorthin um.')}</div></div>
+ </div>`;
+}
+
+// ---------- shared: the rehearsal list, as one person (Leo) sees it ----------
+const evF=()=>[[T('Headphones','Kopfhörer'),1,'5/6'],[T('Extension cable','Verlängerungskabel'),0,'3/6']];
+const perF=()=>[['Leo',[[T('Mic','Mikro'),1]]],['Matze',[[T('Amp','Verstärker'),0],[T('Guitar','Gitarre'),1],[T('Line cable','Klinkenkabel'),0]]]];
+function rehearsalRows(me){ const ev=evF(), per=perF();
+ const evR=ev.map(([l,on,n])=>`<div class="it">${box(on,1)}<span class="tx">${l}</span><span class="sm muted">${n}</span></div>`).join('');
+ const pR=per.map(([who,items])=>`<div class="gh">${who===me?T('You','Du'):who}<span class="c">${items.filter(x=>x[1]).length}/${items.length}</span></div>`+
+   items.map(([l,on])=>`<div class="it">${who===me?box(on):`<span class="box${on?' on':''}" style="opacity:${on?1:.5}">${on?I.check:''}</span>`}<span class="tx">${l}</span>${who===me?'':av(who,1)}</div>`).join('')).join('');
+ return `<div class="gh">${T('Everyone brings','Alle bringen mit')}<span class="c">${T('Your bag','Deine Tasche')} 1/2</span></div>${evR}${pR}`;
+}
+
+// ---------- Option A: List tab on the meeting card + template in Settings → Lists ----------
+function optA(){
+ const card=`<div class="cd">
+   <div class="mc-h"><div class="dt"><small>${T('Thu','Do')}</small><b>11</b></div><div class="t"><b>${T('Rehearsal','Probe')}</b><span>19:00–22:00 · ${T('Rehearsal room','Proberaum')}</span></div></div>
+   <div class="tabs"><span>${T('Details','Details')}</span><span>${T('Questions','Fragen')}</span><span class="on">${I.list}${T('Bring','Mitbringen')}<i class="n">1</i></span></div>
+   ${rehearsalRows('Leo')}
+   <div class="ln">${I.copy}${T('From the template “Rehearsal” · ticks are per date','Aus der Vorlage „Probe“ · Haken gelten pro Termin')}</div>
+ </div>`;
+ const tpl=`<div class="cd">
+   <div class="cd-h"><span class="tile">${I.list}</span><b>${T('Lists for every meeting','Listen für jeden Termin')}<small>${T('Settings → Lists','Einstellungen → Listen')}</small></b></div>
+   <div class="te">
+    <div class="lab">${T('Name','Name')}</div><div class="inp">${T('Rehearsal','Probe')}</div>
+    <div class="lab">${T('Comes with','Kommt mit')}</div>
+    <div class="chips"><span class="pill">${T('Every meeting','Jedem Termin')}</span><span class="pill on">${T('Rehearsal','Probe')}</span><span class="pill">${T('Gig','Auftritt')}</span></div>
+    <div class="lab">${T('Items','Einträge')}</div>
+    ${[[T('Headphones','Kopfhörer'),'ev'],[T('Extension cable','Verlängerungskabel'),'ev'],[T('Mic','Mikro'),'Leo'],[T('Amp','Verstärker'),'Matze'],[T('Guitar','Gitarre'),'Matze'],[T('Line cable','Klinkenkabel'),'Matze'],[T('Snacks','Snacks'),'any']].map(([l,w])=>
+      `<div class="er"><span class="tx">${l}</span>${w==='ev'?`<span class="whobtn ev">${I.users}${T('Everyone','Alle')}</span>`:w==='any'?`<span class="whobtn any">${I.user}${T('Anyone','Irgendwer')}</span>`:`<span class="whobtn p">${av(w)}${w}</span>`}<span class="x">${I.x}</span></div>`).join('')}
+    <div class="er"><span class="tx muted">${T('Add items, or paste a list','Einträge hinzufügen oder Liste einfügen')}</span><span class="btn">${I.plus}</span></div>
+   </div></div>`;
+ return `<div class="frames">
+  <div class="frame"><div class="cap">${T('Meeting card · Leo’s view','Termin-Karte · Ansicht von Leo')}</div><div class="phone">${card}</div>
+   <div class="note">${T('A third tab on the meeting card. The yellow number is what you still have to pack. Items given to a person are theirs automatically (no “I’ll do it”).','Ein dritter Tab an der Termin-Karte. Die gelbe Zahl ist, was du noch einpacken musst. Einträge für eine Person gehören ihr automatisch (kein „Mach ich“).')}</div></div>
+  <div class="frame"><div class="cap">${T('Template · organiser','Vorlage · Organisator')}</div><div class="phone">${tpl}</div>
+   <div class="note">${T('Who per item: Everyone (each brings their own), a named person, or Anyone (people take it). “Comes with” picks meetings by title, like question templates.','Wer pro Eintrag: Alle (jede/r bringt eigenes), eine Person oder Irgendwer (man trägt sich ein). „Kommt mit“ wählt Termine nach Titel, wie bei Fragen-Vorlagen.')}</div></div>
+ </div>`;
+}
+
+// ---------- Option B (user's idea): list pops up with the meeting ----------
+function optB(){ const ev=evF();
+ const behind=`<div class="bg-rows"><div class="cd"><div class="mc-h"><div class="dt"><small>${T('Thu','Do')}</small><b>11</b></div><div class="t"><b>${T('Rehearsal','Probe')}</b><span>${T('Tonight','Heute Abend')} 19:00</span></div></div></div>
+   <div class="cd"><div class="mc-h"><div class="dt"><small>${T('Thu','Do')}</small><b>18</b></div><div class="t"><b>${T('Rehearsal','Probe')}</b><span>19:00</span></div></div></div>
+   <div class="cd"><div class="mc-h"><div class="dt"><small>${T('Sat','Sa')}</small><b>20</b></div><div class="t"><b>${T('Gig','Auftritt')}</b><span>20:00</span></div></div></div></div>`;
+ const sheet=`<div class="dim"></div><div class="sheet"><div class="grab"></div>
+   <div class="sh"><span class="tile">${I.list}</span><div style="flex:1;min-width:0"><b>${T('Pack for tonight','Für heute Abend einpacken')}</b><span>${T('Rehearsal','Probe')} · 19:00</span></div><span class="x">${I.x}</span></div>
+   <div class="gh">${T('Everyone','Alle')}</div>
+   ${ev.map(([l,on])=>`<div class="it">${box(on,1)}<span class="tx">${l}</span></div>`).join('')}
+   <div class="gh">${T('Just you','Nur du')}</div>
+   <div class="it">${box(0)}<span class="tx">${T('Mic','Mikro')}</span></div>
+   <div class="acts"><span class="btn gh2">${T('Whole list','Ganze Liste')}</span><span class="btn pr">${I.check}${T('All packed','Alles eingepackt')}</span></div>
+ </div>`;
+ const push=`<div class="push"><span class="ap"></span><div><b>${T('Rehearsal tonight · pack','Probe heute Abend · einpacken')}</b>${T('Mic, Headphones, Extension cable','Mikro, Kopfhörer, Verlängerungskabel')}</div></div>`;
+ const pick=`<div class="cd"><div class="cd-h"><span class="tile">${I.cal}</span><b>${T('Edit meeting','Termin bearbeiten')}<small>${T('Rehearsal · Thu 11','Probe · Do 11.')}</small></b></div>
+   <div class="te">
+    <div class="lab">${T('List','Liste')}</div>
+    <div class="inp" style="justify-content:space-between"><span>${I.list} ${T('Rehearsal','Probe')}</span>${I.chev}</div>
+    <div class="menu" style="width:100%;margin-top:6px">
+      <div class="mi new">${I.check}${T('Rehearsal','Probe')} <span class="sm muted" style="margin-left:auto">7</span></div>
+      <div class="mi">${I.list}${T('Gig','Auftritt')} <span class="sm muted" style="margin-left:auto">12</span></div>
+      <div class="mi">${I.x}${T('No list','Keine Liste')}</div>
+      <div class="sep"></div><div class="mi">${I.plus}${T('New list template…','Neue Listen-Vorlage…')}</div></div>
+    <div class="srow" style="margin-top:8px"><span class="grow">${T('Also for the next Rehearsals','Auch für die nächsten Proben')}</span><span class="sw"></span></div>
+    <div class="srow"><span class="grow">${T('Pop up on the day','Am Tag aufpoppen')} <span class="muted">${I.info}</span></span><span class="sw"></span></div>
+   </div></div>`;
+ return `<div class="frames">
+  <div class="frame"><div class="cap">${T('On the day · Leo opens the poll','Am Tag · Leo öffnet die Umfrage')}</div><div class="phone tall">${behind}${sheet}</div>
+   <div class="note">${T('Only what Leo has to bring. Once per meeting; “All packed” ticks them. The full list stays on the Lists tab.','Nur was Leo mitbringen muss. Einmal pro Termin; „Alles eingepackt“ hakt ab. Die ganze Liste bleibt im Listen-Tab.')}</div></div>
+  <div class="frame"><div class="cap">${T('Push the afternoon before / on the day','Push am Nachmittag davor / am Tag')}</div><div class="phone" style="background:linear-gradient(#3B4A6B,#1E2A44)">${push}</div>
+   <div class="note">${T('Uses the existing notification prefs (a new “What to bring” event).','Nutzt die bestehenden Benachrichtigungs-Einstellungen (neues Ereignis „Was mitbringen“).')}</div></div>
+  <div class="frame"><div class="cap">${T('Organiser picks the list on the meeting','Organisator wählt die Liste am Termin')}</div><div class="phone">${pick}</div>
+   <div class="note">${T('Named list templates (“Rehearsal”, “Gig”) kept per poll; the meeting editor attaches one. Template items say Everyone / a person / Anyone, as in A.','Benannte Listen-Vorlagen („Probe“, „Auftritt“) pro Umfrage; im Termin-Editor hängt man eine an. Einträge: Alle / Person / Irgendwer, wie in A.')}</div></div>
+ </div>`;
+}
+
+function render(){
+ document.documentElement.lang=L;
+ document.getElementById('app').innerHTML=`
+ <h1>${T('Lists apart from questions · a list with every meeting','Listen getrennt von Fragen · eine Liste zu jedem Termin')}</h1>
+ <p class="lead">${T('Example: a band. Every Rehearsal: everyone brings headphones and an extension cable, Leo the mic, Matze amp, guitar and line cable.','Beispiel: eine Band. Zu jeder Probe bringen alle Kopfhörer und ein Verlängerungskabel mit, Leo das Mikro, Matze Verstärker, Gitarre und Klinkenkabel.')}</p>
+ <div class="bar"><span class="lb">${T('Language','Sprache')}</span><div class="seg"><button data-l="en" class="${L==='en'?'on':''}">English</button><button data-l="de" class="${L==='de'?'on':''}">Deutsch</button></div></div>
+
+ <section class="part"><h2>1 · ${T('Separate lists from questions (both options)','Listen von Fragen trennen (beide Varianten)')}</h2>
+  <p>${T('Red = goes away, green = new. Lists are made only on the Lists tab, in the meeting’s list, and in Settings → Lists.','Rot = fällt weg, grün = neu. Listen entstehen nur im Listen-Tab, an der Liste des Termins und unter Einstellungen → Listen.')}</p>
+  ${menus()}</section>
+
+ <section class="part"><h2>2A · ${T('My proposal: a “Bring” tab on the meeting card, templates in Settings → Lists','Mein Vorschlag: Tab „Mitbringen“ an der Termin-Karte, Vorlagen unter Einstellungen → Listen')}</h2>
+  <p>${T('Each meeting that matches the template gets its own copy of the list, so ticks are per date. It sits where people already look at the meeting.','Jeder passende Termin bekommt eine eigene Kopie der Liste, Haken gelten also pro Termin. Sie steht da, wo man den Termin ohnehin anschaut.')}</p>
+  ${optA()}</section>
+
+ <section class="part"><h2>2B · ${T('Your idea: the list pops up with the meeting','Deine Idee: die Liste poppt mit dem Termin auf')}</h2>
+  <p>${T('Named list templates; the organiser attaches one in the meeting editor. On the day it pops up with just your part, and a push reminds you.','Benannte Listen-Vorlagen; der Organisator hängt eine im Termin-Editor an. Am Tag poppt nur dein Teil auf, und ein Push erinnert dich.')}</p>
+  ${optB()}</section>
+
+ <section class="part"><h2>${T('Comparison','Vergleich')}</h2>
+  <table class="cmp">
+   <tr><th></th><th>A · ${T('Bring tab + Settings → Lists','Tab Mitbringen + Einstellungen → Listen')}</th><th>B · ${T('Pop-up + list picked on the meeting','Pop-up + Liste am Termin wählen')}</th></tr>
+   <tr><th>${T('Remembering to pack','Ans Einpacken denken')}</th><td>${T('Only if you open the meeting (yellow count helps)','Nur wenn man den Termin öffnet (gelbe Zahl hilft)')}</td><td><b>${T('Pop-up + push on the day: hard to miss','Pop-up + Push am Tag: kaum zu übersehen')}</b></td></tr>
+   <tr><th>${T('Setting it up','Einrichten')}</th><td><b>${T('Once in Settings, by meeting title; reuses the meeting-template engine','Einmal in den Einstellungen, nach Termin-Titel; nutzt die Termin-Vorlagen-Technik')}</b></td><td>${T('Per meeting (plus “also for the next”); a second place to manage templates','Pro Termin (plus „auch für die nächsten“); ein zweiter Ort für Vorlagen')}</td></tr>
+   <tr><th>${T('Phone','Handy')}</th><td>${T('Fits the existing card tabs','Passt zu den vorhandenen Karten-Tabs')}</td><td>${T('A sheet on open can annoy; needs “once per meeting”','Ein Sheet beim Öffnen kann nerven; braucht „einmal pro Termin“')}</td></tr>
+   <tr><th>${T('Work','Aufwand')}</th><td><b>${T('Medium: templates exist; add Who per item, card tab','Mittel: Vorlagen gibt es; Wer pro Eintrag, Karten-Tab dazu')}</b></td><td>${T('Larger: new template library, meeting picker, pop-up, push event, email','Größer: neue Vorlagen-Bibliothek, Auswahl am Termin, Pop-up, Push-Ereignis, E-Mail')}</td></tr>
+   <tr><th>${T('Separation','Trennung')}</th><td colspan="2">${T('Both: lists out of every question menu, editor and questionnaire, own Settings section. Storage stays as it is (no migration); nobody sees it, and a full data split would touch ~90 code paths for the same result.','Beide: Listen raus aus allen Fragen-Menüs, Editor und Fragebögen, eigener Einstellungs-Bereich. Die Speicherung bleibt (keine Migration); das sieht niemand, und eine komplette Datentrennung würde ~90 Code-Stellen für dasselbe Ergebnis anfassen.')}</td></tr>
+  </table>
+  <div class="rec">${T('Recommendation: A, plus B’s push (“Rehearsal tonight · pack: Mic, …”) instead of the pop-up sheet. Setup stays in one place, and the reminder reaches people without a sheet in the way.','Empfehlung: A, plus der Push aus B („Probe heute Abend · einpacken: Mikro, …“) statt des Pop-up-Sheets. Eingerichtet wird an einer Stelle, und die Erinnerung erreicht alle, ohne dass ein Sheet im Weg ist.')}</div>
+ </section>`;
+ document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>{L=b.dataset.l;render();}));
+}
+render();
+</script>
+</body>
+</html>

@@ -217,3 +217,39 @@ Mockup: `docs/mockups/list-amounts.html` (option A).
 - [x] A4 Keine Menge takes the amount off again.
 - [x] A5 Amounts 0 / 1000 and units over 20 characters give 400; a unit or per person without an amount is dropped; Everyone items drop
   `per`. Meeting templates, their unedited copies (changing the amount changes the copy) and presets keep amounts. (`test/todo-amounts.test.js`)
+
+## Lists apart from questions · lists for every meeting (2026-12-09)
+Mockup: `docs/mockups/meeting-lists.html` (option A plus the push). Example: a band; every Rehearsal everyone brings headphones, Leo the mic,
+Matze amp and guitar.
+- **Apart from questions (page and Worker; storage unchanged, lists stay `signup` items of `instances.questions` / the template lists):**
+  - The question editor's type picker never offers To-dos, and a list's editor has no type picker, no questionnaire and no Required.
+  - `validateQuestions` drops `grp` on lists (never in a questionnaire); ⋯ Move to isn't offered on lists.
+  - Settings → Questions / New poll → Questions offer no lists (`MQT_KINDS`). Lists have their own section **Lists** (Settings and New poll):
+    boxes `sl` / `rl` (Settings) and `nl` / `nrl` (New poll) of the same mqt engine (`mqtLp`, `mqtB` = the question box's prefix). Both boxes save
+    into the same `meet_questions` / `round_questions` (`mqtOf` splits, `mqtJoin` joins, questions first). The Worker counts questions and lists
+    apart: up to 8 + 8 for meetings, 10 + 10 for rounds (`tplLimit`).
+  - `qLinked` (a meeting's Questions tab) leaves lists out (`lsLinked` has them); the poll header shows "1 list" apart from "n questions".
+- **Who per item in a list template** (`mqtWhoSel`, Settings only, where the poll has people): Everyone (`each`), Up for grabs (any number),
+  1–20 people needed, or **given to** one person of the poll: option field `to: [pid]` (`validateQuestions`, `TO_MAX` 20, slots at least
+  `to.length`; kept by `tplOpt`, `mqtOpt`, counted by `mqSig`). On phones Who goes under the item's text.
+- **Copies give the item to them** (`src/bring.js`): `tplAssignDiffs(before, after)` compares the `to` of template copies (`mtpl` / `tpl`) and
+  `applyTplAssigns` writes it into form_answers like an organiser's assign (`a` + `by`), with no event or email. Called after
+  `storeMeetDefaults`, `insertInstance` and `addNewRoundQuestions`. A person taken off a template item loses it unless they ticked it done.
+- **Bring tab** on the meeting card (`mTabs(m, det, qs, br)`, key `b`, `lsMeetBlock`, `[data-mbr]` redrawn by `qMeetRefresh`): the lists linked
+  to the meeting (`lsLinked`), each drawn by `qTasks` (prefix `mb<id>_`). The amber count (`lsTabN`, `lsMeetTodo`) = my items not done plus
+  Everyone items I haven't packed. An untouched card opens on Questions when I have some to answer, else on Bring when I have something to bring;
+  decided once my answers are known (`mTabRecheck` after `loadForm`). Not in the meeting editor.
+- **What-to-bring push** (`notifyBring`, hourly cron): for each meeting (each date of a repeating one) with linked open lists that starts in the
+  next 6 hours (`BRING_LEAD`, meeting time read as UTC wall clock; all-day = the evening before), each person with an account and something
+  left to bring gets one `bring` event (type `meetings`, `TAGGED_KINDS`, tagged = them, name = the items, ref `{ k: meeting:date, d, t }`;
+  deduped per person and date). Text "Pack for Rehearsal, Friday …: Headphones, Mic". Bell icon `checklist`. Guests without an account get none.
+
+### Acceptance criteria: lists apart, lists for every meeting
+- [x] M1 A list template item with `to` is saved with slots ≥ 1; each copy for a fitting meeting gives it to that person (`a` + `by`), no
+  `task_assigned` event; moving the item to someone else in the template moves it in the copy, except for a person who ticked it done. (`test/meeting-lists.test.js`)
+- [x] M2 8 questions + 8 lists for meetings save, a 9th list gives 400; a list sent with `grp` is saved without it. (`test/meeting-lists.test.js`)
+- [x] M3 A person with an item gets one `bring` event (their items and unpacked Everyone items) when the meeting starts within 6 h; someone
+  with everything packed gets none; a second cron run adds nothing. (`test/meeting-lists.test.js`)
+- [x] M4 Browser (360 px, German): Settings → Questions offers no list; Settings → Lists adds "Probe" for Rehearsal with Everyone / Leo /
+  Matze / Up for grabs items, nothing scrolls sideways, the copy is linked to the meeting. Leo's card opens on Mitbringen with 2, the mic is
+  locked as his, ticking it makes 1; the card has no Questions tab. A list's editor has no type picker and no Required. (`e2e/meeting-lists.spec.mjs`)

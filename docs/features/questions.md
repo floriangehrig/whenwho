@@ -2,8 +2,8 @@
 
 Per-round forms, AI generation, reminders, after-meeting questions, questions in meetings and in every round.
 
-- **To-do lists** (type `signup`, "who brings what") are questions too, but are answered through `POST …/tasks`: see [todos](todos.md).
-  Both template lists (every new meeting, every round) offer the type **To-dos** (`MQT_KINDS`, slots per item via `data-mqtsl`, `mqtOpt`).
+- **To-do lists** (type `signup`, "who brings what") are stored with the questions but kept apart from them everywhere people see them
+  (no To-dos type in any question menu or editor, never in a questionnaire, own Settings → Lists section): see [todos](todos.md) → Lists apart from questions.
 - **Questions** (0022, 0023): a small form per round. `instances.questions` = the organiser's questions (`validateQuestions`, order = list order):
   `type` `radio` | `check` | `select` | `rating` (`rating.max/lo/hi`) | `short` | `long` | `yesno` (`count`); choice types have `options`,
   `place` (place search, map links, **Use as place** sets the linked meetings' location), `add` (people suggest options); `req`, `vis`

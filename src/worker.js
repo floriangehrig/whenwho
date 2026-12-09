@@ -22,13 +22,14 @@
 // Answers given while signed in belong to the account (its email), so names don't have to be unique for them.
 
 import { notesRoute, uploadsConfig, dropFileObjects, noteTemplates, noteInsertStmts } from './notes.js';
-import { tasksRoute, taskCounts, taskMarks, keepTasks, SLOTS_MAX } from './tasks.js';
+import { tasksRoute, taskCounts, taskMarks, keepTasks, taskItems, SLOTS_MAX } from './tasks.js';
 import { feedRoute, myFeedRoute, groupFeedPaths, feedOptsInput } from './feeds.js';
 import { meetingQuestions, questionCta } from './meeting-mail.js';
 import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 import { bellRoute } from './bell.js';
 import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
+import { tplAssignDiffs, applyTplAssigns, notifyBring, TO_MAX } from './bring.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -76,7 +77,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-4P4aRhq9gfUiCZUJVDF5wG52m/kC/h11VyD/eF/yez0=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-SORoAfngtR6E1aAm17pw34p36KfGRRpO0c0EHZaBdpg=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -559,7 +560,9 @@ async function insertInstance(env, poll, seq, fields, notified) {
   const inst = { id: randomId(10), poll_id: poll.id, seq, status: 'open', note: '', meetings: '[]', opened_notified: notified ? 1 : 0, reminded: 0, created_at: now(), ...fields };
   const cols = Object.keys(inst);
   const r = await env.DB.prepare(`INSERT OR IGNORE INTO instances (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => inst[c])).run();
-  return r.meta && r.meta.changes ? inst : null;
+  if (!(r.meta && r.meta.changes)) return null;
+  await applyTplAssigns(env, BRING_HELPERS, poll.id, inst.id, tplAssignDiffs([], itemsOf(inst))); // list templates' items given to people
+  return inst;
 }
 const seriesFields = (poll, n) => ({ start_date: periodStart(poll, n), end_date: periodEnd(poll, n), deadline: periodDeadline(poll, n) });
 // Make sure the instance for the current period of a series exists. Returns the new instance if one was created.
@@ -1553,12 +1556,12 @@ function presetQuestions(list) {
 // (tpl = the template's id) linked to the whole poll, for everyone. People's own options live in their answers, so they start fresh.
 const MAX_ROUND_QS = 10;
 // A template's option: its label, plus slots (people needed), section (heading) and amount for a to-do list.
-const tplOpt = (o) => ({ label: o.label, ...(o.each ? { each: true } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}),
+const tplOpt = (o) => ({ label: o.label, ...(o.each ? { each: true } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.to && o.to.length ? { to: o.to } : {}), ...(o.section ? { section: o.section } : {}),
   ...(o.amt ? { amt: o.amt } : {}), ...(o.amt && o.unit ? { unit: o.unit } : {}), ...(o.amt && o.per ? { per: true } : {}) });
 function roundQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
-  if (list.length > MAX_ROUND_QS) throw new HttpError(400, `Up to ${MAX_ROUND_QS} questions for every round`);
+  tplLimit(list, MAX_ROUND_QS, 'for every round');
   const qs = list.filter((x) => x && typeof x === 'object' && x.type !== 'group')
     .map(({ grp, own, tpl, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
   return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, ...q }) =>
@@ -1584,10 +1587,16 @@ function roundQuestionCopies(tpls, items) {
 // days 0–30; meets = meeting titles it applies to (none = every meeting; titles, so the same meetings get it in every round).
 // To-do lists are always right away (they can't be before / after-meeting questions).
 const MAX_MEET_QS = 8, MAX_TPL_MEETS = 20, MAX_TPL_SKIP = 300;
+// Questions and lists are counted apart (Settings → Questions / Settings → Lists): up to max of each.
+function tplLimit(list, max, what) {
+  const n = list.filter((x) => x && x.type === 'signup').length;
+  if (n > max) throw new HttpError(400, `Up to ${max} lists ${what}`);
+  if (list.length - n > max) throw new HttpError(400, `Up to ${max} questions ${what}`);
+}
 function meetQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
-  if (list.length > MAX_MEET_QS) throw new HttpError(400, `Up to ${MAX_MEET_QS} questions for new meetings`);
+  tplLimit(list, MAX_MEET_QS, 'for new meetings');
   const src = list.filter((x) => x && typeof x === 'object' && x.type !== 'group');
   const qs = src.map(({ grp, own, open, days, meets, ...x }) => ({ ...x, link: { to: 'poll' }, who: { mode: 'all' } }));
   return validateQuestions(qs, [], [], new Set()).map(({ at, link, who, closed, repeat, mtpl, mh, ...q }, i) => {
@@ -1620,7 +1629,7 @@ const linkIds = (l) => (l && (l.to === 'meetings' || l.to === 'after') && l.ids)
 // templates or meetings that no longer fit go unless answered. Past meetings never get new copies unless the scope is 'all'.
 // A loose question (no mtpl) about one meeting with a template's type and label is taken in as that template's copy.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
-  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '') + (o.each ? '\u0002' : '') + (o.amt ? '\u0003' + o.amt + (o.unit || '') + (o.per ? '\u0004' : '') : '')), q.rating || null, q.count || null, ...(q.anon ? [1] : [])]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '') + (o.each ? '\u0002' : '') + (o.amt ? '\u0003' + o.amt + (o.unit || '') + (o.per ? '\u0004' : '') : '') + (o.to && o.to.length ? '\u0005' + o.to.join(',') : '')), q.rating || null, q.count || null, ...(q.anon ? [1] : [])]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const meetPast = (m, day) => !m.repeat && String(m.endDate || m.date || '') < day;
 const tplKey = (x) => { const { skip, ...r } = x || {}; return JSON.stringify(r); };
 // Template ids that differ between two template lists (changed, added or removed).
@@ -1716,8 +1725,9 @@ async function storeMeetDefaults(env, poll, old, inst, opts = {}) {
   if (r.meetings) u.meetings = r.meetings;
   if (r.questions) u.questions = r.questions;
   const cols = Object.keys(u);
-  await env.DB.prepare(`UPDATE instances SET ${cols.map((c) => c + ' = ?').join(', ')} WHERE id = ? AND meetings IS ? AND questions IS ?`)
+  const w = await env.DB.prepare(`UPDATE instances SET ${cols.map((c) => c + ' = ?').join(', ')} WHERE id = ? AND meetings IS ? AND questions IS ?`)
     .bind(...cols.map((c) => u[c]), inst.id, inst.meetings, inst.questions).run();
+  if (r.questions && w.meta && w.meta.changes) await applyTplAssigns(env, BRING_HELPERS, poll.id, inst.id, tplAssignDiffs(itemsOf(inst), JSON.parse(r.questions)));
   return true;
 }
 // The poll's open rounds (the last 3, like resyncAutoMeetings) get the meeting defaults; a template change for all meetings
@@ -3232,7 +3242,9 @@ async function addNewRoundQuestions(env, poll, list) {
   const inst = await env.DB.prepare('SELECT * FROM instances WHERE poll_id = ? ORDER BY seq DESC LIMIT 1').bind(poll.id).first();
   if (!inst || effStatus(inst) !== 'open') return;
   const items = itemsOf(inst), add = roundQuestionCopies(fresh, items);
-  if (add.length) await env.DB.prepare('UPDATE instances SET questions = ? WHERE id = ? AND questions IS ?').bind(JSON.stringify([...items, ...add]), inst.id, inst.questions).run();
+  if (!add.length) return;
+  const w = await env.DB.prepare('UPDATE instances SET questions = ? WHERE id = ? AND questions IS ?').bind(JSON.stringify([...items, ...add]), inst.id, inst.questions).run();
+  if (w.meta && w.meta.changes) await applyTplAssigns(env, BRING_HELPERS, poll.id, inst.id, tplAssignDiffs([], add));
 }
 
 // The poll's picture. <img> can't send headers, so a password travels as ?pw= (like calendar.ics).
@@ -4412,7 +4424,7 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', cost_added: 'answers', cost_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', bring: 'meetings', cost_added: 'answers', cost_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer', 'cost_added']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 14; // also the notification bell's history (src/bell.js)
@@ -4481,7 +4493,7 @@ async function ntFor(env, poll, uid) {
   return x ? ntRow(poll, x) : null;
 }
 const ntOut = (r) => ({ prefs: r.prefs, own: r.own, types: r.types });
-const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned', 'cost_remind']); // tagged = the only accounts it is for (empty = everyone)
+const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned', 'bring', 'cost_remind']); // tagged = the only accounts it is for (empty = everyone)
 const wants = (a, type, ch, ev) => {
   if (!a.types.includes(type)) return false;
   if (TAGGED_KINDS.has(ev.kind) && (ev.tagged || []).length && !ev.tagged.includes(a.uid)) return false; // only people who may answer / were reminded
@@ -4524,6 +4536,10 @@ function evText(ev, poll, lang) {
     case 'task_assigned': {
       const r = parseJ(ev.ref) || {}, x = r.t || '';
       return ev.name ? (de ? `${n} hat dir eine Aufgabe gegeben: ${x}` : `${n} gave you a to-do: ${x}`) : (de ? `Neue Aufgabe für dich: ${x}` : `New to-do for you: ${x}`);
+    }
+    case 'bring': { // what to bring to a meeting (src/bring.js)
+      const r = parseJ(ev.ref) || {}, at = r.t ? `${r.t}, ${fmtDay(r.d, lang)}` : fmtDay(r.d, lang);
+      return de ? `Einpacken für ${at}: ${n}` : `Pack for ${at}: ${n}`;
     }
     case 'cost_added': {
       const r = parseJ(ev.ref) || {}, amt = r.a ? ` (${moneyText(r.a, r.c, lang)})` : '';
@@ -4821,6 +4837,7 @@ async function runScheduled(env) {
   if (new Date().getUTCHours() === 3) { try { await deleteStalePolls(env); } catch (e) { console.error('retention', e); } }
   if (new Date().getUTCHours() === 4) { try { await mergeEmailDupesAll(env); } catch (e) { console.error('dupes', e); } }
   try { await notifyQuestionOpens(env); } catch (e) { console.error('qopen', e); }
+  try { await notifyBring(env, BRING_HELPERS); } catch (e) { console.error('bring', e); }
   try { await notifyDigests(env); } catch (e) { console.error('digest', e); }
   const { results: polls } = await env.DB.prepare("SELECT * FROM polls WHERE kind = 'series' OR remind_days IS NOT NULL").all();
   const t = today();
@@ -5527,6 +5544,7 @@ REMIND (organisers: the ringing bell in the poll header, or Remind in the People
 
 PEOPLE tab. Add people (by email, from your saved contacts or groups), send invites and reminders, copy each guest's personal link (⋯ menu). The owner can give accounts roles: Admin (manage settings, people, emails), Editor (meetings, questions, rounds), Viewer (see everything). Merge someone who answered under another name with "This is someone invited…". Save selected people as a group. Share: Copy link or Share invite in the header.
 
+LISTS for meetings. Lists are separate from questions. In Settings → Lists the organiser sets lists that come with every meeting (or only meetings with a given title, e.g. Rehearsal) and with every round. Per item: Everyone (each person brings their own), Up for grabs (people take it), a number of people, or given to one person (e.g. Leo: Mic). Each meeting gets its own copy, shown on the meeting card under Bring with the number still to bring; a few hours before the meeting, people with an account get a push with what they still have to bring.
 TABS. A poll's tabs: Availability, Meetings, Questions, Lists (to-do and packing lists), Costs, Docs, People, and Settings as the gear icon at the right end. On phones, tabs past the fifth are under More (⋯). The organiser can switch Meetings, Questions, Lists, Costs and Docs off per poll in Settings → Tabs (and when creating the poll; new polls start with Costs and Docs off): the tab disappears for everyone, its content is kept. A yellow dot on a tab means something to do there, or a new doc or cost someone else added since you last opened that tab.
 DOCS. The Docs tab of a poll holds notes for everyone in the poll (agenda, minutes, directions), shown as cards with the title and a preview. Tap one to open it full screen; Back closes it. The owner, admins and editors type right into the text, like in a text document: the toolbar (at the top, on phones above the keyboard) sets the text style (heading, quote, code), bold, italic, lists, checklists and links, + inserts a table or divider. Typing # or - and a space at the start of a line, or / in an empty line, works too. Tap a checklist box to tick it. Notes save by themselves. Headings go from Heading 1 to Heading 6; + also inserts Info, Tip and Warning boxes. New note offers templates (agenda, minutes, directions, party plan, retro); ⋯ → Save as template keeps your own. The eye button (Preview) shows the note read-only, so links open and nothing changes by accident; Edit switches back, and the choice is remembered on that device. The header buttons open: Outline (jump to a heading, word and task count; tap left of a heading to fold its section), History (earlier versions with what changed, Restore this version) and Comments (select text, tap Comment; reply, resolve, delete). The ⋯ menu of an open note copies its link, moves it up or down, finds text (Ctrl/⌘+F), prints or saves as PDF, downloads it as .md, emails it to everyone (organisers) or deletes it. Everyone who can open the poll reads the notes. If two people change the same note, the second one is asked whether to reload or keep their version.
 CHAT. The round button at the bottom right opens the poll's group chat (signed-in people write; guests can read along and see what happens in the poll). Tag people with @, reply, react, attach meetings, write in a day's or meeting's thread. 🔔 in the chat header mutes it.
@@ -5946,7 +5964,7 @@ function validateQuestions(list, meetings, old = [], pids = new Set(), answered 
       repeat: q.repeat === false ? false : undefined, at: prev.get(id)?.at || now() }; // at = when it was added
     if (typeof q.tpl === 'string' && QID_RE.test(q.tpl)) out.tpl = q.tpl; // a copy of the poll's every-round question q.tpl (round_questions)
     if (typeof q.mtpl === 'string' && QID_RE.test(q.mtpl)) { out.mtpl = q.mtpl; if (typeof q.mh === 'string' && q.mh.length <= 16) out.mh = q.mh; } // a copy of a meeting question template (meet_apply)
-    if (typeof q.grp === 'string' && gset.has(q.grp)) { out.grp = q.grp; if (q.own) out.own = true; }
+    if (typeof q.grp === 'string' && gset.has(q.grp) && q.type !== 'signup') { out.grp = q.grp; if (q.own) out.own = true; } // lists never sit in a questionnaire
     if (q.type !== 'signup' && (q.anon || (prev.get(id)?.anon && answered.has(id)))) out.anon = true; // anonymous: answers shown, never who gave which
     linkWho(q, out, meetings, mids, pids);
     if (Q_CHOICE.has(q.type)) {
@@ -5981,7 +5999,10 @@ function validateQuestions(list, meetings, old = [], pids = new Set(), answered 
         // How many are needed: amt (1-999), unit ("bottles"), per = per person (times the people in the list; not on Everyone items)
         const amt = o?.amt == null || o.amt === '' ? undefined : int(o.amt, 1, 999, 'Amount');
         const unit = amt ? str(o?.unit, 20, 'Unit') : '', per = !!amt && !each && o?.per === true;
-        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(each ? { each } : {}), ...(slots ? { slots } : {}), ...(section ? { section } : {}),
+        // to = people the item is given to (list templates for every meeting / round and their copies: src/bring.js); at least that many people needed
+        const to = each || !Array.isArray(o?.to) ? [] : [...new Set(o.to.filter((p) => typeof p === 'string' && ID_RE.test(p) && (!pids.size || pids.has(p))))].slice(0, TO_MAX);
+        const sl = to.length ? Math.max(slots || 0, to.length) : slots;
+        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(each ? { each } : {}), ...(sl ? { slots: sl } : {}), ...(to.length ? { to } : {}), ...(section ? { section } : {}),
           ...(amt ? { amt } : {}), ...(unit ? { unit } : {}), ...(per ? { per } : {}) };
       });
       out.add = q.add === false ? false : true;
@@ -7041,6 +7062,8 @@ const NOTE_HELPERS = { HttpError, json, body, str, randomId, now, loadPoll, isAd
 const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256, now, ID_RE, EMAIL_RE, MAX_ADD_OPTIONS, loadPoll, loadInstance, isAdmin,
   checkPassword, requireInvited, userOf, formIdentity, formPerson, questionsOf, canAnswer, effStatus, parseExtra, jsonList, fireEvent, notifyEvent,
   participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
+// Worker helpers handed to src/bring.js (list templates' people, the what-to-bring push).
+const BRING_HELPERS = { now, randomId, parseExtra, parseJ, jsonList, questionsOf, onRepeat, meetStartMs, canAnswerAt, taskItems, notifyEvent };
 // Worker helpers handed to src/costs.js (Costs tab).
 const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
   accountParticipant, personByKey, canEditResponse, fireEvent, notifyEvent, participantRows, personalLinks, sendMail, emailEnabled, siteUrl,

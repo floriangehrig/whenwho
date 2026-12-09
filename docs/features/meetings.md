@@ -19,7 +19,8 @@ Answers in a meeting, place search, Quick Suggest and Suggest with AI.
   drafts with ✕ each. Dragging across days adds one meeting per day; One range taps work as on the day names. Adding keeps the month in view.
   Test: `e2e/plan-month.spec.mjs`.
 - **Meeting row** (`card()` in `renderMeetings`; design: mockup option B, 2026-12-01): the open row has two tabs, **Details** (place, who,
-  description, From the answers · live) and **Questions** (`qMeetBlock`; count = still to answer in amber, else all), the same while reading and editing
+  description, From the answers · live) and **Questions** (`qMeetBlock`; count = still to answer in amber, else all; no lists), plus **Bring** (lists that
+  come with the meeting, reading only: [todos](todos.md) → Lists for every meeting), the same while reading and editing
   (`mTabs` / `mTab`, `data-mtabb`, switched in place so typed text stays). The picked tab is kept per meeting while the page is open (`P.mtabOf`);
   untouched it is Questions when you still have some to answer. No Questions tab when there is nothing in it and you can't ask. In Questions only the
   first unanswered one starts open (`mqFirst`, `P.mqfirst`, picked again after sending). With before / after questions it groups them under Right away /
