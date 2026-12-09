@@ -15634,7 +15634,7 @@ function costOpen(c,kind){
   ckSheet(); dl.showModal(); if(!c) setTimeout(()=>{ const a=$('cf_amt'); if(a&&!matchMedia('(pointer:coarse)').matches) a.focus(); },50);
 }
 function ckRead(){ const F=costsFor().F, v=id=>$(id)&&$(id).value; if(!F||!$('cf_amt')) return;
-  F.amt=v('cf_amt'); F.cur=v('cf_cur')||F.cur; if($('cf_t')) F.title=v('cf_t'); F.paidBy=v('cf_by')||F.paidBy; F.on=v('cf_on')||'';
+  F.amt=v('cf_amt'); F.cur=v('cf_cur')||F.cur; if($('cf_t')) F.title=v('cf_t'); F.paidBy=v('cf_by')||F.paidBy; if($('cf_on')) F.on=v('cf_on')||'';
   if(F.kind==='pay') F.to=v('cf_to')||F.to;
   document.querySelectorAll('#ckdlg [data-cw]').forEach(i=>{ F.w[i.dataset.cw]=i.value; }); }
 function ckSplitOf(F){
@@ -15688,7 +15688,8 @@ function ckSheet(){
     ${many?`<div class="ck-hint">${ICON.coins}<span>${t('Amount per person. Everyone ticked puts that much into the kitty.')}</span></div>`:''}
     ${kin?kinBody:`${pay?'':`<div class="ck-f"><label for="cf_t">${t('What for?')}</label><input type="text" id="cf_t" maxlength="120" value="${esc(F.title)}" placeholder="${t('e.g. Groceries')}"></div>`}
     <div class="ck-2"><div class="ck-f"><label for="cf_by">${pay?t('From'):t('Paid by')}</label><select id="cf_by">${opt(F.paidBy)}</select></div>
-      ${pay?`<div class="ck-f"><label for="cf_to">${t('To')}</label><select id="cf_to">${opt(F.to||[...F.on2][0])}</select></div>`:`<div class="ck-f"><label for="cf_on">${t('When')}</label><input type="date" id="cf_on" value="${esc(F.on)}"></div>`}</div>
+      ${pay?`<div class="ck-f"><label for="cf_to">${t('Paid to')}</label><select id="cf_to">${opt(F.to||[...F.on2][0])}</select></div>`:`<div class="ck-f"><label for="cf_on">${t('When')}</label><input type="date" id="cf_on" value="${esc(F.on)}"></div>`}</div>
+    ${pay?`<div class="ck-2"><div class="ck-f"><label for="cf_on">${t('When')}</label><input type="date" id="cf_on" value="${esc(F.on)}"></div></div>`:''}
     ${kRow}
     ${pay?'':`<div class="ck-f"><div class="ck-fl"><label>${t('Split among')}</label><button type="button" class="ck-lnk" data-cf="allp">${F.on2.size===d.people.filter(x=>x.name).length?t('None'):t('All')}</button></div>
       <div class="seg ck-seg" role="group" aria-label="${t('Split')}">${[['equal',t('Equally')],['shares',t('By shares')],['exact',t('Exact')]].map(([k,l])=>`<button type="button" data-cf="mode" data-v="${k}" class="${F.mode===k?'on':''}" aria-pressed="${F.mode===k}">${l}</button>`).join('')}</div>
@@ -18437,6 +18438,7 @@ function germanText(){ return {
 "Title": "Titel",
 "Title (for all)": "Titel (für alle)",
 "To": "Bis",
+"Paid to": "An",
 "Toggle sound": "Ton an/aus",
 "Too many people": "Zu viele Personen",
 "Email all": "Alle mailen",

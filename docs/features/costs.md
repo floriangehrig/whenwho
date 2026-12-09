@@ -53,7 +53,8 @@ Table `expenses`, one row per cost or recorded payment:
   "You owe / You get". With several currencies, one chip each.
 - **Settle up**: one row per suggested payment, mine highlighted. ✓ records it as a `pay` row (icon only on phones).
 - **Balances**: a +/− bar per person (green gets money back, red owes).
-- **Spending**: newest first, with what it means for me (+/−). Payments show as "Anna paid Ben". Tap a row to edit it.
+- **Spending**: newest first (by date), with what it means for me (+/−). Payments show as "Anna paid Ben". Tap a row to edit it.
+  A payment's sheet has From, Paid to and **When**, so the date can be changed afterwards (✓ in Settle up records today).
   For series, an "All rounds / This round" switch.
 - **CSV** download (built in the page).
 - **Add / edit sheet** (`dialog.dlg`, a bottom sheet on phones):
@@ -139,7 +140,7 @@ Event text: `evText` `cost_added` ("Anna added a cost: Groceries (€54.40)").
 7. In a poll that hides answers, others see only their own costs and can't add.
 8. Merging people moves their costs; deleting the poll deletes them; a guest deleting their data deletes theirs.
 9. Account export includes my costs; deletion removes them, or keeps them with "keep anonymously".
-10. On the page: open Costs, add two costs, see the settle-up row, mark it paid, and settle-up is empty. No console errors.
+10. On the page: open Costs, add two costs, see the settle-up row, mark it paid, and settle-up is empty. Change the payment's date in its sheet: it is saved and kept on the next edit; the payment sheet fits a German phone. No console errors.
 11. Kitty maths: leftover settles kitty → people, overspend people → kitty, and recording those payments zeroes everyone.
 12. `each` adds one `in` row per person; a cost paid from the kitty shows in balances; `costs.n` ignores `in`.
 13. The kitty is refused as a share in a cost's split, as an `in` payer and on both sides of a payment; non-organisers put in only for themselves.

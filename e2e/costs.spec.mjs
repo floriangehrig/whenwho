@@ -34,8 +34,8 @@ async function addCost(page, { amount, title, mode }) {
   return dlg;
 }
 
-test('owner adds costs, sees the settle-up and marks a payment paid', async ({ browser, baseURL }) => {
-  const { ctx, page, errors } = await setup(browser, baseURL);
+test('owner adds costs, sees the settle-up, marks a payment paid and changes its date', async ({ browser, baseURL }) => {
+  const { ctx, page, errors, id } = await setup(browser, baseURL);
   await page.getByRole('navigation', { name: 'Manage this poll' }).getByRole('button', { name: 'Costs' }).click();
   await expect(page.getByText('No costs yet.')).toBeVisible();
 
@@ -68,6 +68,23 @@ test('owner adds costs, sees the settle-up and marks a payment paid', async ({ b
   await expect(rows).toHaveCount(1);
   await expect(page.locator('#costs .ck-it .ck-ic.pay')).toHaveCount(1);
   await expect(page.locator('#tab-costs, [data-atab="costs"] .count')).toHaveText('2');
+
+  // Change the date of the payment afterwards: the sheet has a When field, and the date is kept.
+  await page.locator('#costs .ck-it:has(.ck-ic.pay)').click();
+  dlg = page.locator('#ckdlg');
+  await expect(dlg.locator('#cf_on')).toHaveValue(new Date().toISOString().slice(0, 10));
+  await dlg.locator('#cf_on').fill('2026-03-02');
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await expect(dlg).toBeHidden();
+  const paid = (await (await page.request.get(`/api/polls/${id}/costs`)).json()).costs.find((c) => c.kind === 'pay');
+  expect(paid.on).toBe('2026-03-02');
+  await expect(page.locator('#costs .ck-it:has(.ck-ic.pay)')).toContainText('2');
+  // Editing it again without touching the date keeps it.
+  await page.locator('#costs .ck-it:has(.ck-ic.pay)').click();
+  await expect(dlg.locator('#cf_on')).toHaveValue('2026-03-02');
+  await dlg.getByRole('button', { name: 'Save' }).click();
+  await expect(dlg).toBeHidden();
+  expect((await (await page.request.get(`/api/polls/${id}/costs`)).json()).costs.find((c) => c.kind === 'pay').on).toBe('2026-03-02');
   expect(errors).toEqual([]);
   await ctx.close();
 });
@@ -88,6 +105,14 @@ test('the Costs tab fits a phone in German', async ({ browser, baseURL }) => {
     const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5); }).map((e) => e.className));
   expect(over).toEqual([]);
   if (SHOTS) await page.locator('#pane-costs').screenshot({ path: `${SHOTS}/tab-de-phone.png` });
+  // The payment sheet (From, To, When) fits too.
+  await page.locator('#costs .ck-row').first().locator('[data-ck="pay"]').click();
+  await page.locator('#costs .ck-it:has(.ck-ic.pay)').click();
+  await expect(dlg.locator('#cf_on')).toBeVisible();
+  const spill = await dlg.evaluate((d) => [...d.querySelectorAll('*')].filter((e) => {
+    const r = e.getBoundingClientRect(), b = d.getBoundingClientRect(); return r.width && (r.right > b.right + 0.5 || r.left < b.left - 0.5); }).map((e) => e.id || e.className));
+  expect(spill).toEqual([]);
+  if (SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${SHOTS}/pay-de-phone.png` }); }
   expect(errors).toEqual([]);
   await ctx.close();
 });
