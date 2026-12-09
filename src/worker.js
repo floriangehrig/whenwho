@@ -76,7 +76,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-Rs6bk53Cym+8ioQ3e7BXFwERrdsvVek/iZY/Uk75JYI=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-4P4aRhq9gfUiCZUJVDF5wG52m/kC/h11VyD/eF/yez0=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -1552,8 +1552,9 @@ function presetQuestions(list) {
 // Questions for every round of a series (poll setting round_questions): templates with a stable id; each new round gets a copy
 // (tpl = the template's id) linked to the whole poll, for everyone. People's own options live in their answers, so they start fresh.
 const MAX_ROUND_QS = 10;
-// A template's option: its label, plus slots (people needed) and section (heading) for a to-do list.
-const tplOpt = (o) => ({ label: o.label, ...(o.each ? { each: true } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}) });
+// A template's option: its label, plus slots (people needed), section (heading) and amount for a to-do list.
+const tplOpt = (o) => ({ label: o.label, ...(o.each ? { each: true } : {}), ...(o.slots ? { slots: o.slots } : {}), ...(o.section ? { section: o.section } : {}),
+  ...(o.amt ? { amt: o.amt } : {}), ...(o.amt && o.unit ? { unit: o.unit } : {}), ...(o.amt && o.per ? { per: true } : {}) });
 function roundQuestionTpls(list) {
   if (list === undefined || list === null) return [];
   if (!Array.isArray(list)) throw new HttpError(400, 'Invalid questions');
@@ -1619,7 +1620,7 @@ const linkIds = (l) => (l && (l.to === 'meetings' || l.to === 'after') && l.ids)
 // templates or meetings that no longer fit go unless answered. Past meetings never get new copies unless the scope is 'all'.
 // A loose question (no mtpl) about one meeting with a template's type and label is taken in as that template's copy.
 const mqSig = (q) => { const s = JSON.stringify([q.type, q.label || '', q.help || '', q.icon || '', !!q.req, q.vis || 'all', !!q.place, !!q.add,
-  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '') + (o.each ? '\u0002' : '')), q.rating || null, q.count || null, ...(q.anon ? [1] : [])]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  (q.options || []).map((o) => (o.slots ? o.label + '\u0000' + o.slots : o.label) + (o.section ? '\u0001' + o.section : '') + (o.each ? '\u0002' : '') + (o.amt ? '\u0003' + o.amt + (o.unit || '') + (o.per ? '\u0004' : '') : '')), q.rating || null, q.count || null, ...(q.anon ? [1] : [])]); let h = 5381; for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const meetPast = (m, day) => !m.repeat && String(m.endDate || m.date || '') < day;
 const tplKey = (x) => { const { skip, ...r } = x || {}; return JSON.stringify(r); };
 // Template ids that differ between two template lists (changed, added or removed).
@@ -3087,8 +3088,9 @@ async function getPoll(request, env, ctx, url, id) {
       const { results: fr } = await env.DB.prepare('SELECT f.id, f.participant_id, f.extra, f.updated_at, p.name FROM form_answers f JOIN participants p ON p.id = f.participant_id WHERE f.instance_id = ? ORDER BY f.created_at').bind(sel.id).all();
       // To-dos: how many took each item goes to everyone (slots), names only with the answers.
       if (tasks) out.form.taken = taskCounts(qs, fr.map((r) => ({ participant_id: r.participant_id, x: parseExtra(r.extra) })));
-      // Lists with Everyone items: how many people may answer each ("5 of 7 packed").
-      const packs = qs.filter((q) => q.type === 'signup' && (q.options || []).some((o) => o.each));
+      // Every to-do list: how many people may answer it ("5 of 7 packed", "2 per person = 16"; sent for all lists so a per-person amount
+      // added in the editor has its count without a reload).
+      const packs = qs.filter((q) => q.type === 'signup');
       if (packs.length) {
         const { results: ps } = await env.DB.prepare('SELECT id FROM participants WHERE poll_id = ?').bind(id).all();
         const { results: rs } = packs.some((q) => q.who.mode === 'free') ? await env.DB.prepare('SELECT participant_id, entries FROM responses WHERE instance_id = ?').bind(sel.id).all() : { results: [] };
@@ -5976,7 +5978,11 @@ function validateQuestions(list, meetings, old = [], pids = new Set(), answered 
         const each = o?.each === true; // everyone brings one (packing lists): each person ticks it for themselves, no slots
         const slots = each || o?.slots == null || o.slots === '' ? undefined : int(o.slots, 1, SLOTS_MAX, 'People needed');
         const section = str(o?.section, 60, 'Section'); // optional heading the item sits under ("Food", "Drinks")
-        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(each ? { each } : {}), ...(slots ? { slots } : {}), ...(section ? { section } : {}) };
+        // How many are needed: amt (1-999), unit ("bottles"), per = per person (times the people in the list; not on Everyone items)
+        const amt = o?.amt == null || o.amt === '' ? undefined : int(o.amt, 1, 999, 'Amount');
+        const unit = amt ? str(o?.unit, 20, 'Unit') : '', per = !!amt && !each && o?.per === true;
+        return { id: oid, label: str(o?.label, 120, 'Option', true), ...(each ? { each } : {}), ...(slots ? { slots } : {}), ...(section ? { section } : {}),
+          ...(amt ? { amt } : {}), ...(unit ? { unit } : {}), ...(per ? { per } : {}) };
       });
       out.add = q.add === false ? false : true;
       if (!out.options.length && !out.add) throw new HttpError(400, 'Add an option, or let people add their own');

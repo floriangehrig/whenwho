@@ -195,3 +195,25 @@ Mockup: `docs/mockups/todos-compact.html` (option B). Replaces the section heade
 - [x] B4 A heading selects its items; Give to… a guest gives each selected item to them.
 - [x] B5 Section → New section… tags the item; Delete removes it. At 375 px in German nothing scrolls sideways.
 - [x] B6 From a template… shows only list templates with a preview; Use adds the Packing list and opens it. (`e2e/lists-tab.spec.mjs`)
+
+## Amounts: how many are needed, also per person (2026-12-09)
+Mockup: `docs/mockups/list-amounts.html` (option A).
+- **Data (no migration):** item fields `amt` (1–999), `unit` (up to 20 characters, only with `amt`) and `per: true` (per person; not on
+  Everyone items, where the amount is what each person brings). `validateQuestions`; kept by `tplOpt`, `mqSig` (only when set), presets and
+  the page mappers (`tkAmtKeep`: `qFromPreset`, the draft mapper, `qdup`, `mqtOpt`). People's own items have none.
+- **People count:** `form.crowd[qid]` is now sent for every to-do list (how many may answer it), so per person = `amt × crowd`.
+- **List rows** (`tkAmt`): the sub-line starts with a blue chip (`.tk-am`, # icon) with the total ("16 Flaschen"), then "2 pro Person" (tip:
+  "2 per person × 8 people in this list"), and with several People needed what each brings ("je 8"). No people yet: the chip shows the
+  per-person amount and "pro Person".
+- **Editor** (`tkAmEd`): a dashed # chip after People needed (blue with the amount once set, e.g. "2 Flaschen / Pers.") opens a small box
+  (`.tk-amd`): stepper, unit, **Insgesamt | Pro Person** (hidden for Everyone items), the result line ("= 16 Flaschen für 8 Leute in dieser
+  Liste") and **Keine Menge** / **Fertig**. Read back on Save (`tkAmEdRead`); `tkAmSync` keeps chip and result line live.
+
+### Acceptance criteria: amounts
+- [x] A1 An item with an amount in total shows it as a chip; with 2 people needed also "je 10". (`e2e/todo-amounts.spec.mjs`)
+- [x] A2 In the editor the owner sets 2, Flaschen, Pro Person; the chip says "2 Flaschen / Pers." and the result names the people in the list.
+  Nothing scrolls sideways at 375 px in German.
+- [x] A3 After Save the item has `{ amt: 2, unit: 'Flaschen', per: true }` and the row shows 2 × `form.crowd` and "2 pro Person".
+- [x] A4 Keine Menge takes the amount off again.
+- [x] A5 Amounts 0 / 1000 and units over 20 characters give 400; a unit or per person without an amount is dropped; Everyone items drop
+  `per`. Meeting templates, their unedited copies (changing the amount changes the copy) and presets keep amounts. (`test/todo-amounts.test.js`)

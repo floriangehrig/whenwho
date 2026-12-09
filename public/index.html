@@ -1248,6 +1248,15 @@
   .qedit .qeopt input[type=text]{border-color:transparent;box-shadow:none} .qedit .qeopt input[type=text]:focus{border-color:var(--accent);box-shadow:var(--ring)}
   .qedit .qeopts>.qeadd{align-self:stretch;justify-content:flex-start;min-height:44px;border-top:1px solid var(--line);border-radius:0 0 10px 10px}
   .qeopt.tkr .qmark{border-radius:6px}
+  /* Amount of a to-do item: # chip in the editor row, its box, and the blue chip on the list row */
+  .dd.tk-amd{flex:none;margin:0} .dd.tk-amd>summary{gap:4px;min-height:36px;height:36px;padding:0 8px;border-radius:999px;border:1px dashed var(--line-strong);background:none;color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;list-style:none}
+  .dd.tk-amd>summary::after{display:none} .dd.tk-amd>summary svg{width:14px;height:14px} .dd.tk-amd>summary span:empty{display:none}
+  .dd.tk-amd>summary.on{border:1px solid transparent;background:var(--accent-weak);color:var(--accent-ink)} .dd.tk-amd[open]>summary{border-color:var(--accent)}
+  .dd .ddp.tk-amp{display:flex;flex-direction:column;gap:10px;padding:12px;min-width:260px;overflow:visible;max-height:none}
+  .tk-amh{font-size:13px;font-weight:650} .tk-amr{display:flex;gap:8px;align-items:center} .tk-amr>input[type=text],.qedit .qeopt .tk-amr>input[type=text]:not(:focus){flex:1;min-width:0;height:36px;margin:0;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card)}
+  .tk-amper{align-self:flex-start} .tk-amper[hidden]{display:none} .tk-amres{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)} .tk-amres:empty{display:none} .tk-amres svg{width:14px;height:14px}
+  .tk-amb{display:flex;justify-content:flex-end;gap:6px}
+  .tk-sub .tk-am{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 7px;border-radius:999px;background:var(--accent-weak);color:var(--accent-ink);font-size:11.5px;font-weight:650} .tk-sub .tk-am svg{width:11px;height:11px}
   /* To-do sections: a header row in the editor, foldable headers + All / Still open / Mine in the list */
   .qedit .qeopt.tksec{background:var(--sunken)} .qeopt.tksec>svg{color:var(--accent)} .qedit .qeopt.tksec input[type=text]{font-weight:650;background:transparent}
   .qedit .qeopts>.qeadds{display:flex;border-top:1px solid var(--line)} .qeadds>.qeadd{flex:1 1 0;min-width:0;justify-content:flex-start;min-height:44px;border-radius:0}
@@ -2264,7 +2273,7 @@
   .inc-n{font-size:11px;font-weight:700;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent-weak);color:var(--accent-ink);display:inline-flex;align-items:center;justify-content:center} .inc-n[hidden]{display:none}
   .incdlg .dlg-b{overflow-y:auto;border-bottom:0}
   .qedlg h2{display:flex;flex-direction:column;gap:1px;min-width:0} .qedlg h2 .qp-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .qedlg .dlg-b{overflow-y:auto;border-bottom:0;padding-bottom:0} .qedlg .dlg-b:has(.qdd[open],.locsug:not([hidden])){min-height:min(440px,60dvh)}
+  .qedlg .dlg-b{overflow-y:auto;border-bottom:0;padding-bottom:0} .qedlg .dlg-b:has(.qdd[open],.tk-amd[open],.locsug:not([hidden])){min-height:min(440px,60dvh)}
   .qedlg .qedit.inm{position:relative} .qedlg .qedit.inm>.qicondd{position:absolute;z-index:2;margin:0} .qedlg .qe-top{flex-wrap:wrap} .qedlg .qe-top .qetyp{flex:1 1 100%;margin:0 0 0 56px} .qedlg .qetyp>summary{width:100%} .qedlg .qe-pick .qdd{margin:0} .qedlg #qe_sum{white-space:normal}
   .qedlg .qe-pick{grid-template-columns:minmax(0,1fr)} .qedlg .tip:not(:hover,:focus,:focus-within) .tipb{display:none} /* hidden bubbles would add scroll space */
   .qedlg .qedit{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none} .qedlg .qedit .mbody{padding:0;display:flex} .qedlg .qedit.inm>.qicondd{left:0;top:0} .qedlg .qedit .qetyp>summary{min-height:44px} .qedlg .qedit.inm>.qicondd .qtile{width:44px;height:44px} .qedlg .qe-acts{position:sticky;bottom:0;z-index:3;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
@@ -4219,6 +4228,7 @@ Object.assign(ICON,{
   tap:svgI('<path d="M9 11.5V5.2a1.7 1.7 0 0 1 3.4 0v5.3"/><path d="M12.4 10.2a1.7 1.7 0 0 1 3.4 0v1.3M15.8 11a1.7 1.7 0 0 1 3.4 0v3.5c0 4-2.6 6.5-6.2 6.5h-1c-2 0-3.3-.8-4.5-2.4L4.4 15a1.6 1.6 0 0 1 2.5-2L9 15"/><path d="M5 4.5 3.5 3M14.5 4.5 16 3M9.8 1.5V.8" opacity=".7"/>'),
   brush:svgI('<path d="M19.5 3.5a2.1 2.1 0 0 1 3 3L13 16l-3-3z"/><path d="M10 13c-2.2 0-3.8 1.6-3.8 3.8 0 1.5-1 2.5-2.7 2.9 1.1 1.4 2.8 2.3 4.7 2.3 3 0 5-2.1 5-5z"/>'),
   user:svgI('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'),
+  hash:svgI('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
   userplus:svgI('<circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 12.5-4.3M19 14v6M16 17h6"/>'),
   usercheck:svgI('<circle cx="10" cy="8" r="4"/><path d="M3 20.5a7 7 0 0 1 12.5-4.3M15.5 18l2 2 4-4.5"/>'),
   folder:svgI('<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'), // to-do sections
@@ -6858,7 +6868,7 @@ function qFromPreset(list){ const gm={}, src=JSON.parse(JSON.stringify(list||[])
   for(const x of src) if(x.type==='group'){ const n=qNewId(); gm[x.id]=n; x.id=n; }
   return src.map(({at,closed,...x})=>{ if(x.type==='group') return x;
     x.id=qNewId(); if(x.grp&&gm[x.grp]) x.grp=gm[x.grp]; else { delete x.grp; delete x.own; }
-    if(x.options) x.options=x.options.map(o=>({id:qNewId(),label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{})})); return x; }); }
+    if(x.options) x.options=x.options.map(o=>({id:qNewId(),label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)})); return x; }); }
 // Question preset data: questionnaires and questions as they are, minus when they were added and closed answers.
 const qPresetData=(list,icon)=>({scope:'questions',...(icon?{icon}:{}),questions:list.map(qRawOf).map(({at,closed,isNew,tpl,...x})=>x)});
 // A poll's settings and the shown round's questions as preset data (Settings → Save as preset).
@@ -9457,7 +9467,7 @@ function qTasks(q,px=''){
     const st=on?`<button type="button" class="tk-ck mine${did?' on':''}" data-qtask="${did?'undone':'done'}" data-q="${q.id}" data-o="${o.id}" role="checkbox" aria-checked="${did}" title="${esc(did?t('Not done yet'):t('Done'))}" aria-label="${esc(t('Done'))}: ${esc(o.label)}">${did?ICON.check:''}</button>`
       :allDone?`<span class="tk-ck on" title="${t('Done')}">${ICON.check}</span>`:`<span class="tk-ck${full||n?' full':' free'}"></span>`;
     const left=o.slots?o.slots-n:0, need=!o.slots||full||allDone?'':n?(left===1?t('1 more needed'):t('{n} more needed',{n:left})):left>1?t('{n} people needed',{n:left}):'';
-    const sub=[sec,need?esc(need):'',ppl.some(p=>p.by)?`<span class="tk-by" title="${t('Assigned by the organiser')}">${ICON.userplus}${t('assigned')}</span>`:''].filter(Boolean).join('<span class="tk-dot">·</span>');
+    const sub=[...tkAmt(q,o),sec,need?esc(need):'',ppl.some(p=>p.by)?`<span class="tk-by" title="${t('Assigned by the organiser')}">${ICON.userplus}${t('assigned')}</span>`:''].filter(Boolean).join('<span class="tk-dot">·</span>');
     const act=on?(locked?`<span class="tk-lk" title="${t('The organiser gave you this to-do')}">${ICON.lock}</span>`:did?'':`<button type="button" class="qb tk-drop" data-qtask="drop" data-q="${q.id}" data-o="${o.id}" title="${t('Drop it')}" aria-label="${t('Drop it')}">${ICON.x}</button>`)
       :full||allDone||!can?'':`<button type="button" class="tk-take" data-qtask="claim" data-q="${q.id}" data-o="${o.id}">${ppl.length||n?t('Me too'):t('I’ll do it')}</button>`;
     const assign=adm&&!full&&!allDone?`<button type="button" class="tk-add" data-tkpick="${q.id}" data-o="${o.id}" title="${t('Assign to…')}" aria-label="${t('Assign to…')}">${ICON.userplus}</button>`:'';
@@ -9495,10 +9505,21 @@ function tkAvs(ps){ if(!ps.length) return ''; const nm=ps.map(p=>p.me?t('You'):p
 // An Everyone item (packing lists, o.each): a round tick for my own bag (done / undone, no taking), "4/5" packed on the right
 // (of the people who may answer the list, form.crowd).
 const tkCrowd=q=>(((P.data.form||{}).crowd||{})[q.id])||0;
+// How many are needed (docs/features/todos.md → Amounts): o.amt, o.unit, o.per = per person (times the people in the list, form.crowd).
+const tkAmtKeep=o=>o.amt?{amt:o.amt,...(o.unit?{unit:o.unit}:{}),...(o.per&&!o.each?{per:true}:{})}:{};
+const tkAmtTotal=(o,N)=>o.per?o.amt*N:o.amt;
+const tkAmtTxt=(o,N)=>{ const n=o.per&&!N?o.amt:tkAmtTotal(o,N); return o.unit?`${n} ${o.unit}`:String(n); };
+// The row's sub-line parts: a blue chip with the total, "2 per person" and, with several people needed, "8 each".
+function tkAmt(q,o){ if(!o.amt) return []; const N=tkCrowd(q), per=o.per&&!o.each, tot=tkAmtTotal(o,N);
+  const tip=per?(N?t('{n} per person × {p} people in this list',{n:o.amt,p:N}):t('{n} per person',{n:o.amt})):o.each?t('Each person'):t('How many are needed');
+  const out=[`<span class="tk-am" title="${esc(tip)}">${ICON.hash}${esc(tkAmtTxt(o,N))}</span>`];
+  if(per) out.push(esc(N?t('{n} per person',{n:o.amt}):t('per person')));
+  if(o.slots>1&&!o.each&&(!per||N)&&tot>=o.slots) out.push(esc(t('{n} each',{n:Math.ceil(tot/o.slots)})));
+  return out; }
 const tkPacked=(q,o)=>tkMine(q,'done').has(o.id);
 function tkEachRow(q,o,px,can,sec=''){ const on=tkPacked(q,o), n=tkTaken(q,o.id), N=Math.max(tkCrowd(q),n), lbl=N?t('{a} of {b} packed',{a:n,b:N}):t('{n} packed',{n});
   const st=`<button type="button" class="tk-ck round${on?' on':''}" data-qtask="${on?'undone':'done'}" data-q="${q.id}" data-o="${o.id}" role="checkbox" aria-checked="${on}" title="${esc(on?t('Not packed yet'):t('Packed'))}" aria-label="${esc(t('Packed'))}: ${esc(o.label)}"${can?'':' disabled'}>${on?ICON.check:''}</button>`;
-  return `<div class="qopt tk each${on?' on packed done':''}" id="${px}tk_${q.id}_${o.id}">${st}<span class="tk-l"><span class="ql">${esc(o.label)}</span>${sec?`<span class="tk-sub">${sec}</span>`:''}</span><span class="tk-x"><span class="tk-pn" title="${esc(lbl)}" aria-label="${esc(lbl)}">${N?`${n}/${N}`:n}</span></span></div>`; }
+  return `<div class="qopt tk each${on?' on packed done':''}" id="${px}tk_${q.id}_${o.id}">${st}<span class="tk-l"><span class="ql">${esc(o.label)}</span>${sec||o.amt?`<span class="tk-sub">${[...tkAmt(q,o),sec].filter(Boolean).join('<span class="tk-dot">·</span>')}</span>`:''}</span><span class="tk-x"><span class="tk-pn" title="${esc(lbl)}" aria-label="${esc(lbl)}">${N?`${n}/${N}`:n}</span></span></div>`; }
 // My bag: Everyone items I ticked / all of them ("Your bag 3 of 6"); null without Everyone items.
 function tkBag(q){ const es=qOpts(q).filter(o=>o.each); return es.length?{a:es.filter(o=>tkPacked(q,o)).length,b:es.length}:null; }
 const tkShut=()=>new Set(store.get('tkfold:'+P.id,[])); // folded to-do sections: "qid:section"
@@ -10254,7 +10275,7 @@ async function saveQuestions(list,gs=qGroups(),o={}){
 // (preset shape); questions show their questionnaire's Applies to / Who unless they have their own (like the Worker's questionsOf).
 function qDraftSet(items,keepEdit){ const gs=[], qs=[];
   for(const x of items||[]){ const y=JSON.parse(JSON.stringify(x)); if(!y.id) y.id=qNewId(); if(!y.link) y.link={to:'poll'}; if(!y.who) y.who={mode:'all'};
-    if(Array.isArray(y.options)) y.options=y.options.map(o=>({id:o.id||qNewId(),label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{})})); // slots / each, section: to-dos
+    if(Array.isArray(y.options)) y.options=y.options.map(o=>({id:o.id||qNewId(),label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)})); // slots / each, section, amount: to-dos
     (y.type==='group'?gs:qs).push(y); }
   const gm=new Map(gs.map(g=>[g.id,g]));
   P.data.instance.groups=gs;
@@ -10434,7 +10455,7 @@ function qEditor(){
     <div class="qe-top">${typeDd}<input type="text" id="qe_label" class="qe-label" data-qtokmain maxlength="200" required value="${esc(e.label||'')}" placeholder="${t('Question')}" aria-label="${t('Question')}"></div>
     ${inM?'':help}
     ${inM?'':rep}
-    ${tk?`<div class="qeopts tkopts">${opts.map((o,i)=>o.sec?`<div class="qeopt tksec">${ICON.chevd}<input type="text" data-qesec="${o.id}" id="qeo_${o.id}" maxlength="60" value="${esc(o.label)}" autocomplete="off" placeholder="${t('Section, e.g. Food')}" aria-label="${t('Section')}"><button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove section')}" aria-label="${t('Remove section')}">${ICON.x}</button></div>`:`<div class="qeopt tkr"><span class="qmark box"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}" aria-label="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}">${tkSlSel(`data-qeos="${o.id}"`,o)}${asg&&!o.each?qeAsgBtn(e,o):''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.x}</button></div>`).join('')}
+    ${tk?`<div class="qeopts tkopts">${opts.map((o,i)=>o.sec?`<div class="qeopt tksec">${ICON.chevd}<input type="text" data-qesec="${o.id}" id="qeo_${o.id}" maxlength="60" value="${esc(o.label)}" autocomplete="off" placeholder="${t('Section, e.g. Food')}" aria-label="${t('Section')}"><button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove section')}" aria-label="${t('Remove section')}">${ICON.x}</button></div>`:`<div class="qeopt tkr"><span class="qmark box"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}" aria-label="${t('To-do {n}',{n:i+1-opts.slice(0,i).filter(x=>x.sec).length})}">${tkSlSel(`data-qeos="${o.id}"`,o)}${tkAmEd(o)}${asg&&!o.each?qeAsgBtn(e,o):''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove')}" aria-label="${t('Remove')}">${ICON.x}</button></div>`).join('')}
       <div class="qeadds"><button type="button" class="btn sm ghost withic qeadd" data-qeoadd>${ICON.plus}<span>${t('To-do')}</span></button><button type="button" class="btn sm ghost withic qeadd" data-qeoadd="sec">${ICON.plus}<span>${t('Section')}</span></button></div></div>`:''}
     ${choice?`<div class="qeopts">${opts.map((o,i)=>`<div class="qeopt${e.place?' locbox':''}"><span class="qmark ${ty==='check'?'box':'dot'}"></span><input type="text" data-qeo="${o.id}" id="qeo_${o.id}" maxlength="120" value="${esc(o.label)}" autocomplete="off" placeholder="${e.place?t('Place {n}',{n:i+1}):t('Option {n}',{n:i+1})}" aria-label="${t('Option {n}',{n:i+1})}">${e.place?`<div class="locsug" id="qeo_${o.id}_sug" role="listbox" hidden></div>`:''}<button type="button" class="qb" data-qeorm="${o.id}" title="${t('Remove option')}" aria-label="${t('Remove option')}">${ICON.x}</button></div>`).join('')}
       <button type="button" class="btn sm ghost withic qeadd" data-qeoadd>${ICON.plus}<span>${t('Option')}</span></button></div>`:''}
@@ -10479,6 +10500,37 @@ function qIconDd(e){ const ty=e.type||'radio', def=ty==='group'?'note':Q_CHOICE.
 // To-do sections in the editor: header rows ({sec:1,label}) between the items; an item belongs to the header above it.
 // tkRowsOf: items with .section → rows (items without a section first); tkItemsOf: rows → items with .section, headers dropped.
 // People needed for a to-do item: any number, 1–20 (or more if set), or Everyone (each brings one: packing lists).
+// Amount of an item in the list editor (docs/features/todos.md → Amounts): a # chip after People needed opens a small box with a stepper,
+// a unit and In total | Per person; the result line says what that makes for the people in the list. Read back on Save (tkAmEdRead).
+const tkAmShort=o=>o.amt?`${o.amt}${o.unit?' '+o.unit:''}${o.per&&!o.each?' '+t('amt|/ person'):''}`:'';
+function tkAmEd(o){ const id=o.id;
+  return `<details class="dd tk-amd" data-qeaid="${id}"><summary class="tk-amc${o.amt?' on':''}" title="${t('How many are needed')}" aria-label="${t('How many are needed')}">${ICON.hash}<span data-qeamt="${id}">${esc(tkAmShort(o))}</span></summary>
+    <div class="ddp right tk-amp"><div class="tk-amh">${t('How many are needed')}</div>
+    <div class="tk-amr"><span class="mb-stepper"><button type="button" class="qb" data-qeastep="-1" aria-label="${t('Fewer')}">−</button><input type="number" inputmode="numeric" min="1" max="999" data-qean="${id}" value="${o.amt||''}" placeholder="–" aria-label="${t('amt|Amount')}"><button type="button" class="qb" data-qeastep="1" aria-label="${t('More')}">+</button></span><input type="text" data-qeau="${id}" maxlength="20" value="${esc(o.unit||'')}" placeholder="${t('Unit, e.g. bottles')}" aria-label="${t('Unit')}" autocomplete="off"></div>
+    <div class="seg tk-amper"${o.each?' hidden':''}><button type="button" data-qeap="${id}" data-v="0" class="${o.per?'':'on'}">${t('In total')}</button><button type="button" data-qeap="${id}" data-v="1" class="${o.per?'on':''}">${t('Per person')}</button></div>
+    <div class="tk-amres" data-qeares="${id}">${tkAmRes(o)}</div>
+    <div class="tk-amb"><button type="button" class="btn sm ghost" data-qeaclr="${id}">${t('No amount')}</button><button type="button" class="btn sm" data-qeaok="${id}">${t('Done')}</button></div></div></details>`; }
+function tkAmRes(o){ if(!o.amt||!o.per||o.each) return o.each&&o.amt?esc(t('Each person brings {x}',{x:tkAmtTxt(o,0)})):'';
+  const q=P.qedit&&qList().find(x=>x.id===P.qedit.id), N=q?tkCrowd(q):0;
+  return N?`${ICON.users}<span>${esc(t('= {x} for {n} people in this list',{x:tkAmtTxt(o,N),n:N}))}</span>`:`${ICON.users}<span>${esc(t('Times the people in this list'))}</span>`; }
+function tkAmEdRead(id,each){ const f=document.querySelector(`#qeForm [data-qean="${id}"]`); if(!f) return {};
+  const n=Math.min(999,parseInt(f.value,10)||0); if(n<1) return {};
+  const u=(document.querySelector(`#qeForm [data-qeau="${id}"]`)||{}).value||'', per=!each&&!!document.querySelector(`#qeForm [data-qeap="${id}"][data-v="1"].on`);
+  return {amt:n,...(u.trim()?{unit:u.trim().slice(0,20)}:{}),...(per?{per:true}:{})}; }
+function tkAmSync(id){ const each=(document.querySelector(`#qeForm [data-qeos="${id}"]`)||{}).value==='each', o={id,each,...tkAmEdRead(id,each)};
+  const sp=document.querySelector(`#qeForm [data-qeamt="${id}"]`); if(sp){ sp.textContent=tkAmShort(o); sp.parentElement.classList.toggle('on',!!o.amt); }
+  const r=document.querySelector(`#qeForm [data-qeares="${id}"]`); if(r) r.innerHTML=tkAmRes(o);
+  const pg=document.querySelector(`#qeForm [data-qeaid="${id}"] .tk-amper`); if(pg) pg.hidden=each; }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-qeastep],[data-qeap],[data-qeaclr],[data-qeaok]'); if(!b||!b.closest('#qeForm')) return; e.preventDefault();
+  const d=b.closest('.tk-amd'), id=d.dataset.qeaid, f=d.querySelector('[data-qean]');
+  if(b.dataset.qeastep){ f.value=Math.max(1,Math.min(999,(parseInt(f.value,10)||0)+ +b.dataset.qeastep)); }
+  else if(b.dataset.qeap){ d.querySelectorAll('[data-qeap]').forEach(x=>x.classList.toggle('on',x===b)); if(!f.value) f.value=1; }
+  else if(b.dataset.qeaclr){ f.value=''; d.querySelector('[data-qeau]').value=''; d.open=false; }
+  else d.open=false;
+  tkAmSync(id); f.dispatchEvent(new Event('input',{bubbles:true})); });
+document.addEventListener('input',e=>{ const f=e.target.closest&&e.target.closest('#qeForm [data-qean],#qeForm [data-qeau]'); if(f) tkAmSync(f.closest('.tk-amd').dataset.qeaid); });
+document.addEventListener('change',e=>{ const f=e.target.closest&&e.target.closest('#qeForm [data-qeos]'); if(f) tkAmSync(f.dataset.qeos); });
+document.addEventListener('pointerdown',e=>{ document.querySelectorAll('.tk-amd[open]').forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
 function tkSlSel(attr,o){ const v=o.each?'each':String(o.slots||''), ns=[...new Set([...Array.from({length:20},(_,i)=>i+1),...(o.slots>20?[o.slots]:[])])];
   return `<label class="tk-sl${o.each?' ev':''}" title="${t('People needed')}">${ICON[o.each?'users':'user']}<select ${attr} aria-label="${t('People needed')}"><option value=""${v===''?' selected':''}>${t('Any')}</option>${ns.map(n=>`<option value="${n}"${v===String(n)?' selected':''}>${n}</option>`).join('')}<option value="each"${v==='each'?' selected':''}>${t('Everyone')}</option></select></label>`; }
 function tkRowsOf(os){ const out=[]; let cur='';
@@ -10490,7 +10542,7 @@ function tkItemsOf(rows){ let cur=''; const out=[];
   return out; }
 function qeRead(){ const e=P.qedit, v=id=>$(id)?$(id).value:undefined, c=id=>$(id)?$(id).checked:undefined; if(!e||!$('qeForm')) return e;
   e.label=v('qe_label'); e.help=v('qe_help');
-  const oi=[...document.querySelectorAll('#qeForm [data-qeo],#qeForm [data-qesec]')]; if(oi.length) e.options=oi.map(x=>{ if(x.dataset.qesec) return {id:x.dataset.qesec,sec:1,label:x.value.trim().slice(0,60)}; const s=document.querySelector(`#qeForm [data-qeos="${x.dataset.qeo}"]`), each=!!s&&s.value==='each', n=s&&!each?Math.min(99,parseInt(s.value,10)||0):0; return {id:x.dataset.qeo,label:x.value.trim().slice(0,120),...(each?{each:true}:n>0?{slots:n}:{})}; });
+  const oi=[...document.querySelectorAll('#qeForm [data-qeo],#qeForm [data-qesec]')]; if(oi.length) e.options=oi.map(x=>{ if(x.dataset.qesec) return {id:x.dataset.qesec,sec:1,label:x.value.trim().slice(0,60)}; const s=document.querySelector(`#qeForm [data-qeos="${x.dataset.qeo}"]`), each=!!s&&s.value==='each', n=s&&!each?Math.min(99,parseInt(s.value,10)||0):0; return {id:x.dataset.qeo,label:x.value.trim().slice(0,120),...(each?{each:true}:n>0?{slots:n}:{}),...tkAmEdRead(x.dataset.qeo,each)}; });
   if($('qe_place')) e.place=c('qe_place'); if($('qe_add')) e.add=c('qe_add');
   if($('qe_rmax')) e.rating={max:+v('qe_rmax'),lo:v('qe_rlo').trim(),hi:v('qe_rhi').trim()};
   if($('qe_cnt')) e.count=c('qe_cnt')?{label:(v('qe_cntl')??(e.count&&e.count.label)??'').trim(),max:20}:null;
@@ -10684,7 +10736,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-qgrp],[da
   if(ds.qrep&&q){ const on=q.repeat===false; saveQuestions(qs.map(x=>x.id===q.id?{...x,repeat:on?undefined:false}:x),undefined,{fast:true}); toast(on?t('Asked again in new rounds'):t('Only asked in this round')); return; }
   if(ds.qtoround&&q){ qToRoundList(q); return; }
   if(ds.qmv&&q){ qMoveBy(q,+ds.d); return; }
-  if(ds.qdup&&q){ const i=qs.indexOf(q), r=qRawOf(q), c={...JSON.parse(JSON.stringify(r)),id:undefined,at:undefined,tpl:undefined,label:r.label+' '+t('(copy)'),options:(q.options||[]).map(o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{})}))}; const l=[...qs]; l.splice(i+1,0,c); saveQuestions(l); return; }
+  if(ds.qdup&&q){ const i=qs.indexOf(q), r=qRawOf(q), c={...JSON.parse(JSON.stringify(r)),id:undefined,at:undefined,tpl:undefined,label:r.label+' '+t('(copy)'),options:(q.options||[]).map(o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)}))}; const l=[...qs]; l.splice(i+1,0,c); saveQuestions(l); return; }
   if(ds.qetype){ qeRead(); if(P.qedit.tkx&&ds.qetype!=='signup'){ P.qedit.options=tkItemsOf(P.qedit.options).map(({section,...o})=>o); P.qedit.tkx=0; } P.qedit.type=ds.qetype; if(ds.qetype==='rating'&&!P.qedit.rating) P.qedit.rating={max:5}; P.qdd=null; qeRerender(); return; }
   if(ds.qelink==='after'||ds.qelink==='before'){ qeRead(); const l=P.qedit.link, was=l.to==='after'; P.qedit.link={to:'after',...(l.ids&&l.ids.length?{ids:l.ids}:{}),...(l.last?{last:true}:{}),...(ds.qelink==='before'?{when:'before'}:{}),...(was&&l.days?{days:l.days}:{})}; if(P.qedit.who.mode==='all') P.qedit.who={mode:'meeting'}; qeRerender(); return; }
   if(ds.qelink==='round'||ds.qelink==='meet'||ds.qelink==='keep'){ qeRead(); if(ds.qelink!=='keep') P.qedit.scope=ds.qelink;
@@ -14743,7 +14795,7 @@ function meetQsRows(pre,qs){
 // Prefixes: s / n / dm = questions for new meetings (5), r / nr = questions for every round of a series (10, with template ids and placeholders).
 const MQT={}, MQT_MAX=8, mqtRound=pre=>pre==='r'||pre==='nr', mqtMax=pre=>mqtRound(pre)?10:MQT_MAX, MQT_KINDS=[['place','pin','Vote on the place'],['radio','radio','Multiple choice'],['check','check','Checkboxes'],['yesno','users','Yes / no'],['long','note','Text'],['rating','star','Rating'],['signup','checklist','To-dos']];
 // Choice questions and to-do lists have an option list; a to-do keeps its slots (people needed, 1–99, none = any number).
-const mqtList=x=>Q_CHOICE.has(x.type)||x.type==='signup', mqtOpt=o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{})}); // section: kept, edited in the list's own editor
+const mqtList=x=>Q_CHOICE.has(x.type)||x.type==='signup', mqtOpt=o=>({label:o.label,...(o.each?{each:true}:o.slots?{slots:o.slots}:{}),...(o.section?{section:o.section}:{}),...tkAmtKeep(o)}); // section, amount: kept, edited in the list's own editor
 const mqtKind=x=>x.place?'place':x.type==='select'?'radio':x.type==='short'?'long':x.type;
 const mqtClone=(l,keepId=false,max=MQT_MAX)=>(Array.isArray(l)?l:[]).map(qRawOf).filter(x=>x&&x.type!=='group').slice(0,max).map(({id,at,link,who,grp,own,closed,repeat,tpl,...x})=>JSON.parse(JSON.stringify({...(keepId&&id?{id}:{}),...x,...(x.options?{options:x.options.map(mqtOpt)}:{})})));
 const mqtNew=k=>{ const x=Q_TPL[k](); if(k==='rating') x.label=''; return x; };
@@ -16064,6 +16116,19 @@ function germanText(){ return {
 "1 day after the latest meeting": "1 Tag nach dem letzten Termin",
 "1 day after each meeting": "1 Tag nach jedem Termin",
 "Meet-ups": "Termine",
+"How many are needed": "Wie viele gebraucht werden",
+"amt|Amount": "Menge",
+"Unit, e.g. bottles": "Einheit, z. B. Flaschen",
+"No amount": "Keine Menge",
+"amt|/ person": "/ Pers.",
+"per person": "pro Person",
+"{n} per person": "{n} pro Person",
+"{n} per person × {p} people in this list": "{n} pro Person × {p} Leute in dieser Liste",
+"{n} each": "je {n}",
+"Each person": "Jede Person",
+"Each person brings {x}": "Jede Person bringt {x} mit",
+"= {x} for {n} people in this list": "= {x} für {n} Leute in dieser Liste",
+"Times the people in this list": "Mal die Leute in dieser Liste",
 "qs|Done": "Erledigt",
 "Every meeting": "Jeder Termin",
 "This round": "Diese Runde",

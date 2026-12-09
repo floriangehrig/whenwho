@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · To-do lists: how many are needed (also per person)</title>
+<!-- Mockup only. Tokens copied from public/index.html. Frames are drawn by the script so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --ifn-bg:#F3E8FF; --ifn-ink:#7E22CE;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page{max-width:1400px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:880px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s4)}
+.part h2{margin:0 0 4px;font-size:18px} .part>p{margin:0 0 var(--s4);color:var(--muted);max-width:880px}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-top:var(--s4)} .pros div{background:var(--sunken);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3)}
+.pros b{display:block;margin-bottom:4px} .pros ul{margin:0;padding-left:18px;color:var(--ink-2)}
+.frames{display:flex;gap:var(--s5);flex-wrap:wrap;align-items:flex-start}
+.frame>.cap{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.phone{width:375px;background:var(--bg);border:1px solid var(--line-strong);border-radius:22px;padding:14px 12px;overflow:hidden}
+
+/* list card */
+.lc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+.lc-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.lc-ic{width:36px;height:36px;border-radius:10px;background:var(--accent-weak);display:flex;align-items:center;justify-content:center;font-size:19px}
+.lc-h b{font-size:16px;font-weight:650;flex:1;min-width:0} .lc-h small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
+.it{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.hd{color:var(--line-strong);cursor:grab} .hd svg{width:15px;height:15px}
+.box{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:#fff}
+.box.on{background:var(--yes);border-color:var(--yes)} .box svg{width:14px;height:14px;stroke-width:3}
+.it .tx{font-weight:600;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.it .sub{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.chip svg{width:13px;height:13px}
+.chip.amt{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.chip.amt.edit{border:1px dashed var(--accent);background:var(--card)}
+.chip.add{border-style:dashed;color:var(--muted);background:none;font-weight:500}
+.chip.who{background:var(--yes-bg);border-color:transparent;color:#0B7A3B}
+.chip.need{background:var(--maybe-bg);border-color:transparent;color:var(--maybe-ink)}
+.chip.me{background:var(--accent);color:#fff;border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pr{background:var(--accent);border-color:var(--accent);color:#fff}
+.x{color:var(--muted)} .x svg{width:15px;height:15px}
+.per{font-size:12px;color:var(--muted);font-weight:500}
+/* progress */
+.pb{grid-column:2/4;height:6px;border-radius:999px;background:var(--empty);overflow:hidden;display:flex}
+.pb i{display:block;height:100%;background:var(--yes)} .pb i.me{background:var(--accent)}
+.cnt{font-size:12.5px;font-weight:650;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cnt.ok{color:var(--yes)}
+/* amount popover */
+.pop{margin:4px 14px 12px;border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);background:var(--card);padding:12px;display:flex;flex-direction:column;gap:10px}
+.pop-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line-strong);border-radius:999px;height:34px;overflow:hidden}
+.step button{width:32px;height:100%;border:0;background:none;font-size:17px;color:var(--ink-2);cursor:pointer} .step b{min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.unit{height:34px;width:96px;border:1px solid var(--line-strong);border-radius:999px;padding:0 12px;background:var(--card)}
+.sg{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:2px}
+.sg span{height:28px;padding:0 11px;border-radius:999px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;color:var(--muted)}
+.sg span.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.hint{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px} .hint svg{width:14px;height:14px}
+.ii{display:inline-flex;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;color:var(--muted);font-style:normal}
+/* bring sheet (B) */
+.sheet{margin-top:var(--s3);background:var(--card);border:1px solid var(--line);border-radius:18px 18px 14px 14px;box-shadow:var(--shadow);padding:14px 16px}
+.sheet h3{margin:0 0 2px;font-size:16px} .sheet p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.sheet .grab{width:36px;height:4px;border-radius:4px;background:var(--line-strong);margin:0 auto 10px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+const I={grip:'<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ hash:'<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'};
+const S=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
+let L='de'; const T=(en,de)=>L==='de'?de:en;
+const N=8; // people coming
+const head=(sub)=>`<div class="lc-h"><span class="lc-ic">🏔️</span><b>${T('Who brings what?','Wer bringt was mit?')}<small>${sub}</small></b></div>`;
+const people=T('Weekend in the Alps · 8 coming','Wochenende in den Alpen · 8 kommen');
+const who=(n,me)=>`<span class="chip ${me?'me':'who'}">${me?T('You','Du'):n}</span>`;
+const ii=()=>`<i class="ii" title="${T('Per person = times the people coming to this meeting (8). Changes when people answer.','Pro Person = mal die Leute, die zu diesem Termin kommen (8). Ändert sich, wenn Leute antworten.')}">i</i>`;
+
+/* ---------- Editor (organiser): amount chip on the item's second line, opens a small popover ---------- */
+function editor(open){
+  const row=(tx,amt,extra='',isOpen)=>`<div class="it"><span class="hd">${S('grip')}</span><span class="tx">${tx}</span><span class="x">${S('x')}</span>
+    <span class="sub">${amt}${extra}</span></div>${isOpen?pop():''}`;
+  const pop=()=>`<div class="pop"><div class="pop-r"><span class="step"><button>−</button><b>2</b><button>+</button></span><input class="unit" value="${T('bottles','Flaschen')}" aria-label="unit">
+      <span class="sg"><span>${T('In total','Insgesamt')}</span><span class="on">${T('Per person','Pro Person')}</span></span></div>
+    <div class="hint">${S('users')}<span>${T('= <b>16 bottles</b> for 8 people coming','= <b>16 Flaschen</b> für 8 Leute, die kommen')}</span>${ii()}</div>
+    <div class="pop-r" style="justify-content:flex-end"><button class="btn">${T('Remove amount','Menge entfernen')}</button><button class="btn pr">${T('Done','Fertig')}</button></div></div>`;
+  return `<div class="lc">${head(T('Editing','Bearbeiten'))}
+    ${row(T('Beer','Bier'),`<span class="chip amt edit">${S('hash')}2 ${T('bottles','Flaschen')} <span class="per">/ ${T('person','Pers.')}</span></span>`,`<span class="chip">${S('user')} ${T('Any','Beliebig')}</span>`,open)}
+    ${row(T('Bread rolls','Brötchen'),`<span class="chip amt edit">${S('hash')}20</span>`,`<span class="chip">${S('user')} 2</span>`)}
+    ${row(T('Charcoal','Grillkohle'),`<span class="chip amt edit">${S('hash')}2 ${T('bags','Säcke')}</span>`,`<span class="chip">${S('user')} 1</span>`)}
+    ${row(T('Salad','Salat'),`<span class="chip add">${S('hash')}${T('Amount','Menge')}</span>`,`<span class="chip">${S('user')} 1</span>`)}
+    ${row(T('Sleeping bag','Schlafsack'),`<span class="chip">${S('users')} ${T('Everyone','Jeder')}</span>`)}
+  </div>`;
+}
+
+/* ---------- A: show the amount; whoever takes it brings it (slots split it) ---------- */
+function viewA(){
+  const it=(box,tx,amt,sub)=>`<div class="it"><span class="box${box?' on':''}">${box?S('check'):''}</span><span class="tx">${tx}${amt}</span><span></span><span class="sub">${sub}</span></div>`;
+  return `<div class="lc">${head(people)}
+    ${it(0,T('Beer','Bier'),`<span class="chip amt">16 ${T('bottles','Flaschen')}</span>`,`<span>${T('2 per person','2 pro Person')}</span>${ii()}<span>·</span>${who('Jonas')}${who('',1)}<span>${T('8 each','je 8')}</span>`)}
+    ${it(0,T('Bread rolls','Brötchen'),`<span class="chip amt">20</span>`,`${who('Lena')}<span class="chip need">${T('1 more person','1 Person fehlt')}</span>`)}
+    ${it(0,T('Charcoal','Grillkohle'),`<span class="chip amt">2 ${T('bags','Säcke')}</span>`,`<span class="chip need">${T('Nobody yet','Noch niemand')}</span>`)}
+    ${it(1,T('Salad','Salat'),'',who('Mia'))}
+  </div>`;
+}
+
+/* ---------- B: people chip in a part of the amount until it is covered ---------- */
+function viewB(sheet){
+  const it=(tx,c,tot,bar,sub,ok)=>`<div class="it"><span class="box${ok?' on':''}">${ok?S('check'):''}</span><span class="tx">${tx}</span><span class="cnt${ok?' ok':''}">${c} / ${tot}</span>${bar}<span class="sub">${sub}</span></div>`;
+  const bar=(parts)=>`<span class="pb">${parts.map(([w,me])=>`<i class="${me?'me':''}" style="width:${w}%"></i>`).join('')}</span>`;
+  return `<div class="lc">${head(people)}
+    ${it(T('Beer','Bier'),12,`16 <span class="per">${T('bottles','Fl.')}</span>`,bar([[37.5],[37.5,1]]),`<span>${T('2 per person','2 pro Person')}</span>${ii()}<span>·</span>${who('Jonas 6')}${who('',1).replace(T('You','Du'),T('You 6','Du 6'))}<span class="chip need">${T('4 missing','4 fehlen')}</span>`)}
+    ${it(T('Bread rolls','Brötchen'),20,20,bar([[100]]),`${who('Lena 10')}${who('Paul 10')}`,1)}
+    ${it(T('Charcoal','Grillkohle'),0,`2 <span class="per">${T('bags','Säcke')}</span>`,bar([]),`<button class="btn" style="height:26px;font-size:12.5px">${S('plus')}${T('I bring some','Ich bringe was')}</button>`)}
+    ${it(T('Salad','Salat'),1,1,bar([[100]]),who('Mia'),1)}
+  </div>${sheet?`<div class="sheet"><div class="grab"></div><h3>${T('Beer: how many do you bring?','Bier: wie viele bringst du mit?')}</h3><p>${T('12 of 16 bottles covered · 4 missing','12 von 16 Flaschen da · 4 fehlen')}</p>
+    <div class="pop-r"><span class="step"><button>−</button><b>6</b><button>+</button></span><span>${T('bottles','Flaschen')}</span></div>
+    <div class="quick"><span class="chip">${T('All 4 missing','Alle 4 fehlenden')}</span><span class="chip">${T('My 2 (per person)','Meine 2 (pro Person)')}</span></div>
+    <div class="pop-r" style="justify-content:flex-end;margin-top:12px"><button class="btn">${T('I bring none','Keine')}</button><button class="btn pr">${T('Save','Speichern')}</button></div></div>`:''}`;
+}
+
+function draw(){ document.documentElement.lang=L;
+  const fr=(cap,h)=>`<div class="frame"><div class="cap">${cap}</div><div class="phone">${h}</div></div>`;
+  const ul=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+  document.getElementById('app').innerHTML=`<h1>${T('To-do lists: how many are needed, also per person','To-do-Listen: wie viele gebraucht werden, auch pro Person')}</h1>
+  <p class="lead">${T('Each item can get an amount: a number, an optional unit and <b>In total</b> or <b>Per person</b>. Per person is multiplied by the people coming to the meeting (or everyone in the poll), so the list shows "16 bottles" and stays right when more people say yes. Items without an amount look as today. Everyone (packing) items stay as they are.',
+   'Jeder Punkt kann eine Menge bekommen: eine Zahl, optional eine Einheit und <b>Insgesamt</b> oder <b>Pro Person</b>. Pro Person wird mit den Leuten multipliziert, die zum Termin kommen (sonst alle in der Umfrage). Die Liste zeigt also „16 Flaschen“ und stimmt weiter, wenn mehr Leute zusagen. Punkte ohne Menge sehen aus wie heute. „Jeder“-Punkte (Packliste) bleiben, wie sie sind.')}</p>
+  <div class="bar"><span class="lb">Sprache / Language</span><div class="seg"><button data-l="de" class="${L==='de'?'on':''}">Deutsch</button><button data-l="en" class="${L==='en'?'on':''}">English</button></div></div>
+
+  <div class="part"><h2>${T('Editor (both options)','Editor (beide Varianten)')}</h2><p>${T('A # chip on the item\'s second line, next to People needed. Tapped, a small box: stepper, unit, In total | Per person, and the result in people.','Ein #-Chip in der zweiten Zeile des Punkts, neben „Leute“. Antippen öffnet eine kleine Box: Zähler, Einheit, Insgesamt | Pro Person und das Ergebnis.')}</p>
+   <div class="frames">${fr(T('Phone · amount box open','Handy · Mengen-Box offen'),editor(true))}${fr(T('Phone · closed','Handy · zu'),editor(false))}</div></div>
+
+  <div class="part"><h2>${T('A · Show the amount (recommended to start)','A · Menge anzeigen (empfohlen für den Anfang)')}</h2>
+   <p>${T('The amount sits as a blue chip next to the item. Whoever takes it brings it; with several People needed it is split ("8 each"). No new answers, only one new field on the item.','Die Menge steht als blauer Chip neben dem Punkt. Wer ihn nimmt, bringt sie mit; bei mehreren Leuten wird geteilt („je 8“). Keine neuen Antworten, nur ein neues Feld am Punkt.')}</p>
+   <div class="frames">${fr(T('Phone · list','Handy · Liste'),viewA())}</div>
+   <div class="pros"><div><b>${T('Pros','Vorteile')}</b>${ul(L==='de'?['Klein: ein Feld am Punkt (keine Migration), Taking bleibt gleich','Passt zu „Leute“: Menge geteilt durch die Leute','Liest sich wie eine Einkaufsliste']:['Small: one field on the item (no migration), taking stays the same','Works with People needed: amount split across them','Reads like a shopping list'])}</div>
+   <div><b>${T('Cons','Nachteile')}</b>${ul(L==='de'?['Niemand kann „ich bringe 6 von 16“ sagen','Bei Beliebig weiß man nicht, wie viel schon da ist']:['Nobody can say "I bring 6 of 16"','With Any, you cannot see how much is covered'])}</div></div></div>
+
+  <div class="part"><h2>${T('B · Chip in until it is covered','B · Beitragen, bis es reicht')}</h2>
+   <p>${T('Taking an item with an amount asks how many you bring. The row shows "12 / 16", a bar (you in blue) and what is missing; it ticks green when covered.','Wer einen Punkt mit Menge nimmt, sagt, wie viele er mitbringt. Die Zeile zeigt „12 / 16“, einen Balken (du in Blau) und was fehlt; grün, sobald es reicht.')}</p>
+   <div class="frames">${fr(T('Phone · list','Handy · Liste'),viewB(false))}${fr(T('Phone · "how many do you bring?"','Handy · „wie viele bringst du?“'),viewB(true))}</div>
+   <div class="pros"><div><b>${T('Pros','Vorteile')}</b>${ul(L==='de'?['Zeigt genau, was noch fehlt','Ideal für Getränke, Grillgut, Kuchenstücke']:['Shows exactly what is still missing','Great for drinks, barbecue, cake slices'])}</div>
+   <div><b>${T('Cons','Nachteile')}</b>${ul(L==='de'?['Jede Zusage braucht eine Zahl (Antworten + Worker ändern sich)','Ein Schritt mehr beim Nehmen']:['Every claim needs a number (answers + Worker change)','One more step when taking'])}</div></div></div>`;
+}
+document.addEventListener('click',e=>{ const l=e.target.closest('[data-l]'); if(l){L=l.dataset.l;draw();} });
+draw();
+</script>
+</body>
+</html>
