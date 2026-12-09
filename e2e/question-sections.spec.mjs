@@ -25,8 +25,7 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/?p=${id}&tab=questions`);
   const list = page.locator('#questions .qlist');
-  await expect(list.locator('[data-qsec]')).toHaveCount(2); // General, Dinner
-  await expect(list.locator('[data-qsec="poll"]')).toContainText('Whole poll');
+  await expect(list.locator('[data-qsec]')).toHaveCount(2); // Dinner, and the closed Whole poll question in Done
   const dinner = list.locator('#qs_m_mtgA');
   await expect(dinner).toContainText('Dinner');
   await expect(dinner.locator('.qrw')).toHaveCount(2); // Starter and the after-meeting question
@@ -34,13 +33,19 @@ test('questions tab: sections by meeting, state on the row', async ({ browser, b
   await expect(up).toContainText('How was the dinner?');
   await expect(up).toContainText('Opens');
   await expect(up.locator('[data-qopen]')).toHaveAttribute('aria-expanded', 'false');
-  // All of General is closed, so it starts folded; opening it sticks after a reload.
-  const weekend = page.locator('#qs_poll .qcard', { hasText: 'Which weekend?' });
-  await expect(page.locator('#qs_poll')).toHaveClass(/shut/);
-  await list.locator('[data-qsec="poll"]').click();
+  // All of Whole poll is closed, so it sits in the folded Done group at the bottom; opening the group sticks after a reload.
+  const weekend = page.locator('#qs_poll_x .qcard', { hasText: 'Which weekend?' });
+  const doneH = list.locator('[data-qdone]');
+  await expect(doneH).toContainText('Done');
+  await expect(doneH).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#qs_poll_x')).toBeHidden();
+  await doneH.click();
+  await expect(page.locator('#qs_poll_x')).toBeVisible();
+  await expect(page.locator('#qs_poll_x')).toHaveClass(/shut/);
+  await list.locator('[data-qsec="poll_x"]').click();
   await expect(weekend).toContainText('closed');
   await page.reload();
-  await expect(page.locator('#qs_poll')).not.toHaveClass(/shut/);
+  await expect(page.locator('#qs_poll_x')).not.toHaveClass(/shut/);
   await expect(weekend).toBeVisible();
   await expect(page.locator('[data-qgshow]')).toHaveCount(0); // no to-do list, no filter button
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -106,5 +111,51 @@ test('questions tab: which section, moving inside it, old saved filters', async 
   await expect(page.locator('#qs_m_mtgA')).toContainText('Every');
   await expect(page.locator('#qs_poll')).toContainText('Lunch one');
   await expect(page.locator('#qs_many')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
+test('questions tab: past meetings and closed questions go to the folded Done group', async ({ browser, baseURL }) => {
+  const headers = { origin: baseURL };
+  const owner = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  await signIn(owner, baseURL, 'Olga');
+  await quiet(owner);
+  const { id } = await (await owner.request.post('/api/polls', { headers, data: { title: 'E2E done', kind: 'single', startDate: day(-9), endDate: day(9) } })).json();
+  const iid = (await (await owner.request.get(`/api/polls/${id}`)).json()).instance.id;
+  const m = (mid, n, title) => ({ id: mid, date: day(n), start: 19, end: 21, participants: 'all', title });
+  const put = await owner.request.patch(`/api/polls/${id}/instances/${iid}`, { headers, data: {
+    meetings: [m('mOld', -7, 'Old jam'), m('mPast', -3, 'Last jam'), m('mNext', 3, 'Next jam')],
+    questions: [
+      { type: 'yesno', label: 'Bring a drum?', link: { to: 'meetings', ids: ['mOld'] } },
+      { type: 'rating', label: 'How was it?', rating: { max: 5 }, link: { to: 'after', ids: ['mPast'], days: 30 } },
+      { type: 'yesno', label: 'Coming?', link: { to: 'meetings', ids: ['mNext'] } },
+      { type: 'yesno', label: 'Open one', link: { to: 'poll' } },
+      { type: 'yesno', label: 'Closed one', closed: true, link: { to: 'poll' } }] } });
+  expect(put.status()).toBe(200);
+  const page = await owner.newPage();
+  const errs = watchErrors(page);
+  await page.goto(`/?p=${id}&tab=questions`);
+  const list = page.locator('#questions .qlist');
+  // Up top: Whole poll (open part), the past meeting whose Afterglow question is still open, the next meeting.
+  const top = list.locator(':scope > .hsc.sec');
+  await expect(top).toHaveCount(3);
+  await expect(top.nth(0)).toHaveAttribute('id', 'qs_poll');
+  await expect(top.nth(1)).toHaveAttribute('id', 'qs_m_mPast');
+  await expect(top.nth(2)).toHaveAttribute('id', 'qs_m_mNext');
+  await expect(page.locator('#qs_poll')).not.toContainText('Closed one');
+  // Done, folded: the old meeting, then the closed Whole poll question.
+  const doneH = list.locator('[data-qdone]');
+  await expect(doneH).toContainText('2');
+  await expect(page.locator('#qdone_b')).toBeHidden();
+  await doneH.click();
+  const done = page.locator('#qdone_b > .hsc.sec');
+  await expect(done).toHaveCount(2);
+  await expect(done.nth(0)).toHaveAttribute('id', 'qs_m_mOld');
+  await expect(done.nth(1)).toHaveAttribute('id', 'qs_poll_x');
+  await expect(done.nth(1)).toContainText('Whole poll');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // Folding again sticks.
+  await doneH.click();
+  await page.reload();
+  await expect(page.locator('#qdone_b')).toBeHidden();
   expect(errs).toEqual([]);
 });

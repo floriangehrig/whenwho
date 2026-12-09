@@ -3430,6 +3430,9 @@
   .hsc.sec .hsc-chev{width:34px;height:34px;transform:rotate(180deg)} .hsc.sec.shut .hsc-chev{transform:none}
   .sec-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   /* Questions tab: Meet-ups label, timing chips (Right away / Warm-up / Afterglow) and group headings; not open yet = greyed */
+  button.qs-gh{width:calc(100% - 2*var(--s1));padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer} button.qs-gh:hover{color:var(--ink)}
+  .qdone-h>svg{width:14px;height:14px;transition:transform .2s} .qdone-h.shut>svg{transform:rotate(-90deg)} .qdone-h .pill{letter-spacing:0}
+  .qdone-b{display:flex;flex-direction:column;gap:10px} .qdone-b[hidden]{display:none} .qdone-b>.hsc.sec{margin-top:0} .qdone-b .hsc-tl h2{color:var(--ink-2)}
   .qs-gh{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) var(--s1) 0;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)} .qs-gh::after{content:"";flex:1;height:1px;background:var(--line)}
   .qtims{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px} .hsc.sec:not(.shut) .qtims{display:none}
   .qtim{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;background:var(--empty);color:var(--ink-2);white-space:nowrap} .qtim svg{width:13px;height:13px;flex:none}
@@ -3635,7 +3638,7 @@ const LANG = (l => l==='de'||l==='en' ? l : ((navigator.language||'').toLowerCas
 const LOC = LANG==='de' ? 'de-DE' : undefined;
 document.documentElement.lang = LANG;
 const DE = LANG==='de' ? germanText() : {}; // germanText() is at the end of the script
-const t = (s,v) => { let r=(LANG==='de'&&DE[s])||(s.startsWith('tab|')?s.slice(4):s); /* 'tab|X': a shorter German word for a tab label */ if(v) r=r.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m); return r; };
+const t = (s,v) => { let r=(LANG==='de'&&DE[s])||s.replace(/^[a-z]+\|/,''); /* 'tab|X', 'qs|X': same English, a different German word in that place */ if(v) r=r.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m); return r; };
 function setLang(l){ try{ if(l==='system') localStorage.removeItem('lang'); else localStorage.setItem('lang',JSON.stringify(l)); }catch(e){} location.reload(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-setlang]'); if(b){ e.preventDefault(); setLang(b.dataset.setlang); } });
 // Server error messages are English; translate the fixed ones (in DE) and the ones with variable parts (patterns below).
@@ -6176,14 +6179,14 @@ document.addEventListener('click',e=>{
 // Sections of the Meetings and Questions tabs (pSec): the same cards, fold state per poll, plus one button that folds / opens all of a tab's.
 function pSec(tab,o){ const st=(tab==='m'?'msec:':'qsec:')+P.id, v=(store.get(st,{})||{})[o.key];
   return hsCard({...o,st,id:(tab==='m'?'ms_':'qs_')+o.key,cls:'sec'+(o.cls?' '+o.cls:''),shut:v!==undefined?!v:!!o.shut}); }
-const secAllOf=b=>[...document.querySelectorAll(`#${b.dataset.secall} .hsc.sec`)];
+const secAllOf=b=>[...document.querySelectorAll(`#${b.dataset.secall} .hsc.sec`)].filter(c=>!c.closest('[hidden]'));
 const secAllBtn=root=>`<button type="button" class="btn ib2" data-secall="${root}">${svgI('<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>')}</button>`;
 function secAllSync(){ document.querySelectorAll('[data-secall]').forEach(b=>{ const cs=secAllOf(b), s=cs.length>0&&cs.every(c=>c.classList.contains('shut')), l=s?t('Expand all'):t('Collapse all');
   b.hidden=cs.length<2; b.title=l; b.setAttribute('aria-label',l); b.classList.toggle('down',s); }); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-secall]'); if(!b) return;
   const cs=secAllOf(b), s=!cs.every(c=>c.classList.contains('shut')); hsAllSet(cs,s); secAllSync(); });
 // Opens the folded sections around el (before scrolling to it).
-function secShow(el){ for(let c=el&&el.closest('.hsc.sec.shut');c;c=c.parentElement.closest('.hsc.sec.shut')) hsSet(c,false,false); secAllSync(); return el; }
+function secShow(el){ if(el&&el.closest('.qdone-b[hidden]')) qDoneOpen(document.querySelector('[data-qdone]'),true); for(let c=el&&el.closest('.hsc.sec.shut');c;c=c.parentElement.closest('.hsc.sec.shut')) hsSet(c,false,false); secAllSync(); return el; }
 // Re-render without the tapped row jumping (opening one row folds another above it).
 function keepTop(find,fn){ const a=find(), y=a?a.getBoundingClientRect().top:0; fn(); const b=find(); if(a&&b) scrollBy(0,b.getBoundingClientRect().top-y); }
 
@@ -9833,14 +9836,18 @@ function renderQuestionsTab(){
     cards=qByPerson(shown,fl).map(([k,ic,l,rs])=>ps('p_'+k,ic,l,rs.length,`<div class="qtks">${rs.join('')}</div>`)).join('')
       +ps('other','ask',t('Other questions'),other.length,rows(other)); }
   else if(lm) cards=lsBody(sh);
-  else { const def=qSecDef(shown);
+  else { const def=qSecDef(shown), {live,done}=qDoneSplit(qSections(sh),sh);
     let gh=false;
-    cards=qSections(sh).map(x=>{ const mine=x.qs.filter(q=>qMayFill(q)&&qForMe(q)), n=mine.filter(qTodo).length, ok=!n&&mine.some(q=>!qEmpty(myExtra().a[q.id])), mt=x.key.startsWith('m_');
-      const lab=mt&&!gh&&(x.qs.length||x.gs.length)?(gh=true,`<div class="qs-gh">${t('Meet-ups')}</div>`):'';
-      return lab+ps(x.key,x.icon,x.title,x.qs.length,mt?mRows(x.qs):rows(x.qs),{shut:!!def[x.key],sub:(x.when?`<span class="sec-sub">${x.when}</span>`:'')+(mt?qTimChips(x.qs):''),
-        ...(n?{tone:'c-up',pill:`<span class="pill need">${t('{n} to answer',{n})}</span>`}:ok?{tone:'c-todo',pill:`<span class="pill g" title="${t('All answered')}" aria-label="${t('All answered')}">${ICON.check}</span>`}:{})})
-        +gCards(sh,x.gs); }).join('')
-      +sh.filter(qTkOwn).map(q=>qCardOrEd(q,true)).join(''); }
+    const sec=x=>{ const mine=x.qs.filter(q=>qMayFill(q)&&qForMe(q)), n=x.done?0:mine.filter(qTodo).length, /* no amber nudge for what is over */ ok=!n&&mine.some(q=>!qEmpty(myExtra().a[q.id])), mt=x.key.startsWith('m_');
+      const lab=mt&&!x.done&&!gh&&(x.qs.length||x.gs.length)?(gh=true,`<div class="qs-gh">${t('Meet-ups')}</div>`):'';
+      return lab+ps(x.key,x.icon,x.title,x.qs.length,mt?mRows(x.qs):rows(x.qs),{shut:x.done?true:!!def[x.key],sub:(x.when?`<span class="sec-sub">${x.when}</span>`:'')+(mt?qTimChips(x.qs):''),
+        ...(n?{tone:'c-up',pill:`<span class="pill need">${t('{n} to answer',{n})}</span>`}:ok?{tone:x.done?'c-mut':'c-todo',pill:`<span class="pill g" title="${t('All answered')}" aria-label="${t('All answered')}">${ICON.check}</span>`}:x.done?{tone:'c-mut'}:{})})
+        +gCards(sh,x.gs); };
+    // Past meetings and closed questions: one folded group at the bottom (open when nothing else is left). localStorage qdone = folded.
+    const dShut=!!live.length&&store.get('qdone',true)!==false;
+    cards=live.map(sec).join('')+sh.filter(qTkOwn).map(q=>qCardOrEd(q,true)).join('')
+      +(done.length?`<button type="button" class="qs-gh qdone-h${dShut?' shut':''}" data-qdone aria-expanded="${!dShut}" aria-controls="qdone_b">${svgI('<path d="m6 9 6 6 6-6"/>')}<span>${t('qs|Done')}</span><span class="pill">${done.length}</span></button>
+        <div class="qdone-b" id="qdone_b"${dShut?' hidden':''}>${done.map(sec).join('')}</div>`:''); }
   if(!cards&&fl.length) cards=`<div class="muted small qnone">${t('Nothing matches these filters.')} <button type="button" class="btn sm ghost" data-qfclear>${t('Clear filters')}</button></div>`;
   const topEd=E&&E.isNew&&(E.type==='group'||!E.grp||!inG.has(E.grp))?qEditor():'';
   el.innerHTML=`${head}<div class="mcard">${aiP}${hide}${you}${!d.draft&&gOn?qGrpBar(shown,G,anyRes):''}<div class="qlist${d.draft&&P.qfold?' compact':''}">${topEd}${cards||`<div class="muted small qnone">${t('No questions for you in this round.')}</div>`}</div>${bar}</div>`;
@@ -9910,10 +9917,26 @@ function qSections(qs){
   const at=m=>m.repeat?firstOn(m.repeat.from,wdOf(m.date)):m.date;
   const ms=[...inst().meetings].sort((a,b)=>at(a).localeCompare(at(b))||(a.start||0)-(b.start||0));
   const solo=qs.filter(q=>!qInGrp(q)&&!qTkOwn(q)), gs=qGroups();
-  return [['poll'],['round'],...ms.map(m=>['m_'+m.id,m]),['many']].map(([key,m])=>({key,qs:solo.filter(q=>qSecKey(q)===key),gs:key==='round'?[]:gs.filter(g=>qLinkKey(g.link)===key),
+  return [['poll'],['round'],...ms.map(m=>['m_'+m.id,m]),['many']].map(([key,m])=>({key,m,qs:solo.filter(q=>qSecKey(q)===key),gs:key==='round'?[]:gs.filter(g=>qLinkKey(g.link)===key),
     icon:m?'cal':key==='poll'?'ask':'repeat', title:m?esc(meetTitle(m)):key==='poll'?t('Whole poll'):key==='round'?t('Every round'):'',
     when:m?esc((m.repeat?repeatText(m).split(' · ')[0]:meetWhen(m))+(m.proposed?' · '+t('Proposed'):'')):key==='round'?esc(instLabel(inst()))+' · '+t('fresh every round'):key==='poll'&&P.data.poll.kind==='series'?esc(instLabel(inst()))+' · '+t('This round'):''})).filter(x=>x.qs.length||x.gs.length).map(x=>x.key==='many'?{...x,...manySec([...x.qs,...x.gs])}:x);
 }
+// The Done group (docs/features/questions.md): a meeting's section moves there once the meeting is over and no Afterglow question of it is
+// still open; other sections hand over their closed questions and their questionnaires whose questions are all closed. Newest meeting first.
+const meetOver=m=>{ const now=Date.now(); return m.repeat?!!m.repeat.until&&meetEndAt(m,m.repeat.until)<now:meetEndAt(m,m.date)<now; };
+function qDoneSplit(secs,sh){ const live=[],dm=[],dx=[], cl=q=>qState(q).s==='closed', gQs=g=>sh.filter(q=>q.grp===g.id);
+  for(const x of secs){
+    if(x.m){ const all=[...x.qs,...x.gs.flatMap(gQs)];
+      if(meetOver(x.m)&&!all.some(q=>qTim(q)==='after'&&!cl(q))) dm.unshift({...x,done:true}); else live.push(x); continue; }
+    const cq=x.qs.filter(cl), cg=x.gs.filter(g=>{ const m=gQs(g); return m.length&&m.every(cl); });
+    if(!cq.length&&!cg.length){ live.push(x); continue; }
+    const lq=x.qs.filter(q=>!cq.includes(q)), lg=x.gs.filter(g=>!cg.includes(g));
+    if(lq.length||lg.length) live.push({...x,qs:lq,gs:lg});
+    dx.push({...x,key:x.key+'_x',qs:cq,gs:cg,done:true}); }
+  return {live,done:[...dm,...dx]}; }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-qdone]'); if(!b) return; const open=b.getAttribute('aria-expanded')!=='true';
+  store.set('qdone',!open); qDoneOpen(b,open); });
+function qDoneOpen(b,open){ const bd=$('qdone_b'); if(!b||!bd) return; bd.hidden=!open; b.classList.toggle('shut',!open); b.setAttribute('aria-expanded',String(open)); secAllSync(); }
 // ---- When a meeting question opens: right away (linked to the meeting), Warm-up (before it), Afterglow (after it). docs/features/questions.md
 const Q_TIMS=['now','before','after'], qTim=q=>qBefore(q)?'before':qAfter(q)?'after':'now';
 const qTimChip=(k,n,off)=>{ const [ic,l]={now:['spark',t('Right away')],before:['sun',t('Warm-up')],after:['star',t('Afterglow')]}[k];
@@ -16041,6 +16064,7 @@ function germanText(){ return {
 "1 day after the latest meeting": "1 Tag nach dem letzten Termin",
 "1 day after each meeting": "1 Tag nach jedem Termin",
 "Meet-ups": "Termine",
+"qs|Done": "Erledigt",
 "Every meeting": "Jeder Termin",
 "This round": "Diese Runde",
 "Once": "Einmal",

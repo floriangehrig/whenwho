@@ -67,6 +67,11 @@ Per-round forms, AI generation, reminders, after-meeting questions, questions in
   everything (`qTkOwn`, `qTkSec`, key `t_<qid>`). Rows keep the organiser's order and don't move when answered.
   **State is on the row** (`qRow` with `qState(q)` → live / upcoming / closed): ✓ and `You: …` (answered), clock and "Opens {when}" (upcoming, folded until
   tapped), lock and `closed`. Headers show "n to answer" (amber) or ✓ (for organisers: of the questions meant for them, `qForMe`), else the count.
+  **Done group** (mockup docs/mockups/questions-closed-fold.html, option A, 2026-12-09; `qDoneSplit`): a meeting's section moves into one folded
+  group at the bottom (`[data-qdone]`, *Erledigt*, body `#qdone_b`, newest meeting first) once the meeting is over (`meetOver`) and none of its
+  Afterglow questions is still open; other sections hand over their closed questions and fully closed questionnaires (key `<key>_x`). Sections
+  there start folded, greyed, without the amber "to answer" pill. The group is folded by default (localStorage `qdone`), open when nothing else
+  is left; `secShow` opens it. Test: `e2e/question-sections.spec.mjs`.
   Sections are cards like the home page's (`pSec` = `hsCard`, `#qs_<key>`, fold state in localStorage `qsec:<poll>`). Default fold (`qSecDef`): everything in it is closed or
   still to open; worked out once per round (`P.qsecDef`). Forms and live rows (and every row in Compact: in the tab header, with to-do lists a chip in the
   filter bar) open one at a time (`P.qopen`, starts at the first unanswered, `qShow(id)` opens one); results start all open (`P.qshut`). Under an open form

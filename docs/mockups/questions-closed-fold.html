@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Questions tab: past meetings and closed questions folded away</title>
+<!-- Mockup only. Tokens copied from public/index.html. Frames are drawn by the script so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.page{max-width:1400px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:860px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s4)}
+.part h2{margin:0 0 4px;font-size:18px} .part>p{margin:0 0 var(--s4);color:var(--muted);max-width:860px}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-top:var(--s4)} .pros div{background:var(--sunken);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3)}
+.pros b{display:block;margin-bottom:4px} .pros ul{margin:0;padding-left:18px;color:var(--ink-2)}
+.frames{display:flex;gap:var(--s5);flex-wrap:wrap;align-items:flex-start}
+.frame{flex:none} .frame>.cap{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.phone{width:375px;background:var(--bg);border:1px solid var(--line-strong);border-radius:22px;padding:14px 12px;overflow:hidden}
+.desk{width:760px;background:var(--bg);border:1px solid var(--line-strong);border-radius:14px;padding:18px 22px}
+
+/* app pieces */
+.qlist{display:flex;flex-direction:column;gap:var(--s3)}
+.qs-gh{display:flex;align-items:center;gap:var(--s2);margin:var(--s2) var(--s1) 0;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.qs-gh::after{content:"";flex:1;height:1px;background:var(--line)}
+button.qs-gh{border:0;background:none;padding:0;cursor:pointer;text-align:left;width:calc(100% - 8px)} button.qs-gh:hover{color:var(--ink)}
+.qs-gh .cv{transition:transform .2s;width:14px;height:14px} .qs-gh.shut .cv{transform:rotate(-90deg)}
+.qs-gh .n{letter-spacing:0;font-size:11px;font-weight:600;min-width:20px;padding:0 6px;border-radius:999px;background:var(--card);border:1px solid var(--line);text-align:center;color:var(--muted)}
+.sec{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow-sm)}
+.sec .ic{flex:none;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent)} .sec .ic svg{width:20px;height:20px}
+.sec.old .ic{background:var(--sunken);color:var(--muted)}
+.sec .tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sec .tl{display:flex;align-items:center;gap:8px;min-width:0} .sec .tl b{font-size:16px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec.old .tl b{color:var(--ink-2);font-weight:600;font-size:15px}
+.sec .sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{flex:none;font-size:12px;font-weight:600;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--sunken);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:3px;color:var(--ink-2)}
+.pill.need{background:var(--maybe-bg);border-color:transparent;color:var(--maybe-ink)} .pill.g{background:var(--yes-bg);border-color:transparent;color:var(--yes)} .pill svg{width:12px;height:12px}
+.qtims{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.qtim{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;background:var(--accent-weak);color:var(--accent-ink);font-size:12.5px;font-weight:600} .qtim svg{width:13px;height:13px}
+.qtim.off{background:var(--sunken);color:var(--muted)}
+.cvb{flex:none;color:var(--muted)} .cvb svg{width:18px;height:18px}
+.lockt{display:inline-flex;align-items:center;gap:4px} .lockt svg{width:12px;height:12px}
+/* option B: one summary card */
+.arch{display:flex;align-items:center;gap:12px;width:100%;background:var(--sunken);border:1px dashed var(--line-strong);border-radius:var(--r-lg);padding:12px 16px;cursor:pointer;text-align:left}
+.arch:hover{border-color:var(--muted)} .arch .ic{flex:none;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.arch .tt{flex:1;min-width:0;display:flex;flex-direction:column} .arch b{font-size:14px;font-weight:600;color:var(--ink-2)} .arch span.s{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arch .cv{color:var(--muted);transition:transform .2s} .arch[aria-expanded=true] .cv{transform:rotate(180deg)}
+.archbody{display:flex;flex-direction:column;gap:var(--s2);margin-top:calc(var(--s3) * -1 + var(--s2))}
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<script>
+const I={cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',ask:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+ chevd:'<path d="m6 9 6 6 6-6"/>',chevr:'<path d="m9 18 6-6-6-6"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',arch:'<rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9M10 13h4"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
+let LANG='de'; const ST={a:false,b:false};
+const T={
+ title:['Questions tab: past meetings and closed questions folded away','Fragen-Tab: vergangene Termine und geschlossene Fragen eingeklappt'],
+ lead:['A meeting that is over, with nothing left to answer, and closed questions from "Whole poll" move out of the list into one folded group at the bottom. Click the group header to open it. A past meeting whose Afterglow questions are still open stays up top until they close.',
+       'Ein vergangener Termin ohne offene Fragen und geschlossene Fragen aus „Ganze Umfrage“ wandern aus der Liste in eine eingeklappte Gruppe ganz unten. Klick auf die Überschrift öffnet sie. Ein vergangener Termin mit noch offenen Nachher-Fragen bleibt oben, bis sie schließen.'],
+ meetups:['Meet-ups','Termine'], whole:['Whole poll','Ganze Umfrage'], done:['Done','Erledigt'],
+ toans:['{n} to answer','{n} offen'], warm:['Warm-up','Vorab'], after:['Afterglow','Nachher'], now:['Right away','Sofort'],
+ closed:['closed','geschlossen'], q:['questions','Fragen'],
+ aT:['A · Folded group, like Closed on the home page (recommended)','A · Eingeklappte Gruppe wie „Geschlossen“ auf der Startseite (empfohlen)'],
+ aP:['Same uppercase group header as "Meet-ups", with a chevron and a count, folded by default. Opened, the old sections show greyed and newest first.','Gleiche Großbuchstaben-Überschrift wie „Termine“, mit Pfeil und Anzahl, standardmäßig zu. Geöffnet stehen die alten Abschnitte grau, neueste zuerst.'],
+ bT:['B · One summary card at the bottom','B · Eine Sammelkarte unten'],
+ bP:['A dashed, quiet card says what is in it ("2 past meetings · 3 closed questions"). Tap opens the old sections below it.','Eine gestrichelte, ruhige Karte sagt, was drin ist („2 vergangene Termine · 3 geschlossene Fragen“). Tippen öffnet die alten Abschnitte darunter.'],
+ shut:['Folded','Zu'], open:['Opened','Offen'], phone:['Phone 375 px','Handy 375 px'], desk:['Desktop','Desktop'],
+ archT:['Done and past','Erledigt und vorbei'], archS:['2 past meetings · 3 closed questions','2 vergangene Termine · 3 geschlossene Fragen'],
+ pA:['Pros of A','Vorteile A'], pB:['Pros of B','Vorteile B'],
+ aPro:['Same pattern people know from the home page (Open / Closed)','No new component, ~20 lines on top of qSections','Takes one line when folded'],
+ bPro:['Says what is hidden without opening it','Stands out a bit more, easier to find on phones'],
+ aCon:['The count alone does not say what is inside','Neuer Kartentyp (gestrichelt)','Takes more room than one line'],
+};
+const tx=(k,v)=>{ let s=T[k][LANG==='de'?1:0]; if(v) for(const x in v) s=s.replace('{'+x+'}',v[x]); return s; };
+const D=LANG=>({});
+// Data: today = Wed 9 Dec
+const live=()=>[
+ {t:tx('whole'),ic:'ask',sub:LANG==='de'?'2 Fragen':'2 questions',pill:`<span class="pill need">${tx('toans',{n:1})}</span>`},
+ 'H',
+ {t:'Mukke machen',ic:'cal',sub:LANG==='de'?'Di., 15. Dez. 19:00':'Tue, Dec 15, 7:00 PM',pill:'<span class="pill">1</span>',chips:[['sun',tx('warm')+' 1']]},
+ {t:'Weihnachtsfeier',ic:'cal',sub:LANG==='de'?'Sa., 19. Dez. 18:30':'Sat, Dec 19, 6:30 PM',pill:`<span class="pill need">${tx('toans',{n:2})}</span>`,chips:[['spark',tx('now')+' 2'],['star',tx('after')+' 1','off']]},
+ {t:'Mukke machen',ic:'cal',sub:(LANG==='de'?'Di., 8. Dez. 19:00':'Tue, Dec 8, 7:00 PM')+' · ',subx:LANG==='de'?'gestern':'yesterday',pill:`<span class="pill need">${tx('toans',{n:1})}</span>`,chips:[['star',tx('after')+' 1']]},
+];
+const old=()=>[
+ {t:'Mukke machen',ic:'cal',sub:LANG==='de'?'Di., 1. Dez. 19:00':'Tue, Dec 1, 7:00 PM',pill:`<span class="pill g">${svg('check')}</span>`,old:1},
+ {t:'Mukke machen',ic:'cal',sub:LANG==='de'?'Di., 24. Nov. 19:00':'Tue, Nov 24, 7:00 PM',pill:'<span class="pill">2</span>',old:1},
+ {t:tx('whole'),ic:'ask',sub:`<span class="lockt">${svg('lock')}${LANG==='de'?'3 Fragen geschlossen':'3 questions closed'}</span>`,pill:'<span class="pill">3</span>',old:1},
+];
+I.spark='<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>';
+const sec=s=>s==='H'?`<div class="qs-gh">${tx('meetups')}</div>`:`<div class="sec${s.old?' old':''}"><span class="ic">${svg(s.ic)}</span><span class="tt"><span class="tl"><b>${s.t}</b>${s.pill}</span><span class="sub">${s.sub}${s.subx?`<b style="font-weight:600;color:var(--ink-2)">${s.subx}</b>`:''}</span>${s.chips?`<span class="qtims">${s.chips.map(([i,l,o])=>`<span class="qtim${o?' off':''}">${svg(i)}<span>${l}</span></span>`).join('')}</span>`:''}</span><span class="cvb">${svg('chevd')}</span></div>`;
+const listA=open=>`<div class="qlist">${live().map(sec).join('')}<button type="button" class="qs-gh${open?'':' shut'}" data-t="a">${svg('chevd').replace('<svg','<svg class="cv"')}${tx('done')}<span class="n">${old().length}</span></button>${open?old().map(sec).join(''):''}</div>`;
+const listB=open=>`<div class="qlist">${live().map(sec).join('')}<button type="button" class="arch" data-t="b" aria-expanded="${open}"><span class="ic">${svg('arch')}</span><span class="tt"><b>${tx('archT')}</b><span class="s">${tx('archS')}</span></span><span class="cv">${svg('chevd')}</span></button>${open?`<div class="archbody">${old().map(sec).join('')}</div>`:''}</div>`;
+const frames=fn=>`<div class="frames"><div class="frame"><div class="cap">${tx('phone')} · ${tx('shut')}</div><div class="phone">${fn(false)}</div></div><div class="frame"><div class="cap">${tx('phone')} · ${tx('open')}</div><div class="phone">${fn(true)}</div></div><div class="frame"><div class="cap">${tx('desk')} · ${tx('open')}</div><div class="desk">${fn(true)}</div></div></div>`;
+function draw(){ document.documentElement.lang=LANG;
+ document.getElementById('app').innerHTML=`<h1>${tx('title')}</h1><p class="lead">${tx('lead')}</p>
+ <div class="bar"><span class="lb">Sprache / Language</span><div class="seg"><button data-l="de" class="${LANG==='de'?'on':''}">Deutsch</button><button data-l="en" class="${LANG==='en'?'on':''}">English</button></div></div>
+ <div class="part"><h2>${tx('aT')}</h2><p>${tx('aP')}</p>${frames(listA)}
+  <div class="pros"><div><b>${tx('pA')}</b><ul>${T.aPro[LANG==='de'?1:0].map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>−</b><ul><li>${T.aCon[LANG==='de'?1:0][0]}</li></ul></div></div></div>
+ <div class="part"><h2>${tx('bT')}</h2><p>${tx('bP')}</p>${frames(listB)}
+  <div class="pros"><div><b>${tx('pB')}</b><ul>${T.bPro[LANG==='de'?1:0].map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>−</b><ul><li>${T.aCon[LANG==='de'?1:0][1]}</li><li>${T.aCon[LANG==='de'?1:0][2]}</li></ul></div></div></div>`;
+}
+T.aPro[1]=['Gleiches Muster wie auf der Startseite (Offen / Geschlossen)','Keine neue Komponente, ~20 Zeilen auf qSections','Eingeklappt nur eine Zeile'];
+T.bPro[1]=['Sagt, was versteckt ist, ohne es zu öffnen','Fällt etwas mehr auf, auf dem Handy leichter zu finden'];
+T.aCon[1]=['Die Zahl allein sagt nicht, was drin ist','Neuer Kartentyp (gestrichelt)','Braucht mehr Platz als eine Zeile'];
+T.aCon[0]=['The count alone does not say what is inside','New card type (dashed)','Takes more room than one line'];
+document.addEventListener('click',e=>{ const l=e.target.closest('[data-l]'); if(l){LANG=l.dataset.l;draw();} });
+draw();
+</script>
+</body>
+</html>
