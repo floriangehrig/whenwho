@@ -3627,6 +3627,24 @@
   .ck-hint{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);line-height:1.4} .ck-hint svg{width:14px;height:14px;flex:none}
   .ck-act{gap:var(--s2);padding:var(--s3) var(--s4) var(--s4);border-top:1px solid var(--line)} .ck-act .grow{flex:1}
   @media (max-width:560px){ .ck-act .btn.primary{width:auto;flex:1} .ck-act .ib{width:auto} }
+  /* ongoing polls: past days greyed (not tappable), answers from before "Ask everyone" marked (docs/features/ongoing-polls.md) */
+  .day.past,.slot.past,.hd.past{pointer-events:none;background:repeating-linear-gradient(135deg,var(--line) 0 1px,transparent 1px 6px);border-color:var(--line);box-shadow:none;color:var(--muted)}
+  .day.past>:not(.n){visibility:hidden}
+  .day.stale{opacity:.6}
+  .day.stale::after{content:"";position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--maybe)}
+  .ongn{margin-bottom:var(--s3)} .ongn .grow{min-width:0}
+  .hseg .ongdd{display:inline-flex;align-self:stretch}
+  .hseg .ongdd>summary{display:inline-flex;align-items:center;justify-content:center;width:28px;height:100%;min-height:26px;padding:0;gap:0;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;list-style:none}
+  .hseg .ongdd>summary::after{display:none}
+  .hseg .ongdd>summary::-webkit-details-marker{display:none} .hseg .ongdd>summary:hover{color:var(--ink)} .hseg .ongdd>summary svg{width:15px;height:15px}
+  .ws-tools.tbar .seg.hseg .ongdd .ddp button,.hseg .ongdd .ddp button{width:100%;height:auto;min-height:36px;padding:8px 10px;justify-content:flex-start}
+  .hseg .ongdd .ddp button.red{color:var(--no)}
+  .mrow.ongred{display:flex;flex-direction:column;align-items:stretch;gap:var(--s2)}
+  .ongsent select,.ongsent input{flex:0 0 auto}
+  .mrow.ongadd{display:flex} .ongctl{display:inline-flex;align-items:center;gap:var(--s2)}
+  .ongsent{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .ongsent input[type=number]{width:64px}
+  .ongsent select{width:auto;max-width:100%}
 </style>
 </head>
 <body>
@@ -3765,7 +3783,7 @@ async function api(method, path, body, headers={}){
 const Q_TOK_RE=/\{(month|monat|dates|zeitraum)\}/gi;
 function qTx(s,i,poll){ if(!s||!i||!i.startDate||!String(s).includes('{')) return s; poll=poll||(P.data&&P.data.poll)||{};
   return String(s).replace(Q_TOK_RE,(_,k)=>/^(month|monat)$/i.test(k)?parseD(i.startDate).toLocaleDateString(LOC,{month:'long'})
-    :poll.kind==='weekly'?t('A typical week'):poll.kind==='series'?rangeLabel(poll.unit,i.startDate,i.endDate):`${dayLabel(i.startDate)} – ${dayLabel(i.endDate)}`); }
+    :poll.kind==='weekly'?t('A typical week'):poll.kind==='ongoing'?t('the coming weeks'):poll.kind==='series'?rangeLabel(poll.unit,i.startDate,i.endDate):`${dayLabel(i.startDate)} – ${dayLabel(i.endDate)}`); }
 function qTokData(d){ if(!d||typeof d!=='object'||d.draft||!(d.instance||d.instances)) return; const poll=d.poll||(P.data&&P.data.poll);
   const one=i=>{ if(!i||!i.startDate) return; for(const x of [...(i.questions||[]),...(i.groups||[])]){ if(!x||x._raw||!/\{/.test((x.label||'')+(x.help||''))) continue;
     x._raw={label:x.label,...(x.help?{help:x.help}:{})}; x.label=qTx(x.label,i,poll); if(x.help) x.help=qTx(x.help,i,poll); } };
@@ -5411,7 +5429,7 @@ function pollCard(p,answered){
     :`<span class="pc-own mine" title="${t('Your poll')}">${ICON_CROWN}${t('Mine')}</span>`;
   return `<div class="pcard${p.hidden?' hid':''}${open?'':' closed'}">${pollTile(p)}
     <a class="pc-title" href="?p=${esc(p.id)}">${esc(p.title)}</a>${p.last?'':unreadBadge(p)}
-    <span class="pc-meta">${own}${p.kind==='series'?t('Recurring'):p.kind==='weekly'?t('Weekly schedule'):t('One-off')}${c&&p.kind!=='weekly'?` · ${esc(dayLabel(c.startDate))} – ${esc(dayLabel(c.endDate))}`:''}</span>
+    <span class="pc-meta">${own}${kindName(p.kind)}${c&&p.kind!=='weekly'&&p.kind!=='ongoing'?` · ${esc(dayLabel(c.startDate))} – ${esc(dayLabel(c.endDate))}`:''}</span>
     <span class="pc-foot">${c?`<span class="st ${open?'open':'closed'}">${open?t('Open'):t('Closed')}</span><span class="pc-n" title="${t('Answers')}">${ICON.users}${c.answers}</span>
       ${open&&c.deadline?`<span class="pc-n" title="${t('Reply by')}">${ICON.deadline}${esc(dayLabel(c.deadline))}</span>`:''}`:''}${as}${pcTodo(p)}</span>${pcChat(p)}
     <details class="dd qmore pc-copy pc-more"><summary class="qb" title="${t('More')}" aria-label="${t('More')}">${ICON.more}</summary><div class="ddp right menu pickm">
@@ -6388,7 +6406,7 @@ function renderHome(){
   tdLoad(); upLoad(); hsAllBtn();
 }
 
-const PRIVACY_UPDATED='2026-12-08';
+const PRIVACY_UPDATED='2026-12-10';
 const siteFoot = () => `<footer class="site-foot"><a href="?imprint">${t('Legal notice')}</a><a href="?privacy">${t('Privacy policy')}</a><a href="?rules">${t('Rules')}</a></footer>`;
 // Shared pieces of the legal pages. Values come from OPERATOR_NAME / OPERATOR_ADDRESS / OPERATOR_PHONE / CONTACT_EMAIL / DPA_NAME (wrangler.toml, via /api/config).
 const legalMail = () => CONFIG.contact?`<a href="mailto:${esc(CONFIG.contact)}">${esc(CONFIG.contact)}</a>`:'';
@@ -6497,6 +6515,7 @@ function renderPrivacy(){
         t('<b>Your account:</b> your email address, the name, avatar and description you choose, and a sign-in cookie (<code>ww_session</code>) that keeps you signed in. Your description is shown only to you. Your avatar is shown to signed-in people who have your email address in their contacts, and to signed-in people who can see the people or answers of a poll you are in. Sign-in codes are stored only as a hash and expire after 10 minutes.'),
         t('<b>Your overview:</b> which polls you hid from your list of polls. Only you see this, and showing a poll again removes it.'),
         t('<b>Polls and answers:</b> what you enter in a poll: title, dates, the names and email addresses of people you add, availability answers, comments and chat messages.'),
+        t('<b>Earlier versions in ongoing polls:</b> in an ongoing poll (one without an end date), the last 5 saved versions of your availability answer are kept with it, so you can go back to one. They go when the answer goes. Answers on days more than 90 days ago are deleted.'),
         t('<b>Questions:</b> if an organiser asks questions (for example a place to vote on, dietary needs or a plus-one), your answers and the options you suggest are stored for that round under your name, separately from your availability. The organiser decides per question who may answer and whether everyone who can see the answers sees them or only the organiser, so only share what you want them to know.'),
         t('<b>Answers in meetings:</b> an organiser can add parts of the answers (who’s coming, comments, answers to questions, with names) to a meeting’s description. Everyone who sees that meeting or gets its invite email or calendar file then sees them, also when the poll’s answers are otherwise hidden.'),
         t('<b>Anonymous questions:</b> your answer to a question marked anonymous is stored with your other answers, so you can change or delete it, but it is shown to nobody with your name, the organiser included (also not in meeting descriptions or the organiser’s data export). Results show only once at least 3 people have answered.'),
@@ -6636,6 +6655,8 @@ function startLandingDemo(){
 
 // ================= NEW POLL =================
 // Radio cards: opts = [[value, title, description], …]
+// A poll kind's name (One-off · Recurring · Ongoing · Weekly schedule).
+const kindName=k=>k==='series'?t('Recurring'):k==='weekly'?t('Weekly schedule'):k==='ongoing'?t('Ongoing'):t('One-off');
 function choice(name,opts,cur){
   return `<div class="choice c${opts.length}" role="radiogroup">${opts.map(([v,ti,d])=>`<label class="ch${v===cur?' on':''}"><input type="radio" name="${name}" value="${v}"${v===cur?' checked':''}>
     <span class="ch-t">${ti}</span><span class="ch-d">${d}</span></label>`).join('')}</div>`;
@@ -6797,7 +6818,7 @@ function presetSave(data,name,folder=''){ return new Promise(res=>{
 // mode 'poll' (default): poll presets, Use / Without questions. mode 'questions': every preset with questions, Add N questions.
 function presetSummary(p){ const d=(p&&p.data)||{}, k=d.kind;
   if(isQPreset(p)) return t('Questions only')+' · '+qCountText(d.questions);
-  const a=k==='series'?(d.unit==='week'?(d.every>1?t('Every {n} weeks',{n:d.every}):t('Every week')):(d.every>1?t('Every {n} months',{n:d.every}):t('Every month'))):k==='weekly'?t('Weekly schedule'):t('One-off');
+  const a=k==='series'?(d.unit==='week'?(d.every>1?t('Every {n} weeks',{n:d.every}):t('Every week')):(d.every>1?t('Every {n} months',{n:d.every}):t('Every month'))):kindName(k);
   const b={days:t('Whole days'),slots:t('Time slots'),both:t('Whole days or time slots')}[d.answerMode||'days'];
   return [a,b,d.questions&&d.questions.length?qCountText(d.questions):'',d.notes&&d.notes.length?noteCountText(d.notes):''].filter(Boolean).join(' · '); }
 const myFolder=p=>(p.data&&p.data.folder)||'';
@@ -6917,10 +6938,11 @@ function renderNew({edit=null}={}){
       <div id="pkwrap" class="field" hidden>${picker('new',{text:'',seed:'new'})}</div>
       <textarea id="desc" class="sdesc" maxlength="1000" rows="2" placeholder="${t('Description (optional)')}" aria-label="${t('Description')}"></textarea>`,'',NOPEN)}
     ${sset('when','cal',t('Dates'),`
-      ${choice('kind',[['single',t('One-off'),t('One date range, like a trip or a single meeting')],['series',t('Recurring'),t('A new poll every week or month, like a monthly club night')],['weekly',t('Weekly schedule'),t('Find a regular weekly slot, like a band rehearsal')]],'single')}
+      ${choice('kind',[['single',t('One-off'),t('One date range, like a trip or a single meeting')],['series',t('Recurring'),t('A new poll every week or month, like a monthly club night')],['ongoing',t('Ongoing'),t('No end: plan new meetings any time, always from this week on')],['weekly',t('Weekly schedule'),t('Find a regular weekly slot, like a band rehearsal')]],'single')}
       <div id="singleBox" class="sdates"><div class="sdl"><label class="srow-l" for="dpkb_rng">${t('Dates')}</label>${dpk('rng',{mode:'range',a:'start',b:'end',title:t('Pick dates'),empty:t('Pick a date range')})}</div>
         <div class="sdl"><span class="srow-l row tight"><label for="dpkb_dl">${t('Reply by')}</label>${tip(t('Optional. The poll closes after this day.'))}</span>${dpk('dl',{mode:'single',a:'dl',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>[$('start').value,$('end').value]})}</div></div>
       <div id="weeklyBox" class="sdates hide"><div class="sdl"><span class="srow-l row tight"><label for="dpkb_dlw">${t('Reply by')}</label>${tip(t('Optional. The poll closes after this day.'))}</span>${dpk('dlw',{mode:'single',a:'dlw',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline')})}</div></div>
+      <div id="ongoingBox" class="hide mrows series-rows">${srow('next',t('Shows ahead'),'',horizonSel('horizon',56),{tip:t('The calendar always starts at this week and moves on by itself every day. Answers stay on their dates.')})}</div>
       <div id="seriesBox" class="hide mrows series-rows">
         ${srow('repeat',t('Repeats every'),'',`<span class="mrow-n"><input type="number" id="every" min="1" max="12" value="1" aria-label="${t('Repeats every')}">
           <select id="unit" aria-label="${t('Unit')}"><option value="month">${t('month(s)')}</option><option value="week">${t('week(s)')}</option></select></span>`)}
@@ -6978,6 +7000,7 @@ function renderNew({edit=null}={}){
       rows.push([t('Dates'), a&&b?`${dayLabel(a)} – ${dayLabel(b)}`:t('Pick a date range')]);
       if(d) rows.push([t('Reply by'), dayLabel(d)]); }
     else if(kind==='weekly'){ rows.push([t('Dates'),t('A typical week, repeating')]); if($('dlw').value) rows.push([t('Reply by'), dayLabel($('dlw').value)]); }
+    else if(kind==='ongoing') rows.push([t('Dates'),horizonText(+$('horizon').value)]);
     else { const s=seriesSettings(), mo=s.unit==='month';
       rows.push([t('Repeats'), s.every===1?(mo?t('Every month'):t('Every week')):(mo?t('Every {n} months',{n:s.every}):t('Every {n} weeks',{n:s.every}))]);
       if(/^\d{4}-\d{2}-\d{2}$/.test(s.anchor)){ const a=seriesStart(s,0), b=addDaysL(seriesStart(s,1),-1);
@@ -7003,6 +7026,7 @@ function renderNew({edit=null}={}){
       hideResults:$('hide').checked,allowComments:$('n_com').checked,requireEmail:$('n_reqmail').checked,invitedOnly:$('n_invonly').checked,icon:pk.emoji||'',meetLocation:v0('n_mloc').trim(),meetNote:v0('n_mnote').trim(),tabsOff:tabsOffVal('n')}; if($('n_mauto')&&$('n_mauto').checked) d.autoMeetings=true; if($('n_mapply')&&$('n_mapply').checked) d.meetApply=true; const mq=mqtJoin('n'); if(mq.length) d.meetQuestions=mq;
     if(kind==='series'){ const rq=mqtJoin('nr').map(({id,...x})=>x); if(rq.length) d.roundQuestions=rq; }
     if(kind==='series') Object.assign(d,{unit:v0('unit'),every:Math.max(1,+v0('every')||1),openDays:+v0('openDays')||0,deadlineDays:v0('dlDays')===''?null:+v0('dlDays')});
+    if(kind==='ongoing') d.horizonDays=+v0('horizon');
     if(kind==='single'&&v0('start')&&v0('end')) d.days=Math.max(1,Math.round((new Date(v0('end'))-new Date(v0('start')))/86400e3)+1);
     if(mail){ d.notifyOpen=kind==='series'&&$('notify').checked; d.remindDays=$('remind').checked&&v0('remindDays')!==''?+v0('remindDays'):null; }
     if(NP.qs&&NP.qs.length) d.questions=NP.qs; if(NP.notes&&NP.notes.length) d.notes=NP.notes; return d; };
@@ -7013,6 +7037,7 @@ function renderNew({edit=null}={}){
     const kind=d.kind||'single', kr=f.querySelector(`input[name="kind"][value="${kind}"]`); if(kr&&!kr.checked){ kr.checked=true; kr.dispatchEvent(new Event('change',{bubbles:true})); }
     if(kind==='series'){ if(d.unit&&$('unit').value!==d.unit){ $('unit').value=d.unit; $('unit').dispatchEvent(new Event('change',{bubbles:true})); }
       $('every').value=d.every||1; $('openDays').value=d.openDays??11; $('dlDays').value=d.deadlineDays??''; }
+    if(kind==='ongoing') $('horizon').value=String(HORIZONS.includes(d.horizonDays)?d.horizonDays:56);
     if(kind==='single'){ const s=start?new Date(start+'T00:00:00'):new Date(); $('start').value=iso(s); $('end').value=iso(new Date(s.getFullYear(),s.getMonth(),s.getDate()+(d.days||14)-1)); $('dl').value=''; dpkSync('rng'); dpkSync('dl'); }
     const ab=f.querySelector(`[data-for="ans"] [data-sans="${d.answerMode||'days'}"]`); if(ab) ab.click();
     const cnt=PAT.np.count; delete PAT.np; patternPicker('np',{pat:d.dayPattern||null,hs:d.hourStart??8,he:d.hourEnd??24,hours:(d.answerMode||'days')!=='days',noDom:kind==='weekly',multi:true}); PAT.np.count=cnt; patRefresh('np',true);
@@ -7098,7 +7123,7 @@ function renderNew({edit=null}={}){
   f.addEventListener('change',e=>{ const n=e.target.name||e.target.id;
     if(e.target.type==='radio') e.target.closest('.choice').querySelectorAll('.ch').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked));
     if(e.target.id==='unit') setUnit();
-    if(n==='kind'){ const v=getR('kind'); $('seriesBox').classList.toggle('hide',v!=='series'); $('nrBox').classList.toggle('hide',v!=='series'); $('nrlBox').classList.toggle('hide',v!=='series'); $('singleBox').classList.toggle('hide',v!=='single'); $('weeklyBox').classList.toggle('hide',v!=='weekly'); if(mail) $('notifyRow').classList.toggle('hide',v!=='series');
+    if(n==='kind'){ const v=getR('kind'); $('seriesBox').classList.toggle('hide',v!=='series'); $('nrBox').classList.toggle('hide',v!=='series'); $('nrlBox').classList.toggle('hide',v!=='series'); $('singleBox').classList.toggle('hide',v!=='single'); $('weeklyBox').classList.toggle('hide',v!=='weekly'); $('ongoingBox').classList.toggle('hide',v!=='ongoing'); if(mail) $('notifyRow').classList.toggle('hide',v!=='series');
       PAT.np.noDom=v==='weekly'; patRefresh('np',true);
       if(v==='weekly'&&getR('ans')==='days') f.querySelector('[data-for="ans"] [data-sans="slots"]').click(); }
     if(n==='ans') patShowHours('np',getR('ans')!=='days');
@@ -7111,6 +7136,7 @@ function renderNew({edit=null}={}){
   const firstRound=()=>{ const s=seriesSettings(); return /^\d{4}-\d{2}-\d{2}$/.test(s.anchor)?[seriesStart(s,0),addDaysL(seriesStart(s,1),-1)]:null; };
   PAT.np.count=v=>{ if(getR('kind')==='weekly'){ const n=v.pat&&v.pat.wd?v.pat.wd.length:7; return n===1?t('{n} day a week',{n}):t('{n} days a week',{n}); }
     if(getR('kind')==='single'){ const n=daysIn($('start').value,$('end').value,v.pat); return n?(n===1?t('{n} day in this poll',{n}):t('{n} days in this poll',{n})):t('no days in this range match'); }
+    if(getR('kind')==='ongoing') return '';
     const r=firstRound(); if(!r) return ''; const n=daysIn(r[0],r[1],v.pat); return n?(n===1?t('{n} day in the first round',{n}):t('{n} days in the first round',{n})):t('no days in the first round match'); };
   $('pat_np').addEventListener('patchange',sum);
   f.addEventListener('input',e=>{ if(['start','end','every','first'].includes(e.target.id)) patRefresh('np'); });
@@ -7128,6 +7154,7 @@ function renderNew({edit=null}={}){
       hideResults:body.hideResults, allowComments:body.allowComments, requireEmail:body.requireEmail, invitedOnly:!!body.invitedOnly, password:body.password||null,
       meetLocation:body.meetLocation, meetNote:body.meetNote, meetQuestions:body.meetQuestions||[], autoMeetings:!!body.autoMeetings, meetApply:!!body.meetApply, tabsOff:body.tabsOff||[], icon:body.icon||'', image:body.image||null};
     if(kind==='series') Object.assign(s,{openDays:body.openDays, deadlineDays:body.deadlineDays});
+    if(kind==='ongoing') s.horizonDays=body.horizonDays;
     if(kind==='series'&&JSON.stringify(body.roundQuestions||[])!==JSON.stringify(o.roundQuestions||[])) s.roundQuestions=body.roundQuestions||[];
     if(mail) Object.assign(s,{notifyOpen:body.notifyOpen, remindDays:body.remindDays});
     try{ await api('PATCH','/polls/'+encodeURIComponent(edit.id),s); }catch(e){ if(e.status===404) return null; throw e; }
@@ -7166,6 +7193,7 @@ function renderNew({edit=null}={}){
     const pk=pickerValue('new'); body.icon=pk.emoji; if(pk.image) body.image=pk.image;
     if(kind==='series'){ Object.assign(body,{unit:v('unit'), every:+v('every'), firstStart:v('first'), openDays:+v('openDays'), deadlineDays:v('dlDays')===''?null:+v('dlDays')}); }
     else if(kind==='weekly'){ body.deadline=v('dlw')||null; }
+    else if(kind==='ongoing') body.horizonDays=+v('horizon');
     else { body.startDate=v('start'); body.endDate=v('end'); body.deadline=v('dl')||null; }
     if(mail){ body.notifyOpen=kind==='series'&&$('notify').checked; body.remindDays=$('remind').checked&&v('remindDays')!==''?+v('remindDays'):null; }
     if(!ME.user){ if(pendingPoll({body,kind})){ toast(t('Confirm your email to create the poll')); openSignin('signup'); }
@@ -8067,7 +8095,7 @@ function fdRender(){
   const box=$('fd_list'); if(!box||!FD.g) return;
   const g=FD.g, q=FD.q.trim().toLowerCase(), on=new Set(g.polls), {own,ans}=fdPolls();
   const hit=p=>!q||(p.title||'').toLowerCase().includes(q);
-  const kind=p=>p.kind==='series'?t('Recurring'):p.kind==='weekly'?t('Weekly schedule'):t('One-off');
+  const kind=p=>kindName(p.kind);
   const sec=(ic,title,ps)=>{ const l=ps.filter(hit); if(!l.length) return '';
     return `<div class="cgrp">${ICON[ic]}<span class="grow">${title} <span class="muted">(${l.length})</span></span></div><ul class="list">${l.map(p=>`<li><label class="gs-row">${pollTile(p,'sm')}
       <span class="grow pmain"><b class="ell">${esc(p.title)}</b><span class="muted small ell">${esc(kind(p))}</span></span>
@@ -8156,7 +8184,7 @@ function headers(){ const h={}; if(P.password) h['x-poll-password']=P.password;
 const inst = () => P.data.instance;
 const respKey = () => `resp:${P.id}:${inst().id}`;
 const ansMode = () => P.data.poll.answerMode;
-const instLabel = i => P.data.poll.kind==='weekly' ? t('A typical week') : P.data.poll.kind==='series' ? rangeLabel(P.data.poll.unit, i.startDate, i.endDate) : `${dayLabel(i.startDate)} – ${dayLabel(i.endDate)}`;
+const instLabel = i => P.data.poll.kind==='weekly' ? t('A typical week') : P.data.poll.kind==='ongoing'&&i.status!=='closed' ? t('Ongoing') : P.data.poll.kind==='series' ? rangeLabel(P.data.poll.unit, i.startDate, i.endDate) : `${dayLabel(i.startDate)} – ${dayLabel(i.endDate)}`;
 
 async function openPoll(id){ P.id=id; P.atab=store.get('atab:'+id,'answers'); if(P.atab==='chat'){ P.atab='answers'; store.set('chatOpen:'+id,true); } // the Chat tab is now the drawer P.tab=store.get('view:'+id,'mine');
   P.msub=null; if(P.tab==='plan'){ P.tab='group'; P.atab='meetings'; P.msub='plan'; } // the old "★ Schedule" view now lives in the Meetings tab
@@ -8198,8 +8226,10 @@ async function loadPoll(first){
     const me=P.data.me, pp=personMe(); // signed in: the answer belongs to the account; personal link: to that person
     P.myResp = me&&me.responseId ? {id:me.responseId, account:true} : pp&&pp.responseId ? {id:pp.responseId, account:true} : store.get(respKey(), null);
     P.mine = { name: me ? (me.name||displayName(ME.user)) : pp ? pp.name : store.get('myName',''), email: me ? me.email : store.get('myEmail',''), comment:'', entries:{} };
+    P.mineBase={}; P.mineAt=null; P.mineSaved=[]; // ongoing polls: last save (Discard), its time (Still all right?) and earlier versions
     if(P.myResp){
-      try{ const r=await api('GET',`/polls/${P.id}/responses/${P.myResp.id}`,null,headers()); P.mine={name:r.name,email:r.email||'',comment:r.comment,entries:cleanEntries(r.entries)}; P.myVotes=r.votes||[]; qfRestore(r.fill); }
+      try{ const r=await api('GET',`/polls/${P.id}/responses/${P.myResp.id}`,null,headers()); P.mine={name:r.name,email:r.email||'',comment:r.comment,entries:cleanEntries(r.entries)};
+        P.mineBase=cleanEntries(r.entries); P.mineAt=r.updatedAt||null; P.mineSaved=r.saved||[]; P.myVotes=r.votes||[]; qfRestore(r.fill); }
       catch(e){ if(e.status===404||e.status===403){ store.del(respKey()); P.myResp=null; } }
     }
     unsentRestore();
@@ -8387,6 +8417,9 @@ async function save(retried){
       if(!ME.user&&r.name&&r.name!==body.name.trim()){ P.mine.name=r.name; const ni=$('name'); if(ni) ni.value=r.name; savedAs=r.name; } nameHint(); }
     if(!ME.user){ store.set('myName',P.mine.name); if(body.email) store.set('myEmail',body.email); guestPollAdd(); }
     ok=true; msg = em&&!body.email ? 'Saved, but that email doesn’t look right' : 'Saved ✓';
+    if(isOngoing()){ const was=JSON.stringify(P.mineBase||{}), nw=JSON.stringify(body.entries||{});
+      if(had&&was!==nw&&was!=='{}') P.mineSaved=[{at:P.mineAt||new Date().toISOString(),entries:P.mineBase},...(P.mineSaved||[])].slice(0,5);
+      P.mineBase=JSON.parse(nw); P.mineAt=new Date().toISOString(); }
     toast(savedAs?t('Answer sent as {name} (the name this email has in the poll)',{name:savedAs}):had?t('Answer updated'):t('Answer sent')); refreshResults();
   }catch(e){
     P.dirty=true;
@@ -8545,7 +8578,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-nshare]')
 // The header's date chip; in a recurring poll with 2+ rounds it opens a list of the rounds to switch to (keeps the current tab).
 function roundChip(d,i){
   const lbl=`${ICON.cal}<span>${esc(instLabel(i))}</span>`;
-  if(d.poll.kind!=='series'||!d.instances||d.instances.length<2) return `<span class="chip">${lbl}</span>`;
+  if((d.poll.kind!=='series'&&d.poll.kind!=='ongoing')||!d.instances||d.instances.length<2) return `<span class="chip">${lbl}</span>`;
   const items=[...d.instances].reverse().map(x=>pickItem('data-hinst',x.id,`${esc(instLabel(x))} <span class="tag ${x.status==='open'?'y':'x'}">${x.status==='open'?t('open'):t('closed')}</span>`,x.id===i.id)).join('');
   const all=d.isAdmin?`<div class="menu-sep"></div><button type="button" role="menuitem" data-sroundgo><span class="grow">${t('All rounds')}</span></button>`:'';
   return `<details class="dd pickdd instdd" id="instdd"><summary class="chip" title="${t('Switch round')}" aria-label="${t('Switch round')}: ${esc(instLabel(i))}">${lbl}</summary><div class="ddp menu pickm" role="menu">${items}${all}</div></details>`;
@@ -8725,7 +8758,7 @@ function renderBodyInner(b){
   // Only one of the two is rendered at a time, so the shared ids (whodd, pgrid, drafts …) stay unique.
   const mp=$('mplan');
   if(mp&&P.atab==='meetings'){ b.innerHTML=''; if(msub()==='plan') renderPlan(mp); else mp.innerHTML=''; }
-  else { if(mp) mp.innerHTML=''; if(P.tab==='mine') renderMine(b); else renderGroup(b); }
+  else { if(mp) mp.innerHTML=''; if(P.tab==='mine') renderMine(b); else renderGroup(b); ongDecorate(b); }
   const dn=$('msubd'); if(dn){ dn.textContent=P.drafts.length; dn.hidden=!P.drafts.length; }
   saveBar();
 }
@@ -11118,6 +11151,88 @@ function calendar(dates, cell, {nav=true}={}){
 }
 // Turn the month pager to the month of day k (e.g. after picking it from the Best days list).
 function showMonth(k){ const i=monthsOf(P.data.dates).findIndex(g=>g.ym===k.slice(0,7)); if(i>=0) P.month=i; }
+// ---------- ongoing polls (docs/features/ongoing-polls.md) ----------
+const HORIZONS=[14,28,56,84,182];
+const horizonText=n=>t('From this week, {n} weeks ahead',{n:Math.round((n||56)/7)});
+const horizonSel=(id,v)=>`<span class="mrow-n"><select id="${id}" aria-label="${t('Shows ahead')}">${HORIZONS.map(n=>`<option value="${n}"${n===v?' selected':''}>${t('{n} weeks',{n:n/7})}</option>`).join('')}</select></span>`;
+const isOngoing=()=>!!(P.data&&P.data.poll&&P.data.poll.kind==='ongoing');
+const ongToday=()=>isoL(new Date());
+const ongFut=k=>!isOngoing()||k>=ongToday();
+// "Ask everyone" (poll.recheckAt): answers saved before it count half until the person confirms or changes them.
+const ongStale=r=>isOngoing()&&!!P.data.poll.recheckAt&&!!r&&(r.updatedAt||'')<P.data.poll.recheckAt;
+const ongW=r=>ongStale(r)?.5:1;
+const nf=x=>Number.isInteger(x)?String(x):`${Math.floor(x)||''}½`;
+const fmtAt=x=>new Date(x).toLocaleString(LOC,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function myStale(){ return isOngoing()&&editable()&&!!P.myResp&&!!P.mineAt&&!!P.data.poll.recheckAt&&P.mineAt<P.data.poll.recheckAt&&Object.keys(P.mine.entries||{}).some(k=>k>=ongToday()); }
+function ongNotice(){ return myStale()?`<div class="notice warn withic ongn">${ICON.bellring}<span class="grow"><b>${t('Still all right?')}</b> ${t('You entered some of your times a while ago.')}</span><button type="button" class="btn sm" data-ongconfirm>${t('Confirm')}</button></div>`:''; }
+// My answer's ⋯ next to Undo / Redo: back to the last save, to one of the last saved versions, or clear past days.
+// Takes the place of the Clear (✕) button, which becomes its last item, so the toolbar stays one row on phones.
+function ongMenu(clrL){ const sv=P.mineSaved||[], grey=P.data.poll.pastMode!=='hide', td=ongToday(), any=Object.keys(P.mine.entries||{}).length>0;
+  const it=(a,ic,l,dis,cls='')=>`<button type="button" role="menuitem" ${a}${dis?' disabled':''}${cls?` class="${cls}"`:''}>${ICON[ic]}<span class="grow">${l}</span></button>`;
+  return `<details class="dd ongdd"><summary title="${t('Go back')}" aria-label="${t('Go back')}">${ICON.more}</summary><div class="ddp right menu pickm" role="menu">
+    ${it('data-ong="discard"','undo',t('Discard changes since last save'),!P.dirty)}${sv.map((x,i)=>it(`data-ong="v${i}"`,'clock',esc(t('Back to {when}',{when:fmtAt(x.at)})))).join('')}
+    ${grey?it('data-ong="past"','cal',t('Clear past days'),!Object.keys(P.mine.entries||{}).some(k=>k<td)):''}<div class="menu-sep"></div>${it('data-bulk="clear"','x',esc(clrL),!any,'red')}</div></details>`; }
+// After a render: grey out past days (not tappable) and mark my days from before "Ask everyone".
+function ongDecorate(b){ if(!isOngoing()||inst().status==='closed') return; const td=ongToday();
+  b.querySelectorAll('[data-day],.cal [data-ov],.slot[data-k],[data-fday]').forEach(el=>{ const k=el.dataset.day||el.dataset.ov||el.dataset.k||el.dataset.fday; if(k&&k<td) el.classList.add('past'); });
+  if(P.tab==='mine'&&myStale()) b.querySelectorAll('[data-day]').forEach(el=>{ const k=el.dataset.day; if(k>=td&&P.mine.entries[k]) el.classList.add('stale'); }); }
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-ong],[data-ongconfirm]'); if(!b||!P.data) return;
+  const dd=b.closest('details'); if(dd) dd.open=false;
+  if(b.dataset.ongconfirm!==undefined){ if(!P.myResp) return;
+    try{ const r=await api('POST',`/polls/${P.id}/responses/${P.myResp.id}/confirm`,null,headers()); P.mineAt=r.updatedAt;
+      const me=(P.data.responses||[]).find(x=>x.id===P.myResp.id); if(me) me.updatedAt=r.updatedAt; toast(t('Thanks, your times are up to date')); renderBody(); }
+    catch(err){ toast(err.message); } return; }
+  if(!editable()) return;
+  const a=b.dataset.ong;
+  if(a==='discard'){ P.mine.entries=JSON.parse(JSON.stringify(P.mineBase||{})); P.dirty=false; try{ sessionStorage.removeItem('unsent'); }catch(err){} renderBody(); toast(t('Back to your last save')); return; }
+  let next=null;
+  if(a==='past'){ next=Object.assign({},P.mine.entries); Object.keys(next).forEach(k=>{ if(k<ongToday()) delete next[k]; }); }
+  else if(a[0]==='v'){ const x=(P.mineSaved||[])[+a.slice(1)]; if(x) next=cleanEntries(x.entries); }
+  if(next){ P.mine.entries=next; changed(); renderBody(); toast(t('Press Send to keep this')); } });
+// ---- Settings → Dates of an ongoing poll: how far ahead, past days, reminder rules, "Still all right?"
+function ongRuleText(r){ const n=r.n, u=r.unit==='week'?(n===1?t('1 week'):t('{n} weeks',{n})):(n===1?t('1 day'):t('{n} days',{n}));
+  return r.dir==='before'?t('{time} before {ref}',{time:u,ref:ongRef(r.ref,'before')}):t('{time} after {ref}',{time:u,ref:ongRef(r.ref,'after')}); }
+const ongRef=(ref,dir)=>dir==='before'?{month:t('next month'),week:t('next week'),meeting:t('the next meeting')}[ref]:{month:t('the start of the month'),week:t('the start of the week'),meeting:t('the last meeting')}[ref];
+const ongToText=to=>({all:t('Everyone'),unanswered:t('Who hasn’t answered'),unconfirmed:t('Who hasn’t confirmed')})[to];
+function ongRuleEd(r,i){ const o=(v,l,cur)=>`<option value="${v}"${v===cur?' selected':''}>${esc(l)}</option>`;
+  return `<div class="mrow ongred" data-ongi="${i}"><div class="ongsent"><input type="number" min="0" max="${r.unit==='week'?8:60}" value="${r.n}" data-ongf="n" aria-label="${t('How many')}">
+    <select data-ongf="unit" aria-label="${t('Unit')}">${o('day',t('days'),r.unit)}${o('week',t('weeks'),r.unit)}</select>
+    <select data-ongf="dir" aria-label="${t('Before or after')}">${o('before',t('before'),r.dir)}${o('after',t('after'),r.dir)}</select>
+    <select data-ongf="ref" aria-label="${t('Counted from')}">${['month','week','meeting'].map(x=>o(x,ongRef(x,r.dir),r.ref)).join('')}</select></div>
+    <div class="ongsent"><span class="muted small">${t('Send to')}</span><select data-ongf="to" aria-label="${t('Send to')}">${['all','unanswered','unconfirmed'].map(x=>o(x,ongToText(x),r.to)).join('')}</select>
+    <span class="ml-auto"></span><button type="button" class="btn sm ghost" data-ongr="del:${i}">${t('Delete')}</button><button type="button" class="btn sm primary" data-ongr="done">${t('Done')}</button></div></div>`; }
+function ongRulesHtml(){ const R=P.ongRules, nx=P.data.ruleNext||{};
+  return R.list.map((r,i)=>R.edit===i?ongRuleEd(r,i):srow(r.ref==='meeting'?'clock':'cal',esc(ongRuleText(r)),esc([r.on&&nx[r.id]?t('Next: {date}',{date:dayLabel(nx[r.id])}):'',ongToText(r.to)].filter(Boolean).join(' · ')),
+    `<span class="ongctl"><button type="button" class="qb" data-ongr="edit:${i}" title="${t('Edit')}" aria-label="${t('Edit')}">${ICON.edit}</button>${swc('s_ongr_'+i,r.on,t('On'))}</span>`)).join('')
+    +(R.list.length<5?`<div class="mrow ongadd"><button type="button" class="btn sm ghost withic qeadd" data-ongr="add">${ICON.plus}<span>${t('Reminder')}</span></button></div>`:''); }
+function ongoingSection(p){ const i=inst(), open=i.status==='open', man=canManage();
+  if(!P.ongRules||P.ongRules.for!==p.id) P.ongRules={for:p.id,list:JSON.parse(JSON.stringify(p.remindRules||[])),edit:null};
+  const o=(v,l,cur)=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`;
+  return sset('dates','cal',t('Dates'),`
+    <div class="srow"><span class="tag ${open?'y':'x'} stag">${open?t('open'):t('closed')}</span><span class="grow muted small sdesc-s">${open?t('People can answer'):t('Answers are final')}</span>
+      ${i.manualStatus==='open'?`${ib('lock',t('Close poll'),`data-istatus="${i.id}" data-to="closed"`,'sm',t('Close'))}`:`${ib('unlock',t('Reopen poll'),`data-istatus="${i.id}" data-to="open"`,'sm',t('Reopen'))}`}</div>
+    ${man?`<div class="mrows">${srow('next',t('Shows ahead'),'',horizonSel('s_horizon',p.horizonDays),{tip:t('The calendar always starts at this week and moves on by itself every day. Answers stay on their dates.')})}
+      ${srow('cal',t('Past days'),'',`<span class="mrow-n"><select id="s_past" aria-label="${t('Past days')}">${o('grey',t('Greyed out'),p.pastMode)}${o('hide',t('Hidden'),p.pastMode)}</select></span>`)}</div>
+    ${setHead('bell',t('Reminders'),tip(t('Emails to the people in the poll on set days, e.g. 7 days before each new month or 2 weeks after the last meeting.')),`<span class="pill">${P.ongRules.list.length}</span>`)}
+    <div class="mrows" id="ongRules">${ongRulesHtml()}</div>
+    ${setHead('repeat',t('Still all right?'),tip(t('Asks everyone to look over the times they entered. Until they confirm or change them, older answers count half.')))}
+    <div class="mrows">${srow('cal',t('Ask by itself'),'',`<span class="mrow-n"><select id="s_recheck" aria-label="${t('Ask by itself')}">${o('',t('Never'),p.recheckAuto||'')}${o('month',t('Every month'),p.recheckAuto)}${o('meeting',t('After each meeting'),p.recheckAuto)}</select></span>`)}
+      ${srow('users',t('Ask everyone now'),p.recheckAt?esc(t('Last asked: {date}',{date:dayLabel(p.recheckAt.slice(0,10))})):'',`<button type="button" class="btn sm" data-ongask>${t('Ask them')}</button>`)}</div>`:''}`,
+    `<span class="tag ${open?'y':'x'}">${open?t('open'):t('closed')}</span>`); }
+document.addEventListener('click',async e=>{ const b=e.target.closest('[data-ongr],[data-ongask],#ongConvert'); if(!b||!P.data) return;
+  if(b.id==='ongConvert'){ e.preventDefault(); if(!confirm(t('Make this poll ongoing? Everyone’s answers from all rounds are merged by date, older rounds stay readable, and the calendar then always starts at this week. This can’t be undone.'))) return;
+    try{ await api('POST',`/polls/${P.id}/convert`,{to:'ongoing'},headers()); P.ongRules=null; toast(t('The poll is ongoing now')); await loadPoll(false); }catch(err){ toast(err.message); } return; }
+  if(b.dataset.ongask!==undefined){ if(!confirm(t('Ask everyone to confirm their times? Until they do, their older answers count half.'))) return;
+    try{ await api('POST',`/polls/${P.id}/recheck`,null,headers()); toast(t('Everyone is asked to confirm their times')); await loadPoll(false); }catch(err){ toast(err.message); } return; }
+  const R=P.ongRules; if(!R) return; const [a,x]=b.dataset.ongr.split(':');
+  if(a==='add'){ R.list.push({id:'',n:7,unit:'day',dir:'before',ref:'month',to:'all',on:true}); R.edit=R.list.length-1; }
+  else if(a==='edit') R.edit=+x; else if(a==='done') R.edit=null; else if(a==='del'){ R.list.splice(+x,1); R.edit=null; }
+  const box=$('ongRules'); if(box) box.innerHTML=ongRulesHtml(); });
+document.addEventListener('change',e=>{ const el=e.target, R=P.ongRules; if(!R) return;
+  if(el.id&&el.id.startsWith('s_ongr_')){ const r=R.list[+el.id.slice(7)]; if(r) r.on=el.checked; return; }
+  const f=el.dataset&&el.dataset.ongf; if(!f) return; const r=R.list[+el.closest('[data-ongi]').dataset.ongi]; if(!r) return;
+  r[f]=f==='n'?Math.max(0,Math.min(r.unit==='week'?8:60,Math.round(+el.value)||0)):el.value;
+  if(f==='dir'||f==='unit'){ const box=$('ongRules'); if(box) box.innerHTML=ongRulesHtml(); } });
 function weeks(dates){
   const out=[]; let cur=null, last=null;
   dates.forEach(k=>{ const wd=wdOf(k); if(!cur||wd===0||(last!=null&&wd<=last)){ cur=Array(7).fill(null); out.push(cur);} cur[wd]=k; last=wd; });
@@ -11179,7 +11294,7 @@ function renderMine(el){
   else { wks=weeks(d.dates); P.week=Math.min(Math.max(0,P.week),wks.length-1); real=wks[P.week].filter(Boolean);
     if(!isWeekly()) pager=`<div class="wknav pill"><button class="btn" data-wk="-1" ${P.week===0?'disabled':''} aria-label="${t('Previous week')}">‹</button>${lblLS(`${dayLabel(real[0])} – ${dayLabel(real[real.length-1])}`,shortRange(real[0],real[real.length-1]))}
       <button class="btn" data-wk="1" ${P.week===wks.length-1?'disabled':''} aria-label="${t('Next week')}">›</button></div>`; }
-  let h=`<div class="asec">${tools(`${brushSeg}<span class="ml-auto"></span>${aiIc?`<div class="seg iseg hseg tseg">${aiIc}</div>`:''}<div class="seg iseg hseg tseg">${qfIc}</div>${editable()?histSeg('ans',clrIc):''}`,'tbar')}${aiFill()}${quickFill()}`;
+  let h=`${ongNotice()}<div class="asec">${tools(`${brushSeg}<span class="ml-auto"></span>${aiIc?`<div class="seg iseg hseg tseg">${aiIc}</div>`:''}<div class="seg iseg hseg tseg">${qfIc}</div>${editable()?histSeg('ans',isOngoing()?ongMenu(clrL):clrIc):''}`,'tbar')}${aiFill()}${quickFill()}`;
   h+=`<div class="calsec">${secH('cal',t('Your days'),{tip:helpTxt})}`;
   // Until the first answer is sent, the first how-to sentence is shown (the ⓘ has the rest).
   if(editable()&&!P.myResp) h+=`<p class="help small ahint">${ICON.brush}<span>${P.mode==='days'?(TOUCH?t('Pick a colour, then tap days, or press and hold and drag to paint several.'):t('Pick a colour, then click (or drag across) the days you can make.'))
@@ -11196,7 +11311,7 @@ function renderMine(el){
       if(o&&(o.peak||o.peakMaybe||o.part)){
         const fk=x=>fromMap(hourMap(x.v,k),k), ys=o.list.filter(x=>fk(x)==='y').map(x=>x.name), is=o.list.filter(x=>fk(x)==='i').map(x=>x.name), ps=o.list.filter(x=>{ const f=fk(x); return f&&f!=='y'&&f!=='i'&&f!=='m'; }).map(x=>t('{name} (some hours)',{name:x.name})), ms=o.list.filter(x=>fk(x)==='m').map(x=>x.name);
         tip=names([...ys,...ps],is,ms);
-        hint=`<span class="ocnt${o.peak?'':' none'}" style="--a:${Math.round(12+o.peak/n*55)}%">${o.peak}/${n}</span>`; }
+        hint=`<span class="ocnt${o.peak?'':' none'}" style="--a:${Math.round(12+o.peak/n*55)}%">${nf(o.peak)}/${n}</span>`; }
       const H=hours(k), bz=H.map(hr=>busyFor(k,hr)), nb=bz.filter(x=>x.length).length, bt=nb?busyTip(bz.flat()):'', ob=othBusyDay(k,H);
       if(bt) tip=tip?tip+' · '+bt:bt;
       if(ob) tip=tip?tip+' · '+ob:ob;
@@ -11933,9 +12048,9 @@ function others(){ return (P.data.responses||[]).filter(r=>!P.myResp||r.id!==P.m
 function stats(k, rs=sel()){
   // cy = free per hour (available + if needed), ci = how many of those are only "if needed", cm = maybe.
   const H=hours(), cy=H.map(()=>0), ci=H.map(()=>0), cm=H.map(()=>0); let full=0,ifn=0,part=0,maybe=0,no=0;
-  const list=rs.map(r=>{ const v=(r.entries||{})[k];
-    const x=fromMap(hourMap(v,k),k); if(x==='y') full++; else if(x==='i') ifn++; else if(x==='m') maybe++; else if(x) part++; else no++;
-    hourMap(v,k).forEach((s,h)=>{ const i=h-H[0]; if(i<0||i>=H.length) return; if(s==='y'||s==='i') cy[i]++; if(s==='i') ci[i]++; else if(s==='m') cm[i]++; });
+  const list=rs.map(r=>{ const v=(r.entries||{})[k], w=ongW(r); // w: ongoing polls count unconfirmed older answers half
+    const x=fromMap(hourMap(v,k),k); if(x==='y') full+=w; else if(x==='i') ifn+=w; else if(x==='m') maybe+=w; else if(x) part+=w; else no+=w;
+    hourMap(v,k).forEach((s,h)=>{ const i=h-H[0]; if(i<0||i>=H.length) return; if(s==='y'||s==='i') cy[i]+=w; if(s==='i') ci[i]+=w; else if(s==='m') cm[i]+=w; });
     return {id:r.id,name:r.name||t('Someone'),v,avatar:r.avatar,avatarImg:r.avatarImg}; });
   // Best hours: the most people free, and among those the fewest who'd only come "if needed".
   const peak=Math.max(0,...cy), peakIfn=peak?Math.min(...H.map((h,i)=>cy[i]===peak?ci[i]:Infinity)):0;
@@ -11965,8 +12080,8 @@ function legend(...keys){ return `<div class="legend">${keys.filter(Boolean).map
 // Thin yes/maybe bar along the bottom of a day cell.
 // y = free (incl. "if needed"), i = how many of those are only "if needed", m = maybe.
 function heatBar(y,i,m,tot){ return tot&&(y||m)?`<div class="othbar"><i class="ry" style="width:${(y-i)/tot*100}%"></i>${i?`<i class="ri" style="width:${i/tot*100}%"></i>`:''}<i class="rm" style="width:${m/tot*100}%"></i></div>`:''; }
-function freeTip(y,i,m,tot){ return `${t('{y}/{tot} free',{y,tot})}${i?` (${t('{n} only if needed',{n:i})})`:''}${m?`, ${t('{n} maybe',{n:m})}`:''}`; }
-function countText(y,m,tot){ return tot&&(y||m)?`${y}/${tot}${m?`<span class="om">+${m}?</span>`:''}`:''; }
+function freeTip(y,i,m,tot){ return `${t('{y}/{tot} free',{y:nf(y),tot})}${i?` (${t('{n} only if needed',{n:nf(i)})})`:''}${m?`, ${t('{n} maybe',{n:nf(m)})}`:''}`; }
+function countText(y,m,tot){ return tot&&(y||m)?`${nf(y)}/${tot}${m?`<span class="om">+${nf(m)}?</span>`:''}`:''; }
 // A group day cell: tint by how many are free at the best time; solid green when everyone is.
 // s = {peak, peakIfn, peakMaybe}. Also drawn by the landing demo, so both always look the same.
 function heatDay(day,s,tot,attrs='',cls='',star=false){
@@ -11978,7 +12093,7 @@ function heatCell(k,day,s,tot,attrs,cls=''){ return heatDay(day,s,tot,attrs,cls+
 // One "Best days" row: score pill, label + detail, yes/if-needed/maybe bar. Shared with the landing demo.
 function bestLi(s,tot,label,detail,attrs='',acts=''){
   const all=tot>0&&s.peak===tot;
-  return `<li class="click${all?' everyone':''}" ${attrs}><span class="sc">${s.peak}/${tot}</span><span class="grow minw">${label}${all?` <span class="tag y">${t('Everyone')}</span>`:''}
+  return `<li class="click${all?' everyone':''}" ${attrs}><span class="sc">${nf(s.peak)}/${tot}</span><span class="grow minw">${label}${all?` <span class="tag y">${t('Everyone')}</span>`:''}
       <span class="muted small">· ${detail}</span>
       <div class="ratio"><i class="ry" style="width:${(s.peak-s.peakIfn)/tot*100}%"></i><i class="ri" style="width:${s.peakIfn/tot*100}%"></i><i class="rm" style="width:${s.peakMaybe/tot*100}%"></i></div></span>${acts}</li>`;
 }
@@ -12048,22 +12163,23 @@ function renderGroup(el){
   // The view row (ⓘ · who's counted, like My answer's view row), legend, calendar, day panel; then sections: Best days, Comments, Manage responses.
   const gTip=(d.isAdmin?t('Each day shows how many are free at the best time (+ how many said “maybe”). Tap a day for details and to schedule a meeting.'):t('Each day shows how many are free at the best time (+ how many said “maybe”). Tap a day for details.'))+' '+t('Darker = more of them are free. The line under a day shows how many are free, free if needed or maybe.');
   // The answer first: the best day (and time), who can't make it, and Schedule for the organiser.
-  const top=tot?d.dates.map(k=>({k,s:S[k]})).filter(o=>o.s.peak>0).sort(rankCmp)[0]:null;
+  const top=tot?d.dates.map(k=>({k,s:S[k]})).filter(o=>o.s.peak>0&&ongFut(o.k)).sort(rankCmp)[0]:null;
   let h='';
   if(top){ const k=top.k, s=top.s, bh=s.bestHours[0], allDay=s.full+s.ifn===s.peak||!slotsOn;
     const out=s.list.filter(x=>{ const st=bh==null?null:hourMap(x.v,k).get(bh); return st!=='y'&&st!=='i'; }).map(x=>x.name);
     h+=`<div class="bestcard"><span class="bc-ic">★</span><div class="grow minw"><span class="bc-l">${t('Best time so far')}</span>
       <b class="bc-w" data-ov="${k}" role="button" tabindex="0">${esc(dLabel(k))}${allDay?'':` · ${esc(s.window)}`}</b>
-      <span class="bc-s">${s.peak===tot?t('Everyone is free'):t('{n} of {tot} free',{n:s.peak,tot})}${s.peakIfn?` · ${t('{n} if needed',{n:s.peakIfn})}`:''}${out.length&&out.length<=4&&s.peak<tot?` · ${esc(t('not: {names}',{names:out.join(', ')}))}`:''}</span></div>
+      <span class="bc-s">${s.peak===tot?t('Everyone is free'):t('{n} of {tot} free',{n:nf(s.peak),tot})}${s.peakIfn?` · ${t('{n} if needed',{n:nf(s.peakIfn)})}`:''}${out.length&&out.length<=4&&s.peak<tot?` · ${esc(t('not: {names}',{names:out.join(', ')}))}`:''}</span></div>
       ${d.isAdmin?`<button type="button" class="btn sm primary withic" data-schedule="${k}">★<span>${t('Schedule')}</span></button>`:''}</div>`; }
   h+=`<div class="asec">${secH('cal',t('Calendar'),{tip:gTip})}${vrow('',whoDropdown(),monthPager(d.dates).html)}`;
   if(!tot){ el.innerHTML=h+`<p class="help">${t('Pick at least one person to see when they’re free.')}</p></div>`; wireWho(); return; }
   h+=legend(d.dates.some(k=>S[k].peak===tot)?'allfree':'','heat','ifn','maybe','line',d.isAdmin||meetingDays().size?'meeting':'');
   h+=calendar(d.dates,(k,day)=>heatCell(k,day,S[k],tot,`data-ov="${k}"`,P.ovDay===k?' sel':''),{nav:false});
+  if(sel().some(ongStale)) h+=`<p class="help small">${t('½: someone’s older answer that isn’t confirmed yet counts half.')}</p>`;
   if(!P.ovDay) P.ovShown=null;
   if(P.ovDay&&S[P.ovDay]) h+=dayPanel(S,tot);
   h+='</div>';
-  const md=meetingDays(), ranked=d.dates.map(k=>({k,s:S[k]})).filter(o=>o.s.peak>0).sort(rankCmp).slice(0,8);
+  const md=meetingDays(), ranked=d.dates.map(k=>({k,s:S[k]})).filter(o=>o.s.peak>0&&ongFut(o.k)).sort(rankCmp).slice(0,8);
   h+=`<div class="asec">${secH('star',t('Best days'))}<ul class="list best">${ranked.map(o=>bestLi(o.s,tot,
       `${md.has(o.k)?'<span class="acc">★</span> ':''}${esc(dLabel(o.k))}`,
       `${o.s.full+o.s.ifn===o.s.peak||!slotsOn?t('all day'):esc(o.s.window)}${o.s.peakIfn?` · ${t('{n} if needed',{n:o.s.peakIfn})}`:''}${o.s.peakMaybe?` · ${t('+{n} maybe',{n:o.s.peakMaybe})}`:''}`,
@@ -14708,7 +14824,7 @@ function adminPanes(){
       <div id="pkwrap" class="field" hidden>${picker('poll',{emoji:p.icon,img:pollImgUrl(p.id,p.image),text:p.title,seed:p.id})}</div>
       <textarea id="s_desc" class="sdesc" maxlength="1000" rows="2" placeholder="${t('Description (optional)')}" aria-label="${t('Description')}">${esc(p.description)}</textarea>`,
       p.icon||p.image?pollTile(p,''):''):''}
-    ${series?roundsSection(p):datesSection()}
+    ${series?roundsSection(p):p.kind==='ongoing'?ongoingSection(p):datesSection()}
     ${man?sset('answering','check',t('Answering'),`
       ${ansRow('s_ans',p.answerMode,'sp')}
       ${timesHead(' '+t('Answers on days or hours you remove are dropped the next time that person saves.'))}
@@ -14729,6 +14845,8 @@ function adminPanes(){
     <div class="savebar setbar${man||!series?'':' hide'}"><span class="grow"></span><button class="btn primary withic">${ICON.check}<span>${t('Save<span class="bl"> settings</span>')}</span></button></div></form>
     <div class="card dz-row prs-row"><span class="sic" style="--c:var(--accent)">${ICON.copy}</span><span class="row tight grow"><b>${t('Preset')}</b>${tip(t('Save this poll’s settings and this round’s questions to start new polls from them (New poll → Start from). No dates, people or password.'))}</span>
       ${ib('copy',t('Save as preset'),'id="savePreset"','sm',t('Save'))}</div>
+    ${man&&(p.kind==='series'||p.kind==='single')?`<div class="card dz-row prs-row"><span class="sic">${ICON.repeat}</span><span class="row tight grow"><b>${t('Ongoing')}</b>${tip(t('No end: the calendar always starts at this week, people can plan new meetings any time, with reminders you set. Answers from all rounds are kept by date.'))}</span>
+      ${ib('repeat',t('Make it ongoing'),'id="ongConvert"','sm',t('Change'))}</div>`:''}
     ${isOwnerP()?`<div class="card danger-zone dz-row"><span class="sic" style="--c:#e05252">${ICON.trash}</span><span class="row tight grow"><b>${t('Danger zone')}</b>${tip(series?t('Deletes the poll, all its rounds and every answer. This can’t be undone.'):t('Deletes this poll and every answer. This can’t be undone.'))}</span>
       ${ib('trash',series?t('Delete all rounds'):t('Delete poll'),'id="delPoll"','danger keep sm',t('Delete'))}</div>`:''}</div>`;
 }
@@ -15307,6 +15425,7 @@ function wireAdmin(){
       if(man&&MQT.r&&$('r_mqt')){ const er=mqtJoinErr('r'); if(er){ toast(er); return; } const rq=mqtJoin('r'), pr=P.data.poll.roundQuestions; if(JSON.stringify(rq)!==JSON.stringify([...mqtOf(pr,false,true,10),...mqtOf(pr,true,true,10)])) b.roundQuestions=rq; } if(man){ const pv=patValue('sp'); if(pv.empty){ toast(patEmptyMsg('sp')); return; } Object.assign(b,{hourStart:pv.hs, hourEnd:pv.he, dayPattern:pv.pat}); }
     if(man){ const pk=pickerValue('poll'); b.icon=pk.emoji; if(pk.image!==undefined) b.image=pk.image; }
     if($('s_open')) Object.assign(b,{openDays:+v('s_open'), deadlineDays:v('s_dld')===''?null:+v('s_dld')});
+    if(man&&$('s_horizon')) Object.assign(b,{horizonDays:+v('s_horizon'), pastMode:v('s_past'), recheckAuto:v('s_recheck')||null, remindRules:(P.ongRules?P.ongRules.list:[]).map(({id,...r})=>id?{id,...r}:r)});
     if(man&&P.data.emailEnabled){ if($('s_notify')) b.notifyOpen=$('s_notify').checked; b.remindDays=$('s_remind').checked&&v('s_rdays')!==''?+v('s_rdays'):null; if($('s_qremind')) b.remindQuestions=$('s_qremind').checked; }
     const clr=$('s_pwclear'); if(clr&&clr.checked) b.password=''; else if(v('s_pw')) b.password=v('s_pw');
     // Settings → Dates edits the poll's single round; only sent when something there changed.
@@ -15318,7 +15437,7 @@ function wireAdmin(){
       if(man) await api('PATCH',`/polls/${P.id}`,b,headers());
       if(b.password!==undefined){ if(b.password) store.set('pw:'+P.id,b.password); else store.del('pw:'+P.id); P.password=b.password||null; }
       if(b.answerMode==='slots') P.mode='slots'; else if(b.answerMode==='days') P.mode='days';
-      toast(t('Settings saved')); await loadPoll(false);
+      toast(t('Settings saved')); P.ongRules=null; await loadPoll(false);
     }catch(ex){ err.textContent=ex.message; } };
   if($('s_mloc')) placeSearch($('s_mloc'),$('s_mloc_sug'),()=>{});
   $('savePreset').onclick=async()=>{ await loadPresets(); let ns=[]; try{ ns=(await api('GET',`/polls/${P.id}/notes`,null,headers())).notes||[]; }catch(e){}
@@ -16023,6 +16142,65 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
   else if(k==='all'||k==='this'){ D.all=k==='all'; store.set('costAll:'+P.id,D.all?'1':'0'); costsDraw(); } });
 document.addEventListener('keydown',e=>{ if(e.target.id!=='ck_pn') return; if(e.key==='Enter'){ e.preventDefault(); costPaySave(); } else if(e.key==='Escape'){ e.preventDefault(); costsFor().payEdit=false; costsDraw(); } });
 function germanText(){ return {
+"the coming weeks": "die nächsten Wochen",
+"<b>Earlier versions in ongoing polls:</b> in an ongoing poll (one without an end date), the last 5 saved versions of your availability answer are kept with it, so you can go back to one. They go when the answer goes. Answers on days more than 90 days ago are deleted.": "<b>Frühere Stände in unbegrenzten Umfragen:</b> In einer unbegrenzten Umfrage (ohne Enddatum) werden die letzten 5 gespeicherten Stände deiner Verfügbarkeit mit ihr aufbewahrt, damit du zu einem zurückkehren kannst. Sie werden mit der Antwort gelöscht. Antworten für Tage, die mehr als 90 Tage zurückliegen, werden gelöscht.",
+"Ongoing": "Unbegrenzt",
+"No end: plan new meetings any time, always from this week on": "Ohne Ende: jederzeit neue Termine planen, immer ab dieser Woche",
+"Shows ahead": "Vorausschau",
+"The calendar always starts at this week and moves on by itself every day. Answers stay on their dates.": "Der Kalender beginnt immer bei dieser Woche und rückt jeden Tag von selbst weiter. Antworten bleiben an ihrem Datum.",
+"From this week, {n} weeks ahead": "Ab dieser Woche, {n} Wochen voraus",
+"{n} weeks": "{n} Wochen",
+"Still all right?": "Noch alles richtig?",
+"You entered some of your times a while ago.": "Einige deiner Zeiten hast du vor einer Weile eingetragen.",
+"Go back": "Zurück",
+"Discard changes since last save": "Seit letztem Speichern verwerfen",
+"Back to {when}": "Zurück zum Stand von {when}",
+"Clear past days": "Vergangene Tage leeren",
+"Thanks, your times are up to date": "Danke, deine Zeiten sind aktuell",
+"Back to your last save": "Zurück zum letzten Speichern",
+"Press Send to keep this": "Zum Behalten auf Senden tippen",
+"1 week": "1 Woche",
+"1 day": "1 Tag",
+"{time} before {ref}": "{time} vor {ref}",
+"{time} after {ref}": "{time} nach {ref}",
+"next month": "nächstem Monat",
+"next week": "nächster Woche",
+"the next meeting": "nächstem Termin",
+"the start of the month": "Monatsanfang",
+"the start of the week": "Wochenanfang",
+"the last meeting": "letztem Termin",
+"Who hasn’t answered": "Wer nicht geantwortet hat",
+"Who hasn’t confirmed": "Wer nicht bestätigt hat",
+"weeks": "Wochen",
+"Before or after": "Vor oder nach",
+"before": "vor",
+"after": "nach",
+"Counted from": "Gezählt ab",
+"Next: {date}": "Nächste: {date}",
+"On": "An",
+"Past days": "Vergangenes",
+"Emails to the people in the poll on set days, e.g. 7 days before each new month or 2 weeks after the last meeting.": "E-Mails an die Leute in der Umfrage an festen Tagen, z. B. 7 Tage vor jedem neuen Monat oder 2 Wochen nach dem letzten Termin.",
+"Asks everyone to look over the times they entered. Until they confirm or change them, older answers count half.": "Bittet alle, ihre eingetragenen Zeiten kurz anzusehen. Bis sie sie bestätigen oder ändern, zählen ältere Antworten halb.",
+"Ask by itself": "Automatisch fragen",
+"Never": "Nie",
+"Send to": "An",
+"Ask them": "Fragen",
+"Ask everyone now": "Jetzt alle fragen",
+"Last asked: {date}": "Zuletzt gefragt: {date}",
+"Make this poll ongoing? Everyone’s answers from all rounds are merged by date, older rounds stay readable, and the calendar then always starts at this week. This can’t be undone.": "Diese Umfrage unbegrenzt machen? Die Antworten aller Runden werden nach Datum zusammengeführt, alte Runden bleiben lesbar, und der Kalender beginnt dann immer bei dieser Woche. Das lässt sich nicht rückgängig machen.",
+"The poll is ongoing now": "Die Umfrage ist jetzt unbegrenzt",
+"Ask everyone to confirm their times? Until they do, their older answers count half.": "Alle bitten, ihre Zeiten zu bestätigen? Bis dahin zählen ihre älteren Antworten halb.",
+"Everyone is asked to confirm their times": "Alle werden gebeten, ihre Zeiten zu bestätigen",
+"½: someone’s older answer that isn’t confirmed yet counts half.": "½: eine ältere, noch nicht bestätigte Antwort zählt halb.",
+"Make it ongoing": "Unbegrenzt machen",
+"No end: the calendar always starts at this week, people can plan new meetings any time, with reminders you set. Answers from all rounds are kept by date.": "Ohne Ende: Der Kalender beginnt immer bei dieser Woche, man kann jederzeit neue Termine planen, mit Erinnerungen nach deinen Regeln. Antworten aller Runden bleiben nach Datum erhalten.",
+"Choose \"one-off\", \"recurring\", \"ongoing\" or \"weekly schedule\"": "Wähl „einmalig“, „wiederkehrend“, „unbegrenzt“ oder „Wochenplan“",
+"Add up to 5 reminders": "Höchstens 5 Erinnerungen",
+"Invalid reminder": "Ungültige Erinnerung",
+"Only ongoing polls ask this": "Nur unbegrenzte Umfragen fragen das",
+"A weekly schedule can’t become ongoing": "Ein Wochenplan kann nicht unbegrenzt werden",
+"Days ahead": "Tage voraus",
+"Invalid kind": "Ungültige Art",
 "Pay {a}:": "{a} bezahlen:",
 "e.g. paypal.me/yourname": "z. B. paypal.me/deinname",
 "How to pay you": "So bezahlt man dich",

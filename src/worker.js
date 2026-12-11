@@ -30,6 +30,8 @@ import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 import { bellRoute } from './bell.js';
 import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
 import { tplAssignDiffs, applyTplAssigns, notifyBring, TO_MAX } from './bring.js';
+import { HORIZON_DEF, HORIZON_MIN, HORIZON_MAX, PAST_MODES, RECHECK_AUTO, parseRules, rulesOf, ruleNext, rollOngoing, ongoingCron, shownFrom, mondayOf, pushSaved, savedOf,
+  recheckNow, confirmResponse, convertPoll } from './ongoing.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -77,7 +79,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-SORoAfngtR6E1aAm17pw34p36KfGRRpO0c0EHZaBdpg=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-UtFcWD/u5+eU882JGDFP4gnGww96eQ3Bx4sv0FlUSXo=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -285,6 +287,8 @@ async function route(request, env, ctx, url) {
   }
   if (a === 'notes' || a === 'files') return notesRoute(request, env, url, id, a, b, c, d, NOTE_HELPERS); // Docs tab (src/notes.js)
   if (a === 'costs') return costsRoute(request, env, ctx, url, id, b, c, COST_HELPERS); // Costs tab (src/costs.js)
+  if (a === 'recheck' && !b && m === 'POST') return recheckNow(request, env, ONGOING_HELPERS, id); // ongoing polls (src/ongoing.js)
+  if (a === 'convert' && !b && m === 'POST') return convertPoll(request, env, ONGOING_HELPERS, id);
   if (a === 'participants') {
     if (!b && m === 'GET') return listParticipants(request, env, id);
     if (!b && m === 'POST') return addParticipants(request, env, id);
@@ -318,6 +322,7 @@ async function route(request, env, ctx, url) {
     if (b && c === 'meetings' && d && e === 'send' && m === 'POST') return sendInvite(request, env, url, id, b, d);
   }
   if (a === 'responses' && b && c === 'votes' && !d && m === 'PUT') return voteMeetings(request, env, ctx, id, b);
+  if (a === 'responses' && b && c === 'confirm' && !d && m === 'POST') return confirmResponse(request, env, ONGOING_HELPERS, id, b);
   if (a === 'responses' && b) {
     if (m === 'GET') return getOwnResponse(request, env, id, b);
     if (m === 'PUT') return updateResponse(request, env, ctx, id, b);
@@ -664,7 +669,9 @@ function publicPoll(poll, admin, edit = admin) {
     icon: poll.icon || '', image: poll.image ? poll.image_at || '1' : '', // image: version for /image?v=
     tabsOff: tabsOffOf(poll.tabs_off), // tabs the organiser switched off (docs/features/poll-tabs.md)
   };
+  if (poll.kind === 'ongoing') Object.assign(p, { horizonDays: poll.horizon_days || HORIZON_DEF, pastMode: poll.past_mode || 'grey', recheckAt: poll.recheck_at || null });
   if (admin) Object.assign(p, { notifyOpen: !!poll.notify_open, remindDays: poll.remind_days, remindQuestions: !!poll.remind_questions });
+  if (admin && poll.kind === 'ongoing') Object.assign(p, { remindRules: rulesOf(poll), recheckAuto: poll.recheck_auto || null });
   if (edit) Object.assign(p, { meetLocation: poll.meet_location || '', meetNote: poll.meet_note || '', meetQuestions: jsonList(poll.meet_questions).map(({ skip, ...x }) => x), autoMeetings: !!poll.auto_meetings, meetApply: !!poll.meet_apply, ...(poll.kind === 'series' ? { roundQuestions: jsonList(poll.round_questions) } : {}) }); // planner defaults for new meetings; series: questions for every round
   return p;
 }
@@ -1067,7 +1074,7 @@ async function verifyEmailChange(request, env, url) {
 // Deletion runs top to bottom in one batch, so tables found through participants / owned polls come before those.
 // Every ? is the user id (the number is counted from the SQL); MINE = my participant rows (my answers in any poll), OWNED = polls I own.
 // After adding a migration: cover its tables / columns here, then bump USER_DATA_REVIEWED to its number.
-const USER_DATA_REVIEWED = '0052';
+const USER_DATA_REVIEWED = '0053';
 const MINE = 'SELECT id FROM participants WHERE user_id = ?';
 const OWNED = 'SELECT id FROM polls WHERE owner_id = ?';
 const USER_DATA = {
@@ -1539,7 +1546,7 @@ function groupInput(b, partial, user) {
   return out;
 }
 // ---------- poll presets (an account's saved starting points for new polls) ----------
-const MAX_PRESETS = 50, PRESET_KEYS = ['title', 'description', 'kind', 'unit', 'every', 'openDays', 'deadlineDays', 'answerMode', 'hourStart', 'hourEnd',
+const MAX_PRESETS = 50, PRESET_KEYS = ['title', 'description', 'kind', 'unit', 'every', 'openDays', 'deadlineDays', 'horizonDays', 'answerMode', 'hourStart', 'hourEnd',
   'dayPattern', 'hideResults', 'allowComments', 'requireEmail', 'invitedOnly', 'notifyOpen', 'remindDays', 'remindQuestions', 'icon', 'days', 'questions', 'folder', 'meetLocation', 'meetNote', 'meetQuestions', 'roundQuestions', 'autoMeetings', 'meetApply', 'hideLater', 'tabsOff', 'notes'];
 // Questions without this round's meetings or people: links go to the whole poll (after-meeting ones to all meetings), "people" becomes everyone.
 function presetQuestions(list) {
@@ -2953,7 +2960,7 @@ function readPollSettings(b, existing) {
   if (!existing || has('description')) p.description = str(b.description, 1000, 'Description');
   const kind = existing ? existing.kind : b.kind;
   if (!existing) {
-    if (!['single', 'series', 'weekly'].includes(kind)) throw new HttpError(400, 'Choose "one-off", "recurring" or "weekly schedule"');
+    if (!['single', 'series', 'weekly', 'ongoing'].includes(kind)) throw new HttpError(400, 'Choose "one-off", "recurring", "ongoing" or "weekly schedule"');
     p.kind = kind;
     if (kind === 'series') {
       if (b.unit !== 'week' && b.unit !== 'month') throw new HttpError(400, 'Repeat every week(s) or month(s)');
@@ -2968,6 +2975,12 @@ function readPollSettings(b, existing) {
       if (p.unit === 'week' && p.every * 7 > MAX_RANGE_DAYS) throw new HttpError(400, 'A poll can cover at most 52 weeks');
       if (p.unit === 'month' && p.every > 12) throw new HttpError(400, 'A poll can cover at most 12 months');
     }
+  }
+  if (kind === 'ongoing') { // docs/features/ongoing-polls.md
+    if (!existing || has('horizonDays')) p.horizon_days = int(b.horizonDays ?? HORIZON_DEF, HORIZON_MIN, HORIZON_MAX, 'Days ahead');
+    if (!existing || has('pastMode')) p.past_mode = PAST_MODES.includes(b.pastMode) ? b.pastMode : 'grey';
+    if (!existing || has('remindRules')) p.remind_rules = parseRules(b.remindRules ?? null, { HttpError, int, randomId });
+    if (!existing || has('recheckAuto')) p.recheck_auto = RECHECK_AUTO.includes(b.recheckAuto) ? b.recheckAuto : null;
   }
   if (kind === 'series') {
     if (!existing || has('openDays')) p.open_days = int(b.openDays ?? 11, 0, 90, 'Open days before');
@@ -3040,7 +3053,7 @@ async function createPoll(request, env) {
   } else if (p.kind === 'weekly') {
     if (b.deadline && !isDate(b.deadline)) throw new HttpError(400, 'Invalid reply-by date');
     first = { start_date: WEEK0, end_date: addDays(WEEK0, 6), deadline: b.deadline || null };
-  }
+  } else if (p.kind === 'ongoing') first = { start_date: mondayOf(today()), end_date: addDays(today(), p.horizon_days), deadline: null }; // rolls with today
   const cols = Object.keys(p);
   await env.DB.prepare(`INSERT INTO polls (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).bind(...cols.map((c) => p[c])).run();
   // The first poll of a series opens right away (it's the period currently due, or the first one if that's later).
@@ -3058,6 +3071,7 @@ async function getPoll(request, env, ctx, url, id) {
   // The owner opened a poll that was about to be deleted for being old: keep it (counts as activity).
   if (caps.own && poll.retention_warned_at) await env.DB.prepare('UPDATE polls SET retention_warned_at = NULL, updated_at = ? WHERE id = ?').bind(now(), id).run();
   if (caps.manage) await mergeEmailDupes(env, id, 3).catch((e) => console.error('dupes', e)); // one email = one person
+  if (poll.kind === 'ongoing') await rollOngoing(env, ONGOING_HELPERS, poll);
   const created = await ensureCurrent(env, poll);
   if (created) ctx.waitUntil(notifyOpened(env, poll, created, url.origin).catch((e) => console.error(e)));
   const { results: all } = await env.DB.prepare('SELECT * FROM instances WHERE poll_id = ? ORDER BY seq').bind(id).all();
@@ -3080,6 +3094,10 @@ async function getPoll(request, env, ctx, url, id) {
     instances: listed.map((i) => publicInstance(i, admin ? { responses: counts[i.id] || 0 } : {})),
     instance: publicInstance(sel), dates: datesOf(sel, poll),
   };
+  if (poll.kind === 'ongoing' && effStatus(sel) === 'open') { // shown from this week (past days greyed) or today; earlier answers stay stored
+    const from = shownFrom(poll, today()); out.dates = out.dates.filter((k) => k >= from);
+    if (admin) { const t = today(); out.ruleNext = Object.fromEntries(rulesOf(poll).map((r) => [r.id, ruleNext(r, t, sel)])); }
+  }
   // Signed-out visitors: the owner's name for the invite intro ("Olga invited you"); invite emails already show it as the sender.
   if (!userOf(request)) { const o = await ownerOf(env, poll); if (o && o.name) out.ownerName = o.name; }
   // Answers the organiser put into a meeting's description (live; shown to everyone who sees the meeting, like the emails and .ics).
@@ -3360,7 +3378,7 @@ async function updateInstance(request, env, ctx, id, iid) {
   if (has('status')) { if (!['open', 'closed'].includes(b.status)) throw new HttpError(400, 'Invalid status'); u.status = b.status; }
   if (has('note')) u.note = str(b.note, 1000, 'Note');
   if (has('deadline')) { if (b.deadline && !isDate(b.deadline)) throw new HttpError(400, 'Invalid reply-by date'); u.deadline = b.deadline || null; u.reminded = 0; u.q_reminded = 0; }
-  if ((has('startDate') || has('endDate')) && poll.kind !== 'weekly') {
+  if ((has('startDate') || has('endDate')) && poll.kind !== 'weekly' && poll.kind !== 'ongoing') {
     const s = b.startDate ?? inst.start_date, e = b.endDate ?? inst.end_date;
     checkRange(s, e); u.start_date = s; u.end_date = e;
   }
@@ -3856,6 +3874,7 @@ const footOf = (s) => String(s || '').replace(/^\s*—\s*/, '');
 function periodText(poll, inst) {
   const loc = LOCALE[langOf(poll.lang)];
   if (isWeek0(inst)) return poll.lang === 'de' ? 'eine typische Woche' : 'a typical week';
+  if (poll.kind === 'ongoing') return poll.lang === 'de' ? 'die nächsten Wochen' : 'the coming weeks';
   if (poll.unit === 'month' && inst.start_date.endsWith('-01') && addDays(inst.end_date, 1).endsWith('-01')) {
     const f = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' });
     return f(inst.start_date) === f(inst.end_date) ? f(inst.start_date) : `${f(inst.start_date)} – ${f(inst.end_date)}`;
@@ -4808,6 +4827,17 @@ async function remind(env, poll, inst) {
   const html = roundMail(poll, { intro, period, by: fmtDay(inst.deadline.slice(0, 10), poll.lang), link: `${base}/?p=${poll.id}` });
   await sendMail(env, poll, { kind: 'reminder', to, subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title} (${period})`, text, html, links, pitch: 'compact' });
 }
+// An ongoing poll's reminder rule (src/ongoing.js → ongoingCron): the round-opened mail's layout, to the people the rule picks.
+async function ruleMail(env, poll, inst, rule, rows) {
+  if (!emailEnabled(env) || !rows.length) return;
+  const base = siteUrl(env); if (!base) return;
+  const de = poll.lang === 'de', link = `${base}/?p=${poll.id}`, period = periodText(poll, inst), links = await personalLinks(env, poll, rows);
+  const intro = rule.to === 'unconfirmed'
+    ? (de ? 'Noch alles richtig? Einige deiner Zeiten hast du vor einer Weile eingetragen. Bitte schau kurz drüber und bestätige sie.' : 'Still all right? You entered some of your times a while ago. Please have a quick look and confirm them.')
+    : (de ? 'Bitte trag ein, wann du in den nächsten Wochen Zeit hast.' : "Please mark when you're free in the coming weeks.");
+  const html = roundMail(poll, { intro, period, by: '', link });
+  await sendMail(env, poll, { kind: 'reminder', to: rows.map((p) => p.mail_to), subject: `${de ? 'Erinnerung' : 'Reminder'}: ${poll.title}`, text: `${intro}\n\n${link}` + seriesFooter(poll), html, links, pitch: 'compact' });
+}
 // Settings → Email → Reminder + "also the questions": on the reminder day, once per round (q_reminded), no mail quota (like remind).
 async function remindQuestionsDue(env, poll, t) {
   const { results: due } = await env.DB.prepare(`SELECT * FROM instances WHERE poll_id = ? AND q_reminded = 0 AND deadline IS NOT NULL AND deadline >= ?
@@ -4839,10 +4869,11 @@ async function runScheduled(env) {
   try { await notifyQuestionOpens(env); } catch (e) { console.error('qopen', e); }
   try { await notifyBring(env, BRING_HELPERS); } catch (e) { console.error('bring', e); }
   try { await notifyDigests(env); } catch (e) { console.error('digest', e); }
-  const { results: polls } = await env.DB.prepare("SELECT * FROM polls WHERE kind = 'series' OR remind_days IS NOT NULL").all();
+  const { results: polls } = await env.DB.prepare("SELECT * FROM polls WHERE kind IN ('series', 'ongoing') OR remind_days IS NOT NULL").all();
   const t = today();
   for (const poll of polls) {
     try {
+      if (poll.kind === 'ongoing') { await ongoingCron(env, ONGOING_HELPERS, poll); continue; } // rolling range, "Still all right?", reminder rules
       await ensureCurrent(env, poll);
       const { results: pending } = await env.DB.prepare('SELECT * FROM instances WHERE poll_id = ? AND opened_notified = 0').bind(poll.id).all();
       for (const inst of pending) if (effStatus(inst) === 'open') await notifyOpened(env, poll, inst, null);
@@ -5482,7 +5513,7 @@ const POLLGEN_SCHEMA = {
   type: 'object',
   properties: {
     title: { type: 'string' }, icon: { type: 'string' }, description: { type: 'string' },
-    kind: { type: 'string', enum: ['single', 'series', 'weekly'] }, unit: { type: 'string', enum: ['week', 'month'] }, every: { type: 'integer' },
+    kind: { type: 'string', enum: ['single', 'series', 'weekly', 'ongoing'] }, unit: { type: 'string', enum: ['week', 'month'] }, every: { type: 'integer' },
     start_date: { type: 'string' }, days: { type: 'integer' },
     answer_mode: { type: 'string', enum: ['days', 'slots', 'both'] }, weekdays: { type: 'array', items: { type: 'string' } },
     from: { type: 'integer' }, to: { type: 'integer' }, location: { type: 'string' },
@@ -5498,9 +5529,9 @@ function pollGenPrompt(lang) {
     `Today is ${t} (${wd(t)}). This week = ${wk(0)}, next week = ${wk(1)} (Monday to Sunday). Dates are always in the future: a month that has passed this year means next year.`,
     'title = short poll title (2-6 words); icon = one fitting emoji; description = one or two friendly sentences for the people answering ("" if nothing to add).',
     'kind: single = one date range to find a date in (a trip, a party, one meeting); series = a new poll every week or month for something that happens',
-    'again and again (monthly club night, weekly training: unit week | month, every = 1 unless said); weekly = find a fixed regular weekly slot (a typical week, no dates).',
+    'again and again (monthly club night, weekly training: unit week | month, every = 1 unless said); weekly = find a fixed regular weekly slot (a typical week, no dates); ongoing = no end, people plan new meetings any time (a standing group without a fixed rhythm).',
     'For single: start_date = first day of the range (YYYY-MM-DD, "" = today) and days = how many days the range covers (default 14; "next week" = next Monday, 7 days;',
-    '"in March" = March 1st, 31 days; at most 365). For series and weekly: start_date "" and days 0.',
+    '"in March" = March 1st, 31 days; at most 365). For series, weekly and ongoing: start_date "" and days 0.',
     'answer_mode: days = whole days (trips, day events, anything over several days); slots = hours (meetings, dinners, evenings, calls); both = days and hours.',
     'weekdays = which days are offered: "all", "weekdays", "weekend" or names (mon tue wed thu fri sat sun). "Not on Friday" = the other six.',
     'from / to = hours offered (24-hour clock, "to" exclusive, 0-24). "Morning" = 8-12, "afternoon" = 12-17, "evening" = 17-22, "lunch" = 12-14; default 8 to 24.',
@@ -5527,7 +5558,7 @@ const HELP_SCHEMA = {
 };
 const HELP_DOC = `when-who is a free website for availability polls ("when is everyone free?") and for planning the meetings that follow.
 
-POLLS. New poll (button on the home page). Which days and times: a list of rules that add up (e.g. weekdays 17–22 and weekends 10–22); ＋ Rule adds a new empty rule, tap a rule to open and change it (tap again to close it), Switch off in an open rule stops it without deleting it. After Create poll, the browser's Back button goes back to the form to change the poll (same link). Kinds: One-off (one date range, e.g. a trip), Recurring (a new round every week or month, e.g. a monthly club night; earlier answers and the chat are kept together; rounds are listed in Settings → Rounds, others switch rounds with the round chip in the header) and Weekly schedule (a typical week, to find a regular weekly slot). People answer by whole days, by hours, or both. Start from: pick a ready-made preset (about 20 kinds, with fitting questions, to-do lists and notes for the Docs tab such as an agenda or a packing list) or one of your own; "Describe it" lets AI fill the form from a sentence. Save as preset keeps settings, questions and notes for next time. Optional: reply-by date (deadline), poll password, Only invited people can answer, Hide answers from respondents, Chat on/off, an emoji or picture icon. You need to sign in to create and manage polls; answering works without an account.
+POLLS. New poll (button on the home page). Which days and times: a list of rules that add up (e.g. weekdays 17–22 and weekends 10–22); ＋ Rule adds a new empty rule, tap a rule to open and change it (tap again to close it), Switch off in an open rule stops it without deleting it. After Create poll, the browser's Back button goes back to the form to change the poll (same link). Kinds: One-off (one date range, e.g. a trip), Ongoing (no end: the calendar always starts at this week and rolls forward, people can plan new meetings any time; past days are greyed or hidden; Settings → Reminders sends rules like \"7 days before next month\" or \"2 weeks after the last meeting\"; Settings → Still all right? asks everyone to confirm older answers, which count half until confirmed; a recurring or one-off poll can be turned into an ongoing one in Settings), Recurring (a new round every week or month, e.g. a monthly club night; earlier answers and the chat are kept together; rounds are listed in Settings → Rounds, others switch rounds with the round chip in the header) and Weekly schedule (a typical week, to find a regular weekly slot). People answer by whole days, by hours, or both. Start from: pick a ready-made preset (about 20 kinds, with fitting questions, to-do lists and notes for the Docs tab such as an agenda or a packing list) or one of your own; "Describe it" lets AI fill the form from a sentence. Save as preset keeps settings, questions and notes for next time. Optional: reply-by date (deadline), poll password, Only invited people can answer, Hide answers from respondents, Chat on/off, an emoji or picture icon. You need to sign in to create and manage polls; answering works without an account.
 
 SIGNING IN. Type your email, you get a 6-digit code by email (valid 10 minutes). There is no password.
 
@@ -5593,7 +5624,7 @@ async function helpAsk(request, env) {
 // The New poll form as it is now (the page's formData, a preset's shape) → the model's shape (POLLGEN_SCHEMA), for Change it.
 function pollGenDraft(d, startDate) {
   const n = (v, lo, hi, def) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : def; };
-  const kind = ['single', 'series', 'weekly'].includes(d.kind) ? d.kind : 'single';
+  const kind = ['single', 'series', 'weekly', 'ongoing'].includes(d.kind) ? d.kind : 'single';
   const wd = d.dayPattern && Array.isArray(d.dayPattern.wd) ? [...new Set(d.dayPattern.wd.map((x) => n(x, 0, 6, -1)).filter((x) => x >= 0))].sort() : [];
   const qs = Array.isArray(d.questions) ? d.questions : [], grp = qs.find((q) => q && q.type === 'group');
   return {
@@ -5615,7 +5646,7 @@ async function pollFromText(request, env) {
   const r = await aiJson(env, pollGenPrompt(reqLang(request)), msg, POLLGEN_SCHEMA, 2500, draft ? 0.1 : 0.3);
   if (!r) throw new HttpError(502, 'Couldn’t understand that. Try saying it differently.');
   const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-  const kind = ['single', 'series', 'weekly'].includes(r.kind) ? r.kind : 'single';
+  const kind = ['single', 'series', 'weekly', 'ongoing'].includes(r.kind) ? r.kind : 'single';
   const d = { title: aiLine(r.title, 120) || aiLine(text, 60), description: aiLine(r.description, 1000), kind, icon: aiIcon(r.icon) || '',
     allowComments: true, meetLocation: aiLine(r.location, 200) };
   d.answerMode = ['days', 'slots', 'both'].includes(r.answer_mode) ? r.answer_mode : 'days';
@@ -5779,8 +5810,9 @@ async function getOwnResponse(request, env, id, rid) {
   const poll = await loadPoll(env, id);
   const r = await loadResponse(env, id, rid);
   if (!(await isAdmin(request, env, poll, 'manage')) && !(await canEditResponse(request, env, r))) throw new HttpError(403, 'Not your response');
-  return json({ id: r.id, instanceId: r.instance_id, name: r.name, email: r.email, comment: r.comment, entries: JSON.parse(r.entries),
-    fill: r.fill ? JSON.parse(r.fill) : null, votes: parseVotes(r.votes, proposedIds(await loadInstance(env, id, r.instance_id))) });
+  return json({ id: r.id, instanceId: r.instance_id, name: r.name, email: r.email, comment: r.comment, entries: JSON.parse(r.entries), updatedAt: r.updated_at,
+    fill: r.fill ? JSON.parse(r.fill) : null, votes: parseVotes(r.votes, proposedIds(await loadInstance(env, id, r.instance_id))),
+    ...(poll.kind === 'ongoing' ? { saved: savedOf(r) } : {}) });
 }
 // ---- votes on proposed meetings: responses.votes = JSON array of the meeting ids the person ticked.
 const proposedIds = (inst) => new Set(JSON.parse(inst.meetings || '[]').filter((x) => x.proposed).map((x) => x.id));
@@ -6328,6 +6360,7 @@ async function updateResponse(request, env, ctx, id, rid) {
   }
   if (poll.require_email && !mail && !admin) throw new HttpError(400, 'This poll asks for your email address');
   stmts.push(env.DB.prepare('UPDATE responses SET name = ?, email = ?, comment = ?, entries = ?, participant_id = ?, updated_at = ? WHERE id = ?').bind(name, mail, comment, entries, partId, now(), rid));
+  if (poll.kind === 'ongoing' && entries !== r.entries) stmts.push(env.DB.prepare('UPDATE responses SET saved = ? WHERE id = ?').bind(pushSaved(r.saved, r.entries, r.updated_at), rid)); // "Earlier version…"
   if (fill !== undefined) stmts.push(env.DB.prepare('UPDATE responses SET fill = ? WHERE id = ?').bind(fill, rid));
   await env.DB.batch(stmts);
   if (mail && !(cur && cur.user_id)) await linkGuestToAccount(env, id, partId, mail);
@@ -7064,6 +7097,9 @@ const TASK_HELPERS = { HttpError, json, body, str, int, randomId, secret, sha256
   participantRows, personalLinks, sendMail, emailEnabled, siteUrl, mailBlocks };
 // Worker helpers handed to src/bring.js (list templates' people, the what-to-bring push).
 const BRING_HELPERS = { now, randomId, parseExtra, parseJ, jsonList, questionsOf, onRepeat, meetStartMs, canAnswerAt, taskItems, notifyEvent };
+// Worker helpers handed to src/ongoing.js (ongoing polls).
+const ONGOING_HELPERS = { HttpError, json, body, int, randomId, now, today, loadPoll, loadResponse, isAdmin, requireAdmin, checkPassword, canEditResponse,
+  participantRows, ruleMail: (...a) => ruleMail(...a) };
 // Worker helpers handed to src/costs.js (Costs tab).
 const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
   accountParticipant, personByKey, canEditResponse, fireEvent, notifyEvent, participantRows, personalLinks, sendMail, emailEnabled, siteUrl,
