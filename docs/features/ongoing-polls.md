@@ -9,9 +9,11 @@ Mockup: `docs/mockups/ongoing-polls.html` (option B was chosen: a 4th kind tile)
 ## Where it lives
 - New poll → *Dates*: 4th kind tile **Ongoing** (`kind = 'ongoing'`) with one setting, *Shows ahead* (`horizonDays`, 2–26 weeks).
 - Settings → *Dates* (`ongoingSection` in the page): open / closed, *Shows ahead*, *Past days* (greyed out / hidden),
-  *Reminders* (rules), *Still all right?* (ask by itself, ask everyone now).
+  *Reminders* (rules), *Still all right?* (ask by itself; *Ask them* opens the Remind dialog with *Check older times* picked).
+- Poll header bell (`data-remind`): for ongoing polls it opens **Remind** (`ongRemindOpen`, `#ordlg`) instead of the usual one.
 - Settings → card **Ongoing** (manage, series or one-off polls only): converts the poll (`#ongConvert`).
-- Code: `src/ongoing.js` (rules, rolling range, saved versions, recheck, convert, cron), helpers passed in as `ONGOING_HELPERS`.
+- Code: `src/ongoing.js` (rules, rolling range, saved versions, recheck, convert, cron), helpers passed in as `ONGOING_HELPERS`;
+  `src/remind-ongoing.js` (Remind now), helpers as `REMIND_ONGOING_HELPERS`.
 
 ## Data (`migrations/0053_ongoing.sql`, additive)
 | column | meaning |
@@ -36,6 +38,9 @@ Mockup: `docs/mockups/ongoing-polls.html` (option B was chosen: a 4th kind tile)
 ## Endpoints
 - `POST /api/polls` and `PATCH /api/polls/:id` take `kind: 'ongoing'`, `horizonDays`, `pastMode`, `remindRules`, `recheckAuto`.
 - `POST /api/polls/:id/recheck` (manage): `recheck_at = now`.
+- `GET /api/polls/:id/remind-ongoing` (manage): `{ fresh: [{ id, name, from, push, mail }], check: [...], push, mail }`.
+  `POST` the same path `{ kinds: ['fresh','check'], pick: { fresh: [pid], check: [pid] }, via: 'auto'|'push'|'mail', message }`
+  → `{ pushed, emailed, missing }`; once per poll per 10 minutes (`login_attempts` kind `oremind`).
 - `POST /api/polls/:id/responses/:rid/confirm` (who may edit that answer): bumps `updated_at`, returns `updatedAt`.
 - `POST /api/polls/:id/convert { to: 'ongoing' }` (manage; from `series` or `single`, `weekly` → 400).
 - `GET /api/polls/:id/responses/:rid` also returns `updatedAt` and, for ongoing polls, `saved`.
@@ -54,12 +59,25 @@ Mockup: `docs/mockups/ongoing-polls.html` (option B was chosen: a 4th kind tile)
    answer is older sees the notice *Still all right? You entered some of your times a while ago.* with **Confirm**, and their
    days get an amber dot (`stale`). Unconfirmed answers count **half** in Results (`ongW`, shown as ½; decided 2026-12-10),
    with a note under the calendar.
-5. **Convert:** answers of all rounds are merged per person by date into the newest round (newer wins; only the last 90 days),
+5. **Remind now** (decided 2026-12-11, mockup `docs/mockups/ongoing-remind.html`): two reasons, each with a people dropdown
+   (*All 3 ▾* / *2 of 3 ▾*: search from 7 people, All / None, a ✓ per person, an icon for push or email):
+   - *Add new times*: people whose last answered day is 7 days or more before the round's end (or who have none); the text
+     names the first day without times.
+   - *Check older times*: people with times from today on, saved over a day ago. Sending it also sets `recheck_at = now`
+     (the same as *Ask everyone now*: everyone's older times count half until confirmed).
+   - *Send by*: Automatic (push if the account wants *questions* by push and has a device, else email), Push only or Email only;
+     the line under it says who gets what and who can't be reached. A personal note goes in the email (quoted) and the bell.
+   - Someone in both groups gets one message with both. Push = an `ongoing_remind` event (type `questions`, tagged = them,
+     opens the poll); email = one per person, `Hi {first name},` (`sendMail` `greet`, the organiser's copy says `Hi,`).
+   - Texts (`ongoingRemindText`, `ongoingRemindMail`), personal and short: push *Ben is planning the next meetups. When are you
+     free from 5 Jan?* / *Do your times still work? Ben is checking in. If so, one tap is enough.* / both in one line; subject
+     *Ben asks: when are you free?* / *Do your times still work?*; signed *Thanks! Ben*. No "Reminder:" and no deadlines.
+6. **Convert:** answers of all rounds are merged per person by date into the newest round (newer wins; only the last 90 days),
    people without a row there get one. Other rounds are closed and stay readable in the round switcher, with their meetings
    and questions; chat, Docs, Costs and people are per poll already. A series' *opens N days before* becomes the rule
    "N days before next month/week" (whole weeks as weeks). No way back.
 
-## Acceptance criteria (tests: `test/ongoing.test.js`, `e2e/ongoing.spec.mjs`)
+## Acceptance criteria (tests: `test/ongoing.test.js`, `test/remind-ongoing.test.js`, `e2e/ongoing.spec.mjs`)
 1. Creating an ongoing poll needs no end date; its dates run from this week to today + horizon, and move with the clock.
 2. Past days are greyed (not tappable) or hidden per `past_mode`; answers on past days are kept.
 3. A rule "7 days before next month" sends once, 7 days before the 1st; "2 weeks after last meeting" sends 14 days after each meeting, once.
@@ -68,3 +86,5 @@ Mockup: `docs/mockups/ongoing-polls.html` (option B was chosen: a 4th kind tile)
 6. Converting a series merges answers by date and leaves old rounds readable; a weekly schedule can't be converted.
 7. Entries older than 90 days are dropped; export and account deletion cover `responses.saved`.
 8. Everything fits at 360 px in German, light and dark.
+9. Remind lists people per reason, lets the organiser pick them and the way, sends one personal message per person (push or
+   email with their first name) and, for *Check older times*, asks "Still all right?" (`test/remind-ongoing.test.js`).

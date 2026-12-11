@@ -32,6 +32,7 @@ import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
 import { tplAssignDiffs, applyTplAssigns, notifyBring, TO_MAX } from './bring.js';
 import { HORIZON_DEF, HORIZON_MIN, HORIZON_MAX, PAST_MODES, RECHECK_AUTO, parseRules, rulesOf, ruleNext, rollOngoing, ongoingCron, shownFrom, mondayOf, pushSaved, savedOf,
   recheckNow, confirmResponse, convertPoll } from './ongoing.js';
+import { remindOngoing, ongoingRemindText, GREET } from './remind-ongoing.js';
 
 const MAX_RANGE_DAYS = 365;
 const MAX_RESPONSES = 300;
@@ -79,7 +80,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-UtFcWD/u5+eU882JGDFP4gnGww96eQ3Bx4sv0FlUSXo=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-B7HHkNkWhKm2Oy7hMoSUxbNbNRqfontlv+fayWXCLRg=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -289,6 +290,7 @@ async function route(request, env, ctx, url) {
   if (a === 'costs') return costsRoute(request, env, ctx, url, id, b, c, COST_HELPERS); // Costs tab (src/costs.js)
   if (a === 'recheck' && !b && m === 'POST') return recheckNow(request, env, ONGOING_HELPERS, id); // ongoing polls (src/ongoing.js)
   if (a === 'convert' && !b && m === 'POST') return convertPoll(request, env, ONGOING_HELPERS, id);
+  if (a === 'remind-ongoing' && !b && (m === 'GET' || m === 'POST')) return remindOngoing(request, env, REMIND_ONGOING_HELPERS, url, id, m === 'GET'); // src/remind-ongoing.js
   if (a === 'participants') {
     if (!b && m === 'GET') return listParticipants(request, env, id);
     if (!b && m === 'POST') return addParticipants(request, env, id);
@@ -3906,7 +3908,8 @@ const ownerOf = (env, poll) => poll.owner_id ? env.DB.prepare('SELECT name, emai
 // `links` (optional, Map email -> personal link, see personalLinks): those people get a message of their own in which the
 // poll's plain link (`${site}/?p=<id>`) is their personal one, sent in one Resend batch call; everyone gets a message of their own (BCC only with attachments).
 // `pitch` ('full' | 'compact', html made with mailBlocks' pitchSlot): each recipient's Home Screen / account card (src/mail-pitch.js).
-async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links, pitch, kind = 'other' }) {
+// greet: Map(email → first name) put in for GREET ("Hi Lea,"); the organiser's copy gets none ("Hi,").
+async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachments, quota = false, fromName, replyTo, links, greet, pitch, kind = 'other' }) {
   if (!emailEnabled(env)) throw new HttpError(400, 'Email isn’t set up for this site');
   const list = [...new Set(to.map((e) => e.toLowerCase()))].filter((e) => EMAIL_RE.test(e));
   if (quota) await mailQuota(env, poll, list.length);
@@ -3957,14 +3960,16 @@ async function sendMail(env, poll, { to, subject, text, html: bodyHtml, attachme
     preheader: subject, button: pollLink ? { href: '\u0000', label: poll.lang === 'de' ? 'Umfrage öffnen' : 'Open poll' } : null,
     site: siteUrl(env, ''), lang: langOf(poll.lang),
   }) : null;
+  const hi = (m, e) => { const g = greet ? (greet.get(e) ? ' ' + greet.get(e) : '') : null; if (g === null) return m;
+    return { ...m, html: m.html.split(GREET).join(escHtml(g)), text: m.text.split(GREET).join(g) }; };
   const msgs = list.map((e) => {
     const link = links && links.get(e);
-    if (!link) return { ...base, to: [e], ...put(html, text, e) };
+    if (!link) return hi({ ...base, to: [e], ...put(html, text, e) }, e);
     const own = (x) => x.replace(plain, () => link);
-    return { ...base, to: [e], ...put(own(html0).replace('\u0000', escHtml(link)), own(text), e) };
+    return hi({ ...base, to: [e], ...put(own(html0).replace('\u0000', escHtml(link)), own(text), e) }, e);
   });
   const om = ownerMail.toLowerCase();
-  if (om && list.length && !list.includes(om)) msgs.push({ ...base, to: [om], ...put(html, text, om) });
+  if (om && list.length && !list.includes(om)) msgs.push(hi({ ...base, to: [om], ...put(html, text, om) }, ''));
   if (msgs.length) await sendEmailBatch(env, msgs);
   return list.length;
 }
@@ -4443,7 +4448,7 @@ const NT_TYPES = ['chat', 'answers', 'votes', 'qanswers', 'meetings', 'questions
 const NT_SEE = new Set(['answers', 'votes', 'qanswers']); // need to see everyone's answers
 const EV_TYPE = { chat: 'chat', answer: 'answers', answer_changed: 'answers', vote: 'votes', qanswer: 'qanswers',
   meeting_set: 'meetings', meeting_proposed: 'meetings', meeting_changed: 'meetings', meeting_cancelled: 'meetings',
-  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', task_assigned: 'questions', bring: 'meetings', cost_added: 'answers', cost_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
+  question_added: 'questions', question_open: 'questions', question_remind: 'questions', todo_remind: 'questions', ongoing_remind: 'questions', task_assigned: 'questions', bring: 'meetings', cost_added: 'answers', cost_remind: 'questions', round_open: 'rounds', poll_closed: 'rounds', poll_reopened: 'rounds' };
 const EV_QUIET = new Set(['answer_changed', 'vote', 'qanswer', 'cost_added']); // same person again within EV_GAP: logged, not pushed again
 const EV_GAP = 10 * 60000;
 const EV_KEEP_DAYS = 14; // also the notification bell's history (src/bell.js)
@@ -4512,7 +4517,7 @@ async function ntFor(env, poll, uid) {
   return x ? ntRow(poll, x) : null;
 }
 const ntOut = (r) => ({ prefs: r.prefs, own: r.own, types: r.types });
-const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'task_assigned', 'bring', 'cost_remind']); // tagged = the only accounts it is for (empty = everyone)
+const TAGGED_KINDS = new Set(['question_open', 'question_remind', 'todo_remind', 'ongoing_remind', 'task_assigned', 'bring', 'cost_remind']); // tagged = the only accounts it is for (empty = everyone)
 const wants = (a, type, ch, ev) => {
   if (!a.types.includes(type)) return false;
   if (TAGGED_KINDS.has(ev.kind) && (ev.tagged || []).length && !ev.tagged.includes(a.uid)) return false; // only people who may answer / were reminded
@@ -4552,6 +4557,7 @@ function evText(ev, poll, lang) {
       const r = parseJ(ev.ref) || {}, list = todoWords(r.k || [], r.n || {}, lang).join(' · ');
       return ev.name ? (de ? `${n} erinnert dich: ${list}` : `${n} reminds you: ${list}`) : (de ? `Erinnerung: ${list}` : `Reminder: ${list}`);
     }
+    case 'ongoing_remind': return ongoingRemindText(ev.name, parseJ(ev.ref) || {}, langOf(lang)); // src/remind-ongoing.js
     case 'task_assigned': {
       const r = parseJ(ev.ref) || {}, x = r.t || '';
       return ev.name ? (de ? `${n} hat dir eine Aufgabe gegeben: ${x}` : `${n} gave you a to-do: ${x}`) : (de ? `Neue Aufgabe für dich: ${x}` : `New to-do for you: ${x}`);
@@ -7100,6 +7106,21 @@ const BRING_HELPERS = { now, randomId, parseExtra, parseJ, jsonList, questionsOf
 // Worker helpers handed to src/ongoing.js (ongoing polls).
 const ONGOING_HELPERS = { HttpError, json, body, int, randomId, now, today, loadPoll, loadResponse, isAdmin, requireAdmin, checkPassword, canEditResponse,
   participantRows, ruleMail: (...a) => ruleMail(...a) };
+// Accounts (of uids) a push for an ongoing-poll reminder would reach: they want "questions" by push and have a device.
+async function pushReach(env, poll, uids) {
+  const out = new Set();
+  if (!pushOn(env) || !uids.length) return out;
+  const ev = { kind: 'ongoing_remind', tagged: uids };
+  const ok = (await ntAudience(env, poll)).filter((a) => uids.includes(a.uid) && wants(a, 'questions', 'p', ev)).map((a) => a.uid);
+  if (!ok.length) return out;
+  const { results } = await env.DB.prepare('SELECT DISTINCT user_id FROM push_subs WHERE user_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ok)).all();
+  for (const r of results) out.add(r.user_id);
+  return out;
+}
+// Worker helpers handed to src/remind-ongoing.js (Remind in ongoing polls).
+const REMIND_ONGOING_HELPERS = { HttpError, json, body, str, now, today, loadPoll, requireAdmin, adoptLang, userOf, siteUrl, participantRows,
+  emailEnabled, pushOn, pushReach, notifyEvent, personalLinks, sendMail, mailBlocks, recordFail, EMAIL_RE,
+  rollOngoing: (env, poll) => rollOngoing(env, ONGOING_HELPERS, poll) };
 // Worker helpers handed to src/costs.js (Costs tab).
 const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
   accountParticipant, personByKey, canEditResponse, fireEvent, notifyEvent, participantRows, personalLinks, sendMail, emailEnabled, siteUrl,

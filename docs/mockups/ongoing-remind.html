@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Erinnern in unbegrenzten Umfragen (mockup)</title>
+<!-- Mockup only. Tokens copied from public/index.html. Extends the existing "Remind people" dialog (remindOpen) for ongoing polls. -->
+<style>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-ink:#946500; --maybe-bg:#FDF3DC; --no:#D64545; --no-bg:#FBE6E6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-bg:#123526; --maybe:#E8A317; --maybe-ink:#F2C25B; --maybe-bg:#3A2E12; --no:#E86A6A; --no-bg:#3D1E22;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);background:var(--brand);color:#fff}
+.top h1{font-size:15px;margin:0;flex:1}
+.top button{font:inherit;font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.part{max-width:1260px;margin:0 auto;padding:var(--s5) var(--s5) 0}
+.part>h2{font-size:17px;margin:0 0 4px} .part>p{margin:0;color:var(--muted);font-size:13px;max-width:780px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s4) 0 var(--s5)}
+.col{width:min(375px,100%);display:flex;flex-direction:column;gap:var(--s3)}
+.col>h3{margin:0;font-size:15px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.pros{font-size:12.5px;color:var(--ink-2);margin:0;padding-left:18px} .pros li{margin:2px 0}
+.screen{background:var(--bg);border:1px dashed var(--line-strong);border-radius:var(--r-lg);padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3);position:relative;overflow:hidden}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.pad{padding:var(--s3)}
+.tile{width:34px;height:34px;border-radius:9px;background:var(--accent-weak);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--empty);color:var(--muted);white-space:nowrap}
+.pill.on{background:var(--accent-weak);color:var(--accent-ink)} .pill svg{width:12px;height:12px}
+.btn{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);min-height:30px;padding:4px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.btn.ib{width:30px;padding:0;justify-content:center;color:var(--ink-2)}
+.muted{color:var(--muted)}
+.tip{display:inline-flex;width:16px;height:16px;border-radius:50%;border:1px solid var(--line-strong);color:var(--muted);font-size:10px;font-weight:700;align-items:center;justify-content:center;flex:none}
+.lbl{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.new{font-size:10px;font-weight:700;color:var(--accent-ink);background:var(--accent-weak);border-radius:5px;padding:1px 5px;letter-spacing:.03em}
+
+/* kind choice (New poll) */
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}
+.kinds.three{grid-template-columns:1fr}
+.kinds.three .kd{flex-direction:row;align-items:center;gap:var(--s2);padding:8px 10px}.kinds.three .kd b{flex:none}.kinds.three .kd span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kd{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--card);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kd{position:relative} .kd b{font-size:13px;display:flex;align-items:center;gap:4px;min-width:0;letter-spacing:-.01em}.kd b svg{width:14px;height:14px} .kinds:not(.three) .kd b{flex-direction:column;align-items:flex-start;gap:4px} .kd .new{position:absolute;top:-7px;right:8px} .kd span{font-size:12px;color:var(--muted);line-height:1.3}
+.kd.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent-weak) 60%,var(--card));box-shadow:0 0 0 1px var(--accent) inset}
+.kd svg{color:var(--accent)}
+.seg{display:flex;background:var(--empty);border-radius:9px;padding:3px;gap:2px}
+.seg>span{flex:1;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);padding:5px 6px;border-radius:7px;white-space:nowrap}
+.seg>span.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.field{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line-strong);border-radius:8px;padding:6px 10px;background:var(--card);font-size:13.5px}
+.field.dim{color:var(--muted);background:var(--sunken)}
+.row{display:flex;align-items:center;gap:var(--s2)}
+.row>.grow{flex:1;min-width:0}
+
+/* settings rows */
+.mrows{border-top:1px solid var(--line)}
+.srow{display:flex;align-items:center;gap:var(--s3);padding:10px var(--s3)}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow .tt{flex:1;min-width:0} .srow b{display:block;font-size:15px;font-weight:600} .srow .s{font-size:12.5px;color:var(--muted)}
+.ico{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--empty);color:var(--ink-2);flex:none}
+.ico.bl{background:var(--accent-weak);color:var(--accent)} .ico.am{background:var(--maybe-bg);color:var(--maybe-ink)}
+.sw{width:36px;height:22px;border-radius:11px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm)}
+/* remind dialog */
+.dlg{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);display:flex;flex-direction:column}
+.dlg .dlg-h{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4) 0}
+.dlg .dlg-h h4{margin:0;font-size:17px;flex:1}
+.dlg-b{padding:var(--s3) var(--s4);display:flex;flex-direction:column;gap:var(--s3)}
+.dlg-f{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--line)}
+.dlg-f .grow{flex:1}
+.why{border:1px solid var(--line);border-radius:var(--r)}
+.wr{display:flex;align-items:center;gap:var(--s2);padding:9px 10px;font-size:13.5px}
+.wr+.wr,.who{border-top:1px solid var(--line)}
+.wr .tt{flex:1;min-width:0} .wr .tt b{display:block;font-weight:600} .wr .tt small{display:block;color:var(--muted);font-size:12px}
+.cb{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-strong);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.cb.on{background:var(--accent);border-color:var(--accent);color:#fff} .cb svg{width:12px;height:12px;stroke-width:3}
+.cnt{font-size:12px;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.who{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px 10px 38px;background:var(--sunken)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;padding:3px 8px 3px 3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.chip.off{opacity:.45;text-decoration:line-through}
+.av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;flex:none}
+.chip .ch{width:14px;height:14px;color:var(--muted)}
+.reach{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px}
+.reach span{display:inline-flex;align-items:center;gap:4px} .reach svg{width:13px;height:13px}
+/* people dropdown */
+.wr{position:relative}
+.pbtn{font:inherit;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);border-radius:8px;min-height:30px;padding:3px 6px 3px 4px;white-space:nowrap}
+.pbtn.open{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pbtn svg{width:14px;height:14px;color:var(--muted)}
+.stack{display:inline-flex}.stack .av{width:18px;height:18px;font-size:9.5px;border:1.5px solid var(--card)}.stack .av+.av{margin-left:-6px}
+.pdd{width:100%;border-radius:var(--r);background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-pop);padding:6px;z-index:3;display:flex;flex-direction:column;gap:4px}
+.pdd .srch{display:flex;align-items:center;gap:6px;border:1px solid var(--line-strong);border-radius:7px;padding:5px 8px;font-size:13px;color:var(--muted)}
+.pdd .srch svg{width:14px;height:14px}
+.pdd .bar{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding:2px 4px}
+.pdd .bar .grow{flex:1}.pdd .bar a{color:var(--accent);font-weight:600}
+.pdd .lst{max-height:190px;overflow:auto;display:flex;flex-direction:column}
+.pi{display:flex;align-items:center;gap:8px;padding:6px 4px;border-radius:6px;font-size:13.5px}
+.pi .grow{flex:1;min-width:0}.pi small{color:var(--muted);font-size:11.5px;display:inline-flex;align-items:center}
+.pi small svg{width:13px;height:13px}
+.pi .cb{width:16px;height:16px}
+textarea{font:inherit;font-size:13.5px;width:100%;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;background:var(--card);color:var(--ink);resize:none}
+.pv{font-size:12.5px;color:var(--accent);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+
+/* push previews */
+.lock{border-radius:22px;padding:var(--s4) var(--s3);background:linear-gradient(160deg,#34466b,#1b2540);display:flex;flex-direction:column;gap:var(--s2)}
+.lock .time{color:#fff;text-align:center;font-size:40px;font-weight:300;letter-spacing:-.02em;margin:4px 0 6px}
+.nt{background:rgba(255,255,255,.82);color:#0F172A;border-radius:14px;padding:9px 11px;display:flex;gap:9px;backdrop-filter:blur(6px)}
+:root[data-theme=dark] .nt{background:rgba(30,38,58,.88);color:#E6EAF2}
+.nt .ai{width:30px;height:30px;border-radius:7px;background:#0B1F3A;color:#fff;display:flex;align-items:center;justify-content:center;flex:none;font-size:15px}
+.nt .tt{flex:1;min-width:0;font-size:13px;line-height:1.35} .nt .tt b{display:flex;justify-content:space-between;gap:6px}
+.nt .tt b small{font-weight:400;opacity:.6;font-size:11.5px}
+.cap{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:var(--s2) 0 0}
+
+/* email preview */
+.mail{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.mhd{padding:10px var(--s3);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.mhd b{color:var(--ink);font-size:14px}
+.mbd{padding:var(--s4);font-size:14px;line-height:1.55;display:flex;flex-direction:column;gap:var(--s3)}
+.mbd p{margin:0}
+.mbd .mbtn{align-self:flex-start;background:var(--accent);color:#fff;font-weight:600;border-radius:8px;padding:9px 14px;font-size:14px}
+.mbd .note{background:var(--sunken);border-left:3px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:13.5px}
+.mbd .sig{color:var(--ink-2)}
+.mft{padding:10px var(--s4);border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+
+/* text table */
+.tx{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tx th,.tx td{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--line)}
+.tx th{background:var(--sunken);font-size:12px;color:var(--muted);font-weight:700}
+.tx td:first-child{font-weight:600;white-space:nowrap;color:var(--ink-2)}
+.wrapx{overflow-x:auto;max-width:1100px;margin:var(--s3) auto var(--s6)}
+</style>
+</head>
+<body>
+<div class="top"><h1>Erinnern · unbegrenzte Umfrage</h1><button id="theme">Hell / Dunkel</button></div>
+
+<div class="part">
+  <h2>1 · Der Erinnern-Dialog (Glocke oben in der Umfrage)</h2>
+  <p>Gleicher Dialog wie heute bei „Leute erinnern“, nur mit den zwei Anlässen einer unbegrenzten Umfrage. Man wählt, worum es geht, wer es bekommt und wie (Push oder E-Mail). Eine persönliche Zeile ist optional.</p>
+</div>
+<div class="cols">
+  <div class="col">
+    <h3>Dialog<small>Anna, Lea und Tom fehlen neue Wochen; Max und Kim haben ältere Zeiten.</small></h3>
+    <div class="screen"><div class="dlg">
+      <div class="dlg-h"><span class="ico bl"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><h4>Erinnern</h4><span class="btn ib ghost"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div>
+      <div class="dlg-b">
+        <div class="why">
+          <div class="wr"><span class="cb on"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+            <span class="tt"><b>Neue Zeiten eintragen</b><small>Ab 5. Jan. fehlt noch etwas</small></span><span class="pbtn">2 von 3<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+</div>
+          <div class="wr"><span class="cb on"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span>
+            <span class="tt"><b>Ältere Zeiten prüfen</b><small>Vor einer Weile eingetragen <span class="tip" title="Markiert ältere Zeiten als „länger her“. Bis jemand bestätigt, zählen sie halb.">i</span></small></span><span class="pbtn">Alle 2<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></div>
+        </div>
+        <div>
+          <div class="lbl">Senden per <span class="tip" title="Automatisch: Push, wo die Person es eingeschaltet hat, sonst E-Mail.">i</span></div>
+          <div class="seg"><span class="on">Automatisch</span><span>Push</span><span>E-Mail</span></div>
+        </div>
+        <div class="reach"><span><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg>Anna, Max per Push</span><span><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Lea, Kim per E-Mail</span></div>
+        <textarea rows="2" placeholder="Persönliche Zeile (optional)">Wir wollen im Januar wieder öfter spielen!</textarea>
+        <span class="pv"><svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Vorschau ansehen</span>
+      </div>
+      <div class="dlg-f"><span class="grow"></span><span class="btn ghost">Abbrechen</span><span class="btn primary"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>An 4 senden</span></div>
+    </div></div>
+    <h3><small>Nach Tipp auf „2 von 3 ▾“:</small></h3>
+    <div class="pdd">
+              <div class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Suchen</div>
+              <div class="bar"><span class="grow">2 von 3 ausgewählt</span><a>Alle</a>·<a>Keine</a></div>
+              <div class="lst">
+                <div class="pi"><span class="cb on"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="av" style="background:#7C5CFF">A</span><span class="grow">Anna</span><small><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg></small></div>
+                <div class="pi"><span class="cb on"><svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg></span><span class="av" style="background:#12A150">L</span><span class="grow">Lea</span><small><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></small></div>
+                <div class="pi"><span class="cb"></span><span class="av" style="background:#E8A317">T</span><span class="grow">Tom</span><small><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg></small></div>
+              </div>
+            </div>
+    <ul class="pros">
+      <li>Wer in beiden Gruppen ist, bekommt <b>eine</b> Nachricht mit beidem.</li>
+      <li>Pro Anlass ein Knopf „2 von 3 ▾“. Er öffnet eine Liste mit Suche, Alle / Keine und Häkchen; das Symbol rechts zeigt Push oder E-Mail. So bleibt der Dialog auch bei 40 Leuten gleich klein.</li>
+      <li>„Jetzt alle fragen“ in den Einstellungen öffnet künftig diesen Dialog, mit „Ältere Zeiten prüfen“ vorausgewählt. So gibt es nur einen Ort dafür.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <h3>Push<small>So kommt es auf dem Handy an.</small></h3>
+    <div class="lock">
+      <div class="time">9:41</div>
+      <div class="nt"><span class="ai">🎲</span><span class="tt"><b>Spieleabend <small>jetzt</small></b>Ben plant die nächsten Treffen. Wann hast du ab 5. Jan. Zeit?</span></div>
+      <div class="nt"><span class="ai">🎲</span><span class="tt"><b>Spieleabend <small>jetzt</small></b>Passen deine Zeiten noch? Ben fragt kurz nach. Wenn ja, reicht ein Tipp.</span></div>
+      <div class="nt"><span class="ai">🎲</span><span class="tt"><b>Spieleabend <small>jetzt</small></b>Ben plant die nächsten Treffen. Trag neue Zeiten ein und schau, ob die alten noch passen.</span></div>
+    </div>
+    <ul class="pros">
+      <li>Oben: nur neue Zeiten. Mitte: nur prüfen. Unten: beides.</li>
+      <li>Die persönliche Zeile kommt in der App an, nicht im Push selbst: dort bleibt der Text kurz.</li>
+      <li>Ein Tipp öffnet die Umfrage direkt beim Eintragen.</li>
+    </ul>
+  </div>
+
+  <div class="col">
+    <h3>E-Mail<small>Für Leute ohne Push, oder wenn „E-Mail“ gewählt ist.</small></h3>
+    <div class="mail">
+      <div class="mhd"><b>Ben fragt: Wann hast du Zeit?</b><span>Ben über when-who · an Lea</span></div>
+      <div class="mbd">
+        <p>Hallo Lea,</p>
+        <p>Ben plant die nächsten Treffen für „Spieleabend“. Für die Zeit ab 5. Januar fehlen noch deine Zeiten.</p>
+        <div class="note">„Wir wollen im Januar wieder öfter spielen!“</div>
+        <span class="mbtn">Zeiten eintragen</span>
+        <p>Und ein paar deiner Zeiten hast du vor einer Weile eingetragen. Wenn sie noch stimmen, tipp einfach auf <b>Bestätigen</b>.</p>
+        <p class="sig">Danke dir!<br>Ben</p>
+      </div>
+      <div class="mft">Du bekommst diese E-Mail, weil du bei „Spieleabend“ dabei bist. Antworte einfach, dann landet es bei Ben.</div>
+    </div>
+    <ul class="pros">
+      <li>Mit Vornamen. Gruß und Antwort gehen an Ben, nicht an „die Organisation“.</li>
+      <li>Lea ist in beiden Gruppen, deshalb steht beides drin. Wer nur eins hat, bekommt nur diesen Teil.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="part"><h2>2 · Textvorschlag</h2><p>Kurz, du-Form, mit dem Namen der Person, die fragt. Kein „Erinnerung:“ im Betreff, kein „bitte bis“. {Name} = Organisator, {Titel} = Umfrage, {ab} = erster Tag ohne Zeiten.</p></div>
+<div class="wrapx part"><table class="tx">
+<tr><th></th><th>Deutsch</th><th>English</th></tr>
+<tr><td>Push · neu</td><td>{Name} plant die nächsten Treffen. Wann hast du ab {ab} Zeit?</td><td>{Name} is planning the next meetups. When are you free from {from}?</td></tr>
+<tr><td>Push · prüfen</td><td>Passen deine Zeiten noch? {Name} fragt kurz nach. Wenn ja, reicht ein Tipp.</td><td>Do your times still work? {Name} is checking in. If so, one tap is enough.</td></tr>
+<tr><td>Push · beides</td><td>{Name} plant die nächsten Treffen. Trag neue Zeiten ein und schau, ob die alten noch passen.</td><td>{Name} is planning the next meetups. Add new times and check your old ones still work.</td></tr>
+<tr><td>Betreff · neu</td><td>{Name} fragt: Wann hast du Zeit?</td><td>{Name} asks: when are you free?</td></tr>
+<tr><td>Betreff · prüfen</td><td>Passen deine Zeiten noch?</td><td>Do your times still work?</td></tr>
+<tr><td>Mail · neu</td><td>Hallo {Vorname},<br>{Name} plant die nächsten Treffen für „{Titel}“. Für die Zeit ab {ab} fehlen noch deine Zeiten.<br>[Zeiten eintragen]</td><td>Hi {first name},<br>{Name} is planning the next meetups for “{title}”. Your times from {from} are still missing.<br>[Add my times]</td></tr>
+<tr><td>Mail · prüfen</td><td>Hallo {Vorname},<br>ein paar deiner Zeiten für „{Titel}“ hast du vor einer Weile eingetragen. {Name} möchte wissen, ob sie noch stimmen. Wenn ja, tipp einfach auf Bestätigen.<br>[Zeiten ansehen]</td><td>Hi {first name},<br>you entered some of your times for “{title}” a while ago. {Name} wants to know if they still work. If they do, just tap Confirm.<br>[See my times]</td></tr>
+<tr><td>Schluss</td><td>Danke dir!<br>{Name}</td><td>Thanks!<br>{Name}</td></tr>
+<tr><td>Fußzeile</td><td>Du bekommst diese E-Mail, weil du bei „{Titel}“ dabei bist. Antworte einfach, dann landet es bei {Name}.</td><td>You’re getting this because you’re in “{title}”. Just reply and it goes to {Name}.</td></tr>
+<tr><td>Toast</td><td>Gesendet an 4: 2 per Push, 2 per E-Mail</td><td>Sent to 4: 2 by push, 2 by email</td></tr>
+</table></div>
+<script>
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'':'dark'};
+</script>
+</body>
+</html>

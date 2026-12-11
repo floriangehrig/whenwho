@@ -2,6 +2,7 @@
 // half counts in Results, the ⋯ menu (discard since last save), reminder rules in Settings, converting a series.
 import { expect, test } from '@playwright/test';
 import { quiet, signIn, watchErrors } from './helpers.mjs';
+import { MAIL_PORT } from './serve-ports.mjs';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (n) => iso(new Date(Date.now() + n * 86400000));
@@ -76,5 +77,49 @@ test('ongoing: Settings converts a recurring series', async ({ browser, baseURL 
   const poll = await (await ctx.request.get(`/api/polls/${id}`)).json();
   expect(poll.poll.kind).toBe('ongoing');
   expect(poll.poll.remindRules[0]).toMatchObject({ n: 1, unit: 'week', dir: 'before', ref: 'month' });
+  expect(errs).toEqual([]);
+});
+
+test('ongoing: Remind picks people per reason and emails them by first name', async ({ browser, baseURL, playwright }) => {
+  const headers = { origin: baseURL };
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true });
+  await signIn(ctx, baseURL, 'Olga'); await quiet(ctx); await german(ctx);
+  const c = await ctx.request.post('/api/polls', { headers, data: { title: 'E2E remind', kind: 'ongoing' } });
+  const { id } = await c.json();
+  const g = await (await ctx.request.get(`/api/polls/${id}`)).json();
+  // Anna (guest) only entered the next few days: her newer weeks are missing.
+  const anon = await playwright.request.newContext({ baseURL });
+  const anna = `anna-${Date.now()}@example.com`;
+  const r = await anon.post(`/api/polls/${id}/instances/${g.instance.id}/responses`, { headers, data: { name: 'Anna Weber', email: anna, entries: { [day(1)]: 'y', [day(2)]: 'y' } } });
+  expect(r.status(), await r.text()).toBe(201);
+  const page = await ctx.newPage(), errs = watchErrors(page);
+  await page.goto(`/?p=${id}`);
+  await page.locator('[data-remind]').click();
+  const d = page.locator('#ordlg');
+  await expect(d).toContainText('Neue Zeiten eintragen');
+  await expect(d.locator('[data-orsum="fresh"]')).toHaveText('Alle 1');
+  await expect(d.locator('[data-ork="check"]')).toBeDisabled(); // nobody entered anything a while ago
+  // The people dropdown: None turns Send off, All brings it back.
+  await d.locator('[data-orsum="fresh"]').click();
+  await d.locator('[data-orall="fresh:0"]').click();
+  await expect(d.locator('[data-orsum="fresh"]')).toHaveText('0 von 1');
+  await expect(d.locator('#orm_ok')).toBeDisabled();
+  await d.locator('[data-orall="fresh:1"]').click();
+  await expect(d.locator('#orm_ok')).toHaveText('An 1 senden');
+  await expect(d.locator('#orm_reach')).toContainText('Anna Weber per E-Mail');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.screenshot({ path: '.e2e-results/ongoing-remind-de.png' });
+  await d.locator('#orm_msg').fill('Im Januar wieder öfter!');
+  await d.locator('#orm_ok').click();
+  await expect(page.locator('.toast').last()).toContainText('An 1 gesendet: 1 per E-Mail');
+  const mail = await (await fetch(`http://localhost:${MAIL_PORT}/last?to=${encodeURIComponent(anna)}`)).json();
+  expect(mail.subject).toBe('Olga fragt: Wann hast du Zeit?');
+  expect(mail.text).toContain('Hallo Anna,');
+  expect(mail.text).toContain('„Im Januar wieder öfter!“');
+  // Settings → Ask them opens the same dialog with "Check older times" picked.
+  await page.locator('.atabs [data-atab="settings"]').click();
+  await page.locator('[data-ongask]').evaluate((b) => { const x = b.closest('details'); if (x) x.open = true; });
+  await page.locator('[data-ongask]').click();
+  await expect(d.locator('[data-ork="fresh"]')).not.toBeChecked();
   expect(errs).toEqual([]);
 });

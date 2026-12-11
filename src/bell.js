@@ -8,7 +8,7 @@ const MAX_ITEMS = 50, MAX_POLLS = 40, MAX_READ = 200;
 const ID = /^[ec]\d{1,15}$/;
 // The one action a row offers (it opens the same place as the row, with a word on what to do there).
 const ACT = { meeting_set: 'calendar', meeting_changed: 'calendar', meeting_proposed: 'vote', round_open: 'answer', question_open: 'answer',
-  question_remind: 'answer', todo_remind: 'answer', task_assigned: 'answer', question_added: 'answer', cost_remind: 'settle' };
+  question_remind: 'answer', todo_remind: 'answer', ongoing_remind: 'answer', task_assigned: 'answer', question_added: 'answer', cost_remind: 'settle' };
 const SAME = { answer: 'a', answer_changed: 'a', vote: 'v', qanswer: 'q' }; // the same person again: only their newest row
 
 function readState(s, h) {
