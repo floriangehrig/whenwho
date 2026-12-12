@@ -25,3 +25,28 @@ test('poll tabs: German labels fit next to each other on a phone', async ({ brow
     expect(cut, `labels cut off at ${width} px`).toEqual([]);
   }
 });
+
+test('poll tabs: wider screens look like the phone bar (over the blue edge, icon above label, divider before the gear)', async ({ browser, baseURL }) => {
+  const owner = await browser.newContext();
+  await signIn(owner, baseURL, 'Olga');
+  await quiet(owner);
+  await owner.addInitScript(() => localStorage.setItem('lang', '"de"'));
+  const { id } = await (await owner.request.post('/api/polls', { headers: { origin: baseURL }, data: { title: 'E2E tabs wide', kind: 'single', startDate: day(1), endDate: day(9) } })).json();
+  const page = await owner.newPage();
+  for (const width of [375, 600, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/?p=${id}&tab=answers`);
+    await page.locator('.atabs').waitFor();
+    const m = await page.evaluate(() => {
+      const nav = document.querySelector('.atabs'), bar = nav.getBoundingClientRect(), blue = document.querySelector('.band').getBoundingClientRect();
+      const tab = nav.querySelector('[data-atab="meetings"]'), b = tab.getBoundingClientRect(), ic = tab.querySelector('svg').getBoundingClientRect();
+      return { above: blue.bottom - bar.top, below: bar.bottom - blue.bottom, over: nav.scrollWidth - nav.clientWidth,
+        off: Math.abs((ic.left + ic.right) / 2 - (b.left + b.right) / 2), line: getComputedStyle(nav.querySelector('.aset')).borderLeftWidth };
+    });
+    expect(m.above, `on the blue at ${width} px`).toBeGreaterThan(10);
+    expect(m.below, `below the blue at ${width} px`).toBeGreaterThan(20);
+    expect(m.off, `icon centred at ${width} px`).toBeLessThan(1);
+    expect(m.over, `tab bar at ${width} px`).toBeLessThanOrEqual(0);
+    expect(m.line).toBe('1px');
+  }
+});

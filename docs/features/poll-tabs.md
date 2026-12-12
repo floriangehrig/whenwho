@@ -5,8 +5,10 @@ The tab bar of a poll, which optional tabs a poll has, and the yellow dots on ta
 ## Tab bar
 - Content tabs, left to right: Availability · Meetings · Questions · Lists · Costs · Docs · People (`pollTabList`, which also decides
   who sees which tab: accounts-and-roles.md). **Settings** is a gear icon at the right end (organisers with `manage`; `.aset`).
-- Desktop shows every tab with its label (the row still scrolls sideways as a fallback on narrow windows).
-- Phones (≤ 560 px): icon above label. With more than 5 content tabs, the 5th and later fold into **More ⋯** (`nav[data-fold]`,
+- Same look at every width: icon above label, tabs spread over the whole bar, count at the icon's corner, a divider before the gear.
+  The bar hangs over the lower edge of the blue header by 24–30 px (`.band+.wrap:has(>.atabs)`).
+- Desktop shows every tab (the row still scrolls sideways as a fallback on narrow windows).
+- Phones (≤ 560 px): smaller type. With more than 5 content tabs, the 5th and later fold into **More ⋯** (`nav[data-fold]`,
   `.ovf` buttons hidden, `details.amore` menu). A tab picked from More takes the 4th slot and the 4th tab moves into More
   (`tabFold`, pinned in `P.tabPin` until another tab is picked from More), so the open tab is always in the row and
   "⋯ More" never changes. `tabMoreSync` re-applies the fold and rebuilds the menu rows (with counts) on every tab switch.

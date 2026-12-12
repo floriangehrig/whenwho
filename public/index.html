@@ -107,6 +107,7 @@
   .band .seg button{color:#C9D5EA} .band .seg button:hover{color:#fff}
   .band .seg button.on{background:#fff;color:var(--brand)}
   .band+.wrap{margin-top:-52px}
+  .band:has(+.wrap>.atabs){padding-bottom:64px} .band+.wrap:has(>.atabs){margin-top:-40px} /* a poll: the tab bar hangs well over the blue edge */
   .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.1);color:#E8EEF8;border:1px solid rgba(255,255,255,.08)}
   .chip svg{width:14px;height:14px;opacity:.8}
@@ -383,19 +384,22 @@
   /* ---------- tabs + segmented controls ---------- */
   .tabs{display:flex;gap:4px;margin-top:var(--s5);border-bottom:1px solid var(--line-strong)}
   .tabs button{font:inherit;font-size:14.5px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:12px 14px;cursor:pointer;position:relative;border-radius:8px 8px 0 0}
-  .tabs button:hover:not(:disabled){color:var(--ink)}
+  .tabs button:hover:not(:disabled,.on){color:var(--ink)}
   .tabs button.on{color:var(--accent)}
   .tabs button.on::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
   .tabs button:disabled{opacity:.4;cursor:default}
   .tabs+.card{margin-top:var(--s4)}
   /* organiser sections: a tab row in its own card, above the panes */
-  .card.atabs{margin-top:0;padding:4px 10px 0;border-bottom:0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .card.atabs{margin-top:0;padding:4px var(--s2) 0;border-bottom:0;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
   .card.atabs::-webkit-scrollbar{display:none}
-  .card.atabs button{white-space:nowrap;padding-bottom:14px}
+  /* icon above label at every width, spread over the whole bar; tall enough to hang over the blue band's edge */
+  .card.atabs button{white-space:nowrap;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:10px var(--s2) 12px;font-size:13px}
   .card.atabs button.on::after{bottom:0}
-  .card.atabs .ti{display:inline-block;line-height:0;margin-right:7px;vertical-align:-3px} .card.atabs .ti svg{width:17px;height:17px} /* icon + label on desktop too */
+  .card.atabs .ti{display:block;line-height:0} .card.atabs .ti svg{width:20px;height:20px}
+  .card.atabs button .tdot{position:absolute;top:6px;left:calc(50% - 18px);margin:0}
+  .card.atabs button .count{position:absolute;top:4px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10.5px}
   /* Settings is a gear at the right end; on phones the tabs past the 5th fold into More (docs/features/poll-tabs.md) */
-  .card.atabs .aset{margin-left:auto;padding-inline:12px} .card.atabs .aset .ti{display:block;line-height:0;margin:0} .card.atabs .aset .ti svg{width:19px;height:19px}
+  .card.atabs>.aset{flex:none;justify-content:center;padding-inline:var(--s5);border-left:1px solid var(--line);border-radius:0} .card.atabs>.aset .ti svg{width:21px;height:21px}
   .card.atabs .amore{display:none;position:relative}
   .card.atabs:has(.amore[open]){position:relative;z-index:60} /* the menu above the panes below */
   .card.atabs .ddp{position:absolute;z-index:50;top:calc(100% + 4px);right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-pop);padding:6px}
@@ -407,7 +411,6 @@
   .section>h3{margin-bottom:var(--s2)}
   .card.danger-zone{border-color:color-mix(in srgb,var(--no) 30%,var(--line))}
   .dz-row{flex-wrap:wrap} .dz-row .btn.keep{margin-left:auto}
-  @media (max-width:640px){ .card.atabs button{padding-inline:11px} }
   @media (max-width:400px){ .appbar .logo-t{display:none} }
   .seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:var(--empty);border:1px solid var(--line);padding:3px;border-radius:10px}
   .seg button{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:7px;cursor:pointer;transition:background .12s,color .12s;display:inline-flex;align-items:center}
@@ -2574,7 +2577,7 @@
   @media (max-width:560px){
     h1{font-size:25px}
     .hero-me{column-gap:14px} .hero-me .tile.avatar.xl{width:56px;height:56px} .poll-h{gap:12px} .poll-h .tile.lg{width:48px;height:48px}
-    .band{padding:26px 0 68px}
+    .band{padding:26px 0 68px} .band:has(+.wrap>.atabs){padding-bottom:56px}
     .card{padding:18px 16px}
     .appbar-in{gap:10px}
     .hide-sm{display:none!important}
@@ -2600,10 +2603,7 @@
     .savebar #status{min-width:0;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .savebar .btn{flex:none}
     body:has(.savebar) .toast,body:has(.new-bar) .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-    .card.atabs{padding:4px 2px 0;gap:0} .card.atabs button{padding:12px 6px 14px;font-size:13px} .card.atabs button.on::after{left:4px;right:4px}
-    .card.atabs button{flex:1 1 auto;min-width:auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;position:relative}
-    .card.atabs .ti{display:block;line-height:0} .card.atabs .ti svg{width:20px;height:20px}
-    .card.atabs button .tdot{position:absolute;top:6px;left:calc(50% - 18px);margin:0}
+    .card.atabs{padding:4px 2px 0;gap:0} .card.atabs button{min-width:auto;gap:3px;padding:9px 2px 10px;font-size:11.5px} .card.atabs button.on::after{left:4px;right:4px}
     .card.atabs{overflow:visible} .card.atabs>button.ovf{display:none}
     .card.atabs .amore{display:block;flex:1 1 auto;min-width:0}
     .card.atabs .amore>summary{list-style:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;white-space:nowrap}
@@ -2612,10 +2612,8 @@
     .card.atabs .amore>summary.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
     .card.atabs .amore>summary .tdot{position:absolute;top:6px;left:calc(50% + 6px);margin:0}
 
-    .card.atabs>.aset{flex:none;margin-left:0;padding:9px 10px 10px;justify-content:center;border-left:1px solid var(--line);border-radius:0}
-    .card.atabs>.aset .ti svg{width:21px;height:21px}
+    .card.atabs>.aset{padding:9px 10px 10px}
     .card.atabs .ddp{min-width:200px}
-    .card.atabs button .count{position:absolute;top:4px;left:calc(50% + 6px);margin:0;min-width:17px;height:17px;padding:0 4px;font-size:10.5px}
     .card.atabs .amore .ddp button .tdot,.card.atabs .amore .ddp button .count{position:static;margin:0} /* in the More menu: count, then dot, at the row's end */
     /* compact buttons: icon only (or icon + short label) */
     .btn .bl{display:none} .btn .bs,.sm-only{display:inline}
