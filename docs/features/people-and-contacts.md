@@ -9,6 +9,10 @@ Friends, one email = one person, merging, Contacts and contact groups.
   **One email = one person:** adding someone by an email that has an account adds the account (`upsertPeople`); signing in or changing the
   account email claims that address's guest rows in every poll (`claimGuestRows`, a few merges per call, the rest lazily in `accountRow`);
   the page shows each address once across contact sections (`cgDedup`).
+  **Alias domains are one address** (`src/mail-alias.js`): googlemail.com = gmail.com, me.com / mac.com = icloud.com. `email()` in the Worker
+  turns every address sent in into the main domain (`mainAddress`); rows stored before that are moved by `foldAliases` (that mailbox at sign-in,
+  email change and guest data; everyone in the daily 04:00 UTC sweep). Two accounts that already existed for one mailbox are not merged:
+  each address keeps opening its own. Only add a domain when both names always belong to one person and the main one always receives mail.
   Someone who answered without an email (plain link, other name) can be merged into an invited person by the organiser:
   People tab ⋯ → **This is someone invited…** (`pmPick`, banner `pmSuggest` for one clear name match) → `POST .../participants/:pid/merge` (`mergeInto`).
   Guests too: a guest answering with an address already in the poll becomes that row under its saved name (`guestRowsByEmail` in

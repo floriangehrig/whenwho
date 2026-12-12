@@ -28,6 +28,7 @@ import { meetingQuestions, questionCta } from './meeting-mail.js';
 import { count as countStat, countMail, snapshot, isStatsOwner, statsRoute } from './stats.js';
 import { PITCH_SLOT, appPitch, withPitchText } from './mail-pitch.js';
 import { bellRoute } from './bell.js';
+import { mainAddress, foldAliases } from './mail-alias.js';
 import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
 import { tplAssignDiffs, applyTplAssigns, notifyBring, TO_MAX } from './bring.js';
 import { HORIZON_DEF, HORIZON_MIN, HORIZON_MAX, PAST_MODES, RECHECK_AUTO, parseRules, rulesOf, ruleNext, rollOngoing, ongoingCron, shownFrom, mondayOf, pushSaved, savedOf,
@@ -373,7 +374,7 @@ const EMAIL_RE = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
 const email = (v, field = 'Email') => {
   const e = str(v, 200, field);
   if (e && !EMAIL_RE.test(e)) throw new HttpError(400, `${field}: that address doesn’t look right`);
-  return e;
+  return mainAddress(e); // googlemail.com = gmail.com: one mailbox, one account
 };
 // Names of people: no control characters (account answers use one as a marker in name_key).
 const personName = (v) => {
@@ -914,10 +915,14 @@ async function verifyLoginCode(request, env, url) {
   const del = await env.DB.prepare('DELETE FROM login_codes WHERE email = ? AND code_hash = ?').bind(addr, row.code_hash).run();
   if (!del.meta || !del.meta.changes) throw wrong;
   const t = now();
+  await foldAliases(env, addr); // an account made with the mailbox's other domain is this one
+  // Two accounts from before aliases were known: each address keeps opening its own.
+  const typed = b.email.trim().toLowerCase();
+  const acct = typed !== addr && await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(typed).first() ? typed : addr;
   // Sign-up sends a name: it becomes the profile name of a new account (an existing account keeps its own).
   await env.DB.prepare('INSERT INTO users (id, email, name, created_at, last_login_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET last_login_at = excluded.last_login_at')
-    .bind('u_' + randomId(16), addr, signupName, t, t).run();
-  const user = await env.DB.prepare('SELECT id, email, created_at FROM users WHERE email = ?').bind(addr).first();
+    .bind('u_' + randomId(16), acct, signupName, t, t).run();
+  const user = await env.DB.prepare('SELECT id, email, created_at FROM users WHERE email = ?').bind(acct).first();
   await countStat(env, { login: 1, ...(user.created_at === t ? { signup: 1 } : {}) });
   await claimGuestRows(env, user).catch((e) => console.error('claimGuestRows', e)); // never blocks signing in
   return json({ user: { email: user.email } }, 200, { 'set-cookie': await startSession(env, url, user.id) });
@@ -1044,6 +1049,7 @@ async function verifyEmailChange(request, env, url) {
   const code = typeof b.code === 'string' ? b.code.replace(/\s+/g, '') : '';
   if (!addr || !/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code from the email');
   await takeCode(env, request, changeKey(user.id, addr), code);
+  await foldAliases(env, addr);
   // They proved they own the address, so it's fine to say it's taken.
   if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').bind(addr, user.id).first())
     throw new HttpError(409, 'That address already has its own account on when-who. Pick another address.');
@@ -1298,13 +1304,15 @@ async function friendSuggestions(env, user) {
 // Accounts behind contact addresses, so contacts show the person's own avatar: Map email -> { account, avatar, avatarImg }.
 // The picture goes as a URL (GET /api/users/:uid/avatar, signed-in only), not inline: hundreds of contacts would be megabytes.
 async function accountsByEmail(env, emails) {
-  const list = [...new Set(emails.filter((e) => typeof e === 'string' && e).map((e) => e.toLowerCase()))], out = new Map();
+  const asked = [...new Set(emails.filter((e) => typeof e === 'string' && e).map((e) => e.toLowerCase()))], out = new Map();
+  const list = [...new Set(asked.flatMap((e) => [e, mainAddress(e)]))];
   for (let i = 0; i < list.length; i += 90) {
     const part = list.slice(i, i + 90);
     const { results } = await env.DB.prepare(
       `SELECT id, LOWER(email) AS email, avatar, LENGTH(avatar_img) AS img FROM users WHERE LOWER(email) IN (${part.map(() => '?').join(',')})`).bind(...part).all();
     for (const u of results) out.set(u.email, { account: true, avatar: u.avatar || '', avatarImg: u.img ? `/api/users/${u.id}/avatar?v=${u.img}` : '' });
   }
+  for (const e of asked) if (!out.has(e) && out.has(mainAddress(e))) out.set(e, out.get(mainAddress(e)));
   return out;
 }
 // An account's avatar on a person in a poll (People tab, answers): only for signed-in callers, like contacts and chat.
@@ -2627,7 +2635,7 @@ async function accountContacts(request, env, aid) {
   if (!hasContacts(acct)) throw new HttpError(409, `Allow when-who to read your ${OAUTH[acct.provider].name} contacts`, { consent: true });
   await calThrottle(env, request, user);
   const token = await accessToken(env, acct), out = new Map();
-  const add = (name, mail) => { const e = String(mail || '').trim().toLowerCase();
+  const add = (name, mail) => { const e = mainAddress(String(mail || '').trim().toLowerCase());
     if (e.length <= 200 && EMAIL_RE.test(e) && !out.has(e)) out.set(e, { name: clip(String(name || '').trim(), 60) || e.split('@')[0], email: e }); };
   if (acct.provider === 'google') {
     const get = async (base) => { let page = '';
@@ -4049,7 +4057,7 @@ async function sendAllMeetings(request, env, url, id) {
   const b = await body(request);
   const message = str(b.message, 1000, 'Message');
   const ids = Array.isArray(b.ids) ? b.ids.filter((x) => typeof x === 'string' && ID_RE.test(x)) : [];
-  const extra = Array.isArray(b.emails) ? b.emails.filter((x) => typeof x === 'string').map((x) => x.trim().toLowerCase()).filter(Boolean) : [];
+  const extra = Array.isArray(b.emails) ? b.emails.filter((x) => typeof x === 'string').map((x) => mainAddress(x.trim().toLowerCase())).filter(Boolean) : [];
   if (ids.length > 500 || extra.length > 50) throw new HttpError(400, 'Too many people');
   if (extra.some((e) => !EMAIL_RE.test(e))) throw new HttpError(400, 'Invalid email');
   const { results } = await env.DB.prepare('SELECT id, meetings, questions, start_date, end_date FROM instances WHERE poll_id = ? ORDER BY seq').bind(id).all();
@@ -4151,7 +4159,7 @@ async function invitePoll(request, env, url, id) {
     }
   } else {
     if (!Array.isArray(b.emails)) throw new HttpError(400, 'emails must be a list');
-    emails = [...new Set(b.emails.filter((e) => typeof e === 'string').map((e) => e.trim().toLowerCase()).filter((e) => e.length <= 200 && EMAIL_RE.test(e)))];
+    emails = [...new Set(b.emails.filter((e) => typeof e === 'string').map((e) => mainAddress(e.trim().toLowerCase())).filter((e) => e.length <= 200 && EMAIL_RE.test(e)))];
     if (!emails.length) throw new HttpError(400, 'Enter at least one email address');
   }
   emails = [...new Set(emails)];
@@ -4871,7 +4879,7 @@ async function runScheduled(env) {
   } catch (e) { console.error('cleanup', e); }
   if (new Date().getUTCHours() === 23) { try { await snapshot(env); } catch (e) { console.error('snapshot', e); } }
   if (new Date().getUTCHours() === 3) { try { await deleteStalePolls(env); } catch (e) { console.error('retention', e); } }
-  if (new Date().getUTCHours() === 4) { try { await mergeEmailDupesAll(env); } catch (e) { console.error('dupes', e); } }
+  if (new Date().getUTCHours() === 4) { try { await foldAliases(env); await mergeEmailDupesAll(env); } catch (e) { console.error('dupes', e); } }
   try { await notifyQuestionOpens(env); } catch (e) { console.error('qopen', e); }
   try { await notifyBring(env, BRING_HELPERS); } catch (e) { console.error('bring', e); }
   try { await notifyDigests(env); } catch (e) { console.error('digest', e); }
@@ -5050,6 +5058,7 @@ async function guestData(request, env, url, action) {
   if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'Enter the 6-digit code from the email');
   const addr = mail.toLowerCase();
   await takeCode(env, request, 'guest,' + addr, code);
+  await foldAliases(env, addr); // answers given with the mailbox's other domain count too
   const { results: rows } = await env.DB.prepare(`SELECT pa.* FROM participants pa WHERE ${GUEST_OF}`).bind(addr).all();
   const ids = JSON.stringify(rows.map((r) => r.id));
   const IN_IDS = 'participant_id IN (SELECT value FROM json_each(?1))';

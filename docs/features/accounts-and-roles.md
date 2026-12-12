@@ -3,6 +3,7 @@
 Sign-in by code, changing the email, roles and capabilities, tabs per role, invited-only polls.
 
   Sign-in is a 6-digit code emailed to the address (`login_codes`, hashed, 10 min, 5 tries). There is no password login.
+  gmail.com / googlemail.com (and icloud.com / me.com / mac.com) sign in to the same account (people-and-contacts.md, `src/mail-alias.js`).
   Changing the account email (`POST /api/me/email`, then `.../email/verify`) sends a code to the new address, stored in
   `login_codes` as `change:<user id>:<address>` (so it can't sign anyone in); on success it updates `users.email` and the copies
   in `participants` / `responses` (the account's), owned polls' legacy `admin_email` and `friends.to_email`, and notifies the old address.

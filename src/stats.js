@@ -1,5 +1,6 @@
 // Usage stats: anonymous daily totals (table daily_stats) and GET /api/stats for the site's owner.
-// See docs/features/stats.md. Worker helpers come in as `h` from worker.js (STATS_HELPERS), so this module has no imports.
+// See docs/features/stats.md. Worker helpers come in as `h` from worker.js (STATS_HELPERS), so this module imports only small helpers.
+import { mainAddress } from './mail-alias.js';
 
 export const MAIL_KINDS = ['code', 'invite', 'reminder', 'digest', 'other'];
 const DAYS = [7, 30, 90];
@@ -43,7 +44,7 @@ export async function snapshot(env) {
 }
 
 /** The site's owner: signed in with the address in the secret STATS_EMAIL (accounts prove their address with a code). */
-export const isStatsOwner = (env, user) => !!(user && env.STATS_EMAIL && user.email.toLowerCase() === env.STATS_EMAIL.trim().toLowerCase());
+export const isStatsOwner = (env, user) => !!(user && env.STATS_EMAIL && mainAddress(user.email.toLowerCase()) === mainAddress(env.STATS_EMAIL.trim().toLowerCase()));
 
 /** GET /api/stats?days=7|30|90. 404 for everyone but the owner, so the page doesn't show it exists. */
 export async function statsRoute(request, env, url, h) {
