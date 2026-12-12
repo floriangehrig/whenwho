@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · List editor</title>
+<!-- Mockup only. Tokens copied from public/index.html. All frames are drawn by the script below so English / German can be switched. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1EFF}
+:root{
+  --brand:#0B1F3A; --brand-2:#132E55; --on-brand-muted:#A9B8D3;
+  --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-bg:#FDF3DC; --maybe-ink:#946500; --no:#D64545;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04);
+  --shadow:0 4px 14px rgba(15,23,42,.08),0 1px 3px rgba(15,23,42,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 Inter,system-ui,sans-serif;background:#E9EDF4;color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+svg{width:16px;height:16px;flex:none}
+.page{max-width:1500px;margin:0 auto;padding:20px 20px 80px}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:820px;margin:0}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:30;background:#E9EDF4;padding:10px 0}
+.bar .lb{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{font-size:13px;font-weight:600;border:0;background:none;color:var(--muted);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg button.on{background:var(--accent);color:#fff}
+.seg button svg{width:17px;height:17px}
+.part{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:var(--s5);margin-top:var(--s5);box-shadow:var(--shadow-sm)}
+.part>h2{font-size:18px;margin:0;font-weight:650} .part>p{margin:6px 0 0;color:var(--ink-2);font-size:14px;max-width:880px}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s5);margin-top:var(--s4);align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:var(--s2);width:375px}
+.col.wide{width:900px;max-width:100%}
+.col>h3{margin:0;font-size:14.5px} .col>h3 small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.rec{align-self:flex-start;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--yes-bg);color:var(--yes)}
+.notes{font-size:13px;color:var(--ink-2);margin:4px 0 0;padding-left:18px} .notes li{margin:3px 0}
+.notes .pro::marker{content:'＋ ';color:var(--yes)} .notes .con::marker{content:'− ';color:var(--no)}
+
+/* phone frame */
+.phone{position:relative;width:375px;height:740px;background:var(--bg);border:1px solid var(--line-strong);border-radius:28px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.phone.short{height:420px}
+.hdr{flex:none;background:linear-gradient(160deg,var(--brand),var(--brand-2));color:#fff;padding:14px 16px 16px}
+.hdr .t{font-size:18px;font-weight:700;letter-spacing:-.01em} .hdr .m{font-size:12.5px;color:var(--on-brand-muted)}
+.ph-body{flex:1;overflow-y:auto;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s3)}
+.ph-body>*{flex:none}
+.desk{width:900px;max-width:100%;height:600px;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.desk .hdr{padding:16px 24px 18px} .desk .hdr .t{font-size:22px}
+
+/* poll tab bar: phone = icon above label, 4 + More + gear; desktop = labels */
+.tabs{flex:none;display:flex;background:var(--card);border-bottom:1px solid var(--line);padding:2px 2px 0}
+.tabs button{flex:1 1 0;min-width:0;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 10px;font-size:11.5px;font-weight:600;position:relative;cursor:pointer;white-space:nowrap}
+.tabs button svg{width:20px;height:20px}
+.tabs button.on{color:var(--accent)}
+.tabs button.on::after{content:"";position:absolute;left:4px;right:4px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.tabs button.gear{flex:0 0 44px}
+.tabs .new{position:absolute;top:5px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--maybe);box-shadow:0 0 0 2px var(--card)}
+.desk .tabs{padding:4px 14px 0}
+.desk .tabs button{flex:none;flex-direction:row;gap:7px;font-size:14.5px;padding:12px 14px 14px}
+.desk .tabs button svg{display:none} .desk .tabs button.gear{margin-left:auto} .desk .tabs button.gear svg{display:block;width:19px;height:19px}
+
+/* shared */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm)}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;flex:none}
+.ib svg{width:19px;height:19px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);height:40px;padding:0 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn.sm{height:32px;font-size:13px;padding:0 10px;border-radius:9px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.soft{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.btn svg{width:16px;height:16px}
+.tile{flex:none;width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-weak);color:var(--accent);font-size:18px}
+.tile svg{width:19px;height:19px}
+.pill{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--sunken);border:1px solid var(--line);color:var(--ink-2)}
+.pill.warn{background:var(--maybe-bg);border-color:transparent;color:var(--maybe-ink)}
+.pill.ok{background:var(--yes-bg);border-color:transparent;color:var(--yes)}
+.pill.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)}
+.pill svg{width:12px;height:12px}
+.av{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;background:var(--c,var(--accent));box-shadow:0 0 0 2px var(--card)}
+.av.c1{--c:#7C5CFF}.av.c2{--c:#E0663D}.av.c3{--c:#12A150}.av.c4{--c:#C2418F}.av.c5{--c:#2B8FB8}
+.avs{display:inline-flex;align-items:center} .avs .av+.av{margin-left:-7px}
+.prog{height:6px;border-radius:3px;background:var(--empty);overflow:hidden;display:block}
+.prog i{display:block;height:100%;background:var(--yes);border-radius:3px}
+.muted{color:var(--muted)} .sm{font-size:12.5px}
+.ws-h{display:flex;align-items:center;gap:var(--s2);min-height:40px}
+.ws-h h2{font-size:17px;margin:0;flex:1}
+.flt{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
+.flt button{border:0;background:none;height:30px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:650;color:var(--muted);cursor:pointer;white-space:nowrap}
+.flt button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm)}
+.flt button b{font-weight:700;color:var(--accent);margin-left:3px}
+
+/* settings rows */
+.mrows{display:flex;flex-direction:column}
+.mrow{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+.mrow:first-child{border-top:0}
+.mrow b{display:block;font-size:14px} .mrow small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.mrow.hi{background:color-mix(in srgb,var(--maybe) 12%,transparent);padding:8px;border-radius:10px;grid-template-columns:36px minmax(0,1fr) auto}
+.sw{width:42px;height:26px;border-radius:13px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm)}
+.sw.on{background:var(--accent)} .sw.on::after{left:19px}
+
+/* empty state */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--s2);padding:var(--s5) var(--s4)}
+.empty .big{width:56px;height:56px;border-radius:16px;background:var(--accent-weak);color:var(--accent);display:grid;place-items:center}
+.empty .big svg{width:28px;height:28px}
+.empty h3{margin:4px 0 0;font-size:16px} .empty p{margin:0;color:var(--muted);font-size:13px;max-width:280px}
+.starts{display:grid;grid-template-columns:1fr;gap:var(--s2);width:100%;margin-top:var(--s2)}
+.start{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:var(--s3);align-items:center;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.start b{display:block;font-size:14px} .start small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
+.start>svg{color:var(--muted)}
+
+/* list card (A: stacked; B: overview rows) */
+.lc{overflow:hidden}
+.lc-h{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3);cursor:pointer}
+.lc-h b{display:block;font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lc-h .sub{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap;min-width:0}
+.lc-h .sub span{overflow:hidden;text-overflow:ellipsis}
+.lc-h .prog{margin-top:6px}
+.lc-h .x{display:flex;align-items:center;gap:2px}
+.lc-h .cv{color:var(--muted)}
+.lc-b{border-top:1px solid var(--line)}
+
+/* section header inside a list */
+.sec{display:flex;align-items:center;gap:var(--s2);padding:14px var(--s3) 6px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sec .n{margin-left:auto;font-weight:600;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+.sec svg{width:14px;height:14px}
+
+/* item row: state · text + who · one action. 52px, one line of text when it fits. */
+.it{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line)}
+.sec+.it{border-top:0}
+.it .l{min-width:0}
+.it .l b{display:block;font-weight:550;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+.it .l small{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);line-height:1.3;margin-top:1px;white-space:nowrap;overflow:hidden}
+.it .l small .avs .av{width:18px;height:18px;font-size:8px;box-shadow:0 0 0 1.5px var(--card)}
+.it .l small .avs .av+.av{margin-left:-5px}
+.it .x{display:flex;align-items:center;gap:4px}
+/* the state mark on the left */
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line-strong);background:var(--card);display:grid;place-items:center;color:#fff;cursor:pointer;padding:0}
+.ck svg{width:15px;height:15px}
+.ck.mine{border-color:var(--accent)}
+.ck.done{background:var(--yes);border-color:var(--yes)}
+.ck.round{border-radius:50%}
+.ck.free{border-style:dashed;background:none;cursor:default}
+.ck.other{border:0;background:none;cursor:default;position:relative;width:30px;height:30px}
+.ck.other .av{width:22px;height:22px;font-size:9px}
+.ck.other .avs .av+.av{position:absolute;right:-2px;bottom:-2px;margin:0}
+.ck.other .avs .av:first-child:not(:last-child){position:absolute;left:0;top:0}
+.it.done .l b{text-decoration:line-through;color:var(--muted)}
+.it.mine{background:color-mix(in srgb,var(--accent) 4%,var(--card))}
+.take{height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--accent);background:var(--card);color:var(--accent);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.take svg{width:14px;height:14px}
+.asg{width:32px;height:32px;border-radius:50%;border:1.5px dashed var(--line-strong);background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.asg svg{width:15px;height:15px}
+.addit{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:52px;padding:6px var(--s3);border-top:1px solid var(--line);color:var(--muted)}
+.addit .pl{width:26px;height:26px;border-radius:8px;border:2px dashed var(--line-strong);display:grid;place-items:center}
+.addit .pl svg{width:14px;height:14px}
+.addit input{border:0;background:none;outline:none;height:36px;min-width:0;font-size:14.5px}
+.slots{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--line-strong);font-size:12.5px;font-weight:650;color:var(--ink-2);white-space:nowrap}
+.slots svg{width:13px;height:13px;color:var(--muted)}
+/* "you" strip */
+.you{display:flex;align-items:center;gap:var(--s2);padding:10px var(--s3);border-radius:12px;background:var(--maybe-bg);color:var(--maybe-ink);font-size:13px;font-weight:600}
+.you svg{width:17px;height:17px}
+.you span{flex:1;min-width:0}
+/* B overview rows */
+.ov{display:flex;flex-direction:column}
+.ov .lc-h{border-top:1px solid var(--line)} .ov .lc-h:first-child{border-top:0}
+/* B detail head */
+.dh{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) var(--s2) 4px}
+.dh .tt{flex:1;min-width:0} .dh .tt b{display:block;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dh .tt small{font-size:12.5px;color:var(--muted)}
+.dbar{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3) var(--s3)}
+.dbar .prog{flex:1}
+.dbar small{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* desktop two-pane */
+.split{flex:1;display:grid;grid-template-columns:290px minmax(0,1fr);gap:var(--s4);padding:var(--s4) 24px;min-height:0}
+.split>.card{overflow:auto}
+.ov .lc-h.on{background:var(--accent-weak)}
+.icands{display:flex;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s3)}
+.icand{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:var(--s3);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card);text-align:center}
+.icand.on{border-color:var(--accent);background:var(--accent-weak)}
+.icand .row{display:flex;gap:14px;color:var(--ink-2)} .icand .row svg{width:24px;height:24px} .icand .row svg+svg{width:18px;height:18px;align-self:center;color:var(--muted)}
+.icand b{font-size:13px} .icand small{font-size:11.5px;color:var(--muted);line-height:1.3}
+</style>
+</head><body>
+<style>
+.ed{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:var(--s3);padding:var(--s3)}
+.ed-h{display:flex;align-items:center;gap:var(--s3)}
+.ed-ic{position:relative;flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent-weak);display:grid;place-items:center;font-size:22px;border:0;cursor:pointer}
+.ed-ic .pen{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;color:var(--accent)} .ed-ic .pen svg{width:10px;height:10px}
+.ed-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ed-t input{border:0;outline:0;background:none;font-size:18px;font-weight:650;letter-spacing:-.01em;padding:4px 0;min-width:0;border-bottom:1.5px solid transparent}
+.ed-t input:focus,.ed-t input.f{border-bottom-color:var(--accent)}
+.ed-t .hint{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);height:22px}
+.ed-t .hint svg{width:13px;height:13px}
+.toks{display:inline-flex;gap:4px;margin-left:6px}
+.tok{display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 7px;border-radius:999px;border:1px dashed var(--line-strong);font-size:11px;font-weight:600;color:var(--ink-2)} .tok svg{width:10px;height:10px}
+/* item box */
+.ib0{border:1px solid var(--line);border-radius:12px;overflow:visible;background:var(--card)}
+.er{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px;padding:0 6px 0 6px;border-top:1px solid var(--line);position:relative}
+.er:first-child{border-top:0}
+.er .gr{color:var(--line-strong);display:grid;place-items:center} .er .gr svg{width:14px;height:14px}
+.er input{border:0;outline:0;background:none;font-size:14.5px;min-width:0;height:40px;padding:0}
+.er input::placeholder{color:var(--muted)}
+.er .r{display:flex;align-items:center;gap:4px}
+.ppl{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px 0 7px;border-radius:999px;border:1px solid var(--line);background:var(--sunken);font-size:12px;font-weight:650;color:var(--ink-2);white-space:nowrap;cursor:pointer}
+.ppl svg{width:13px;height:13px;color:var(--muted)}
+.ppl.ev{background:var(--accent-weak);border-color:transparent;color:var(--accent-ink)} .ppl.ev svg{color:var(--accent)}
+.ppl.open{border-color:var(--accent);box-shadow:var(--ring,0 0 0 3px rgba(31,94,255,.18))}
+.as{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--line-strong);display:grid;place-items:center;color:var(--muted);flex:none} .as svg{width:13px;height:13px}
+.as.has{border:0} .as .av{width:28px;height:28px;font-size:10px;box-shadow:none}
+.xb{width:28px;height:28px;border:0;background:none;color:var(--muted);display:grid;place-items:center;border-radius:8px} .xb svg{width:15px;height:15px}
+.er.sec{background:var(--sunken);min-height:36px}
+.er.sec input{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);height:34px}
+.er.sec .gr{color:var(--accent)}
+.er.add{grid-template-columns:18px minmax(0,1fr) auto;color:var(--muted)}
+.er.add .gr{color:var(--accent)}
+.lk{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;border:0;background:none;font-size:12.5px;font-weight:650;color:var(--accent);white-space:nowrap} .lk svg{width:13px;height:13px}
+/* people menu */
+.pm{position:absolute;right:36px;top:40px;z-index:5;width:224px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:6px}
+.pm .h{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:4px 8px 6px}
+.pm button{display:flex;align-items:center;gap:9px;width:100%;height:38px;border:0;background:none;border-radius:8px;padding:0 8px;font-size:13.5px;text-align:left}
+.pm button svg{width:16px;height:16px;color:var(--muted)} .pm button small{margin-left:auto;color:var(--muted);font-size:11.5px}
+.pm button.on{background:var(--accent-weak);color:var(--accent-ink)} .pm button.on svg{color:var(--accent)}
+.pm .stp{display:flex;align-items:center;gap:6px;padding:4px 8px 6px 33px} .pm .stp span{min-width:22px;text-align:center;font-weight:700;font-size:13.5px}
+.pm .stp b{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-weight:600}
+.pm .sp{height:1px;background:var(--line);margin:4px}
+/* settings fold */
+.st{border:1px solid var(--line);border-radius:12px}
+.st-h{display:grid;grid-template-columns:32px minmax(0,1fr) 18px;gap:10px;align-items:center;padding:8px 10px;cursor:pointer}
+.st-h .xt{width:32px;height:32px;border-radius:9px;background:var(--sunken);display:grid;place-items:center;color:var(--ink-2)} .st-h .xt svg{width:16px;height:16px}
+.st-h b{display:block;font-size:14px} .st-h small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-h>svg{color:var(--muted)}
+.st-b{border-top:1px solid var(--line);padding:2px 12px}
+.sr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:46px;border-top:1px solid var(--line)}
+.sr:first-child{border-top:0}
+.sr>svg{width:17px;height:17px;color:var(--accent)}
+.sr .l{font-size:14px;display:flex;align-items:center;gap:5px;min-width:0} .sr .l .i{color:var(--muted);display:inline-flex} .sr .l .i svg{width:14px;height:14px}
+.dd2{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 8px 0 10px;border-radius:9px;border:1px solid var(--line-strong);font-size:13px;font-weight:600;white-space:nowrap;background:var(--card)} .dd2 svg{width:14px;height:14px;color:var(--muted)}
+.sw.sm{width:38px;height:22px;border-radius:11px} .sw.sm::after{width:16px;height:16px} .sw.sm.on::after{left:19px}
+.ft{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ft .grow{flex:1;font-size:12px;color:var(--muted)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);margin-top:var(--s3);font-size:13px;color:var(--ink-2)}
+.cmp ul{margin:4px 0 0;padding-left:18px} .cmp li{margin:3px 0} .cmp b{font-size:13.5px}
+@media (max-width:900px){.cmp{grid-template-columns:1fr}}
+</style>
+<div class="page" id="app"></div>
+<script>
+const svgI=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+  cal:svgI('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  star:svgI('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  ask:svgI('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
+  users:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+  user:svgI('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'),
+  gear:svgI('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  more:svgI('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  check:svgI('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  plus:svgI('<path d="M12 5v14M5 12h14"/>'),
+  chevd:svgI('<path d="m6 9 6 6 6-6"/>'),
+  x:svgI('<path d="M6 6l12 12M18 6 6 18"/>'),
+  userplus:svgI('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/>'),
+  lock:svgI('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  bell:svgI('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+  repeat:svgI('<path d="M17 2.5l3 3-3 3"/><path d="M4 11V9.5a4 4 0 0 1 4-4h12M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/>'),
+  checklist:svgI('<path d="M3.5 6.5 5 8l3-3M3.5 13.5 5 15l3-3"/><rect x="3.5" y="18" width="4.5" height="3.5" rx="1"/><path d="M11.5 6.5H20.5M11.5 13.5H20.5M11.5 20H20.5"/>'),
+  grip:svgI('<circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/>'),
+  folder:svgI('<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
+  info:svgI('<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'),
+  note:svgI('<path d="M4 6h16M4 12h10M4 18h13"/>'),
+  infinity:svgI('<path d="M7 9a3 3 0 1 0 0 6c3 0 7-6 10-6a3 3 0 1 1 0 6c-3 0-7-6-10-6z"/>'),
+};
+let S={lang:'de'};
+const T=(en,de)=>S.lang==='de'?de:en;
+const hdr=()=>`<div class="hdr"><div class="t">${T('Weekend in the Alps','Wochenende in den Alpen')}</div><div class="m">${T('Fri 12 – Sun 14 June · 5 people','Fr 12. – So 14. Juni · 5 Personen')}</div></div>`;
+function phTabs(){ const tb=[['cal',T('Availability','Zeiten')],['star',T('Meetings','Termine')],['ask',T('Questions','Fragen')],['checklist',T('Lists','Listen'),1]];
+  return `<div class="tabs">${tb.map(([ic,l,on])=>`<button class="${on?'on':''}">${I[ic]}<span>${l}</span></button>`).join('')}<button>${I.more}<span>${T('More','Mehr')}</span></button><button class="gear">${I.gear}<span>&nbsp;</span></button></div>`; }
+
+// people chip: kind any | n | each
+const ppl=(k,n,open)=>k==='each'?`<span class="ppl ev${open?' open':''}">${I.users}${T('Everyone','Alle')}</span>`:k==='n'?`<span class="ppl${open?' open':''}">${I.user}${n}</span>`:`<span class="ppl${open?' open':''}">${I.infinity}${T('Any','Beliebig')}</span>`;
+const row=(label,k,n,{as,open,ph}={})=>`<div class="er"><span class="gr">${I.grip}</span><input value="${label}" placeholder="${ph||''}"><span class="r">${ppl(k,n,open)}${k==='each'?'':as?`<span class="as has"><span class="av c2">MA</span></span>`:`<span class="as">${I.userplus}</span>`}<button class="xb">${I.x}</button></span>${open?menu():''}</div>`;
+const secRow=l=>`<div class="er sec"><span class="gr">${I.folder}</span><input value="${l}"><span class="r"><button class="xb">${I.x}</button></span></div>`;
+const addRow=(narrow)=>`<div class="er add"><span class="gr">${I.plus}</span><input placeholder="${narrow?T('Add, or paste a list','Neu oder Liste einfügen'):T('Add an item, or paste a list','Punkt hinzufügen oder Liste einfügen')}"><span class="r"><button class="lk">${I.folder}${narrow?'':T('Section','Abschnitt')}</button></span></div>`;
+function menu(){ return `<div class="pm"><div class="h">${T('Who brings it','Wer bringt es mit')}</div>
+  <button>${I.infinity}${T('Anyone, any number','Beliebig viele')}</button>
+  <button class="on">${I.user}${T('Number of people','Anzahl Personen')}<small>${I.check}</small></button>
+  <div class="stp"><b>−</b><span>2</span><b>+</b></div><div class="sp"></div>
+  <button>${I.users}${T('Everyone brings one','Alle bringen eins mit')}</button></div>`; }
+
+function items(narrow,open){ return `<div class="ib0">
+  ${secRow(T('Everyone','Für alle'))}
+  ${row(T('Rain jacket','Regenjacke'),'each')}
+  ${row(T('Hiking boots','Wanderschuhe'),'each')}
+  ${secRow(T('Food','Essen'))}
+  ${row(T('Bread rolls','Brötchen'),'n',1)}
+  ${row(T('Salad','Salat'),'n',2,{as:1,open})}
+  ${row(T('Drinks','Getränke'),'any')}
+  ${addRow(narrow)}</div>`; }
+const sum=()=>T('Whole poll · Everyone · again next round · optional','Ganze Umfrage · Alle · wieder in nächster Runde · optional');
+function settings(open){
+  const sw=(on)=>`<span class="sw sm${on?' on':''}"></span>`;
+  return `<div class="st"><div class="st-h"><span class="xt">${I.gear}</span><span style="min-width:0"><b>${T('Settings','Einstellungen')}</b><small>${sum()}</small></span><span style="display:inline-flex;transform:rotate(${open?180:0}deg);color:var(--muted)">${I.chevd}</span></div>
+  ${open?`<div class="st-b">
+    <div class="sr">${I.cal}<span class="l">${T('Applies to','Gilt für')}</span><span class="dd2">${T('Whole poll','Ganze Umfrage')}${I.chevd}</span></div>
+    <div class="sr">${I.users}<span class="l">${T('Who can answer','Wer darf antworten')}</span><span class="dd2">${T('Everyone','Alle')}${I.chevd}</span></div>
+    <div class="sr">${I.repeat}<span class="l">${T('Again next round','In der nächsten Runde wieder')}<span class="i">${I.info}</span></span>${sw(1)}</div>
+    <div class="sr">${I.plus}<span class="l">${T('Others add their own','Andere ergänzen eigene')}</span>${sw(1)}</div>
+    <div class="sr">${I.bell}<span class="l">${T('Required','Pflicht')}<span class="i">${I.info}</span></span>${sw(0)}</div>
+    <div class="sr">${I.lock}<span class="l">${T('Only I see the answers','Nur ich sehe die Antworten')}<span class="i">${I.info}</span></span>${sw(0)}</div>
+  </div>`:''}</div>`; }
+function editor({narrow,menuOpen,setOpen,focus}={}){ return `<div class="ed">
+  <div class="ed-h"><button class="ed-ic">🏔️<span class="pen">${I.note}</span></button><span class="ed-t"><input class="${focus?'f':''}" value="${T('Who brings what?','Wer bringt was mit?')}"><span class="hint">${focus?`<span class="toks"><span class="tok">${I.plus}${T('Month','Monat')}</span><span class="tok">${I.plus}${T('Dates','Daten')}</span></span>`:`${I.plus}${T('Add a note','Hinweis hinzufügen')}`}</span></span></div>
+  ${items(narrow,menuOpen)}
+  ${settings(setOpen)}
+  <div class="ft">${narrow?'':`<span class="grow">${T('7 items · 2 for everyone','7 Punkte · 2 für alle')}</span>`}<button class="btn sm">${T('Cancel','Abbrechen')}</button><button class="btn sm primary">${I.check}${T('Save','Speichern')}</button></div></div>`; }
+
+function phone(o,h=740){ return `<div class="phone" style="height:${h}px">${hdr()}${phTabs()}<div class="ph-body">${editor({narrow:1,...o})}</div></div>`; }
+function desk(){ return `<div class="desk" style="height:690px">${hdr()}<div class="ph-body" style="padding:20px 24px"><div style="max-width:760px">${editor({setOpen:0})}</div></div></div>`; }
+
+function render(){
+  document.getElementById('app').innerHTML=`
+  <h1>${T('List editor: calmer, list first','Listen-Editor: ruhiger, Liste zuerst')}</h1>
+  <p class="lead">${T('Mockup only. The items come first; title and note sit in one header line; every setting goes into one folded "Settings" box with a summary line (the same box questions in meetings already use). Who brings an item is one small chip with a menu instead of a "Beliebig" select. Same controls and data as today.','Nur Mockup. Die Punkte stehen im Mittelpunkt; Titel und Hinweis sitzen in einer Kopfzeile; alle Einstellungen wandern in eine eingeklappte Box „Einstellungen“ mit Zusammenfassung (dieselbe Box, die Fragen in Terminen schon haben). Wer etwas mitbringt, ist ein kleiner Chip mit Menü statt der Auswahl „Beliebig“. Gleiche Funktionen und Daten wie heute.')}</p>
+  <div class="bar"><span class="lb">${T('Language','Sprache')}</span><div class="seg"><button data-l="de" class="${S.lang==='de'?'on':''}">Deutsch</button><button data-l="en" class="${S.lang==='en'?'on':''}">English</button></div></div>
+  <section class="part"><h2>${T('Editor','Editor')}</h2>
+    <div class="cmp"><div><b>${T('What changes','Was sich ändert')}</b><ul>
+      <li>${T('No type dropdown on the Lists tab: a list is always a list (Questions keeps it).','Kein Typ-Auswahlfeld im Listen-Reiter: eine Liste ist immer eine Liste (Fragen behält es).')}</li>
+      <li>${T('Title without a box, the icon next to it; "+ Add a note" opens the note field only when wanted.','Titel ohne Kasten, das Icon daneben; „+ Hinweis hinzufügen“ öffnet das Feld nur bei Bedarf.')}</li>
+      <li>${T('Item rows 44 px with a grip, the text, a people chip (∞ Any · 👤 2 · 👥 Everyone), the assign slot and ×. Sections are tinted header rows.','Punkt-Zeilen 44 px mit Griff, Text, Personen-Chip (∞ Beliebig · 👤 2 · 👥 Alle), Zuteilen und ×. Abschnitte sind getönte Kopfzeilen.')}</li>
+      <li>${T('One add line at the bottom (paste a list works there too) with "Section" beside it, instead of two big buttons.','Eine Eingabezeile unten (Liste einfügen geht auch dort) mit „Abschnitt“ daneben, statt zwei großer Knöpfe.')}</li>
+      </ul></div><div><b>&nbsp;</b><ul>
+      <li>${T('Applies to, Who can answer, Again next round, People add their own, Required, Only I see: one folded Settings box, closed by default, its summary line says what is set.','Gilt für, Wer darf antworten, Nächste Runde, Eigene hinzufügen, Pflicht, Nur ich sehe: eine eingeklappte Box Einstellungen, standardmäßig zu, die Zusammenfassung sagt, was gilt.')}</li>
+      <li>${T('+ Month / + Dates only appear under the title while it is focused and the list repeats.','+ Monat / + Daten erscheinen nur unter dem Titel, solange er fokussiert ist und die Liste wiederkommt.')}</li>
+      <li>${T('Small buttons (32 px) in the footer like the rest of the app; the item count on the left.','Kleine Knöpfe (32 px) unten wie sonst in der App; links die Anzahl der Punkte.')}</li></ul></div></div>
+    <div class="cols">
+      <div class="col wide"><h3>${T('Desktop','Desktop')}<small>${T('Settings folded','Einstellungen zugeklappt')}</small></h3>${desk()}</div>
+      <div class="col"><h3>${T('Phone','Handy')}<small>${T('Title focused: placeholders show','Titel fokussiert: Platzhalter erscheinen')}</small></h3>${phone({focus:1},700)}</div>
+      <div class="col"><h3>${T('Phone · who brings it','Handy · Wer bringt es mit')}<small>${T('Tap the chip on Salad','Chip bei Salat angetippt')}</small></h3>${phone({menuOpen:1},700)}</div>
+      <div class="col"><h3>${T('Phone · Settings open','Handy · Einstellungen offen')}</h3>${phone({setOpen:1},1000)}</div>
+    </div></section>`;
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-l]'); if(!b) return; S.lang=b.dataset.l; render(); });
+render();
+</script>
+</body>
+</html>
