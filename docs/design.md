@@ -24,6 +24,8 @@ The look and feel every screen should share. Check new UI against this list befo
   Text levels: section 17 px, item 15 px, details 13 px. Blue = action, selected or next; amber = needs you.
 - Inside a Settings section: `setHead` (icon, title, ⓘ, pill) above a row list: `.mrows` with `srow()` for single settings, `.mqt` for items that fold out one at a time.
 - Put explanations in ⓘ tips (`tip()`), not in help paragraphs on the page.
+  Only where they tell something the label, hint or control doesn't: privacy, who sees it, a side effect, a gesture. No ⓘ that repeats its label.
+  Closed bubbles are `display:none`, so they never widen the page; `fitTip` keeps open ones inside the screen.
 - Wording is short and plain, in sentence case. Every string goes through `t()` and gets a German entry in `germanText()`.
 - Escape all user content with `esc()`.
 

@@ -1394,9 +1394,9 @@
   /* Group by + filter chips above the list */
   .qgbar{display:flex;flex-direction:column;gap:var(--s2);margin:var(--s3) 0}
   .qfs{display:flex;flex-wrap:wrap;gap:6px}
-  .qf{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
-  .qf svg{width:14px;height:14px} .qf-n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .qf.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent-ink)} .qf.on .qf-n{color:inherit}
+  .qfc{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);background:var(--card);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer}
+  .qfc svg{width:14px;height:14px} .qf-n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .qfc.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent-ink)} .qfc.on .qf-n{color:inherit}
   /* Person grouping: one row per to-do item */
   .qtks{display:flex;flex-direction:column;gap:6px}
   .qtk-r{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -2288,7 +2288,7 @@
   .qedlg h2{display:flex;flex-direction:column;gap:1px;min-width:0} .qedlg h2 .qp-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .qedlg .dlg-b{overflow-y:auto;border-bottom:0;padding-bottom:0} .qedlg .dlg-b:has(.qdd[open],.tk-amd[open],.locsug:not([hidden])){min-height:min(440px,60dvh)}
   .qedlg .qedit.inm{position:relative} .qedlg .qedit.inm>.qicondd{position:absolute;z-index:2;margin:0} .qedlg .qe-top{flex-wrap:wrap} .qedlg .qe-top .qetyp{flex:1 1 100%;margin:0 0 0 56px} .qedlg .qetyp>summary{width:100%} .qedlg .qe-pick .qdd{margin:0} .qedlg #qe_sum{white-space:normal}
-  .qedlg .qe-pick{grid-template-columns:minmax(0,1fr)} .qedlg .tip:not(:hover,:focus,:focus-within) .tipb{display:none} /* hidden bubbles would add scroll space */
+  .qedlg .qe-pick{grid-template-columns:minmax(0,1fr)}
   .qedlg .qedit{display:block;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none} .qedlg .qedit .mbody{padding:0;display:flex} .qedlg .qedit.inm>.qicondd{left:0;top:0} .qedlg .qedit .qetyp>summary{min-height:44px} .qedlg .qedit.inm>.qicondd .qtile{width:44px;height:44px} .qedlg .qe-acts{position:sticky;bottom:0;z-index:3;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
   .mans .mx-l{display:flex;align-items:center;gap:4px} .inc-warn[hidden]{display:none} .inc-warn{margin:6px 0 0;font-size:13px}
   /* organiser Meetings tab: scheduled meetings card + "Plan new meetings" in numbered steps */
@@ -2731,10 +2731,10 @@
   /* ⓘ tips: hover on desktop, tap/focus on phones */
   .tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:none;border-radius:999px;color:var(--muted);cursor:help;outline:none}
   .tip>svg{width:18px;height:18px} .tip:hover,.tip:focus{color:var(--accent-ink);background:var(--accent-weak)}
-  .tipb{position:absolute;z-index:60;top:calc(100% + 6px);left:50%;transform:translateX(calc(-50% + var(--tx,0px)));width:max-content;max-width:min(280px,calc(100vw - 32px));padding:9px 12px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-pop);font-size:12.5px;font-weight:400;line-height:1.45;text-align:left;cursor:auto;opacity:0;visibility:hidden;transition:opacity .12s,visibility .12s}
+  .tipb{position:absolute;z-index:60;top:calc(100% + 6px);left:50%;transform:translateX(calc(-50% + var(--tx,0px)));width:max-content;max-width:min(280px,calc(100vw - 32px));padding:9px 12px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-pop);font-size:12.5px;font-weight:400;line-height:1.45;text-align:left;cursor:auto;display:none} /* none, not just hidden: a hidden bubble near the edge made phones scroll sideways */
   .tip.right .tipb{left:auto;right:-4px;transform:translateX(var(--tx,0px))}
   .tipb.up{top:auto;bottom:calc(100% + 6px)}
-  .tip:hover .tipb,.tip:focus .tipb,.tip:focus-within .tipb{opacity:1;visibility:visible}
+  .tip:hover .tipb,.tip:focus .tipb,.tip:focus-within .tipb{display:block;animation:tipIn .12s} @keyframes tipIn{from{opacity:0}}
   .bartip{display:flex;justify-content:flex-end;margin:4px 0 -4px} .tipsep{display:block;height:1px;margin:8px 0;background:var(--line)}
   /* one-row toolbar */
   .ws-tools.tbar{flex-wrap:nowrap;gap:6px;margin-top:var(--s3)}
@@ -5716,7 +5716,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-upday],[d
 const upViewSeg=()=>`<div class="seg up-view" role="group" aria-label="${t('View')}">${[['rows',t('List'),'<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'],['grid',t('Grid'),'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>']].map(([k,l,ic])=>
   `<button type="button" data-upview="${k}" class="${UP.view===k?'on':''}" aria-pressed="${UP.view===k}" title="${esc(l)}" aria-label="${esc(l)}">${svgI(ic)}</button>`).join('')}</div>`;
 const upcomingCard=()=>hsCard({key:'up',id:'hp_upc',tone:'c-up',icon:ICON.cal,title:t('Next up'),
-  tip:tip(t('Meetings you’re in and proposed times to vote on from all your polls, for the next two weeks. Tap a day to see only that day.'),'right'),
   pill:`<span class="pill"${upCount()?'':' hidden'}>${upCount()}</span>`, sum:upSummary(),
   head:`<span class="up-hr hsc-x">${upViewSeg()}<button type="button" class="btn sm withic up-cal" data-calvopen title="${t('Open the calendar')}">${ICON.cal}<span>${t('Calendar')}</span></button>${feedMenu('all',{cls:'up-sub'})}</span>`,
   body:`<div id="hp_up">${upBody()}</div>`});
@@ -6174,7 +6173,6 @@ const IB_ICON={todo:svgI('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2
   chat:svgI('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>')};
 const todoCard=()=>hsCard({key:'todo',id:'hp_todo',tone:'c-todo',hidden:true,title:t('To do'),
   icon:IB_ICON.todo,
-  tip:tip(t('What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).'),'right'),
   pill:'<span class="pill"></span>', sub:'<span class="td-wk hsc-x" hidden></span>', body:'<div id="hp_td"></div>'});
 // Poll card chip: how many things are open for me there.
 function pcTodo(p){ const n=tdOf(p.id).length; return n?`<span class="pc-td" title="${esc(tdOf(p.id).map(tdText).join(' · '))}">${ICON.bell}${t('To do')}${n>1?` ${n}`:''}</span>`:''; }
@@ -6313,7 +6311,6 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-spotsnooz
 const CH_ALL=10;
 const chatsCard=()=>hsCard({key:'chat',id:'hp_chat',tone:'c-chat',title:t('Chats'),
   icon:IB_ICON.chat,
-  tip:tip(t('The newest message of your polls’ chats. Tap one to read the last messages and reply right here; that marks them as read.'),'right'),
   pill:'<span class="pill g" hidden></span>',
   head:`<div class="seg hsc-x ch-seg" role="group" aria-label="${t('Show')}">${[['unread',t('Unread')],['all',t('All')]].map(([k,l])=>`<button type="button" data-chmode="${k}" class="${HOME.chats===k?'on':''}" aria-pressed="${HOME.chats===k}">${esc(l)}</button>`).join('')}</div>`,
   body:'<div id="hp_ch"></div>'});
@@ -6947,8 +6944,8 @@ function renderNew({edit=null}={}){
     ${sset('when','cal',t('Dates'),`
       ${choice('kind',[['single',t('One-off'),t('One date range, like a trip or a single meeting')],['series',t('Recurring'),t('A new poll every week or month, like a monthly club night')],['ongoing',t('Ongoing'),t('No end: plan new meetings any time, always from this week on')],['weekly',t('Weekly schedule'),t('Find a regular weekly slot, like a band rehearsal')]],'single')}
       <div id="singleBox" class="sdates"><div class="sdl"><label class="srow-l" for="dpkb_rng">${t('Dates')}</label>${dpk('rng',{mode:'range',a:'start',b:'end',title:t('Pick dates'),empty:t('Pick a date range')})}</div>
-        <div class="sdl"><span class="srow-l row tight"><label for="dpkb_dl">${t('Reply by')}</label>${tip(t('Optional. The poll closes after this day.'))}</span>${dpk('dl',{mode:'single',a:'dl',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>[$('start').value,$('end').value]})}</div></div>
-      <div id="weeklyBox" class="sdates hide"><div class="sdl"><span class="srow-l row tight"><label for="dpkb_dlw">${t('Reply by')}</label>${tip(t('Optional. The poll closes after this day.'))}</span>${dpk('dlw',{mode:'single',a:'dlw',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline')})}</div></div>
+        <div class="sdl"><span class="srow-l row tight"><label for="dpkb_dl">${t('Reply by')}</label></span>${dpk('dl',{mode:'single',a:'dl',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>[$('start').value,$('end').value]})}</div></div>
+      <div id="weeklyBox" class="sdates hide"><div class="sdl"><span class="srow-l row tight"><label for="dpkb_dlw">${t('Reply by')}</label></span>${dpk('dlw',{mode:'single',a:'dlw',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline')})}</div></div>
       <div id="ongoingBox" class="hide mrows series-rows">${srow('next',t('Shows ahead'),'',horizonSel('horizon',56),{tip:t('The calendar always starts at this week and moves on by itself every day. Answers stay on their dates.')})}</div>
       <div id="seriesBox" class="hide mrows series-rows">
         ${srow('repeat',t('Repeats every'),'',`<span class="mrow-n"><input type="number" id="every" min="1" max="12" value="1" aria-label="${t('Repeats every')}">
@@ -7490,7 +7487,7 @@ const grpCount=n=>n===1?t('1 person'):t('{n} people',{n});
 function grpRailHtml(q){
   const gs=grpList().filter(g=>grpMatch(g,q));
   if(q&&!gs.length) return '';
-  return `<div class="cgrp">${ICON.users}<span class="grow">${t('Groups')}${gs.length?` <span class="muted">(${gs.length})</span>`:''}</span>${tip(t('Save people you often invite together. In a poll’s Add people, a group adds everyone in one tap.'),'right')}</div>
+  return `<div class="cgrp">${ICON.users}<span class="grow">${t('Groups')}${gs.length?` <span class="muted">(${gs.length})</span>`:''}</span></div>
     <div class="grp-rail" role="list">${q?'':`<button type="button" class="grp-tile new" role="listitem" data-grpopen="">${ICON.plus}<b>${t('New group')}</b></button>`}
       ${gs.map(g=>`<button type="button" class="grp-tile" role="listitem" data-grpopen="${esc(g.id)}" aria-label="${esc(g.name+', '+grpCount(g.members.length))}">${grpTile(g)}<b>${esc(g.name)}</b><span class="muted">${esc(grpCount(g.members.length))}</span></button>`).join('')}</div>`;
 }
@@ -7861,7 +7858,7 @@ function renderAccount(){
           <div class="row mt-3"><a href="#" class="btn sm" data-logout>${t('Sign out')}</a><a href="#" class="btn sm danger" data-logout="all">${t('Sign out everywhere')}</a></div></div>
       </div>
       <div class="card span" id="pushsec" hidden></div>
-      <div class="card span" id="ctcard"><div class="card-h"><h2 class="grow">${t('Contacts')}<span class="count" id="ct_count" hidden></span></h2>${tip(t('Saved contacts come first when you add people to a poll; ✎ edits name, email and a private note. <b>From your polls</b> lists the people you added to your polls by email. Save anyone to keep them.'),'right')}${pqb('plus',t('Add contacts'),'data-ctopen=""',' add')}</div>
+      <div class="card span" id="ctcard"><div class="card-h"><h2 class="grow">${t('Contacts')}<span class="count" id="ct_count" hidden></span></h2>${pqb('plus',t('Add contacts'),'data-ctopen=""',' add')}</div>
         <div id="ctbox"></div></div>
       <div class="card span" id="calcard"><div class="card-h"><h2 class="grow">${t('Calendars')}<span class="count" id="cal_count" hidden></span></h2>${tip(t('Add the calendars from your phone, computer or mail app. With <b>grey out</b> on, the hours you’re busy in that calendar show hatched on every poll you answer, so you see clashes at a glance. Your answers don’t change by themselves. Only you see your calendars and their events.'),'right')}${pqb('plus',t('Add calendar'),'data-calopen=""',' add')}</div>
         <div id="calbox"><p class="help">${t('Loading…')}</p></div>
@@ -7872,7 +7869,7 @@ function renderAccount(){
       <div class="card span" id="mcpcard"><div class="card-h"><h2 class="grow">${t('AI assistants')}<span class="count" id="mcp_count" hidden></span></h2>${tip(t('Use when-who from Claude, ChatGPT or another AI assistant that supports MCP: add a custom connector with this address, then sign in here when it asks. It can then read your polls, answer them, create polls, invite people and set meetings for you.'),'left')}</div>
         <div class="row mcp-url"><code class="grow ell" id="mcp_url">${esc(location.origin)}/mcp</code>${pqb('copy',t('Copy address'),'id="mcp_copy"')}</div>
         <div id="mcpbox"></div></div>
-      <div class="card span" id="datacard"><div class="card-h"><h2 class="grow">${t('Your data')}</h2>${tip(t('Get a copy of everything when-who stores about your account, or delete the account. You can change your name, email and answers right here. <a href="?privacy">Privacy policy</a>'),'left')}</div>
+      <div class="card span" id="datacard"><div class="card-h"><h2 class="grow">${t('Your data')}</h2></div>
         <div class="row">
           <button type="button" class="btn sm withic" id="dl_btn">${ICON.download}${t('Download my data')}</button>
           ${CONFIG.contact?`<a class="btn sm withic" href="mailto:${esc(CONFIG.contact)}?subject=${encodeURIComponent('Datenschutzanfrage / Data request')}&amp;body=${encodeURIComponent('Account: '+u.email+'\n\n')}">${ICON.mail}${t('Contact about my data')}</a>`:''}
@@ -8621,12 +8618,13 @@ document.addEventListener('click',e=>{
 // ---- notifications per poll (the bell in the poll header) and account defaults (Account → Notifications) ----
 // me.notify = { prefs, own, types } from GET /api/polls/:id; prefs[type] = { p: push, e: email }, chat takes 'all' | 'mentions' | 'off'.
 // The Worker pushes right away and emails once an hour (notifyEvent / notifyDigests).
+// [icon, name, ⓘ text (only where the name doesn't say it all)]
 const NT_ROWS=()=>({
-  chat:[ICON.chat,t('Chat messages'),t('All messages, or only the ones that @mention you.')],
-  answers:[ICON.cal,t('Answers'),t('Someone answers or changes their availability.')],
-  votes:[ICON.check,t('Votes on proposed times'),t('Someone votes on the meeting times proposed for a vote.')],
-  qanswers:[ICON.ask,t('Answers to questions'),t('Someone fills in the questions.')],
-  meetings:[ICON.star,t('Meetings'),t('A meeting is set, proposed for a vote, changed or cancelled.')],
+  chat:[ICON.chat,t('Chat messages')],
+  answers:[ICON.cal,t('Answers')],
+  votes:[ICON.check,t('Votes on proposed times')],
+  qanswers:[ICON.ask,t('Answers to questions')],
+  meetings:[ICON.star,t('Meetings')],
   questions:[ICON.ask,t('Questions'),t('The organiser adds questions, or reminds you to answer them.')],
   rounds:[ICON.repeat,t('Rounds'),t('A new round opens, or the poll is closed or reopened.')],
 });
@@ -8650,7 +8648,7 @@ function ntGrid(prefs,types,{push,mail}){
     return `<label class="sw" title="${esc(lb)}"><input type="checkbox" data-ntk="${k}" data-ntc="${c}"${v?' checked':''} aria-label="${esc(lb)}"><span></span></label>`;
   };
   return `<div class="ntwrap"><div class="ntg${push&&mail?'':' one'}"><span></span>${push?`<span class="ntch" title="${esc(t('Notification')+' · '+t('Right away on your devices'))}">${ICON.bell}<span>${t('Notification')}</span></span>`:''}${mail?`<span class="ntch" title="${esc(t('Email')+' · '+t('At most one email an hour'))}">${ICON.mail}<span>${t('Email')}</span></span>`:''}
-    ${types.map(k=>`<span class="ntl">${R[k][0]}<span class="ell">${R[k][1]}</span>${tip(R[k][2],'right')}</span>${push?`<span class="ntc">${cell(k,'p')}</span>`:''}${mail?`<span class="ntc">${cell(k,'e')}</span>`:''}`).join('')}</div></div>`;
+    ${types.map(k=>`<span class="ntl">${R[k][0]}<span class="ell">${R[k][1]}</span>${R[k][2]?tip(R[k][2],'right'):''}</span>${push?`<span class="ntc">${cell(k,'p')}</span>`:''}${mail?`<span class="ntc">${cell(k,'e')}</span>`:''}`).join('')}</div></div>`;
 }
 // Reads a click / change in a grid into a new prefs object (null if it wasn't a grid control).
 function ntRead(e,prefs){
@@ -8918,7 +8916,7 @@ function mNotes(m){
   const txt=m.note||m.extra?`<div class="mnotes${long&&!more?' clamp':''}">${ICON.note}<div class="mnotes-b">${m.note?`<div class="mnote">${linkText(m.note)}</div>`:''}${m.extra?`<div class="mnote mextra"><span class="mx-l">${t('Only for this meeting')}</span>${linkText(m.extra)}</div>`:''}</div></div>${long?`<button type="button" class="mmore" data-mmore="${m.id}" aria-expanded="${!!more}">${more?t('Show less'):t('Show more')}</button>`:''}`:'';
   if(!m.answersText) return txt;
   const key=m.id+':ans', open=!!mqMap().get(key);
-  return `${txt}<div class="mans"><button type="button" class="mqx-sec mqx-tog" data-mansopen="${key}" aria-expanded="${open}">${ICON.users}<span class="mqx-sl">${t('From the answers')} · ${t('live')}</span>${tip(t('Updated from the current answers each time the invite email, calendar file or this page is shown.'))}<span class="mqx-cv" aria-hidden="true">${ICON.chevd}</span></button>${open?`<div class="mans-b">${linkText(m.answersText)}</div>`:''}</div>`;
+  return `${txt}<div class="mans"><button type="button" class="mqx-sec mqx-tog" data-mansopen="${key}" aria-expanded="${open}">${ICON.users}<span class="mqx-sl">${t('From the answers')} · ${t('live')}</span><span class="mqx-cv" aria-hidden="true">${ICON.chevd}</span></button>${open?`<div class="mans-b">${linkText(m.answersText)}</div>`:''}</div>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-mmore],[data-mansopen]'); if(!b||e.target.closest('.tip')) return;
   if(b.dataset.mmore){ const id=b.dataset.mmore; P.mmore=P.mmore||new Set(); P.mmore.has(id)?P.mmore.delete(id):P.mmore.add(id); }
@@ -9109,7 +9107,7 @@ function votePanel(g,fold,selRows){
     <button type="button" data-vren="${key}">${ICON.edit}<span class="grow">${t('Rename')}</span></button>
     <button type="button" class="danger" data-vend="${key}" title="${t('Remove the options that are still open; confirmed meetings stay')}">${ICON.x}<span class="grow">${t('End vote')}</span></button></div></details>`:'';
   if(selRows==null){ const need=canVote&&!g.opts.some(m=>mine.has(m.id)), li=counts.findIndex(n=>n&&n===top);
-    return pSec('m',{key:'v_'+key,cls:'vsec',attr:` data-vg="${key}"`,tone:need?'c-up':'',icon:ICON.check,title:esc(g.title),tip:tip(help),pill:need?`<span class="pill need">${t('Vote')}</span>`:'',head:menu,
+    return pSec('m',{key:'v_'+key,cls:'vsec',attr:` data-vg="${key}"`,tone:need?'c-up':'',icon:ICON.check,title:esc(g.title),tip:adm||!canVote?tip(help):'',pill:need?`<span class="pill need">${t('Vote')}</span>`:'',head:menu,
       sub:`<span class="sec-sub">${g.one?t('Pick one'):t('Pick any')}${voters?` · <span title="${t('People who voted')}">${voters.length}/${total}</span>`:''}</span>`,
       sum:li>=0?`${dLabel(g.opts[li].date)} · ${top}`:'',body:`<div class="qopts vopts">${rows}</div>${topPlaceBox(key,g.opts)}`}); }
   return `<div class="vpanel" data-vg="${key}"><div class="vpanel-h"><h3><span class="hsc-ic" aria-hidden="true">${ICON.check}</span><span class="vt">${esc(g.title)}</span><span class="count" title="${voters?t('People who voted'):t('Options')}">${voters?`${voters.length}/${total}`:g.opts.length}</span></h3><span class="vmode">${g.one?t('Pick one'):t('Pick any')}</span></div>
@@ -9441,7 +9439,7 @@ function todoSync(){
     if(!x.x) return `<span class="todo-s done">${ICON.check}<span><span class="sr">${t('Done')}: </span>${esc(x.label)}</span></span>`;
     const c=`<button type="button" class="todo-c${first?'':' later'}" data-todo="${x.key}" title="${esc(x.x.text)}">${ICON[x.icon]}<span>${esc(x.label)}</span></button>`; first=false; return c; })
     .join(`<span class="todo-sep" aria-hidden="true">›</span>`);
-  el.innerHTML=`<div class="todo-top"><span class="todo-h">${ICON[soon?'deadline':'bell']}<b>${t('Your part')}</b></span>${S.length>1?`<span class="todo-bar" aria-hidden="true"><i style="width:${Math.round(nd/S.length*100)}%"></i></span><span class="todo-n">${esc(t('{d} of {n} done',{d:nd,n:S.length}))}</span>`:''}<span class="grow"></span>${dlt?`<span class="todo-dl">${esc(dlt)}</span>`:''}${tip(t('What’s still open for you in this round. Tap one to go there.'))}</div><div class="todo-steps">${steps}</div>`;
+  el.innerHTML=`<div class="todo-top"><span class="todo-h">${ICON[soon?'deadline':'bell']}<b>${t('Your part')}</b></span>${S.length>1?`<span class="todo-bar" aria-hidden="true"><i style="width:${Math.round(nd/S.length*100)}%"></i></span><span class="todo-n">${esc(t('{d} of {n} done',{d:nd,n:S.length}))}</span>`:''}<span class="grow"></span>${dlt?`<span class="todo-dl">${esc(dlt)}</span>`:''}</div><div class="todo-steps">${steps}</div>`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-todo]'); if(!b||!P.data) return; e.preventDefault();
   const x=(P.todo||[]).find(y=>y.key===b.dataset.todo); if(x) todoDo(x); });
@@ -10055,9 +10053,9 @@ const qGrpSave=s=>store.set('qgrp:'+P.id,{g:s.g,f:[...s.f]});
 function qGrpBar(shown,G,anyRes){
   const person=G.g==='person', items=person?qTkItems(shown):null;
   const n=k=>person?items.filter(([q,o])=>TK_FLT[k](q,o)).length:shown.filter(Q_FLT[k]).length;
-  const chip=(at,on,l,c)=>`<button type="button" class="qf${on?' on':''}" ${at} aria-pressed="${on}">${on?ICON.check:''}<span>${l}</span>${c}</button>`;
+  const chip=(at,on,l,c)=>`<button type="button" class="qfc${on?' on':''}" ${at} aria-pressed="${on}">${on?ICON.check:''}<span>${l}</span>${c}</button>`;
   const chips=((P.data.form||{}).rows?chip('data-qgrp="person"',person,t('By person'),''):'')+[['todo',person?t('To do'):t('To answer')],['mine',t('Mine')],['unas',t('Unassigned')],['done',t('Done')]].map(([k,l])=>{ const c=n(k), on=G.f.has(k);
-    return c||on?chip(`data-qflt="${k}"`,on,l,`<span class="qf-n">${c}</span>`):''; }).join('')+(!anyRes?'':`<button type="button" class="qf${P.qfold?' on':''}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`);
+    return c||on?chip(`data-qflt="${k}"`,on,l,`<span class="qf-n">${c}</span>`):''; }).join('')+(!anyRes?'':`<button type="button" class="qfc${P.qfold?' on':''}" data-qfold aria-pressed="${!!P.qfold}" title="${P.qfold?t('Show details'):t('Compact view')}" aria-label="${P.qfold?t('Show details'):t('Compact view')}">${ICON[P.qfold?'grow':'shrink']}</button>`);
   return chips?`<div class="qgbar"><div class="qfs" role="group" aria-label="${t('Filter')}">${chips}</div></div>`:'';
 }
 // Person grouping: to-do items by who took them (Unassigned, You, then everyone else by name). A row jumps to the item in its list.
@@ -11299,7 +11297,7 @@ function ongoingSection(p){ const i=inst(), open=i.status==='open', man=canManag
       ${i.manualStatus==='open'?`${ib('lock',t('Close poll'),`data-istatus="${i.id}" data-to="closed"`,'sm',t('Close'))}`:`${ib('unlock',t('Reopen poll'),`data-istatus="${i.id}" data-to="open"`,'sm',t('Reopen'))}`}</div>
     ${man?`<div class="mrows">${srow('next',t('Shows ahead'),'',horizonSel('s_horizon',p.horizonDays),{tip:t('The calendar always starts at this week and moves on by itself every day. Answers stay on their dates.')})}
       ${srow('cal',t('Past days'),'',`<span class="mrow-n"><select id="s_past" aria-label="${t('Past days')}">${o('grey',t('Greyed out'),p.pastMode)}${o('hide',t('Hidden'),p.pastMode)}</select></span>`)}</div>
-    ${setHead('bell',t('Reminders'),tip(t('Emails to the people in the poll on set days, e.g. 7 days before each new month or 2 weeks after the last meeting.')),`<span class="pill">${P.ongRules.list.length}</span>`)}
+    ${setHead('bell',t('Reminders'),'',`<span class="pill">${P.ongRules.list.length}</span>`)}
     <div class="mrows" id="ongRules">${ongRulesHtml()}</div>
     ${setHead('repeat',t('Still all right?'),tip(t('Asks everyone to look over the times they entered. Until they confirm or change them, older answers count half.')))}
     <div class="mrows">${srow('cal',t('Ask by itself'),'',`<span class="mrow-n"><select id="s_recheck" aria-label="${t('Ask by itself')}">${o('',t('Never'),p.recheckAuto||'')}${o('month',t('Every month'),p.recheckAuto)}${o('meeting',t('After each meeting'),p.recheckAuto)}</select></span>`)}
@@ -12509,7 +12507,7 @@ function draftTray(){
       ${repeatFields()}
       <label class="ifld">${ICON.note}<textarea id="dm_note" maxlength="1000" rows="2" aria-label="${n>1?t('Description (optional, for all)'):t('Description (optional)')}" placeholder="${t('Agenda, what to bring, a call link …')}">${esc(dm.note)}</textarea></label>
       <details class="dinc" id="dm_inc"${dm.inc||P.dincOpen?' open':''}><summary>${ICON.users}<span>${t('In the invite')}</span>${tip(t('Adds what people answered to these meetings’ description, invite email and calendar file. It stays up to date as answers come in.'))}${incCount(dm.inc)?`<span class="count">${incCount(dm.inc)}</span>`:''}</summary>${incPicker(dm.inc)}</details>
-      <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span>${tip(t('Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.'))}<span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
+      <details class="dinc dqs" id="dm_qs"${dm.qs.length||P.dqsOpen?' open':''}><summary>${ICON.ask}<span>${t('Questions')}</span><span class="count" id="dm_mqt_n"${dm.qs.length?'':' hidden'}>${dm.qs.length}</span></summary>
         ${(P.data.poll.meetQuestions||[]).length?`<div class="muted small dqs-auto">${ICON.repeat}<span>${t('The questions from Settings → Questions are added to every meeting by themselves. Add more here.')}</span></div>`:''}${mqtBox('dm',dm.qs)}${n>1?`<div class="qetog dqs-one">${ICON.users}<label for="dm_qone">${t('One question for all {n}',{n})}</label>${tip(t('Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.'))}${swc('dm_qone',!!dm.qOne,t('One question for all {n}',{n}))}</div>`:''}</details>
       <div class="err" id="dm_err"></div>
       <div class="dfoot">${dvoteBox(n)}<button class="btn primary withic" data-savedrafts>${ICON.check}${dvoteOn(n)?(n===1?t('Propose 1 option'):t('Propose {n} options',{n})):n===1?t('Schedule {n} meeting',{n:1}):t('Schedule {n} meetings',{n})}</button></div></div></div>`;
@@ -12523,13 +12521,13 @@ function dvoteBox(n){
   const gs=voteGroups(); if(n<2&&!gs.length) return '';
   const to=dvoteTo(n), on=dvoteOn(n);
   const opts=(n>1?`<option value=""${to?'':' selected'}>${t('New vote')}</option>`:'')+gs.map(g=>`<option value="${vgKey(g)}"${to===vgKey(g)?' selected':''}>${esc(t('Add to “{title}”',{title:g.title}))}</option>`).join('');
-  return `<div class="dvote${on?' on':''}">${ICON.users}<label class="dvote-l" for="dvote_cb">${t('Let people vote')}</label>${tip(t('Put these times up for a vote instead of creating them all. Everyone who answered ticks the ones that suit them (or picks one), then you confirm the ones you want. Each new vote gets its own panel.'))}<label class="sw"><input type="checkbox" id="dvote_cb" data-dvote${on?' checked':''}><span></span></label></div>${on?`<div class="dvote dvote2 on"><select class="dsel" data-dvto aria-label="${t('Which vote')}">${opts}</select>${to?'':`<label class="dvone"><input type="checkbox" data-dvone${P.dvoteOne?' checked':''}><span>${t('Pick one')}</span></label>${tip(t('People pick only one option instead of every option that suits them.'))}`}</div>`:''}`;
+  return `<div class="dvote${on?' on':''}">${ICON.users}<label class="dvote-l" for="dvote_cb">${t('Let people vote')}</label>${tip(t('Put these times up for a vote instead of creating them all. Everyone who answered ticks the ones that suit them (or picks one), then you confirm the ones you want. Each new vote gets its own panel.'))}<label class="sw"><input type="checkbox" id="dvote_cb" data-dvote${on?' checked':''}><span></span></label></div>${on?`<div class="dvote dvote2 on"><select class="dsel" data-dvto aria-label="${t('Which vote')}">${opts}</select>${to?'':`<label class="dvone"><input type="checkbox" data-dvone${P.dvoteOne?' checked':''}><span>${t('Pick one')}</span></label>`}</div>`:''}`;
 }
 function wirePlanner(){
   const dm=P.dmeta, find=k=>P.drafts.find(x=>x.key===+k);
   [['dm_title','title'],['dm_note','note']].forEach(([id,f])=>{ const el=$(id); if(el) el.oninput=()=>{ dm[f]=el.value; }; });
   if($('dm_loc')) placeSearch($('dm_loc'),$('dm_loc_sug'),v=>{ dm.location=v; });
-  const qb=$('dm_qs'); if(qb){ qb.ontoggle=()=>{ P.dqsOpen=qb.open; }; qb.querySelector('summary .tip').onclick=e=>e.preventDefault(); mqtDraw('dm');
+  const qb=$('dm_qs'); if(qb){ qb.ontoggle=()=>{ P.dqsOpen=qb.open; }; mqtDraw('dm');
     const one=$('dm_qone'); if(one) one.onchange=()=>{ dm.qOne=one.checked; }; }
   const ib=$('dm_inc'); if(ib){ const box=ib.querySelector('.inc'); incWarn(box); ib.ontoggle=()=>{ P.dincOpen=ib.open; }; ib.querySelector('summary .tip').onclick=e=>e.preventDefault();
     box.onchange=()=>{ dm.inc=incRead(box); const c=ib.querySelector('summary .count'), n=incCount(dm.inc);
@@ -12594,7 +12592,7 @@ const sugDates = () => sugMode()==='dates'&&P.sugDates&&P.sugDates.poll===P.id&&
 function sugDaysRow(wdRow){
   if(isWeekly()) return wdRow(t('Days'));
   const m=sugMode(), b=(v,l)=>`<button type="button" data-sugmode="${v}" class="${m===v?'on':''}" aria-pressed="${m===v}">${esc(l)}</button>`;
-  let h=`<div class="pat-row"><span class="pat-l">${t('Days')}</span><div class="seg">${b('wd',t('By weekday'))}${b('dates',t('Pick dates'))}</div>${tip(t('By weekday: every date of the round on those days. Pick dates: only the exact dates you choose. With Options on, every start time in the hours below becomes its own option on each date.'),'right')}</div>`;
+  let h=`<div class="pat-row"><span class="pat-l">${t('Days')}</span><div class="seg">${b('wd',t('By weekday'))}${b('dates',t('Pick dates'))}</div></div>`;
   if(m!=='dates') return h+wdRow('',' pat-cont');
   const ks=P.data.dates||[], on=P.sugDates&&P.sugDates.poll===P.id?P.sugDates.set:new Set(), busy=new Set(confirmedMeetings().flatMap(x=>spanDays(x.date,mEnd(x))));
   const n=ks.filter(k=>on.has(k)).length, pre=(v,l)=>`<button type="button" data-sugdtp="${v}">${esc(l)}</button>`;
@@ -12631,15 +12629,14 @@ function sugPanel(){
     t('Add every start time in the picked hours, this many hours apart, as separate options (they may overlap), e.g. 2-hour meetings every hour. Off = only the best time per day.'));
   const need=o.min?Math.min(o.min,tot||1):tot;
   h+=row(t('People'),`<span class="pat-in sug-al">${t('At least')}</span>`+sugStep('min',need,{min:1,max:Math.max(1,tot),ph:String(tot),tog:t('All'),togOn:!o.min,label:t('Minimum number of people free')})+`<span class="muted small">${t('of {n} free',{n:tot})}</span>`,
-    t('Only suggest times when at least this many of the selected people are free for the whole meeting.'));
-  if(!ladder) h+=row(t('Gap'),`<span class="pat-in sug-al">${t('At least')}</span>`+sugStep('gap',o.gap,{min:0,max:60,label:t('Days between meetings')})+`<span class="muted small">${t('days apart')}</span>`,
-    t('Keep meetings at least this many days apart, so they don’t bunch up. 0 = any day.'));
+    t('Only suggest times when at least this many of the selected people are free for the whole meeting.')); // the row labels are hidden on phones
+  if(!ladder) h+=row(t('Gap'),`<span class="pat-in sug-al">${t('At least')}</span>`+sugStep('gap',o.gap,{min:0,max:60,label:t('Days between meetings')})+`<span class="muted small">${t('days apart')}</span>`);
   h+=row(t('Counts'),`<label class="check m0"><input type="checkbox" data-sugck="ifn" ${o.ifn?'checked':''}> <span class="dot" style="--c:var(--ifn)"></span>${t('If needed')}</label>
       <label class="check m0"><input type="checkbox" data-sugck="maybe" ${o.maybe?'checked':''}> <span class="dot" style="--c:var(--maybe)"></span>${t('Maybe')}</label>`,
     t('Which answers count as free. Available always does.'));
   PAT.sug.extraRow=()=>h; PAT.sug.daysRow=sugDaysRow;
   PAT.sug.sumEnd=null; PAT.sug.noSum=true;
-  PAT.sug.title=`${ICON.zap}<span>${t('Quick Suggest')}</span>${tip(t('Pick days or dates, hours and rules, then Suggest adds the best times for the selected people as drafts.'))}`;
+  PAT.sug.title=`${ICON.zap}<span>${t('Quick Suggest')}</span>`;
   PAT.sug.actHtml=()=>`<div class="qf-draft"><button type="button" class="btn sm primary withic" data-suggest ${tot?'':'disabled'}>${ICON.zap}<span>${t('Suggest')}</span></button>${sugCustom()?`<button type="button" class="btn sm ghost" data-sugreset>${t('Reset')}</button>`:''}</div>`;
   return `<div class="qf sugp" id="sugp">${patternPicker('sug',{hs:p.hourStart,he:p.hourEnd,hmin:p.hourStart,hmax:p.hourEnd,hours:slotsOn,keep:true,noDom:true})}</div>`;
 }
@@ -13956,7 +13953,7 @@ function pushSecDraw(){
   const note=a==='homescreen'?t('On iPhone and iPad, add when-who to your Home Screen (Share → Add to Home Screen) and open it from there.')
     :a==='unsupported'?t('This browser can’t show notifications.'):a==='denied'?t('Notifications are blocked. Allow them in your browser’s site settings.'):'';
   el.hidden=false;
-  el.innerHTML=`<div class="card-h"><h2 class="grow" id="notifications">${t('Notifications')}</h2>${a==='off'?'':tip(t('Get notifications from when-who on this device, even when it’s closed. What you get is set below, and per poll with the bell at the top of the poll.'),'left')}</div>
+  el.innerHTML=`<div class="card-h"><h2 class="grow" id="notifications">${t('Notifications')}</h2></div>
     ${a==='off'?'':`<div class="row"><span class="grow">${t('Notifications on this device')}</span>
       ${note||on?'':ib('tap',t('Show me how'),'data-hsopen="push"','sm ghost')}${note?'':`<label class="sw" title="${esc(t('Notifications on this device'))}"><input type="checkbox" id="push_cb"${on?' checked':''} aria-label="${esc(t('Notifications on this device'))}"><span></span></label>`}</div>
     ${note?`<p class="help m0">${note}</p>${a==='homescreen'||a==='denied'?`<div class="row mt-3"><button type="button" class="btn sm withic" data-hsopen="${a==='denied'?'push':'home'}">${ICON.tap}<span>${t('Show me how')}</span></button></div>`:''}`:on?`<div class="row mt-3"><button type="button" class="btn sm withic" data-pushtest>${ICON.bell}${t('Send a test')}</button></div>`:''}`}
@@ -14900,7 +14897,7 @@ function adminPanes(){
   <div id="pane-lists" class="${hid('lists')}"><div class="card ws mws qws" id="qhost_lists"></div></div>
   <div id="pane-costs" class="${hid('costs')}"><div class="card ws cws"><div id="costs"></div></div></div>
   <div id="pane-docs" class="${hid('docs')}"><div class="card ws dws"><div id="docs"></div></div></div>
-  <div id="pane-people" class="${hid('people')}"><div class="card ppl"><div class="card-h"><h2 class="grow">${t('People')}</h2>${tip((series?t('The link always shows the newest open round, so you can share it once for every round.')+' ':'')+(p.invitedOnly?t(CONFIG.personalLinks?'Only people you added in the <b>People</b> tab can answer. They open the personal link from their invitation email, or sign in with the email address you added (a 6-digit code is emailed to them).':'Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.'):t('Anyone with the link can answer, no account needed.')),'right')}</div>
+  <div id="pane-people" class="${hid('people')}"><div class="card ppl"><div class="card-h"><h2 class="grow">${t('People')}</h2>${series||p.invitedOnly?tip((series?t('The link always shows the newest open round, so you can share it once for every round.')+' ':'')+(p.invitedOnly?t(CONFIG.personalLinks?'Only people you added in the <b>People</b> tab can answer. They open the personal link from their invitation email, or sign in with the email address you added (a 6-digit code is emailed to them).':'Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.'):''),'right'):''}</div>
     ${peoplePanel(p.id,{title:p.title,series,deadline:info.deadline,info})}</div></div>
   <div id="pane-settings" class="${hid('settings')}"><form id="sf" class="card sform"><div class="card-h"><h2>${t('Settings')}</h2></div>
     ${man?sset('details','edit',t('Details'),`
@@ -14932,7 +14929,7 @@ function adminPanes(){
       ${ib('copy',t('Save as preset'),'id="savePreset"','sm',t('Save'))}</div>
     ${man&&(p.kind==='series'||p.kind==='single')?`<div class="card dz-row prs-row"><span class="sic">${ICON.repeat}</span><span class="row tight grow"><b>${t('Ongoing')}</b>${tip(t('No end: the calendar always starts at this week, people can plan new meetings any time, with reminders you set. Answers from all rounds are kept by date.'))}</span>
       ${ib('repeat',t('Make it ongoing'),'id="ongConvert"','sm',t('Change'))}</div>`:''}
-    ${isOwnerP()?`<div class="card danger-zone dz-row"><span class="sic" style="--c:#e05252">${ICON.trash}</span><span class="row tight grow"><b>${t('Danger zone')}</b>${tip(series?t('Deletes the poll, all its rounds and every answer. This can’t be undone.'):t('Deletes this poll and every answer. This can’t be undone.'))}</span>
+    ${isOwnerP()?`<div class="card danger-zone dz-row"><span class="sic" style="--c:#e05252">${ICON.trash}</span><span class="row tight grow"><b>${t('Danger zone')}</b></span>
       ${ib('trash',series?t('Delete all rounds'):t('Delete poll'),'id="delPoll"','danger keep sm',t('Delete'))}</div>`:''}</div>`;
 }
 // Everyone else's panes behind the same tab row: meetings (list + voting), questions, who is in the poll.
@@ -14997,9 +14994,9 @@ const timesHead=(more='')=>setHead('clock',t('Which days and times'),tip(t('Only
 // Chat / Email required / Invited only rows with their tip. ids = [chat (allowComments), require email, invited only].
 function answerChips(ids,o){
   return `${setHead('users',t('Who answers'))}<div class="mrows">
-    ${srow('chat',t('Chat'),t('Group chat, and a comment field for guests'),swc(ids[0],o.com,t('Allow the group chat')),{tip:t('A group chat for you and everyone who answers with an account. Guests can leave a comment with their answer. Off = no chat and no comments.')})}
-    ${srow('mail',t('Email required'),t('Guests give their email to answer'),swc(ids[1],o.req,t('Require name and email to answer')),{tip:t('Guests must give their email address as well as their name before they can send an answer. Signed-in people answer with their account email.')})}
-    ${srow('users',t('Invited only'),t('Only people you add can answer. They sign in with an emailed code.'),swc(ids[2],o.inv,t('Only invited people can answer')),{tip:t(CONFIG.personalLinks?'Only people you added in the <b>People</b> tab can answer. They open the personal link from their invitation email, or sign in with the email address you added (a 6-digit code is emailed to them).':'Only people you added in the <b>People</b> tab can answer. They sign in with the email address you added (a 6-digit code is emailed to them), so nobody else can answer in their name.')})}</div>`;
+    ${srow('chat',t('Chat'),t('Group chat, and a comment field for guests'),swc(ids[0],o.com,t('Allow the group chat')))}
+    ${srow('mail',t('Email required'),t('Guests give their email to answer'),swc(ids[1],o.req,t('Require name and email to answer')))}
+    ${srow('users',t('Invited only'),t('Only people you add can answer. They sign in with an emailed code.'),swc(ids[2],o.inv,t('Only invited people can answer')))}</div>`;
 }
 document.addEventListener('click',e=>{
   const s=e.target.closest('[data-sans]');
@@ -15171,7 +15168,7 @@ function datesSection(){
     <div class="srow"><span class="tag ${open?'y':'x'} stag" title="${open?t('People can answer'):t('Answers are final')}">${open?t('open'):t('closed')}</span><span class="grow muted small sdesc-s">${open?t('People can answer'):t('Answers are final')}</span>
       ${i.manualStatus==='open'?`${ib('lock',t('Close poll'),`data-istatus="${i.id}" data-to="closed"`,'sm',t('Close'))}`:`${ib('unlock',t('Reopen poll'),`data-istatus="${i.id}" data-to="open"`,'sm',t('Reopen'))}`}</div>
     <div class="sdates">${isWeekly()?'':`<div class="sdl"><label class="srow-l" for="dpkb_s">${t('Dates')}</label>${dpk('s',{mode:'range',a:'s_from',b:'s_to',va:i.startDate,vb:i.endDate,title:t('Pick dates'),empty:t('Pick a date range')})}</div>`}
-    <div class="sdl"><span class="srow-l row tight"><label for="dpkb_sdl">${t('Reply by')}</label>${tip(t('Optional. The poll closes after this day.'))}</span>${dpk('sdl',{mode:'single',a:'s_dl',va:i.deadline||'',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>$('s_from')?[$('s_from').value,$('s_to').value]:['','']})}</div></div>
+    <div class="sdl"><span class="srow-l row tight"><label for="dpkb_sdl">${t('Reply by')}</label></span>${dpk('sdl',{mode:'single',a:'s_dl',va:i.deadline||'',icon:ICON.deadline,title:t('Reply by'),empty:t('No deadline'),ctx:()=>$('s_from')?[$('s_from').value,$('s_to').value]:['','']})}</div></div>
     ${i.note?`<textarea id="s_note" class="sdesc" maxlength="1000" placeholder="${t('Note shown at the top of this poll')}" aria-label="${t('Note shown at the top of this poll')}">${esc(i.note)}</textarea>`:''}`,
     `<span class="tag ${open?'y':'x'}">${open?t('open'):t('closed')}</span>`);
 }
@@ -15211,7 +15208,7 @@ function renderParts(){
   // Roles: everyone with the organiser view sees them; only admins+ change people, only the owner gives roles.
   const here=P.data&&PEOPLE.id===P.id, man=!here||canManage(), own=here&&isOwnerP();
   const rmenu=p=>!own||!p.account||p.isOwner?'':`<details class="dd more prole"><summary class="qb" title="${esc(t('Role'))}" aria-label="${esc(t('Role')+': '+p.name)}">${ICON[ROLE_IC[p.role]||'user']}</summary><div class="ddp menu right">
-      <div class="menu-h row tight">${t('Role')}${tip(t('Give people who answer with an account a role, so they can help organise. Only you can change roles.'),'right')}</div>
+      <div class="menu-h row tight">${t('Role')}</div>
       ${['','viewer','editor','admin'].map(r=>`<button type="button" role="menuitemradio" aria-checked="${(p.role||'')===r}" data-prole="${esc(p.id)}" data-r="${r}" title="${esc(r?roleHelp(r):t('Answers like everyone else'))}">${r?ICON[ROLE_IC[r]]:ICON.user}<span class="grow">${r?esc(roleName(r)):t('No role')}</span>${(p.role||'')===r?ICON.check:''}</button>`).join('')}</div></details>`;
   // Added but never emailed: their row's Send invite is highlighted, and the bar's Invite {n} invites them all.
   const isFresh=p=>man&&srv&&p.canMail&&p.email&&!p.invitedAt&&!p.answeredNow;
@@ -16293,7 +16290,6 @@ function germanText(){ return {
 "Next: {date}": "Nächste: {date}",
 "On": "An",
 "Past days": "Vergangenes",
-"Emails to the people in the poll on set days, e.g. 7 days before each new month or 2 weeks after the last meeting.": "E-Mails an die Leute in der Umfrage an festen Tagen, z. B. 7 Tage vor jedem neuen Monat oder 2 Wochen nach dem letzten Termin.",
 "Asks everyone to look over the times they entered. Until they confirm or change them, older answers count half.": "Bittet alle, ihre eingetragenen Zeiten kurz anzusehen. Bis sie sie bestätigen oder ändern, zählen ältere Antworten halb.",
 "Ask by itself": "Automatisch fragen",
 "Never": "Nie",
@@ -16906,7 +16902,6 @@ function germanText(){ return {
 "Good morning, {name}": "Guten Morgen, {name}",
 "Hidden here for 4 hours. It stays in your To do.": "Hier für 4 Stunden ausgeblendet. Unter Zu tun bleibt es stehen.",
 "Inbox": "Eingang",
-"Meetings you’re in and proposed times to vote on from all your polls, for the next two weeks. Tap a day to see only that day.": "Termine, bei denen du dabei bist, und vorgeschlagene Zeiten zum Abstimmen aus all deinen Umfragen, für die nächsten zwei Wochen. Tippe auf einen Tag, um nur diesen zu sehen.",
 "Most urgent": "Am dringendsten",
 "Next up": "Als Nächstes",
 "No chat messages yet.": "Noch keine Chat-Nachrichten.",
@@ -16920,7 +16915,6 @@ function germanText(){ return {
 "Reply to {poll}…": "Antwort an {poll} …",
 "Show all": "Alle zeigen",
 "Tags you": "Erwähnt dich",
-"The newest message of your polls’ chats. Tap one to read the last messages and reply right here; that marks them as read.": "Die neueste Nachricht aus den Chats deiner Umfragen. Tippe auf einen, um die letzten Nachrichten zu lesen und gleich hier zu antworten; das markiert sie als gelesen.",
 "Unread": "Ungelesen",
 "someone": "jemand",
 "{n} chats have news": "{n} Chats haben Neues",
@@ -16989,7 +16983,6 @@ function germanText(){ return {
   'Reset info popups':'Infofenster zurücksetzen',
   'Show the tour, tips and hints you closed or skipped again':'Tour, Tipps und Hinweise, die du geschlossen oder übersprungen hast, wieder zeigen',
   'Info popups will show again':'Infofenster werden wieder angezeigt',
-  'What’s still open for you in polls you were invited to or answered: your availability, questions, votes and meetings to rate. In your own polls: questions meant for you. Tap one to go there. Ticked ones are what you finished today (counted on this device).':'Was in Umfragen, zu denen du eingeladen bist oder in denen du geantwortet hast, noch offen ist: deine Zeiten, Fragen, Abstimmungen und Termine zum Bewerten. In deinen eigenen Umfragen: Fragen, die für dich gedacht sind. Tippe darauf, um hinzugehen. Abgehakt ist, was du heute erledigt hast (auf diesem Gerät gezählt).',
   'Your poll':'Deine Umfrage',
   'All required':'Alle Pflicht',
   'Due today or tomorrow':'Fällig heute oder morgen',
@@ -17172,7 +17165,6 @@ function germanText(){ return {
 "Rate {title}": "{title} bewerten",
 "To do": "Zu tun",
 "by {date}": "bis {date}",
-"What’s still open for you in this round. Tap one to go there.": "Was in dieser Runde noch für dich offen ist. Tippe darauf, um dorthin zu springen.",
 "Something to do here": "Hier ist noch etwas zu tun",
 "Your to-dos": "Deine To-dos",
 "Your to-do: {x}": "Deine Aufgabe: {x}",
@@ -17303,7 +17295,6 @@ function germanText(){ return {
 "Add to the invite · live": "In die Einladung · live",
 "Participants": "Teilnehmende",
 "live": "live",
-"Updated from the current answers each time the invite email, calendar file or this page is shown.": "Wird bei jeder Einladungs-E-Mail, Kalenderdatei und jedem Öffnen dieser Seite aus den aktuellen Antworten neu erstellt.",
 "only you see the answers": "nur du siehst die Antworten",
 "How to show the answers": "Wie die Antworten gezeigt werden",
 "Per person": "Pro Person",
@@ -17455,7 +17446,6 @@ function germanText(){ return {
 "Can do everything except delete the poll or give roles: settings, people, emails, everyone’s answers.": "Darf alles außer die Umfrage löschen oder Rollen vergeben: Einstellungen, Personen, E-Mails, alle Antworten.",
 "Can schedule meetings, edit questions and change round dates. Can’t change settings or people.": "Darf Termine planen, Fragen bearbeiten und Rundendaten ändern. Keine Einstellungen oder Personen.",
 "Sees everything organisers see (also hidden answers), but can’t change anything.": "Sieht alles, was Organisator*innen sehen (auch versteckte Antworten), kann aber nichts ändern.",
-"Give people who answer with an account a role, so they can help organise. Only you can change roles.": "Gib Personen, die mit einem Konto antworten, eine Rolle, damit sie beim Organisieren helfen. Nur du kannst Rollen ändern.",
 "{name} is now {role}": "{name} ist jetzt {role}",
 "{name} no longer has a role": "{name} hat keine Rolle mehr",
 "Replace your questions with the ones from this preset?": "Deine Fragen durch die aus dieser Vorlage ersetzen?",
@@ -17843,7 +17833,6 @@ function germanText(){ return {
 "Only this round": "Nur diese Runde",
 "Add to every-round list": "Zur Liste für jede Runde hinzufügen",
 "Added to the questions for every round": "Zu den Fragen für jede Runde hinzugefügt",
-"Asked in the new meetings, e.g. a vote on the place. People answer them right in the meeting. Set the ones every new meeting gets in Settings → Questions.": "Werden in den neuen Terminen gestellt, z. B. eine Abstimmung über den Ort. Beantwortet wird direkt im Termin. Fragen für jeden neuen Termin legst du unter Optionen → Fragen fest.",
 "One question for all {n}": "Eine Frage für alle {n}",
 "Off: each meeting gets its own questions and its own results. On: one question covers all the new meetings, e.g. one place vote for all the options.": "Aus: Jeder Termin bekommt eigene Fragen und eigene Ergebnisse. An: Eine Frage gilt für alle neuen Termine, z. B. eine Ortsabstimmung für alle Optionen.",
 "Up to {n} questions per round: this would add {k}. Switch on “One question for all”, or ask fewer.": "Bis zu {n} Fragen pro Runde: Das wären {k} neue. Schalte „Eine Frage für alle“ ein oder stell weniger Fragen.",
@@ -17903,7 +17892,6 @@ function germanText(){ return {
 "<b>Questions:</b> if an organiser asks questions (for example a place to vote on, dietary needs or a plus-one), your answers and the options you suggest are stored for that round under your name, separately from your availability. The organiser decides per question who may answer and whether everyone who can see the answers sees them or only the organiser, so only share what you want them to know.": "<b>Fragen:</b> Stellt die Organisation Fragen (zum Beispiel eine Abstimmung über den Ort, Essenswünsche oder eine Begleitung), werden deine Antworten und deine Vorschläge für diese Runde unter deinem Namen gespeichert, getrennt von deiner Verfügbarkeit. Die Organisation legt pro Frage fest, wer antworten darf und ob alle, die die Antworten sehen können, sie sehen oder nur sie selbst. Teile also nur, was sie wissen sollen.",
 "Most of this you can do yourself on your <a href=\"?account\">Account page</a>: download a copy of your data (a JSON file), change your name, email address and answers, and delete your account. Deleting it removes your account, the polls you own with all their answers and chat, and, at once, your answers, messages and reactions in other polls, or, if you choose, keeps those anonymously: without your name, email address or any link to you, shown as “Deleted account”. Entries that other organisers made with your email address, and contacts in other people’s address books, belong to them; we remove them on request.": "Das meiste davon kannst du selbst auf deiner <a href=\"?account\">Kontoseite</a> erledigen: eine Kopie deiner Daten herunterladen (eine JSON-Datei), deinen Namen, deine E-Mail-Adresse und deine Antworten ändern und dein Konto löschen. Beim Löschen werden dein Konto, deine Umfragen mit allen Antworten und dem Chat sofort entfernt, ebenso deine Antworten, Nachrichten und Reaktionen in anderen Umfragen; wenn du willst, bleiben diese stattdessen anonym erhalten: ohne deinen Namen, deine E-Mail-Adresse oder eine Verbindung zu dir, angezeigt als „Gelöschtes Konto“. Einträge, die andere Organisatoren mit deiner E-Mail-Adresse angelegt haben, und Kontakte in fremden Adressbüchern gehören diesen Personen; wir entfernen sie auf Anfrage.",
 "Your data": "Deine Daten",
-"Get a copy of everything when-who stores about your account, or delete the account. You can change your name, email and answers right here. <a href=\"?privacy\">Privacy policy</a>": "Lade eine Kopie von allem herunter, was when-who zu deinem Konto speichert, oder lösche das Konto. Namen, E-Mail-Adresse und Antworten kannst du direkt hier ändern. <a href=\"?privacy\">Datenschutzerklärung</a>",
 "Download my data": "Meine Daten herunterladen",
 "Contact about my data": "Anfrage zu meinen Daten",
 "Delete account…": "Konto löschen…",
@@ -17954,7 +17942,6 @@ function germanText(){ return {
 "New group": "Neue Gruppe",
 "1 person": "1 Person",
 "{n} people": "{n} Personen",
-"Save people you often invite together. In a poll’s Add people, a group adds everyone in one tap.": "Speichere Leute, die du oft zusammen einlädst. Unter „Leute hinzufügen“ einer Umfrage fügt eine Gruppe alle mit einem Tipp hinzu.",
 "Group name": "Gruppenname",
 "Add people: search or type an email": "Leute hinzufügen: suchen oder E-Mail eingeben",
 "Delete group": "Gruppe löschen",
@@ -17987,11 +17974,9 @@ function germanText(){ return {
 "Group not found": "Gruppe nicht gefunden",
 "Members must be a list": "Mitglieder müssen eine Liste sein",
 "Only these days of each month (1–31). Leave empty for every day.": "Nur diese Tage jedes Monats (1–31). Leer lassen für alle Tage.",
-"Pick days or dates, hours and rules, then Suggest adds the best times for the selected people as drafts.": "Tage oder Daten, Uhrzeiten und Regeln wählen, dann fügt Vorschlagen die besten Zeiten für die ausgewählten Personen als Entwürfe hinzu.",
 "Quick Suggest": "Schnellvorschlag",
 "By weekday": "Nach Wochentag",
 "Pick dates": "Daten wählen",
-"By weekday: every date of the round on those days. Pick dates: only the exact dates you choose. With Options on, every start time in the hours below becomes its own option on each date.": "Nach Wochentag: jedes Datum der Runde an diesen Tagen. Daten wählen: nur die Daten, die du auswählst. Mit Optionen wird jede Startzeit in den Uhrzeiten unten an jedem Datum zu einer eigenen Option.",
 "{n} date picked": "{n} Datum gewählt",
 "{n} dates picked": "{n} Daten gewählt",
 "Pick at least one date": "Wähl mindestens ein Datum",
@@ -18109,7 +18094,6 @@ function germanText(){ return {
 "Added to “{title}”": "Zu „{title}“ hinzugefügt",
 "Which vote": "Welche Abstimmung",
 "Put these times up for a vote instead of creating them all. Everyone who answered ticks the ones that suit them (or picks one), then you confirm the ones you want. Each new vote gets its own panel.": "Stelle diese Zeiten zur Abstimmung, statt alle anzulegen. Alle, die geantwortet haben, haken die passenden ab (oder wählen eine), dann bestätigst du die gewünschten. Jede neue Abstimmung bekommt ein eigenes Feld.",
-"People pick only one option instead of every option that suits them.": "Man wählt nur eine Option statt aller, die passen.",
 "{n} to vote on": "{n} zur Abstimmung",
 "Invalid votes": "Ungültige Stimmen",
 "That option is no longer up for a vote": "Über diese Option wird nicht mehr abgestimmt",
@@ -18151,7 +18135,6 @@ function germanText(){ return {
 "Gap": "Abstand",
 "Days between meetings": "Tage zwischen Terminen",
 "days apart": "Tage Abstand",
-"Keep meetings at least this many days apart, so they don’t bunch up. 0 = any day.": "Termine mindestens so viele Tage auseinander halten, damit sie sich nicht häufen. 0 = beliebig.",
 "Counts": "Zählt",
 "Which answers count as free. Available always does.": "Welche Antworten als frei zählen. Verfügbar zählt immer.",
 "Reset": "Zurücksetzen",
@@ -18315,7 +18298,6 @@ function germanText(){ return {
 "Answers": "Antworten",
 "Answers are final": "Antworten sind endgültig",
 "Anyone with the link": "Alle mit dem Link",
-"Anyone with the link can answer, no account needed.": "Alle mit dem Link können antworten, ohne Konto.",
 "Anything people should know": "Was die Leute wissen sollten",
 "Anything that applies just to this date": "Alles, was nur für diesen Tag gilt",
 "Applies to rounds opened from now on. To change the dates of an existing round, tap it in the list above. To change how often it repeats, create a new series.": "Gilt für Runden, die ab jetzt öffnen. Die Daten einer bestehenden Runde änderst du, indem du sie oben antippst. Um die Wiederholung zu ändern, erstelle eine neue Serie.",
@@ -18431,8 +18413,6 @@ function germanText(){ return {
 "Delete {pl}? This can't be undone.": "{pl} löschen? Das lässt sich nicht rückgängig machen.",
 "Deleted": "Gelöscht",
 "Deleted {pl}": "{pl} gelöscht",
-"Deletes the poll, all its rounds and every answer. This can’t be undone.": "Löscht die Umfrage, alle Runden und alle Antworten. Das kann nicht rückgängig gemacht werden.",
-"Deletes this poll and every answer. This can’t be undone.": "Löscht diese Umfrage und alle Antworten. Das lässt sich nicht rückgängig machen.",
 "Delivered": "Zugestellt",
 "Description": "Beschreibung",
 "Description (optional)": "Beschreibung (optional)",
@@ -18738,7 +18718,6 @@ function germanText(){ return {
 "Opens": "Öffnet",
 "Opens your email app with their addresses in BCC": "Öffnet deine Mail-App mit ihren Adressen in BCC",
 "Optional emails nudge people before the deadline, so you don't have to.": "Optionale E-Mails erinnern die Leute vor der Frist, damit du es nicht musst.",
-"Optional. The poll closes after this day.": "Optional. Die Umfrage schließt nach diesem Tag.",
 "Or use another one:": "Oder einen anderen nutzen:",
 "Others": "Andere",
 "Otherwise, pick a different name.": "Sonst wähle einen anderen Namen.",
@@ -18840,7 +18819,6 @@ function germanText(){ return {
 "To people who haven't answered": "An alle, die noch nicht geantwortet haben",
 "days before": "Tage vorher",
 "Allow the group chat": "Gruppenchat erlauben",
-"A group chat for you and everyone who answers with an account. Guests can leave a comment with their answer. Off = no chat and no comments.": "Ein Gruppenchat für dich und alle, die mit einem Konto antworten. Gäste können zu ihrer Antwort einen Kommentar schreiben. Aus = kein Chat und keine Kommentare.",
 "The chat is turned off for this poll": "Der Chat ist für diese Umfrage ausgeschaltet",
 "Reminder days": "Erinnerungstage",
 "Remove": "Entfernen",
@@ -19072,7 +19050,6 @@ function germanText(){ return {
 "Email this invite again to {n}?": "Diese Einladung erneut an {n} mailen?",
 "Email this invite to {n}?": "Diese Einladung an {n} mailen?",
 "Require name and email to answer": "Name und E-Mail zum Antworten verlangen",
-"Guests must give their email address as well as their name before they can send an answer. Signed-in people answer with their account email.": "Gäste müssen neben ihrem Namen auch ihre E-Mail-Adresse angeben, bevor sie antworten können. Angemeldete Personen antworten mit der E-Mail ihres Kontos.",
 "Email (required, only the organiser sees it)": "E-Mail (Pflicht, nur die Organisator:in sieht sie)",
 "Email (required)": "E-Mail (Pflicht)",
 "Enter your email address first": "Gib zuerst deine E-Mail-Adresse ein",
@@ -19324,7 +19301,6 @@ function germanText(){ return {
 "No saved contacts yet. Save people to keep them here.": "Noch keine gespeicherten Kontakte. Speichere Personen, um sie hier zu behalten.",
 "Nobody from your polls yet.": "Noch niemand aus deinen Umfragen.",
 "People you add here are saved as contacts: they come first when you add people to a poll. Imported contacts are only shown here, in your browser, until you save them.": "Personen, die du hier hinzufügst, werden als Kontakte gespeichert: Sie stehen ganz oben, wenn du Leute zu einer Umfrage hinzufügst. Importierte Kontakte werden nur hier in deinem Browser angezeigt, bis du sie speicherst.",
-"Saved contacts come first when you add people to a poll; ✎ edits name, email and a private note. <b>From your polls</b> lists the people you added to your polls by email. Save anyone to keep them.": "Gespeicherte Kontakte stehen ganz oben, wenn du Leute zu einer Umfrage hinzufügst; ✎ bearbeitet Name, E-Mail und eine private Notiz. <b>Aus deinen Umfragen</b> zeigt die Personen, die du per E-Mail zu deinen Umfragen hinzugefügt hast. Speichere jemanden, um ihn zu behalten.",
 "No calendars yet. Add one to see when you’re busy while you answer polls.": "Noch keine Kalender. Füge einen hinzu, um beim Beantworten von Umfragen zu sehen, wann du belegt bist.",
 "Sign in to your calendar": "Beim Kalender anmelden",
 "Or paste a calendar link": "Oder einen Kalenderlink einfügen",
@@ -19562,13 +19538,8 @@ function germanText(){ return {
 "<b>Notification settings:</b> which events you want as a notification or in an hourly email (chat, answers, votes, meetings, questions, rounds), as your defaults and per poll. To send them, when-who keeps a short log of what happened in a poll (for example “Ana answered” or “Meeting set”, with the person’s name, no chat text) for 14 days. The email lists these events for the polls you chose, and the bell 🔔 in the top bar shows them to you, with which ones you have read.": "<b>Benachrichtigungs-Einstellungen:</b> welche Ereignisse du als Benachrichtigung oder in einer stündlichen E-Mail bekommen möchtest (Chat, Antworten, Abstimmungen, Termine, Fragen, Runden), als Standard und je Umfrage. Dafür speichert when-who 14 Tage lang ein kurzes Protokoll, was in einer Umfrage passiert ist (zum Beispiel „Ana hat geantwortet“ oder „Termin steht“, mit dem Namen der Person, ohne Chat-Text). Die E-Mail listet diese Ereignisse für die Umfragen, die du gewählt hast, und die Glocke 🔔 oben zeigt sie dir an, samt welche du gelesen hast.",
 "<b>Resend</b>: sends sign-in codes, invitations, reminders and the hourly notification emails you asked for.": "<b>Resend</b>: verschickt Anmeldecodes, Einladungen, Erinnerungen und die stündlichen Benachrichtigungs-E-Mails, die du eingeschaltet hast.",
 "Chat messages": "Chat-Nachrichten",
-"All messages, or only the ones that @mention you.": "Alle Nachrichten oder nur die, in denen du @erwähnt wirst.",
-"Someone answers or changes their availability.": "Jemand antwortet oder ändert seine Verfügbarkeit.",
 "Votes on proposed times": "Abstimmungen über Terminvorschläge",
-"Someone votes on the meeting times proposed for a vote.": "Jemand stimmt über die vorgeschlagenen Termine ab.",
 "Answers to questions": "Antworten auf Fragen",
-"Someone fills in the questions.": "Jemand füllt die Fragen aus.",
-"A meeting is set, proposed for a vote, changed or cancelled.": "Ein Termin wird festgelegt, zur Abstimmung vorgeschlagen, geändert oder abgesagt.",
 "New questions": "Neue Fragen",
 "The organiser adds questions.": "Die Organisatorin oder der Organisator fügt Fragen hinzu.",
 "A new round opens, or the poll is closed or reopened.": "Eine neue Runde beginnt oder die Umfrage wird geschlossen oder wieder geöffnet.",
@@ -19587,7 +19558,6 @@ function germanText(){ return {
 "Used in every poll where you haven’t changed the settings with its bell. Answers, votes and answers to questions apply in polls you organise.": "Gilt in jeder Umfrage, in der du die Einstellungen nicht mit der Glocke geändert hast. Antworten, Abstimmungen und Antworten auf Fragen gelten in Umfragen, die du organisierst.",
 "Reset to the standard settings": "Auf die Grundeinstellungen zurücksetzen",
 "Notifications on this device": "Benachrichtigungen auf diesem Gerät",
-"Get notifications from when-who on this device, even when it’s closed. What you get is set below, and per poll with the bell at the top of the poll.": "Bekomm Benachrichtigungen von when-who auf diesem Gerät, auch wenn es geschlossen ist. Was du bekommst, legst du unten fest und je Umfrage mit der Glocke oben in der Umfrage.",
 "Choose what you’re notified about in this poll, right away or in an hourly email: chat, answers, meetings, questions and more.": "Wähle, worüber du in dieser Umfrage benachrichtigt wirst, sofort oder in einer stündlichen E-Mail: Chat, Antworten, Termine, Fragen und mehr.",
 "Invalid notification settings": "Ungültige Benachrichtigungs-Einstellungen",
 "Mentions": "Erwähnungen",

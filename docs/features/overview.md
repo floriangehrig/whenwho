@@ -2,7 +2,7 @@
 
 The home page's parts: Your polls (Polls tab), Next up (was Upcoming), the calendar (Calendar tab) and the To do card. The tabs, spotlight and Chats card are in [home-tabs](home-tabs.md).
 
-- **Overview** (home page, signed in): three collapsible sections (`hsCard`, classes `hsc-*`: icon tile, title, ⓘ, count, chevron; tap the header to fold,
+- **Overview** (home page, signed in): three collapsible sections (`hsCard`, classes `hsc-*`: icon tile, title, count, chevron; tap the header to fold,
   a folded one shows `.hsc-sum`; folded keys in localStorage `hsec`; the double-arrow button next to New poll (`#sec_all`) folds / opens all): To do, Upcoming, **Your polls**.
   Your polls = `ME.polls` (badge Mine) + `ME.answered` (badge Invited, or the role tag) in one list (`#hp_polls`): open ones first, closed ones in a Closed group
   (folded by default, `hpcs`), each paging after `HOME_PAGE`. Toolbar (`homeTools`): title search, sort, and a filter button opening a popup (`hfHtml`, `#hf_wrap`,
