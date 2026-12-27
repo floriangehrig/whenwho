@@ -551,6 +551,7 @@
   #grid .slot.obusy{background-image:var(--obusy-hatch)}
   .day .obm{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:3px;background:var(--obusy-hatch),var(--card);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));pointer-events:none}
   .day .bzm~.obm{right:22px} .day:has(.star) .obm{top:auto;bottom:6px}
+  @media (max-width:560px){ .day .bzm~.obm{top:auto;bottom:6px;right:8px} } /* side by side they would cover the date */
   .vtsplit .vtdd .ddp .ddh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 2px}
   .vtsplit .vtdd .ddp .ddh .ddb{margin:0;padding:0;border:0;text-transform:none;letter-spacing:0;font-weight:500}
   .vtsplit .vtdd .ddp .ddsec+.ddsec{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
@@ -1599,6 +1600,19 @@
   .list.best li.everyone .sc{background:var(--yes);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--yes)}
   .day .t .om,.day .oth .om{color:var(--maybe-ink);margin-left:3px}
   .dpanel{margin-top:var(--s4);padding:10px 14px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--sunken)} .dpanel.anim{animation:chipIn .14s ease-out}
+  /* Check days (My answer): what blocks the selected days, one block per day; header and "mark as" stay, the list scrolls */
+  .dgridp .day.lk,.dgridp .day.lk:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)} .grid .hd.lk{background:var(--accent-weak);color:var(--accent-ink);border-radius:8px} .grid .hd.lk b{color:var(--accent-ink)}
+  .looking .slot{cursor:pointer}
+  .lk-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--s4) var(--s5);margin-top:var(--s2)}
+  .lk-d{min-width:0} .lk-h{display:flex;align-items:center;gap:var(--s2);font-size:13px;font-weight:650} .lk-h .tag{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lk-h b{flex:1 0 auto;font-weight:650}
+  .lk-e{display:grid;grid-template-columns:84px 16px minmax(0,1fr);gap:var(--s2);padding:6px 0;line-height:20px}
+  .lk-e .tm{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap} .lk-e svg{width:16px;height:16px;margin-top:2px;color:var(--muted)} .lk-e.oth svg{color:var(--accent)}
+  .lk-e b,.lk-e small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lk-e b{font-size:14px;font-weight:600} .lk-e small{font-size:12px;line-height:1.35;color:var(--muted)}
+  .lk-f{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--yes-dark);padding-top:2px} .lk-f svg{width:15px;height:15px;flex:none} .lk-f.no{color:var(--muted)}
+  .lk-m{display:flex;align-items:center;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s2);margin-top:var(--s3);font-size:13px;font-weight:600;color:var(--ink-2)}
+  .lk-m [data-lookmark=y]{--c:var(--yes)} .lk-m [data-lookmark=i]{--c:var(--ifn)} .lk-m [data-lookmark=m]{--c:var(--maybe)} .lk-m [data-lookmark=x]{--c:var(--empty)}
+  .lk-m .seg button{width:36px;height:32px;padding:0;justify-content:center}
   /* icon row: ‹ date › · actions, always one line */
   .dp-h{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
   .dp-h h3{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -2595,6 +2609,9 @@
     .dp-h{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 4px;margin:0 -2px}
     .dp-h::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-strong)}
     .dp-h .qb{width:30px;height:30px} .dp-h .btn.sm{padding:0 10px;height:30px}
+    .dpanel.look{display:flex;flex-direction:column;overflow:hidden;max-height:min(48dvh,420px)} .look>*{flex:none} .look>.lk-b{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin-top:0;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+    body.dsheet:has(.dpanel.look) .chatdock{visibility:hidden} /* it would cover days you may want to pick */
+    .lk-d+.lk-d{border-top:1px solid var(--line);padding-top:var(--s3)} .lk-m{margin-top:var(--s2)}
     .dpanel{--dpn:6.5em} .dp-rows{column-gap:8px} .dp-n{font-size:12.5px} .dp-best{flex-direction:column;align-items:stretch;gap:5px;margin-top:6px}
     .dpanel .bars{height:44px;background:var(--sunken)} .dpanel .barl span:nth-child(even):not(.in){visibility:hidden}
     body.dsheet :is(#body,#mplan){padding-bottom:calc(var(--dsheet-h) + 8px)}
@@ -3995,7 +4012,7 @@ const SHEETS=[
   {sel:'dialog.dlg[open]', head:'.dlg-h', on:el=>matchMedia('(max-width:560px)').matches&&!el.classList.contains('tour-nm'),
     close:el=>{ const ev=new Event('cancel',{cancelable:true}); if(el.dispatchEvent(ev)&&el.open) el.close(); }},
   {sel:'.dpanel', head:'.dp-h', on:el=>getComputedStyle(el).position==='fixed',
-    close:el=>{ const b=el.querySelector('.dp-h [data-ov]:not(.dp-nav)'); if(b) b.click(); }},
+    close:el=>{ const b=el.querySelector('.dp-h :is([data-ov]:not(.dp-nav),[data-lookclear])'); if(b) b.click(); }},
   {sel:'.chatdrawer.open', head:'.cd-h', on:()=>isPhone()&&!document.body.classList.contains('kbopen'), close:()=>chatSetOpen(false), own:true}];
 let SW=null;
 // ---- Motion (docs/design.md): started by the user's click, never by a render function, so refreshes and redraws stay still. ----
@@ -4128,7 +4145,7 @@ function moDayOut(){ const el=$('dpanel'); if(!moVis(el)||moOff()||MO.swiped) re
     const g=moCopy(copy,box); document.body.append(g); // a sheet keeps its height and moves down
     Object.assign(g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',bottom:'auto',margin:'0'});
     const a=moRun(g,[{translate:'0 0'},{translate:'0 100%'}]); if(a) a.onfinish=a.oncancel=()=>g.remove(); else g.remove(); }); }
-document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-ov]')) moDayOut(); },true);
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[data-ov],[data-look],[data-lookclear]')) moDayOut(); },true);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') moDayOut(); },true);
 // ---- Feedback: small confirmations of what the user just did (a mark, a send, a vote, a tick). Same rule: started by the user's action. ----
 // A short pop (a marked day, a new badge number, a new reaction).
@@ -4267,6 +4284,7 @@ Object.assign(ICON,{
   bag:svgI('<rect x="4" y="7.5" width="16" height="13" rx="2.5"/><path d="M9 7.5V5.5a3 3 0 0 1 6 0v2"/>'),
   chevr:svgI('<path d="m9 6 6 6-6 6"/>'),
   chevl:svgI('<path d="m15 6-6 6 6 6"/>'),
+  poll:svgI('<path d="M5 20v-9M12 20V4M19 20v-6"/>'),
   eye:svgI('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
   unlock:svgI('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 7.7-1.5"/>'),
   next:svgI('<path d="M5 12h12M13 7l5 5-5 5"/>'),
@@ -4588,7 +4606,7 @@ function tourDemoSnap(){ tourKeep('ans',()=>{ const q=PAT.qf;
     if(s.pat) PAT.qf=s.pat; else delete PAT.qf; }; }); }
 // go() of a demo step: My answer in that mode, the answer as it was, Available, tap mode.
 const tgDemo=mode=>()=>{ tgView('mine')(); tourDemoSnap();
-  Object.assign(P,{mode:ansMode()==='both'?mode:P.mode,brush:'y',arange:false,aanchor:null}); P.mine.entries=TOUR.snap.e; renderBody(); };
+  Object.assign(P,{mode:ansMode()==='both'?mode:P.mode,brush:'y',arange:false,aanchor:null}); lookOff(); P.mine.entries=TOUR.snap.e; renderBody(); };
 const tgQfDemo=()=>{ tgView('mine')(); tourDemoSnap(); qfReset(); Object.assign(P,{qfOpen:false,qfs:'y',aiOpen:false}); renderBody(); };
 const tgAiDemo=()=>{ tgView('mine')(); tourDemoSnap(); Object.assign(P,{aiOpen:false,aiText:'',aiMsg:'',aiErr:false,aiUndo:null,aiAsked:null,aiChg:'',qfOpen:false}); renderBody(); };
 // Meetings planner: drafts, Quick Suggest (settings in localStorage too) and Suggest with AI. Demos start with none of them.
@@ -8226,7 +8244,7 @@ async function loadPoll(first){
   if(P.data.person&&(P.data.person.bad||P.data.person.signin)){ store.del('plink:'+P.id);
     toast(P.data.person.signin?t('You have an account now: sign in to answer.'):t('This personal link no longer works. Ask the organiser for a new one.')); delete P.data.person; }
   if(P.mineFor!==P.iid){
-    P.mineFor=P.iid; P.myVotes=[]; P.qAddWas=new Set(); P.qedit=null; P.form=null; P.formFor=null; P.qdate={}; qfReset(); histReset(); P.dirty=false; P.rep=null; P.range=null; P.ovDay=null; P.week=0; P.month=null; P.who=null; P.whoOpen=false; P.hintOff=new Set(); P.hddOpen=false; P.pweek=0; P.ppage=0; P.drafts=[]; P.dmeta=null;
+    P.mineFor=P.iid; P.myVotes=[]; P.qAddWas=new Set(); P.qedit=null; P.form=null; P.formFor=null; P.qdate={}; qfReset(); histReset(); P.dirty=false; P.rep=null; P.range=null; P.ovDay=null; lookOff(); P.week=0; P.month=null; P.who=null; P.whoOpen=false; P.hintOff=new Set(); P.hddOpen=false; P.pweek=0; P.ppage=0; P.drafts=[]; P.dmeta=null;
     const me=P.data.me, pp=personMe(); // signed in: the answer belongs to the account; personal link: to that person
     P.myResp = me&&me.responseId ? {id:me.responseId, account:true} : pp&&pp.responseId ? {id:pp.responseId, account:true} : store.get(respKey(), null);
     P.mine = { name: me ? (me.name||displayName(ME.user)) : pp ? pp.name : store.get('myName',''), email: me ? me.email : store.get('myEmail',''), comment:'', entries:{} };
@@ -11323,6 +11341,7 @@ function weeks(dates){
 }
 
 function renderMine(el){
+  const lkY=$('lkb')?$('lkb').scrollTop:0; if(P.look&&!lookCan()) lookOff();
   const d=P.data, me=P.mine.entries, md=meetingDays(), am=ansMode();
   // "Show others": overlay how many other people said yes / maybe (only when results are visible).
   // othAll = everyone else who answered; oth = the ones picked in the ▾ list next to Others (P.hintOff = left out).
@@ -11334,10 +11353,10 @@ function renderMine(el){
   const othBtn=!nAll?'':vtSplit(othTog,'hdd',P.hddOpen,t('Choose people'),'hwho',othAll.map(r=>({id:r.id,label:esc(r.name||t('Someone')),on:!P.hintOff.has(r.id)})));
   const modeSeg=am==='both'?`<div class="seg iseg" role="group" aria-label="${t('Answer by')}">
       <button data-mode="days" class="${P.mode==='days'?'on':''}" title="${t('Whole days')}" aria-label="${t('Whole days')}"><span class="segic">${ICON.day}</span><span class="bl">${t('Days')}</span></button><button data-mode="slots" class="${P.mode==='slots'?'on':''}" title="${t('Time slots')}" aria-label="${t('Time slots')}"><span class="segic">${ICON.clock}</span><span class="bl">${t('Hours')}</span></button></div>`:'';
-  const brushSeg=`<div class="seg iseg brush" role="group" aria-label="${t('Brush')}">${[['0','tap',P.mode==='slots'?t('Tap: mark hours one by one (tap or drag)'):t('Tap: mark days one by one (tap or drag)')],['1','brush',P.mode==='slots'?t('Range: tap the first and the last hour, everything between is filled'):t('Range: tap the first and the last day, everything between is filled')]].map(([v,ic,lb])=>{ const on=P.arange===(v==='1');
+  const brushSeg=`<div class="seg iseg brush" role="group" aria-label="${t('Brush')}">${[['0','tap',P.mode==='slots'?t('Tap: mark hours one by one (tap or drag)'):t('Tap: mark days one by one (tap or drag)')],['1','brush',P.mode==='slots'?t('Range: tap the first and the last hour, everything between is filled'):t('Range: tap the first and the last day, everything between is filled')]].map(([v,ic,lb])=>{ const on=!P.look&&P.arange===(v==='1');
       return `<button type="button" class="amode${on?' on':''}" data-arange="${v}" aria-pressed="${on}" title="${lb}" aria-label="${lb}">${ICON[ic]}</button>`; }).join('')}<span class="asep" aria-hidden="true"></span>${[['y','yes',t('Available')],['i','ifn',t('If needed')],['m','maybe',t('Maybe')]].map(([b,c,lb])=>
-      `<button data-brush="${b}" class="${P.brush===b?'on':''}" title="${lb}" aria-label="${lb}"><span class="dot" style="--c:var(--${c})"></span><span class="bl">${lb}</span></button>`).join('')}
-      <button data-brush="x" class="${P.brush==='x'?'on':''}" title="${t('Not available')}" aria-label="${t('Not available')}"><span class="dot gry" style="--c:var(--empty)"></span><span class="bl">${t('Not available')}</span></button></div>`;
+      `<button data-brush="${b}" class="${!P.look&&P.brush===b?'on':''}" title="${lb}" aria-label="${lb}"><span class="dot" style="--c:var(--${c})"></span><span class="bl">${lb}</span></button>`).join('')}
+      <button data-brush="x" class="${!P.look&&P.brush==='x'?'on':''}" title="${t('Not available')}" aria-label="${t('Not available')}"><span class="dot gry" style="--c:var(--empty)"></span><span class="bl">${t('Not available')}</span></button></div>`;
   const bzOn=showBusy(), bzMine=!!(ME.user&&ME.user.calendarsAuto&&editable()), bzPpl=P.data.busy||[], bpOff=busyPplOff();
   const bzN=bzPpl.filter(x=>!bpOff.has(x.pid)).length, bzNt=bzN<bzPpl.length?`${bzN}/${bzPpl.length}`:bzPpl.length;
   const bzTog=`<button type="button" class="btn sm withic vt${bzOn?' on':''}" data-busytoggle aria-pressed="${bzOn}" title="${bzOn?t('Hide busy times'):t('Show busy times')}">${ICON.cal}<span>${t('Busy')}</span>${bzPpl.length?`<i class="vtn">${bzNt}</i>`:''}</button>`;
@@ -11378,9 +11397,10 @@ function renderMine(el){
     if(!isWeekly()) pager=`<div class="wknav pill"><button class="btn" data-wk="-1" ${P.week===0?'disabled':''} aria-label="${t('Previous week')}">‹</button>${lblLS(`${dayLabel(real[0])} – ${dayLabel(real[real.length-1])}`,shortRange(real[0],real[real.length-1]))}
       <button class="btn" data-wk="1" ${P.week===wks.length-1?'disabled':''} aria-label="${t('Next week')}">›</button></div>`; }
   let h=`${ongNotice()}<div class="asec">${tools(`${brushSeg}<span class="ml-auto"></span>${aiIc?`<div class="seg iseg hseg tseg">${aiIc}</div>`:''}<div class="seg iseg hseg tseg">${qfIc}</div>${editable()?histSeg('ans',isOngoing()?ongMenu(clrL):clrIc):''}`,'tbar')}${aiFill()}${quickFill()}`;
-  h+=`<div class="calsec">${secH('cal',t('Your days'),{tip:helpTxt})}`;
+  h+=`<div class="calsec">${secH('cal',t('Your days'),{tip:helpTxt,extra:lookCan()?lookBtn():''})}`;
   // Until the first answer is sent, the first how-to sentence is shown (the ⓘ has the rest).
-  if(editable()&&!P.myResp) h+=`<p class="help small ahint">${ICON.brush}<span>${P.mode==='days'?(TOUCH?t('Pick a colour, then tap days, or press and hold and drag to paint several.'):t('Pick a colour, then click (or drag across) the days you can make.'))
+  if(P.look){ if(!P.lsel.size) h+=`<p class="help small ahint">${ICON.tap}<span>${t('Tap days to see what’s on. Your answer stays the same.')}</span></p>`; }
+  else if(editable()&&!P.myResp) h+=`<p class="help small ahint">${ICON.brush}<span>${P.mode==='days'?(TOUCH?t('Pick a colour, then tap days, or press and hold and drag to paint several.'):t('Pick a colour, then click (or drag across) the days you can make.'))
     :(TOUCH?t('Pick a colour, then tap hours, or press and hold and drag to paint several.'):t('Pick a colour, then drag (or tap) across the hours you can make.'))}</span></p>`;
   h+=vrow(modeSeg,`${othBtn}${bzBtn}`,pager);
   // Legend above the grid: colours, then only the markers this view can show right now.
@@ -11389,7 +11409,7 @@ function renderMine(el){
   h+=legend('yes','ifn','maybe','blank',md.size?'meeting':'',on&&P.mode==='days'?'othn':'',partDays?'myline':'',bzShown?'busy':'',obShown?'obusy':'');
   if(P.mode==='days'){
     const S={}; if(on) d.dates.forEach(k=>S[k]=stats(k,oth));
-    h+='<div id="dgrid" class="dgridp">'+calendar(d.dates,(k,day)=>{ const v=me[k], s=statusOf(v,k), o=S[k];
+    h+=`<div id="dgrid" class="dgridp${P.look?' looking':''}">`+calendar(d.dates,(k,day)=>{ const v=me[k], s=statusOf(v,k), o=S[k];
       let hint='', tip='';
       if(o&&(o.peak||o.peakMaybe||o.part)){
         const fk=x=>fromMap(hourMap(x.v,k),k), ys=o.list.filter(x=>fk(x)==='y').map(x=>x.name), is=o.list.filter(x=>fk(x)==='i').map(x=>x.name), ps=o.list.filter(x=>{ const f=fk(x); return f&&f!=='y'&&f!=='i'&&f!=='m'; }).map(x=>t('{name} (some hours)',{name:x.name})), ms=o.list.filter(x=>fk(x)==='m').map(x=>x.name);
@@ -11400,12 +11420,13 @@ function renderMine(el){
       if(ob) tip=tip?tip+' · '+ob:ob;
       // No status word in the cell (the legend names the colours); it stays in the tooltip.
       if(s.t) tip=tip?s.t+' · '+tip:s.t;
-      return `<div class="day ${s.cls}${nb&&nb===H.length?' bzf':''}" data-day="${k}"${tip?` title="${esc(tip)}"`:''}><div class="n">${day}${md.has(k)?'<span class="star">★</span>':''}</div>${s.cls==='part'?ratioBar(v,k):''}${hint}${nb&&nb<H.length?'<span class="bzm" aria-hidden="true"></span>':''}${ob?'<span class="obm" aria-hidden="true"></span>':''}</div>`; },{nav:false})+'</div>';
+      const lk=P.look&&P.lsel.has(k);
+      return `<div class="day ${s.cls}${nb&&nb===H.length?' bzf':''}${lk?' lk':''}" data-day="${k}"${P.look?` role="button" tabindex="0" aria-pressed="${lk}" aria-label="${esc(dLabel(k))}"`:''}${tip?` title="${esc(tip)}"`:''}><div class="n">${day}${md.has(k)?'<span class="star">★</span>':''}</div>${s.cls==='part'?ratioBar(v,k):''}${hint}${nb&&nb<H.length?'<span class="bzm" aria-hidden="true"></span>':''}${ob?'<span class="obm" aria-hidden="true"></span>':''}</div>`; },{nav:false})+'</div>';
   } else {
     const wk=wks[P.week], H=hours();
-    h+=`<div class="grid" id="grid" style="grid-template-columns:42px repeat(7,1fr)"><div></div>`;
-    const fd=editable();
-    wk.forEach((k,i)=>{ h+=`<div class="hd${k&&fd?' fday':''}"${k&&fd?` data-fday="${k}" role="button" tabindex="0" title="${esc(t('Mark the whole day: {day}',{day:dLabel(k)}))}"`:''}>${WD[i]}<b>${k?(dNum(k)+(md.has(k)?' ★':''))||'&nbsp;':'&nbsp;'}</b></div>`; });
+    h+=`<div class="grid${P.look?' looking':''}" id="grid" style="grid-template-columns:42px repeat(7,1fr)"><div></div>`;
+    const fd=editable()||P.look;
+    wk.forEach((k,i)=>{ const lk=P.look&&P.lsel.has(k); h+=`<div class="hd${k&&fd?' fday':''}${lk?' lk':''}"${k&&fd?` data-fday="${k}" role="button" tabindex="0"${P.look?` aria-pressed="${lk}"`:''} title="${esc(P.look?t('What’s on: {day}',{day:dLabel(k)}):t('Mark the whole day: {day}',{day:dLabel(k)}))}"`:''}>${WD[i]}<b>${k?(dNum(k)+(md.has(k)?' ★':''))||'&nbsp;':'&nbsp;'}</b></div>`; });
     H.forEach((hr,ri)=>{ h+=`<div class="hr">${hh(hr)}</div>`;
       wk.forEach(k=>{ const pos=(ri===0?' top':'')+(ri===H.length-1?' bot':'');
         if(!k||!hours(k).includes(hr)){ h+=`<div class="slot na${pos}"></div>`; return; }
@@ -11418,10 +11439,11 @@ function renderMine(el){
         h+=`<div class="slot${pos}${st?' s'+st:''}${busyFor(k,hr).length?' busy':''}${ob.length?' obusy':''}${extra}" data-k="${k}" data-h="${hr}"></div>`; }); });
     h+='</div>';
   }
-  h+='</div></div>';
+  h+=lookPanel()+'</div></div>';
   el.innerHTML=h;
+  if(lkY&&$('lkb')) $('lkb').scrollTop=lkY;
   loadBusy();
-  if(P.mode==='slots') wireGrid(); else wireDays();
+  if(P.look) wireLook(); else if(P.mode==='slots') wireGrid(); else wireDays();
   qfPreview();
 }
 // Fill with AI: the Worker asks Workers AI to turn "weekdays after 6, not Friday" into rules
@@ -11891,7 +11913,7 @@ function pbLegacy(){ if(!ME.user||store0('busyPolls')!==true) return; try{ local
 async function loadPollBusy(force){
   if(!pbOn()||!P.data||!editable()) return;
   const key=busyKey(); if(!force&&PBUSY.key===key&&(PBUSY.loading||(PBUSY.list&&Date.now()-PBUSY.at<600000))) return;
-  PBUSY.key=key; PBUSY.loading=true;
+  PBUSY.key=key; PBUSY.loading=true; PBUSY.bad=false;
   const [a,b]=calWindow(), from=isoL(new Date(a)), to=addDaysL(isoL(new Date(b)),-1);
   try{
     const r=await api('GET',`/me/poll-busy?from=${from}&to=${to}&skip=${encodeURIComponent(P.id)}`);
@@ -11903,7 +11925,7 @@ async function loadPollBusy(force){
       let s=null, prev=null;
       [...(it.hours||[]),99].forEach(h=>{ if(s!==null&&h!==prev+1){ out.push([at(it.date,s),at(it.date,prev+1),t('Your answer'),src,id,'answer']); s=null; } if(s===null) s=h; prev=h; }); });
     PBUSY.list=out; PBUSY.polls=r.polls||[]; PBUSY.at=Date.now();
-  }catch(e){ if(PBUSY.key===key){ PBUSY.list=[]; PBUSY.polls=[]; } toast(e.message); }
+  }catch(e){ if(PBUSY.key===key){ PBUSY.list=[]; PBUSY.polls=[]; PBUSY.bad=true; } toast(e.message); }
   finally{ if(PBUSY.key===key) PBUSY.loading=false; }
   if(PBUSY.key===key&&P.data&&!document.querySelector('.painting')) renderBody();
 }
@@ -12050,6 +12072,80 @@ function wireGrid(){
   grid.addEventListener('click',e=>{ const hd=e.target.closest('[data-fday]'); if(hd) fill(hd.dataset.fday); });
   grid.addEventListener('keydown',e=>{ const hd=e.target.closest('[data-fday]'); if(hd&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); fill(hd.dataset.fday); } });
 }
+// ---------- Check days: what blocks the days I pick (docs/features/calendars-and-busy.md) ----------
+// P.look = on, P.lsel = the selected days. While it is on, taps and drags on the calendar only select days, so looking never
+// changes the answer; the panel under the calendar (a sheet on phones, .dpanel) lists each day's events and can mark them all.
+function lookOff(){ P.look=false; P.lsel=new Set(); P.lookShown=false; }
+const lookCan=()=>!!((ME.user&&editable()&&(ME.user.calendarsAuto||pbOn()))||(P.data.busy||[]).length);
+const lookBtn=()=>`<button type="button" class="btn sm withic${P.look?' on':''}" data-look aria-pressed="${!!P.look}" title="${esc(t('See what’s on in your calendars on the days you tap. Your answer stays the same.'))}">${ICON.eye}<span>${t('Check days')}</span></button>`;
+// One day's events: mine (calendars, other polls) and the hours others share. Weekly polls list what counts as busy on that weekday.
+function lookRows(k){
+  const DAY=86400000, d0=parseD(k).getTime(), d1=parseD(addDaysL(k,1)).getTime(), wkly=isWeekly(), seen=new Set(), rows=[];
+  const tm=x=>{ const d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+  const mine=!busyOn()?[]:wkly?hours(k).flatMap(h=>busyFor(k,h)):busyAll().filter(x=>x[0]<d1&&x[1]>d0);
+  mine.forEach(x=>{ const poll=String(x[4]||'').startsWith('poll:'), a=wkly?x[0]:Math.max(x[0],d0), b=wkly?x[1]:Math.min(x[1],d1), all=wkly?b-a>=DAY-3600000:a===d0&&b===d1;
+    const r={at:all?-1:new Date(a).getHours()*60+new Date(a).getMinutes(),tm:all?t('All day'):`${tm(a)}–${b===d1?'24:00':tm(b)}`,ic:poll?'poll':'cal',b:x[2]||t('Busy'),s:poll?t('Poll: {title}',{title:x[3]}):x[3]||''};
+    const id=[r.tm,r.b,r.s].join('|'); if(!seen.has(id)){ seen.add(id); rows.push(r); } });
+  othBusyPicked().forEach(x=>{ const hs=(x.hours[k]||[]).filter(h=>hours(k).includes(h)).sort((a,b)=>a-b), runs=[];
+    hs.forEach(h=>{ const l=runs[runs.length-1]; if(l&&l[1]===h) l[1]=h+1; else runs.push([h,h+1]); });
+    runs.forEach(([a,b])=>rows.push({at:a*60,tm:`${pad(a)}:00–${pad(b)}:00`,ic:'user',oth:true,b:t('{name} is busy',{name:x.name||t('Someone')}),s:t('Shared without titles')})); });
+  return rows.sort((a,b)=>a.at-b.at);
+}
+function lookDay(k){
+  const rows=lookRows(k), st=statusOf(P.mine.entries[k],k), own=rows.some(r=>!r.oth), H=hours(k), free=busyOn()?H.filter(h=>!busyFor(k,h).length):[];
+  const cal=!!(ME.user&&ME.user.calendarsAuto), load=busyOn()&&((cal&&(BUSY.loading||!BUSY.list))||(pbOn()&&PBUSY.loading)), bad=(cal&&!BUSY.ok)||(pbOn()&&PBUSY.bad);
+  const line=(ic,txt,no)=>`<div class="lk-f${no?' no':''}">${ic?ICON[ic]:''}<span>${txt}</span></div>`;
+  const foot=!busyOn()?(rows.length?'':line('',t('Nothing on this day'),1)):load?line('',t('Loading…'),1):bad?line('',t('Not all calendars could be loaded'),1)
+    :!own?line('check',t('You have nothing on this day')):free.length?line('check',t('Still free: {hours}',{hours:hoursText(free)})):line('',t('No free hours left'),1);
+  return `<section class="lk-d" data-lkd="${k}"><div class="lk-h"><b>${esc(dLabel(k))}</b><span class="tag ${{y:'y',i:'i',m:'m'}[st.cls]||'x'}" title="${esc(st.t||t('Not available'))}">${esc(st.t||t('Not available'))}</span></div>
+    ${rows.map(r=>`<div class="lk-e${r.oth?' oth':''}"><span class="tm">${r.tm}</span>${ICON[r.ic]}<span class="minw"><b title="${esc(r.b)}">${esc(r.b)}</b>${r.s?`<small>${esc(r.s)}</small>`:''}</span></div>`).join('')}${foot}</section>`;
+}
+function lookPanel(){
+  if(!P.look||!P.lsel.size){ P.lookShown=false; return ''; }
+  const ks=P.data.dates.filter(k=>P.lsel.has(k)), n=ks.length, anim=!P.lookShown; P.lookShown=true;
+  const dot=(b,lb)=>`<button type="button" data-lookmark="${b}" title="${lb}" aria-label="${lb}"><span class="dot${b==='x'?' gry':''}"></span></button>`;
+  return `<div class="dpanel look${anim?' anim':''}" id="dpanel" role="region" aria-label="${t('Selected days')}">
+    <div class="dp-h"><h3>${n===1?t('1 day selected'):t('{n} days selected',{n})}</h3><span class="ml-auto"></span><button type="button" class="qb" data-lookclear title="${t('Clear selection')}" aria-label="${t('Clear selection')}">${ICON.x}</button></div>
+    <div class="lk-b" id="lkb">${ks.map(lookDay).join('')}</div>
+    ${editable()?`<div class="lk-m"><span class="grow">${n===1?t('Mark this day as'):t('Mark all as')}</span><div class="seg iseg brush" role="group" aria-label="${n===1?t('Mark this day as'):t('Mark all as')}">${dot('y',t('Available'))}${dot('i',t('If needed'))}${dot('m',t('Maybe'))}${dot('x',t('Not available'))}</div></div>`:''}</div>`;
+}
+// After a selection: draw, then keep the calendar above the sheet (phones) and the day just picked in view in the list.
+function lookDraw(k){
+  const was=!!$('dpanel'); if(!P.lsel.size) moDayOut(); if(!was) P.lookT=Date.now();
+  renderBody(); const p=$('dpanel'), cell=document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`); if(!p) return;
+  const beh=moOff()?'auto':'smooth';
+  if(getComputedStyle(p).position==='fixed'){ const top=($('dgrid')||$('grid')).getBoundingClientRect().top-64; // 64 = the app bar
+    if(cell&&cell.getBoundingClientRect().bottom>innerHeight-p.offsetHeight-8||(!was&&top>0)) window.scrollBy({top,behavior:beh}); }
+  else if(cell){ const bar=$('savebar'), y=Math.min(p.getBoundingClientRect().bottom+(bar?bar.offsetHeight:0)+12-innerHeight,cell.getBoundingClientRect().top-72); // above Send, the day stays in view
+    if(y>0) window.scrollBy({top:y,behavior:beh}); }
+  const b=$('lkb'), g=b.querySelector(`[data-lkd="${CSS.escape(k)}"]`); if(g) b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top;
+}
+// Tap = one day on / off; dragging (press and hold first on touch) does the same to every day it passes, like painting.
+function wireLook(){
+  const grid=$('dgrid')||$('grid'); if(!grid) return;
+  const dates=P.data.dates, key=c=>c.dataset.day||c.dataset.k; let on=true, last=null, done=new Set();
+  const cellAt=(x,y)=>{ const el=document.elementFromPoint(x,y), c=el&&el.closest&&el.closest('.day[data-day],.slot[data-k]'); return c&&grid.contains(c)?c:null; };
+  const put=k=>{ if(done.has(k)) return; const c=grid.querySelector(`[data-day="${CSS.escape(k)}"],[data-fday="${CSS.escape(k)}"]`); if(!c||c.classList.contains('past')) return;
+    done.add(k); P.lsel[on?'add':'delete'](k); c.classList.toggle('lk',on); };
+  const toggle=k=>{ on=!P.lsel.has(k); done=new Set(); last=k; put(k); };
+  const end=()=>lookDraw(last);
+  gridGestures(grid,cellAt,{start:c=>toggle(key(c)),end,cancel:end,
+    move:c=>{ const k=key(c), a=dates.indexOf(last), b=dates.indexOf(k); last=k; for(let i=Math.min(a,b);i<=Math.max(a,b);i++) put(dates[i]); }});
+  grid.addEventListener('click',e=>{ const h=e.target.closest('[data-fday]'); if(h){ toggle(h.dataset.fday); end(); } });
+  grid.addEventListener('keydown',e=>{ const c=e.target.closest('[data-fday],[data-day]'); if(!c||(e.key!=='Enter'&&e.key!==' ')) return;
+    e.preventDefault(); const k=c.dataset.fday||c.dataset.day; toggle(k); end(); const n=document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`); if(n) n.focus({preventScroll:true}); });
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-look],[data-lookclear],[data-lookmark]'); if(!b||!P.data) return; const ds=b.dataset;
+  if(ds.look!==undefined){ const on=!P.look; lookOff(); P.look=on; P.aanchor=null;
+    if(on&&!showBusy()) try{ localStorage.setItem('showBusy','true'); }catch(ex){} // the days' hatching belongs to it
+    renderBody(); return; }
+  if(Date.now()-(P.lookT||0)<400) return; // the click that follows the tap which opened the sheet under the finger
+  if(ds.lookclear!==undefined){ P.lsel=new Set(); renderBody(); return; }
+  if(!editable()) return;
+  P.data.dates.filter(k=>P.lsel.has(k)&&ongFut(k)).forEach(k=>setEntry(k,ds.lookmark==='x'?null:ds.lookmark)); changed(); renderBody(); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||e.defaultPrevented||!P.look||P.tab!=='mine'||P.atab!=='answers') return;
+  if(document.querySelector('dialog[open],.pigeon-ov,.dmenu')||(P.data&&chatState().open)) return;
+  if(P.lsel.size) P.lsel=new Set(); else lookOff(); renderBody(); });
 // Hour grids: a mouse or pen drag paints straight away. On touch a swipe scrolls the page,
 // a tap does one cell, and press-and-hold (then drag) paints a range. h.start may return false to skip the drag.
 function gridGestures(grid,cellAt,h){
@@ -15578,10 +15674,10 @@ document.addEventListener('click',async e=>{
   if(ds.cleardrafts!==undefined){ P.drafts=[]; renderBody(); return; }
   if(ds.suggest!==undefined){ suggestDrafts(); return; }
   if(ds.savedrafts!==undefined){ saveDrafts(tg); return; }
-  if(ds.tab){ if(tg.disabled) return; const was=P.tab; P.tab=ds.tab; P.aanchor=null; store.set('view:'+P.id,P.tab); renderBody(); if(was!==P.tab){ moSlide($('body'),P.tab==='group'?1:-1); if(P.tab==='group') moBars(); } return; }
+  if(ds.tab){ if(tg.disabled) return; const was=P.tab; P.tab=ds.tab; P.aanchor=null; lookOff(); store.set('view:'+P.id,P.tab); renderBody(); if(was!==P.tab){ moSlide($('body'),P.tab==='group'?1:-1); if(P.tab==='group') moBars(); } return; }
   if(ds.mode){ P.mode=ds.mode; P.aanchor=null; renderBody(); return; }
-  if(ds.brush){ P.brush=ds.brush; renderBody(); return; }
-  if(ds.arange){ P.arange=ds.arange==='1'; P.aanchor=null; renderBody(); return; } // not remembered: every visit starts in tap mode
+  if(ds.brush){ P.brush=ds.brush; if(P.look){ moDayOut(); lookOff(); } renderBody(); return; }
+  if(ds.arange){ P.arange=ds.arange==='1'; P.aanchor=null; if(P.look){ moDayOut(); lookOff(); } renderBody(); return; } // not remembered: every visit starts in tap mode
   if(ds.wk){ P.week+=+ds.wk; renderBody(); moGrid(+ds.wk); return; }
   if(ds.mon){ P.month+=+ds.mon; renderBody(); moGrid(+ds.mon); return; }
   if(ds.schedule){ scheduleDay(ds.schedule); return; }
@@ -19700,7 +19796,25 @@ function germanText(){ return {
 "Mark all read": "Alle als gelesen markieren",
 "Earlier": "Früher",
 "All caught up": "Alles gelesen",
-"Nothing new in the last two weeks": "Nichts Neues in den letzten zwei Wochen"}; }
+"Nothing new in the last two weeks": "Nichts Neues in den letzten zwei Wochen",
+"Check days": "Ansehen",
+"See what’s on in your calendars on the days you tap. Your answer stays the same.": "Zeigt, was an den angetippten Tagen in deinen Kalendern steht. Deine Antwort bleibt gleich.",
+"Tap days to see what’s on. Your answer stays the same.": "Tippe auf Tage, um zu sehen, was sie belegt. Deine Antwort bleibt gleich.",
+"What’s on: {day}": "Was steht an: {day}",
+"Selected days": "Ausgewählte Tage",
+"1 day selected": "1 Tag ausgewählt",
+"{n} days selected": "{n} Tage ausgewählt",
+"Clear selection": "Auswahl aufheben",
+"Mark this day as": "Tag markieren als",
+"Mark all as": "Alle markieren als",
+"Poll: {title}": "Umfrage: {title}",
+"{name} is busy": "{name} ist belegt",
+"Shared without titles": "Geteilt, ohne Titel",
+"Nothing on this day": "An diesem Tag ist nichts eingetragen",
+"You have nothing on this day": "Bei dir ist nichts eingetragen",
+"Still free: {hours}": "Noch frei: {hours} Uhr",
+"No free hours left": "Keine Stunde mehr frei",
+"Not all calendars could be loaded": "Nicht alle Kalender konnten geladen werden"}; }
 })();
 </script>
 </body>
