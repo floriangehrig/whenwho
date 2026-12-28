@@ -23,7 +23,7 @@ test('calendar: stepping weeks reuses the iCal feed and the prefetched next week
   page.on('request', (r) => {
     const u = new URL(r.url());
     if (u.pathname === '/api/me/todo') seen.todo++;
-    if (u.pathname === '/api/me/upcoming') seen.upcoming.push(u.searchParams.get('from'));
+    if (u.pathname === '/api/me/upcoming') seen.upcoming.push(u.searchParams.get('from') + '/' + u.searchParams.get('to')); // with the end: on a Monday, Next up starts on the same day as the week
   });
   await page.addInitScript(() => { try { localStorage.setItem('calv', '"week"'); } catch {} });
   await page.goto('/?view=calendar');
