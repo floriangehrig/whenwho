@@ -551,7 +551,7 @@
   #grid .slot.obusy{background-image:var(--obusy-hatch)}
   .day .obm{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:3px;background:var(--obusy-hatch),var(--card);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));pointer-events:none}
   .day .bzm~.obm{right:22px} .day:has(.star) .obm{top:auto;bottom:6px}
-  @media (max-width:560px){ .day .bzm~.obm{top:auto;bottom:6px;right:8px} } /* side by side they would cover the date */
+  @media (max-width:560px){ .day :is(.bzm,.obm),.day .ocnt~.bzm{top:auto;bottom:6px;right:6px} .day .bzm~.obm{right:19px} } /* at the top they would cover the date */
   .vtsplit .vtdd .ddp .ddh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 2px}
   .vtsplit .vtdd .ddp .ddh .ddb{margin:0;padding:0;border:0;text-transform:none;letter-spacing:0;font-weight:500}
   .vtsplit .vtdd .ddp .ddsec+.ddsec{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
@@ -1600,19 +1600,27 @@
   .list.best li.everyone .sc{background:var(--yes);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--yes)}
   .day .t .om,.day .oth .om{color:var(--maybe-ink);margin-left:3px}
   .dpanel{margin-top:var(--s4);padding:10px 14px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--sunken)} .dpanel.anim{animation:chipIn .14s ease-out}
-  /* Check days (My answer): what blocks the selected days, one block per day; header and "mark as" stay, the list scrolls */
+  /* Check days (My answer): what blocks the day. Popup beside the day, a bottom sheet on phones: day + free hours · day bar · events · my answer */
   .dgridp .day.lk,.dgridp .day.lk:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)} .grid .hd.lk{background:var(--accent-weak);color:var(--accent-ink);border-radius:8px} .grid .hd.lk b{color:var(--accent-ink)}
-  .looking .slot{cursor:pointer}
-  .lk-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:var(--s4) var(--s5);margin-top:var(--s2)}
-  .lk-d{min-width:0} .lk-h{display:flex;align-items:center;gap:var(--s2);font-size:13px;font-weight:650} .lk-h .tag{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .lk-h b{flex:1 0 auto;font-weight:650}
-  .lk-e{display:grid;grid-template-columns:84px 16px minmax(0,1fr);gap:var(--s2);padding:6px 0;line-height:20px}
-  .lk-e .tm{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap} .lk-e svg{width:16px;height:16px;margin-top:2px;color:var(--muted)} .lk-e.oth svg{color:var(--accent)}
-  .lk-e b,.lk-e small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lk-e b{font-size:14px;font-weight:600} .lk-e small{font-size:12px;line-height:1.35;color:var(--muted)}
-  .lk-f{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--yes-dark);padding-top:2px} .lk-f svg{width:15px;height:15px;flex:none} .lk-f.no{color:var(--muted)}
-  .lk-m{display:flex;align-items:center;gap:var(--s2);border-top:1px solid var(--line);padding-top:var(--s2);margin-top:var(--s3);font-size:13px;font-weight:600;color:var(--ink-2)}
-  .lk-m [data-lookmark=y]{--c:var(--yes)} .lk-m [data-lookmark=i]{--c:var(--ifn)} .lk-m [data-lookmark=m]{--c:var(--maybe)} .lk-m [data-lookmark=x]{--c:var(--empty)}
-  .lk-m .seg button{width:36px;height:32px;padding:0;justify-content:center}
+  .looking .slot{cursor:pointer} .calsec:has(.look){position:relative}
+  .seg.brush button.eye{color:var(--muted)} .seg.brush button.eye svg{width:17px;height:17px;flex:none} .seg.brush button.eye.on{background:var(--accent-weak);color:var(--accent-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,var(--line))}
+  .dpanel.look{position:absolute;z-index:6;width:340px;margin:0;padding:var(--s3) var(--s4) var(--s4);background:var(--card);border-color:var(--line-strong);box-shadow:var(--shadow-pop);display:flex;flex-direction:column}
+  .look .dp-h{display:flex;align-items:flex-start;gap:var(--s2)} .look .dp-h h3{margin:0;font-size:16px;line-height:22px;font-weight:650} .look .dp-h .qb{margin:-4px -6px 0 auto;flex:none}
+  .lk-f{display:flex;gap:5px;font-size:13px;line-height:18px;font-weight:600;color:var(--yes-dark);margin-top:2px} .lk-f svg{width:15px;height:15px;flex:none;margin-top:1px} .lk-f.no{color:var(--muted);font-weight:500}
+  .lk-bar{position:relative;height:10px;border-radius:5px;background:var(--empty);overflow:hidden;margin-top:var(--s3);flex:none} .lk-bar i{position:absolute;inset-block:0;background:var(--k)} .lk-bar i.oth{background:var(--obusy-hatch)}
+  .lk-ax{display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px}
+  .lk-b{display:grid;gap:var(--s1);margin-top:var(--s2);max-height:236px;overflow:auto;overscroll-behavior:contain}
+  .lk-e{display:flex;align-items:center;gap:var(--s2);min-width:0;height:34px;padding:0 10px 0 8px;border-left:3px solid var(--k);border-radius:var(--r-sm);background:color-mix(in srgb,var(--k) 15%,var(--card))}
+  .lk-e.oth{background:var(--card);border-left-style:dashed;box-shadow:inset 0 0 0 1px var(--line)}
+  .lk-i{flex:none;width:18px;text-align:center;font-size:15px;line-height:1;color:var(--k)} .lk-i svg{display:block;width:16px;height:16px;margin:auto}
+  .lk-e b,.lk-e small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lk-e b{flex:0 1 auto;font-size:14px;font-weight:600} .lk-e small{flex:1 1000 0;min-width:0;font-size:12px;color:var(--muted)}
+  .lk-e .tm{flex:none;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+  .lk-m{border-top:1px solid var(--line);padding-top:var(--s3);margin-top:var(--s4)} .lk-ml{display:flex;gap:var(--s2);font-size:12px;line-height:16px;font-weight:600;color:var(--muted);margin-bottom:var(--s2)} .lk-ml b{margin-left:auto;color:var(--ink-2)}
+  .lk-as{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .lk-as button{--c:var(--yes);--cb:var(--yes-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:50px;padding:0 2px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--card);color:var(--ink-2);font-size:12px;line-height:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .lk-as [data-lookmark=i]{--c:var(--ifn);--cb:var(--ifn-bg)} .lk-as [data-lookmark=m]{--c:var(--maybe);--cb:var(--maybe-bg)} .lk-as [data-lookmark=x]{--c:var(--line-strong);--cb:var(--empty)}
+  .lk-as i{width:14px;height:14px;border-radius:50%;background:var(--c)} .lk-as [data-lookmark=x] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+  .lk-as button:hover{background:var(--sunken)} .lk-as button.on{background:var(--cb);border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);color:var(--ink)}
   /* icon row: ‹ date › · actions, always one line */
   .dp-h{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
   .dp-h h3{margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -2609,9 +2617,8 @@
     .dp-h{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 4px;margin:0 -2px}
     .dp-h::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-strong)}
     .dp-h .qb{width:30px;height:30px} .dp-h .btn.sm{padding:0 10px;height:30px}
-    .dpanel.look{display:flex;flex-direction:column;overflow:hidden;max-height:min(48dvh,420px)} .look>*{flex:none} .look>.lk-b{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin-top:0;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+.dpanel.look{position:fixed;width:auto;z-index:62;overflow:hidden;max-height:min(56dvh,440px);padding:0 var(--s4) calc(var(--s3) + env(safe-area-inset-bottom))} .look>*{flex:none} .look>.lk-b{flex:0 1 auto;min-height:0;max-height:none} .look .dp-h{padding:16px 0 0;margin:0} .lk-m{margin-top:var(--s3);padding-top:10px}
     body.dsheet:has(.dpanel.look) .chatdock{visibility:hidden} /* it would cover days you may want to pick */
-    .lk-d+.lk-d{border-top:1px solid var(--line);padding-top:var(--s3)} .lk-m{margin-top:var(--s2)}
     .dpanel{--dpn:6.5em} .dp-rows{column-gap:8px} .dp-n{font-size:12.5px} .dp-best{flex-direction:column;align-items:stretch;gap:5px;margin-top:6px}
     .dpanel .bars{height:44px;background:var(--sunken)} .dpanel .barl span:nth-child(even):not(.in){visibility:hidden}
     body.dsheet :is(#body,#mplan){padding-bottom:calc(var(--dsheet-h) + 8px)}
@@ -4139,7 +4146,8 @@ document.addEventListener('click',e=>{
 });
 // The day panel slides away when a tap or Escape closes it (down off the screen on phones, up in place on wider screens). Not after a swipe (MO.swiped).
 function moDayOut(){ const el=$('dpanel'); if(!moVis(el)||moOff()||MO.swiped) return;
-  const fixed=getComputedStyle(el).position==='fixed', p=el.parentElement, next=el.nextSibling, i=[...p.children].indexOf(el), box=moBox(el), copy=el.cloneNode(true), r=el.getBoundingClientRect();
+  const pos=getComputedStyle(el).position, fixed=pos==='fixed'; if(pos==='absolute') return; // the Check days popup just goes
+  const p=el.parentElement, next=el.nextSibling, i=[...p.children].indexOf(el), box=moBox(el), copy=el.cloneNode(true), r=el.getBoundingClientRect();
   requestAnimationFrame(()=>{ if(moVis($('dpanel'))) return;
     if(!fixed){ if(p.isConnected) moGhost(copy,box,p,next&&next.parentNode===p?next:p.children[i]||null); return; }
     const g=moCopy(copy,box); document.body.append(g); // a sheet keeps its height and moves down
@@ -11356,7 +11364,7 @@ function renderMine(el){
   const brushSeg=`<div class="seg iseg brush" role="group" aria-label="${t('Brush')}">${[['0','tap',P.mode==='slots'?t('Tap: mark hours one by one (tap or drag)'):t('Tap: mark days one by one (tap or drag)')],['1','brush',P.mode==='slots'?t('Range: tap the first and the last hour, everything between is filled'):t('Range: tap the first and the last day, everything between is filled')]].map(([v,ic,lb])=>{ const on=!P.look&&P.arange===(v==='1');
       return `<button type="button" class="amode${on?' on':''}" data-arange="${v}" aria-pressed="${on}" title="${lb}" aria-label="${lb}">${ICON[ic]}</button>`; }).join('')}<span class="asep" aria-hidden="true"></span>${[['y','yes',t('Available')],['i','ifn',t('If needed')],['m','maybe',t('Maybe')]].map(([b,c,lb])=>
       `<button data-brush="${b}" class="${!P.look&&P.brush===b?'on':''}" title="${lb}" aria-label="${lb}"><span class="dot" style="--c:var(--${c})"></span><span class="bl">${lb}</span></button>`).join('')}
-      <button data-brush="x" class="${!P.look&&P.brush==='x'?'on':''}" title="${t('Not available')}" aria-label="${t('Not available')}"><span class="dot gry" style="--c:var(--empty)"></span><span class="bl">${t('Not available')}</span></button></div>`;
+      <button data-brush="x" class="${!P.look&&P.brush==='x'?'on':''}" title="${t('Not available')}" aria-label="${t('Not available')}"><span class="dot gry" style="--c:var(--empty)"></span><span class="bl">${t('Not available')}</span></button>${lookCan()?lookBtn():''}</div>`;
   const bzOn=showBusy(), bzMine=!!(ME.user&&ME.user.calendarsAuto&&editable()), bzPpl=P.data.busy||[], bpOff=busyPplOff();
   const bzN=bzPpl.filter(x=>!bpOff.has(x.pid)).length, bzNt=bzN<bzPpl.length?`${bzN}/${bzPpl.length}`:bzPpl.length;
   const bzTog=`<button type="button" class="btn sm withic vt${bzOn?' on':''}" data-busytoggle aria-pressed="${bzOn}" title="${bzOn?t('Hide busy times'):t('Show busy times')}">${ICON.cal}<span>${t('Busy')}</span>${bzPpl.length?`<i class="vtn">${bzNt}</i>`:''}</button>`;
@@ -11396,10 +11404,10 @@ function renderMine(el){
   else { wks=weeks(d.dates); P.week=Math.min(Math.max(0,P.week),wks.length-1); real=wks[P.week].filter(Boolean);
     if(!isWeekly()) pager=`<div class="wknav pill"><button class="btn" data-wk="-1" ${P.week===0?'disabled':''} aria-label="${t('Previous week')}">‹</button>${lblLS(`${dayLabel(real[0])} – ${dayLabel(real[real.length-1])}`,shortRange(real[0],real[real.length-1]))}
       <button class="btn" data-wk="1" ${P.week===wks.length-1?'disabled':''} aria-label="${t('Next week')}">›</button></div>`; }
-  let h=`${ongNotice()}<div class="asec">${tools(`${brushSeg}<span class="ml-auto"></span>${aiIc?`<div class="seg iseg hseg tseg">${aiIc}</div>`:''}<div class="seg iseg hseg tseg">${qfIc}</div>${editable()?histSeg('ans',isOngoing()?ongMenu(clrL):clrIc):''}`,'tbar')}${aiFill()}${quickFill()}`;
-  h+=`<div class="calsec">${secH('cal',t('Your days'),{tip:helpTxt,extra:lookCan()?lookBtn():''})}`;
+  let h=`${ongNotice()}<div class="asec">${tools(`${brushSeg}<span class="ml-auto"></span>${aiIc?`<div class="seg iseg hseg tseg">${aiIc}</div>`:''}<div class="seg iseg hseg tseg">${qfIc}</div>`,'tbar')}${aiFill()}${quickFill()}`;
+  h+=`<div class="calsec">${secH('cal',t('Your days'),{tip:helpTxt,extra:editable()?histSeg('ans',isOngoing()?ongMenu(clrL):clrIc):''})}`;
   // Until the first answer is sent, the first how-to sentence is shown (the ⓘ has the rest).
-  if(P.look){ if(!P.lsel.size) h+=`<p class="help small ahint">${ICON.tap}<span>${t('Tap days to see what’s on. Your answer stays the same.')}</span></p>`; }
+  if(P.look){ if(!P.lday) h+=`<p class="help small ahint">${ICON.tap}<span>${t('Tap a day to see what’s on. Your answer stays the same.')}</span></p>`; }
   else if(editable()&&!P.myResp) h+=`<p class="help small ahint">${ICON.brush}<span>${P.mode==='days'?(TOUCH?t('Pick a colour, then tap days, or press and hold and drag to paint several.'):t('Pick a colour, then click (or drag across) the days you can make.'))
     :(TOUCH?t('Pick a colour, then tap hours, or press and hold and drag to paint several.'):t('Pick a colour, then drag (or tap) across the hours you can make.'))}</span></p>`;
   h+=vrow(modeSeg,`${othBtn}${bzBtn}`,pager);
@@ -11420,13 +11428,13 @@ function renderMine(el){
       if(ob) tip=tip?tip+' · '+ob:ob;
       // No status word in the cell (the legend names the colours); it stays in the tooltip.
       if(s.t) tip=tip?s.t+' · '+tip:s.t;
-      const lk=P.look&&P.lsel.has(k);
+      const lk=P.look&&P.lday===k;
       return `<div class="day ${s.cls}${nb&&nb===H.length?' bzf':''}${lk?' lk':''}" data-day="${k}"${P.look?` role="button" tabindex="0" aria-pressed="${lk}" aria-label="${esc(dLabel(k))}"`:''}${tip?` title="${esc(tip)}"`:''}><div class="n">${day}${md.has(k)?'<span class="star">★</span>':''}</div>${s.cls==='part'?ratioBar(v,k):''}${hint}${nb&&nb<H.length?'<span class="bzm" aria-hidden="true"></span>':''}${ob?'<span class="obm" aria-hidden="true"></span>':''}</div>`; },{nav:false})+'</div>';
   } else {
     const wk=wks[P.week], H=hours();
     h+=`<div class="grid${P.look?' looking':''}" id="grid" style="grid-template-columns:42px repeat(7,1fr)"><div></div>`;
     const fd=editable()||P.look;
-    wk.forEach((k,i)=>{ const lk=P.look&&P.lsel.has(k); h+=`<div class="hd${k&&fd?' fday':''}${lk?' lk':''}"${k&&fd?` data-fday="${k}" role="button" tabindex="0"${P.look?` aria-pressed="${lk}"`:''} title="${esc(P.look?t('What’s on: {day}',{day:dLabel(k)}):t('Mark the whole day: {day}',{day:dLabel(k)}))}"`:''}>${WD[i]}<b>${k?(dNum(k)+(md.has(k)?' ★':''))||'&nbsp;':'&nbsp;'}</b></div>`; });
+    wk.forEach((k,i)=>{ const lk=P.look&&P.lday===k; h+=`<div class="hd${k&&fd?' fday':''}${lk?' lk':''}"${k&&fd?` data-fday="${k}" role="button" tabindex="0"${P.look?` aria-pressed="${lk}"`:''} title="${esc(P.look?t('What’s on: {day}',{day:dLabel(k)}):t('Mark the whole day: {day}',{day:dLabel(k)}))}"`:''}>${WD[i]}<b>${k?(dNum(k)+(md.has(k)?' ★':''))||'&nbsp;':'&nbsp;'}</b></div>`; });
     H.forEach((hr,ri)=>{ h+=`<div class="hr">${hh(hr)}</div>`;
       wk.forEach(k=>{ const pos=(ri===0?' top':'')+(ri===H.length-1?' bot':'');
         if(!k||!hours(k).includes(hr)){ h+=`<div class="slot na${pos}"></div>`; return; }
@@ -11922,8 +11930,8 @@ async function loadPollBusy(force){
     (r.items||[]).forEach(it=>{ const src=it.title||'', id='poll:'+it.poll;
       if(it.kind==='meeting'){ const lb=it.mtitle?t('Meeting “{title}”',{title:it.mtitle}):t('Meeting');
         out.push(it.allDay?[parseD(it.date).getTime(),parseD(addDaysL(it.date,1)).getTime(),lb,src,id,'meeting']:[at(it.date,it.hs),at(it.date,it.he),lb,src,id,'meeting']); return; }
-      let s=null, prev=null;
-      [...(it.hours||[]),99].forEach(h=>{ if(s!==null&&h!==prev+1){ out.push([at(it.date,s),at(it.date,prev+1),t('Your answer'),src,id,'answer']); s=null; } if(s===null) s=h; prev=h; }); });
+      let s=null, prev=null; const st=h=>(it.ifn||[]).includes(h)?'i':'y'; // one run per colour
+      [...(it.hours||[]),99].forEach(h=>{ if(s!==null&&(h!==prev+1||st(h)!==st(s))){ out.push([at(it.date,s),at(it.date,prev+1),t('Your answer'),src,id,'answer',st(s)]); s=null; } if(s===null) s=h; prev=h; }); });
     PBUSY.list=out; PBUSY.polls=r.polls||[]; PBUSY.at=Date.now();
   }catch(e){ if(PBUSY.key===key){ PBUSY.list=[]; PBUSY.polls=[]; PBUSY.bad=true; } toast(e.message); }
   finally{ if(PBUSY.key===key) PBUSY.loading=false; }
@@ -12072,80 +12080,92 @@ function wireGrid(){
   grid.addEventListener('click',e=>{ const hd=e.target.closest('[data-fday]'); if(hd) fill(hd.dataset.fday); });
   grid.addEventListener('keydown',e=>{ const hd=e.target.closest('[data-fday]'); if(hd&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); fill(hd.dataset.fday); } });
 }
-// ---------- Check days: what blocks the days I pick (docs/features/calendars-and-busy.md) ----------
-// P.look = on, P.lsel = the selected days. While it is on, taps and drags on the calendar only select days, so looking never
-// changes the answer; the panel under the calendar (a sheet on phones, .dpanel) lists each day's events and can mark them all.
-function lookOff(){ P.look=false; P.lsel=new Set(); P.lookShown=false; }
+// ---------- Check days: what blocks the day I pick (docs/features/calendars-and-busy.md) ----------
+// P.look = on (the eye in the colour bar), P.lday = the picked day. While it is on, a tap on the calendar only picks a day, so
+// looking never changes the answer; the popup (.dpanel.look, a sheet on phones) shows the day's events and can mark the day.
+function lookOff(){ P.look=false; P.lday=null; P.lookShown=false; }
 const lookCan=()=>!!((ME.user&&editable()&&(ME.user.calendarsAuto||pbOn()))||(P.data.busy||[]).length);
-const lookBtn=()=>`<button type="button" class="btn sm withic${P.look?' on':''}" data-look aria-pressed="${!!P.look}" title="${esc(t('See what’s on in your calendars on the days you tap. Your answer stays the same.'))}">${ICON.eye}<span>${t('Check days')}</span></button>`;
-// One day's events: mine (calendars, other polls) and the hours others share. Weekly polls list what counts as busy on that weekday.
+const lookBtn=()=>{ const tt=esc(t('See what’s on in your calendars on the day you tap. Your answer stays the same.'));
+  return `<span class="asep" aria-hidden="true"></span><button type="button" class="eye${P.look?' on':''}" data-look aria-pressed="${!!P.look}" title="${tt}" aria-label="${t('Check days')}">${ICON.eye}<span class="bl">${t('Check days')}</span></button>`; };
+// One day's events: mine (calendars in their own colour and icon, other polls in the colour of my answer there) and the hours others share.
+// a, z = minutes of the day, for the day bar. Weekly polls list what counts as busy on that weekday.
 function lookRows(k){
   const DAY=86400000, d0=parseD(k).getTime(), d1=parseD(addDaysL(k,1)).getTime(), wkly=isWeekly(), seen=new Set(), rows=[];
-  const tm=x=>{ const d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+  const tm=x=>{ const d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); }, mins=x=>{ const d=new Date(x); return d.getHours()*60+d.getMinutes(); };
+  const look=x=>{ const id=String(x[4]||'');
+    if(id.startsWith('poll:')){ const p=PBUSY.polls.find(q=>q.id===id.slice(5)); return {k:x[5]==='meeting'?'var(--accent)':x[6]==='i'?'var(--ifn)':'var(--yes)',em:p&&p.icon,ic:'poll',b:x[3]||t('Busy'),s:x[2]||''}; }
+    const c=((CALS.list&&CALS.list.calendars)||[]).find(q=>q.id===id);
+    return {k:c&&/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:CV_PAL[cvHash(id)%CV_PAL.length],em:c&&c.icon,ic:'cal',b:x[2]||t('Busy'),s:x[3]||''}; };
   const mine=!busyOn()?[]:wkly?hours(k).flatMap(h=>busyFor(k,h)):busyAll().filter(x=>x[0]<d1&&x[1]>d0);
-  mine.forEach(x=>{ const poll=String(x[4]||'').startsWith('poll:'), a=wkly?x[0]:Math.max(x[0],d0), b=wkly?x[1]:Math.min(x[1],d1), all=wkly?b-a>=DAY-3600000:a===d0&&b===d1;
-    const r={at:all?-1:new Date(a).getHours()*60+new Date(a).getMinutes(),tm:all?t('All day'):`${tm(a)}–${b===d1?'24:00':tm(b)}`,ic:poll?'poll':'cal',b:x[2]||t('Busy'),s:poll?t('Poll: {title}',{title:x[3]}):x[3]||''};
+  mine.forEach(x=>{ const a=wkly?x[0]:Math.max(x[0],d0), b=wkly?x[1]:Math.min(x[1],d1), all=wkly?b-a>=DAY-3600000:a===d0&&b===d1, m=all?0:mins(a);
+    const r={...look(x),all,a:m,z:all?1440:Math.min(1440,m+(b-a)/60000),tm:all?t('All day'):`${tm(a)}–${b===d1?'24:00':tm(b)}`};
     const id=[r.tm,r.b,r.s].join('|'); if(!seen.has(id)){ seen.add(id); rows.push(r); } });
   othBusyPicked().forEach(x=>{ const hs=(x.hours[k]||[]).filter(h=>hours(k).includes(h)).sort((a,b)=>a-b), runs=[];
     hs.forEach(h=>{ const l=runs[runs.length-1]; if(l&&l[1]===h) l[1]=h+1; else runs.push([h,h+1]); });
-    runs.forEach(([a,b])=>rows.push({at:a*60,tm:`${pad(a)}:00–${pad(b)}:00`,ic:'user',oth:true,b:t('{name} is busy',{name:x.name||t('Someone')}),s:t('Shared without titles')})); });
-  return rows.sort((a,b)=>a.at-b.at);
+    runs.forEach(([a,b])=>rows.push({k:'var(--accent)',a:a*60,z:b*60,tm:`${pad(a)}:00–${pad(b)}:00`,ic:'user',oth:true,b:x.name||t('Someone'),s:t('Busy')})); });
+  return rows.sort((a,b)=>(b.all?1:0)-(a.all?1:0)||a.a-b.a);
 }
-function lookDay(k){
-  const rows=lookRows(k), st=statusOf(P.mine.entries[k],k), own=rows.some(r=>!r.oth), H=hours(k), free=busyOn()?H.filter(h=>!busyFor(k,h).length):[];
+// The line under the date: free hours, or why they can't be said.
+function lookFree(k,rows){
+  const own=rows.some(r=>!r.oth), free=busyOn()?hours(k).filter(h=>!busyFor(k,h).length):[];
   const cal=!!(ME.user&&ME.user.calendarsAuto), load=busyOn()&&((cal&&(BUSY.loading||!BUSY.list))||(pbOn()&&PBUSY.loading)), bad=(cal&&!BUSY.ok)||(pbOn()&&PBUSY.bad);
-  const line=(ic,txt,no)=>`<div class="lk-f${no?' no':''}">${ic?ICON[ic]:''}<span>${txt}</span></div>`;
-  const foot=!busyOn()?(rows.length?'':line('',t('Nothing on this day'),1)):load?line('',t('Loading…'),1):bad?line('',t('Not all calendars could be loaded'),1)
-    :!own?line('check',t('You have nothing on this day')):free.length?line('check',t('Still free: {hours}',{hours:hoursText(free)})):line('',t('No free hours left'),1);
-  return `<section class="lk-d" data-lkd="${k}"><div class="lk-h"><b>${esc(dLabel(k))}</b><span class="tag ${{y:'y',i:'i',m:'m'}[st.cls]||'x'}" title="${esc(st.t||t('Not available'))}">${esc(st.t||t('Not available'))}</span></div>
-    ${rows.map(r=>`<div class="lk-e${r.oth?' oth':''}"><span class="tm">${r.tm}</span>${ICON[r.ic]}<span class="minw"><b title="${esc(r.b)}">${esc(r.b)}</b>${r.s?`<small>${esc(r.s)}</small>`:''}</span></div>`).join('')}${foot}</section>`;
+  const line=(txt,ok)=>`<div class="lk-f${ok?'':' no'}">${ok?ICON.check:''}<span>${txt}</span></div>`;
+  return !busyOn()?(rows.length?'':line(t('Nothing on this day'))):load?line(t('Loading…')):bad?line(t('Not all calendars could be loaded'))
+    :!own?line(t('You have nothing on this day'),1):free.length?line(t('Still free: {hours}',{hours:hoursText(free)}),1):line(t('No free hours left'));
 }
 function lookPanel(){
-  if(!P.look||!P.lsel.size){ P.lookShown=false; return ''; }
-  const ks=P.data.dates.filter(k=>P.lsel.has(k)), n=ks.length, anim=!P.lookShown; P.lookShown=true;
-  const dot=(b,lb)=>`<button type="button" data-lookmark="${b}" title="${lb}" aria-label="${lb}"><span class="dot${b==='x'?' gry':''}"></span></button>`;
-  return `<div class="dpanel look${anim?' anim':''}" id="dpanel" role="region" aria-label="${t('Selected days')}">
-    <div class="dp-h"><h3>${n===1?t('1 day selected'):t('{n} days selected',{n})}</h3><span class="ml-auto"></span><button type="button" class="qb" data-lookclear title="${t('Clear selection')}" aria-label="${t('Clear selection')}">${ICON.x}</button></div>
-    <div class="lk-b" id="lkb">${ks.map(lookDay).join('')}</div>
-    ${editable()?`<div class="lk-m"><span class="grow">${n===1?t('Mark this day as'):t('Mark all as')}</span><div class="seg iseg brush" role="group" aria-label="${n===1?t('Mark this day as'):t('Mark all as')}">${dot('y',t('Available'))}${dot('i',t('If needed'))}${dot('m',t('Maybe'))}${dot('x',t('Not available'))}</div></div>`:''}</div>`;
+  const k=P.lday; if(!P.look||!k||!P.data.dates.includes(k)){ P.lookShown=false; return ''; }
+  const anim=!P.lookShown, rows=lookRows(k), H=hours(k), h0=H[0]*60, h1=(H[H.length-1]+1)*60, st=statusOf(P.mine.entries[k],k), cur=st.cls||'x'; P.lookShown=true;
+  const pc=m=>Math.round((Math.min(h1,Math.max(h0,m))-h0)/(h1-h0)*1000)/10;
+  const bar=H.length>1&&rows.length?`<div class="lk-bar" aria-hidden="true">${rows.map(r=>`<i class="${r.oth?'oth':''}" data-lkc="${r.k}|${pc(r.a)}|${pc(r.z)-pc(r.a)}"></i>`).join('')}</div><div class="lk-ax" aria-hidden="true"><span>${hh24(h0/60)}</span><span>${hh24(h1/60)}</span></div>`:'';
+  const mark=(b,lb,full=lb)=>`<button type="button" data-lookmark="${b}" class="${cur===b?'on':''}" aria-pressed="${cur===b}" title="${full}" aria-label="${full}"><i></i>${lb}</button>`;
+  return `<div class="dpanel look${anim?' anim':''}" id="dpanel" role="region" aria-label="${esc(dLabel(k))}" data-lkd="${k}">
+    <div class="dp-h"><div class="minw"><h3>${esc(dLabel(k))}</h3>${lookFree(k,rows)}</div><button type="button" class="qb" data-lookclear title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>${bar}
+    ${rows.length?`<div class="lk-b" id="lkb">${rows.map(r=>`<div class="lk-e${r.oth?' oth':''}" data-lkc="${r.k}" title="${esc([r.tm,r.b,r.s].filter(Boolean).join(' · '))}"><span class="lk-i">${r.em?esc(r.em):ICON[r.ic]}</span><b>${esc(r.b)}</b><small>${esc(r.s)}</small><span class="tm">${r.tm}</span></div>`).join('')}</div>`:''}
+    ${editable()&&ongFut(k)?`<div class="lk-m"><div class="lk-ml"><span>${t('Your answer')}</span>${st.cls==='part'?`<b>${esc(st.t)}</b>`:''}</div><div class="lk-as" role="group" aria-label="${t('Your answer')}">${mark('y',t('Available'))}${mark('i',t('If needed'))}${mark('m',t('Maybe'))}${mark('x',t('No'),t('Not available'))}</div></div>`:''}</div>`;
 }
-// After a selection: draw, then keep the calendar above the sheet (phones) and the day just picked in view in the list.
-function lookDraw(k){
-  const was=!!$('dpanel'); if(!P.lsel.size) moDayOut(); if(!was) P.lookT=Date.now();
-  renderBody(); const p=$('dpanel'), cell=document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`); if(!p) return;
+const lookCell=k=>document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`);
+// Desktop: beside the picked day (right, else left), kept inside the calendar's height where it fits. Phones: the sheet's CSS places it.
+function lookPlace(){
+  const p=$('dpanel'), c=P.lday&&lookCell(P.lday); if(!p||!c||!p.classList.contains('look')||getComputedStyle(p).position==='fixed') return;
+  const B=p.offsetParent.getBoundingClientRect(), r=c.getBoundingClientRect(), W=p.offsetWidth, right=r.right-B.left+10, left=r.left-B.left-W-10;
+  p.style.left=(right+W<=B.width?right:Math.max(0,left))+'px';
+  p.style.top=Math.max(0,Math.min(r.top-B.top,B.height-p.offsetHeight))+'px';
+}
+addEventListener('resize',()=>{ if(P.look) lookPlace(); });
+// Pick a day (again = close): draw, then keep the day and the whole popup in view.
+function lookPick(k){
+  const was=!!$('dpanel'), c=lookCell(k); if(!c||c.classList.contains('past')) return;
+  P.lday=P.lday===k?null:k; if(!P.lday) moDayOut(); 
+  renderBody(); const p=$('dpanel'), cell=lookCell(k); if(!P.lday||!p||!cell) return;
   const beh=moOff()?'auto':'smooth';
-  if(getComputedStyle(p).position==='fixed'){ const top=($('dgrid')||$('grid')).getBoundingClientRect().top-64; // 64 = the app bar
-    if(cell&&cell.getBoundingClientRect().bottom>innerHeight-p.offsetHeight-8||(!was&&top>0)) window.scrollBy({top,behavior:beh}); }
-  else if(cell){ const bar=$('savebar'), y=Math.min(p.getBoundingClientRect().bottom+(bar?bar.offsetHeight:0)+12-innerHeight,cell.getBoundingClientRect().top-72); // above Send, the day stays in view
+  if(getComputedStyle(p).position==='fixed'){ if(!was) P.lookT=Date.now(); const top=($('dgrid')||$('grid')).getBoundingClientRect().top-64; // 64 = the app bar
+    if(cell.getBoundingClientRect().bottom>innerHeight-p.offsetHeight-8||(!was&&top>0)) window.scrollBy({top,behavior:beh}); }
+  else { const bar=$('savebar'), y=Math.min(p.getBoundingClientRect().bottom+(bar?bar.offsetHeight:0)+12-innerHeight,cell.getBoundingClientRect().top-72); // above Send, the day stays in view
     if(y>0) window.scrollBy({top:y,behavior:beh}); }
-  const b=$('lkb'), g=b.querySelector(`[data-lkd="${CSS.escape(k)}"]`); if(g) b.scrollTop+=g.getBoundingClientRect().top-b.getBoundingClientRect().top;
 }
-// Tap = one day on / off; dragging (press and hold first on touch) does the same to every day it passes, like painting.
 function wireLook(){
   const grid=$('dgrid')||$('grid'); if(!grid) return;
-  const dates=P.data.dates, key=c=>c.dataset.day||c.dataset.k; let on=true, last=null, done=new Set();
+  document.querySelectorAll('.look [data-lkc]').forEach(e=>{ const [c,l,w]=e.dataset.lkc.split('|'); e.style.setProperty('--k',c); if(l){ e.style.left=l+'%'; e.style.width=w+'%'; } });
+  lookPlace();
   const cellAt=(x,y)=>{ const el=document.elementFromPoint(x,y), c=el&&el.closest&&el.closest('.day[data-day],.slot[data-k]'); return c&&grid.contains(c)?c:null; };
-  const put=k=>{ if(done.has(k)) return; const c=grid.querySelector(`[data-day="${CSS.escape(k)}"],[data-fday="${CSS.escape(k)}"]`); if(!c||c.classList.contains('past')) return;
-    done.add(k); P.lsel[on?'add':'delete'](k); c.classList.toggle('lk',on); };
-  const toggle=k=>{ on=!P.lsel.has(k); done=new Set(); last=k; put(k); };
-  const end=()=>lookDraw(last);
-  gridGestures(grid,cellAt,{start:c=>toggle(key(c)),end,cancel:end,
-    move:c=>{ const k=key(c), a=dates.indexOf(last), b=dates.indexOf(k); last=k; for(let i=Math.min(a,b);i<=Math.max(a,b);i++) put(dates[i]); }});
-  grid.addEventListener('click',e=>{ const h=e.target.closest('[data-fday]'); if(h){ toggle(h.dataset.fday); end(); } });
+  let k=null; gridGestures(grid,cellAt,{start:c=>{ k=c.dataset.day||c.dataset.k; },move:()=>{},end:()=>lookPick(k),cancel:()=>{}});
+  grid.addEventListener('click',e=>{ const h=e.target.closest('[data-fday]'); if(h) lookPick(h.dataset.fday); });
   grid.addEventListener('keydown',e=>{ const c=e.target.closest('[data-fday],[data-day]'); if(!c||(e.key!=='Enter'&&e.key!==' ')) return;
-    e.preventDefault(); const k=c.dataset.fday||c.dataset.day; toggle(k); end(); const n=document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`); if(n) n.focus({preventScroll:true}); });
+    e.preventDefault(); const d=c.dataset.fday||c.dataset.day; lookPick(d); const n=lookCell(d); if(n) n.focus({preventScroll:true}); });
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-look],[data-lookclear],[data-lookmark]'); if(!b||!P.data) return; const ds=b.dataset;
   if(ds.look!==undefined){ const on=!P.look; lookOff(); P.look=on; P.aanchor=null;
     if(on&&!showBusy()) try{ localStorage.setItem('showBusy','true'); }catch(ex){} // the days' hatching belongs to it
+    if(on&&ME.user&&ME.user.calendarsAuto&&!CALS.list) loadCals().then(()=>{ if(P.lday) renderBody(); }); // the calendars' colours and icons
     renderBody(); return; }
   if(Date.now()-(P.lookT||0)<400) return; // the click that follows the tap which opened the sheet under the finger
-  if(ds.lookclear!==undefined){ P.lsel=new Set(); renderBody(); return; }
-  if(!editable()) return;
-  P.data.dates.filter(k=>P.lsel.has(k)&&ongFut(k)).forEach(k=>setEntry(k,ds.lookmark==='x'?null:ds.lookmark)); changed(); renderBody(); });
+  if(ds.lookclear!==undefined){ P.lday=null; renderBody(); return; }
+  const k=P.lday; if(!k||!editable()||!ongFut(k)) return;
+  setEntry(k,ds.lookmark==='x'?null:ds.lookmark); changed(); renderBody(); const n=document.querySelector(`.look [data-lookmark="${ds.lookmark}"]`); if(n) n.focus({preventScroll:true}); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||e.defaultPrevented||!P.look||P.tab!=='mine'||P.atab!=='answers') return;
   if(document.querySelector('dialog[open],.pigeon-ov,.dmenu')||(P.data&&chatState().open)) return;
-  if(P.lsel.size) P.lsel=new Set(); else lookOff(); renderBody(); });
+  if(P.lday) P.lday=null; else lookOff(); renderBody(); });
 // Hour grids: a mouse or pen drag paints straight away. On touch a swipe scrolls the page,
 // a tap does one cell, and press-and-hold (then drag) paints a range. h.start may return false to skip the drag.
 function gridGestures(grid,cellAt,h){
@@ -19798,18 +19818,9 @@ function germanText(){ return {
 "All caught up": "Alles gelesen",
 "Nothing new in the last two weeks": "Nichts Neues in den letzten zwei Wochen",
 "Check days": "Ansehen",
-"See what’s on in your calendars on the days you tap. Your answer stays the same.": "Zeigt, was an den angetippten Tagen in deinen Kalendern steht. Deine Antwort bleibt gleich.",
-"Tap days to see what’s on. Your answer stays the same.": "Tippe auf Tage, um zu sehen, was sie belegt. Deine Antwort bleibt gleich.",
+"See what’s on in your calendars on the day you tap. Your answer stays the same.": "Zeigt, was am angetippten Tag in deinen Kalendern steht. Deine Antwort bleibt gleich.",
+"Tap a day to see what’s on. Your answer stays the same.": "Tippe auf einen Tag, um zu sehen, was los ist. Deine Antwort bleibt gleich.",
 "What’s on: {day}": "Was steht an: {day}",
-"Selected days": "Ausgewählte Tage",
-"1 day selected": "1 Tag ausgewählt",
-"{n} days selected": "{n} Tage ausgewählt",
-"Clear selection": "Auswahl aufheben",
-"Mark this day as": "Tag markieren als",
-"Mark all as": "Alle markieren als",
-"Poll: {title}": "Umfrage: {title}",
-"{name} is busy": "{name} ist belegt",
-"Shared without titles": "Geteilt, ohne Titel",
 "Nothing on this day": "An diesem Tag ist nichts eingetragen",
 "You have nothing on this day": "Bei dir ist nichts eingetragen",
 "Still free: {hours}": "Noch frei: {hours} Uhr",

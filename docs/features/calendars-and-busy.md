@@ -21,13 +21,17 @@ Linked calendars, shared busy hours and busy hours from other polls.
   merged with calendars by `busyAll`); never shared with the poll (`busyHoursMap` stays calendars only). The Others ▾ (`hdd`) shows from 1 other.
 
 ## Check days (what blocks a day)
-Mockup: `docs/mockups/busy-day-details.html` (option B, 2026-12-27). Page only: nothing is stored or sent. In My answer, **Check days** (German "Ansehen", `lookBtn`,
-in the Your days header) lets people select days and see the events on them; before, event names were only in a mouse tooltip.
-State: `P.look` (on), `P.lsel` (selected days), both forgotten on reload (`lookOff`). Code: `lookRows`, `lookDay`, `lookPanel`, `lookDraw`, `wireLook`.
-- The button shows when there is something to look up: own auto calendars, Other polls on, or someone shares busy hours (`lookCan`). Turning it on also switches Busy on.
-- While on, a tap or drag on days (Hours view: the day's name or any of its hours) selects or deselects them. The answer never changes by this.
-- The panel (`.dpanel.look`: card under the calendar, bottom sheet on phones) lists per day: time, title, calendar or poll name; others only as "busy" with hours;
-  then the poll hours still free, and the day's current answer. The Busy ▾ picks apply. Loading and failed calendars are said, never shown as free.
-- The four dots mark all selected days at once (Undo works). ✕, Escape or a swipe down clears the selection. Picking a colour, the tap / range switch or Results turns it off.
+Mockups: `docs/mockups/busy-day-details.html` (first version), `docs/mockups/busy-day-popup.html` (compact version, 2026-12-28: the eye from A, the rows from B).
+Page only: nothing is stored or sent. In My answer, the **eye** (Check days, German "Ansehen", `lookBtn`) sits last in the colour bar as one more tool; tapping a day
+then shows what is on that day. Undo / redo / clear sit in the Your days header, so the colour bar fits one row at 360 px.
+State: `P.look` (on), `P.lday` (the one picked day), both forgotten on reload (`lookOff`). Code: `lookRows`, `lookFree`, `lookPanel`, `lookPlace`, `lookPick`, `wireLook`.
+- The eye shows when there is something to look up: own auto calendars, Other polls on, or someone shares busy hours (`lookCan`). Turning it on also switches Busy on.
+- While on, a tap on a day (Hours view: the day's name or any of its hours) picks it; another day switches, the same day closes. The answer never changes by this.
+- The popup (`.dpanel.look`: beside the day on desktop, bottom sheet on phones), top to bottom: day and free hours · day bar over the poll's hours · one row per event · Your answer.
+- Colours and icons: calendar events in the calendar's colour and icon (`CALS`), other polls with their icon in the colour of my answer there (available / if needed), meetings in blue,
+  others dashed with only their name. `GET /api/me/poll-busy` sends `ifn` (the "if needed" hours) next to `hours` for this.
+- The Busy ▾ picks apply. Loading and failed calendars are said, never shown as free.
+- Your answer: four labelled buttons, the current one filled; a day with only some hours marked has none filled and names the hours. Undo works.
+- ✕, Escape or a swipe down closes the popup. Picking a colour, the tap / range switch or Results turns the eye off.
 - Weekly polls list the events that make the weekday count as busy (`busyHit`).
 Tests: `e2e/check-days.spec.mjs`.

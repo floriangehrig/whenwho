@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Ansehen, kompakt (mockup)</title>
+<!-- Mockup only, example data. Follow-up to busy-day-details.html (B, built): one icon, one day at a time, a visual popup.
+     A = Claude's idea (eye in the colour bar, day as a small timetable), B = the user's idea (icon button, popup with coloured rows). -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-dark:#0B7A3B; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-ink:#946500; --maybe-bg:#FDF3DC;
+  --ifn:#3BA9A0; --ifn-ink:#1F716B; --ifn-bg:#E0F3F1;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04); --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-dark:#5FD38F; --yes-bg:#123526; --maybe-ink:#F2C25B; --maybe-bg:#3A2E12;
+  --ifn:#3BB5AB; --ifn-ink:#6FD3C9; --ifn-bg:#123332;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit} svg{width:16px;height:16px;flex:none}
+:focus-visible{outline:none;box-shadow:var(--ring)}
+.top{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--brand);color:#fff}
+.top h1{font-size:15px;line-height:1.3;margin:0;flex:1;min-width:0}
+.top button{font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s5) 0}
+.col{width:375px;max-width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+.col>h2{margin:0;font-size:16px;line-height:1.35;padding:0 var(--s4)} .col>h2 small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:2px}
+.notes{font-size:13px;color:var(--ink-2);margin:0;padding:0 var(--s4) 0 34px} .notes li{margin:3px 0}
+.screen{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line-strong);border-radius:18px;padding:var(--s4);height:800px;display:flex;flex-direction:column}
+.scroll{overflow:auto;margin:calc(-1*var(--s4));padding:var(--s4);flex:1;scrollbar-width:none} .scroll::-webkit-scrollbar{display:none}
+
+/* controls as in the app */
+.seg{display:inline-flex;gap:2px;background:var(--empty);border:1px solid var(--line);padding:2px;border-radius:10px;flex:none}
+.seg button{border:0;background:none;color:var(--muted);height:30px;min-width:30px;padding:0;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+.brush button.on .dot{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.tbar,.vrow,.sech{display:flex;align-items:center;gap:6px}
+.grow{flex:1;min-width:0}
+.btn{font-size:12.5px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);min-height:32px;padding:4px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-ink)}
+.qb{border:0;background:none;color:var(--muted);width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;flex:none}
+.qb:hover{background:var(--empty)} .qb:disabled{opacity:.25;cursor:default}
+.sech{margin-top:var(--s5);min-height:32px} .sech h3{margin:0;font-size:17px;font-weight:650;display:flex;gap:8px;align-items:center} .sech h3 svg{color:var(--accent);width:18px;height:18px}
+.vrow{margin-top:var(--s2);justify-content:space-between} .vrow b{font-size:13px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:var(--s3);font-size:12px;color:var(--muted)} .legend span{display:inline-flex;align-items:center;gap:5px}
+.lg{width:11px;height:11px;border-radius:3px;background:var(--c);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+:root{--hatch:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 40%,transparent) 0 1px,transparent 1px 5px);
+  --ohatch:repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 45%,transparent) 0 1.5px,transparent 1.5px 5px)}
+.lg.b{background:var(--hatch),var(--sunken)} .lg.o{background:var(--ohatch),var(--card)}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:var(--s3)}
+.wd{font-size:11px;color:var(--muted);text-align:center;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.day{position:relative;min-height:54px;border:1px solid var(--line);border-radius:12px;padding:6px 7px;background:var(--card);text-align:left;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;width:100%}
+.day .n{display:block;font-weight:650;font-size:14px;line-height:1.3}
+.day.off{background:transparent;border-style:dashed;opacity:.4;cursor:default}
+.day.y{background:var(--yes-bg);border-color:color-mix(in srgb,var(--yes) 55%,transparent)} .day.i{background:var(--ifn-bg);border-color:color-mix(in srgb,var(--ifn) 55%,transparent)} .day.m{background:var(--maybe-bg);border-color:color-mix(in srgb,var(--maybe) 60%,transparent)}
+.day.full{background-image:var(--hatch)} .day.full:not(.y):not(.i):not(.m){background-color:var(--sunken)}
+.day.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.day.cur{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.mk{position:absolute;left:7px;bottom:6px;display:flex;gap:3px} .mk i{width:10px;height:10px;border-radius:3px;border:1px solid var(--line-strong)}
+.mk .b{background:var(--hatch),var(--sunken)} .mk .o{background:var(--ohatch),var(--card);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+
+
+.brush .sep{width:1px;margin:5px 3px;background:var(--line-strong)}
+.seg button.eye.on{background:var(--accent-weak);color:var(--accent-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn.ic{width:32px;padding:0;justify-content:center}
+.tools{display:flex;gap:6px;margin-left:auto} .fake{color:var(--muted)}
+/* --k = the event's own colour: calendar colour, or the answer's colour for polls */
+.ev2{background:color-mix(in srgb,var(--k) 17%,var(--card));border-left:3px solid var(--k);color:var(--ink);border-radius:6px;overflow:hidden}
+.ev2.o{--k:var(--accent);background:linear-gradient(90deg,var(--card) 45%,transparent 75%),var(--ohatch),var(--card);border-left-style:dashed} .ev2.o .tm{background:var(--card);border-radius:4px;padding:0 4px}
+.ev2 b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.em{flex:none;font-size:13px;line-height:1;width:16px;text-align:center} .em svg{width:14px;height:14px;display:block;margin:auto;color:var(--k)}
+.st{width:9px;height:9px;border-radius:50%;background:var(--k);flex:none}
+.hdr{display:flex;align-items:center;gap:var(--s2);min-height:36px} .hdr h4{margin:0;font-size:15px;font-weight:650;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr .seg button{min-width:28px;width:28px;height:28px} .hdr .qb{margin-right:-6px;width:28px}
+/* A: sheet with a small timetable */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:var(--shadow-pop);padding:12px var(--s4) var(--s3);z-index:3}
+.sheet::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-strong)}
+.has-sheet .scroll{padding-bottom:400px}
+.tt{position:relative;height:calc(14*19px);margin:8px 0 2px 24px;border-top:1px solid var(--line)}
+.tt .h{position:absolute;left:-24px;right:0;border-top:1px solid var(--line);font-size:10.5px;line-height:1;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none} .tt .h span{position:relative;top:-6px;background:var(--card);padding-right:4px}
+.tt .ev2{position:absolute;display:flex;gap:5px;padding:0 6px;font-size:12px;line-height:17px;align-items:flex-start;border:1px solid var(--card);border-left:3px solid var(--k)} .tt .ev2 .em{line-height:17px;height:17px;display:flex;align-items:center;justify-content:center}
+.alld{display:flex;align-items:center;gap:5px;padding:3px 8px;font-size:12.5px;margin-top:6px}
+/* B: popup at the day */
+.pop{position:absolute;width:300px;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:6px 12px 12px;z-index:3}
+.pop .arr{position:absolute;top:-7px;width:12px;height:12px;background:var(--card);border:1px solid var(--line-strong);border-right:0;border-bottom:0;transform:rotate(45deg)}
+.pop.up .arr{top:auto;bottom:-7px;transform:rotate(225deg)}
+.bar{position:relative;height:10px;border-radius:5px;background:var(--empty);overflow:hidden;margin:2px 0 3px} .bar i{position:absolute;top:0;bottom:0;background:var(--k)} .bar i.o{background:var(--ohatch)}
+.ax{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);line-height:1.2;margin-bottom:6px}
+.pop .ev2{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:13px;line-height:18px;margin-top:4px} .pop .ev2 b{flex:1} .pop .ev2 span.tm{font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fr{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:var(--yes-dark);margin-top:8px}
+.wide .col{width:640px} .wide .screen{height:760px} .wide .sheet{left:auto;width:340px;right:16px;bottom:16px;border:1px solid var(--line);border-radius:var(--r-lg)} .wide .sheet::before{display:none}
+@media (max-width:420px){ .screen{border-width:1px 0;border-radius:0} #size{display:none} }
+</style>
+</head>
+<body>
+<div class="top"><h1>Ansehen, kompakt</h1><button id="size">Desktop-Breite</button><button id="theme">Hell / Dunkel</button></div>
+<div class="cols">
+  <section class="col"><h2>A · Auge bei den Farben, Tag als Stundenplan <small>Claudes Idee</small></h2><div class="screen" id="A"></div>
+    <ul class="notes"><li>Das Auge ist ein weiteres Werkzeug neben den Farben, also kein zusätzlicher Knopf.</li><li>Man sieht sofort, wann der Tag voll und wann er frei ist.</li><li>Verdeckt am Handy keine Tage, am Desktop schon.</li></ul></section>
+  <section class="col"><h2>B · Icon-Knopf, Popup am Tag <small>Deine Idee</small></h2><div class="screen" id="B"></div>
+    <ul class="notes"><li>Nur ein Icon neben „Deine Tage“.</li><li>Popup direkt am Tag: Farbzeilen mit Icon und Uhrzeit.</li><li>Verdeckt die Tage darunter oder darüber.</li></ul></section>
+</div>
+<script>
+const I=(p)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={cal:I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),eye:I('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+  x:I('<path d="M6 6l12 12M18 6L6 18"/>'),user:I('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),ok:I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),zap:I('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'),undo:I('<path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>')};
+const FROM=8,TO=22,OFFER=4,WD=['Mo','Di','Mi','Do','Fr','Sa','So'],LAB={y:'Verfügbar',i:'Wenn nötig',m:'Vielleicht','':'Nicht verfügbar'};
+// Example calendar colours (in the app: each calendar's own colour and emoji). Polls: the colour of my answer there; accent = fixed meeting.
+const SRC={work:{k:'#7B61D1',n:'Arbeit'},priv:{k:'#E0703A',n:'Privat',e:'🏠'},fam:{k:'#C2408F',n:'Familie',e:'🎈'},y:{k:'var(--yes)',p:1},i:{k:'var(--ifn)',p:1},meet:{k:'var(--accent)',p:1},o:{k:'var(--accent)',o:1}};
+const EV={5:[{s:9,e:10,t:'Team-Runde',f:'work'},{s:18,e:20,t:'Zahnreinigung und Kontrolle',f:'priv'}],7:[{s:19,e:22,t:'Buchclub',em:'📚',f:'meet'}],
+  9:[{all:1,t:'Skiwochenende',f:'fam'}],10:[{all:1,t:'Skiwochenende',f:'fam'}],
+  13:[{s:9,e:10,t:'Team-Runde',f:'work'},{s:14,e:16,t:'Quartalsplanung mit dem ganzen Vertriebsteam',f:'work'},{s:17,e:19,t:'Alex',f:'o'},{s:18,e:20,t:'Volleyball',em:'🏐',f:'y'},{s:20,e:22,t:'Kinoabend',em:'🎬',f:'i'}],
+  16:[{s:11,e:15,t:'Geburtstag Oma',f:'fam'}],20:[{s:18,e:21,t:'Alex',f:'o'}],22:[{all:1,t:'Dienstreise Hamburg',f:'work'}],
+  28:[{s:8,e:12,t:'Workshop',f:'work'},{s:12,e:13,t:'Mittagessen mit Sam',f:'priv'},{s:18,e:19,t:'Physiotherapie',f:'priv'}]};
+const evs=d=>EV[d]||[],own=d=>evs(d).filter(e=>e.f!=='o'),wd=d=>WD[(d+3)%7],full=d=>own(d).some(e=>e.all);
+const free=d=>{ if(full(d)) return []; const out=[]; let a=null; for(let h=FROM;h<=TO;h++){ const b=h===TO||own(d).some(e=>e.s<=h&&e.e>h); if(!b&&a===null) a=h; if(b&&a!==null){ out.push(`${a}–${h}`); a=null; } } return out; };
+const ST={A:{brush:'y',ans:{4:'y',8:'y',13:'m',14:'y',21:'i'},look:true,sel:13},B:{brush:'y',ans:{4:'y',8:'y',13:'m',14:'y',21:'i'},look:true,sel:13}};
+const em=e=>`<span class="em">${e.em||SRC[e.f].e||IC[SRC[e.f].o?'user':'cal']}</span>`;
+const what=e=>{ const s=SRC[e.f]; return s.o?'belegt':e.f==='meet'?'Treffen':s.p?'Deine Antwort: '+LAB[e.f]:s.n; };
+const dots=(at,on)=>[['y','yes'],['i','ifn'],['m','maybe'],['x','empty']].map(([b,c])=>{ const l=LAB[b==='x'?'':b]; return `<button ${at}="${b}" class="${on===b?'on':''}" title="${l}" aria-label="${l}"><span class="dot" style="--c:var(--${c})"></span></button>`; }).join('');
+const hdr=(s,d)=>`<div class="hdr"><h4>${wd(d)}, ${d}. Jan.</h4><div class="seg brush">${dots('data-mark',s.ans[d]||'x')}</div><button class="qb" data-clear title="Schließen" aria-label="Schließen">${IC.x}</button></div>`;
+const block=(e,st,cls='')=>`<div class="ev2${e.f==='o'?' o':''} ${cls}" style="--k:${SRC[e.f].k};${st}" title="${e.t} · ${what(e)}">`;
+function lanes(L){ const o=[...L].sort((a,b)=>a.s-b.s||b.e-a.e); let g=[],end=0; const done=()=>{ const n=Math.max(...g.map(x=>x.l))+1; g.forEach(x=>x.n=n); g=[]; };
+  const R=o.map(e=>({e})); R.forEach(r=>{ if(g.length&&r.e.s>=end){ done(); end=0; } let l=0; while(g.some(x=>x.l===l&&x.e.e>r.e.s)) l++; r.l=l; g.push(r); end=Math.max(end,r.e.e); }); if(g.length) done(); return R; }
+function sheet(s,d){ const H=19, all=evs(d).filter(e=>e.all), L=lanes(evs(d).filter(e=>!e.all));
+  return `<div class="sheet">${hdr(s,d)}${all.map(e=>`${block(e,'','alld')}${em(e)}<b>${e.t}</b></div>`).join('')}<div class="tt">${[8,10,12,14,16,18,20,22].map(h=>`<div class="h" style="top:${(h-8)*H}px"><span>${h}</span></div>`).join('')}
+    ${L.map(({e,l,n})=>`${block(e,`top:${(e.s-8)*H}px;height:${(e.e-e.s)*H}px;left:calc(${l/n*100}% + 2px);width:calc(${100/n}% - 2px)`)}${em(e)}<b>${e.t}</b></div>`).join('')}</div></div>`; }
+function pop(s,d){ const f=free(d),pc=h=>(h-8)/14*100;
+  return `<div class="pop"><span class="arr"></span>${hdr(s,d)}<div class="bar">${evs(d).map(e=>`<i class="${e.f==='o'?'o':''}" style="--k:${SRC[e.f].k};left:${e.all?0:pc(e.s)}%;width:${e.all?100:(e.e-e.s)/14*100}%"></i>`).join('')}</div><div class="ax"><span>8</span><span>15</span><span>22 Uhr</span></div>
+    ${evs(d).map(e=>`${block(e,'')}${em(e)}<b>${e.t}</b><span class="tm">${e.all?'Ganztägig':`${e.s}–${e.e}`}</span></div>`).join('')}${f.length?`<div class="fr">${IC.ok}Frei: ${f.join(', ')} Uhr</div>`:''}</div>`; }
+function draw(id){ const s=ST[id],b=id==='B',el=document.getElementById(id),d=s.look&&s.sel; let cells='<span></span>'.repeat(4);
+  for(let n=1;n<=31;n++){ if(n<OFFER){ cells+=`<div class="day off"><span class="n">${n}</span></div>`; continue; }
+    const v=s.ans[n]||'',m=(own(n).length&&!full(n)?'<i class="b"></i>':'')+(evs(n).some(e=>e.f==='o')?'<i class="o"></i>':'');
+    cells+=`<button class="day ${v}${full(n)?' full':''}${d===n?' sel':''}" data-d="${n}"><span class="n">${n}</span>${m?`<span class="mk">${m}</span>`:''}</button>`; }
+  const eye=(c)=>`<button class="${c}${s.look?' on':''}" data-look title="Ansehen: Was ist an dem Tag?" aria-label="Ansehen" aria-pressed="${s.look}">${IC.eye}</button>`;
+  const sc0=el.querySelector('.scroll'),y=sc0?sc0.scrollTop:0;
+  el.classList.toggle('has-sheet',!b&&!!d);
+  el.innerHTML=`<div class="scroll"><div class="tbar"><div class="seg brush">${dots('data-brush',s.look?'':s.brush)}${b?'':`<span class="sep"></span>${eye('eye')}`}</div><div class="tools fake"><button class="btn ic" tabindex="-1">${IC.zap}</button><button class="btn ic" tabindex="-1">${IC.undo}</button></div></div>
+    <div class="sech"><h3>${IC.cal}Deine Tage</h3><span class="grow"></span>${b?eye('btn ic'):''}</div>
+    <div class="vrow"><b>Januar 2027</b><button class="btn on" tabindex="-1">${IC.cal}Belegt</button></div>
+    <div class="cal">${WD.map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div></div>${d?(b?pop(s,d):sheet(s,d)):''}`;
+  const sc=el.querySelector('.scroll'),R=el.getBoundingClientRect(); sc.scrollTop=y;
+  if(d&&!b&&!document.body.classList.contains('wide')) sc.scrollTop+=sc.querySelector('.cal').getBoundingClientRect().top-R.top-12;
+  if(d&&b){ const p=el.querySelector('.pop'),c=el.querySelector('.day.sel').getBoundingClientRect(),W=el.clientWidth,x=c.left-R.left+c.width/2,l=Math.max(10,Math.min(W-p.offsetWidth-10,x-p.offsetWidth/2)),up=c.bottom-R.top+p.offsetHeight+16>el.clientHeight;
+    p.classList.toggle('up',up); p.style.left=l+'px'; p.style.top=(up?c.top-R.top-p.offsetHeight-10:c.bottom-R.top+10)+'px'; p.querySelector('.arr').style.left=(x-l-6)+'px'; } }
+document.addEventListener('click',e=>{ const t=e.target.closest('button'),box=e.target.closest('.screen'); if(!t) return;
+  if(t.id==='theme'){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'':'dark'; return; }
+  if(t.id==='size'){ t.textContent=document.body.classList.toggle('wide')?'Handy-Breite':'Desktop-Breite'; draw('A'); draw('B'); return; }
+  if(!box) return; const s=ST[box.id],D=t.dataset,set=(d,v)=>{ if(v==='x') delete s.ans[d]; else s.ans[d]=v; };
+  if(D.brush){ s.brush=D.brush; s.look=false; s.sel=null; } else if('look' in D){ s.look=!s.look; s.sel=null; } else if('clear' in D) s.sel=null; else if(D.mark) set(s.sel,D.mark);
+  else if(D.d){ const d=+D.d; if(s.look) s.sel=s.sel===d?null:d; else set(d,s.ans[d]===s.brush?'x':s.brush); } else return; draw(box.id); });
+draw('A'); draw('B');
+</script>
+</body>
+</html>

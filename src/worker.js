@@ -81,7 +81,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-ywf7o2JY4Hp6k7ZWbI1xw/EruD7/tksn8GmcBcOwd/U=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-3dhUaJMirYVflsAVkKwpYy4OoN+Rl/1VEIp7BRDVX/4=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -2886,7 +2886,7 @@ async function myTodo(request, env) {
 // GET /api/me/poll-busy?from=&to=&skip= — when I'm busy because of my other polls (Busy ▾ → Other polls on the answer page):
 // confirmed meetings I'm in (any round), and hours I marked available / if needed in rounds that are still open
 // (weekly polls' answers have no real dates, so only their meetings count). Read only, nothing stored.
-// items: { poll, title, kind: 'meeting', date, allDay, hs?, he? } | { poll, title, kind: 'answer', date, hours }.
+// items: { poll, title, kind: 'meeting', date, allDay, hs?, he? } | { poll, title, kind: 'answer', date, hours, ifn? }.
 async function pollBusy(request, env, url) {
   const user = requireUser(request);
   const from = url.searchParams.get('from'), to = url.searchParams.get('to'), skip = url.searchParams.get('skip') || '';
@@ -2913,7 +2913,9 @@ async function pollBusy(request, env, url) {
     for (const [d, v] of Object.entries(en)) {
       if (!isDate(d) || d < from || d > to) continue;
       const hours = v === 'y' || v === 'i' ? hoursOn(row, pat, d) : v && typeof v === 'object' ? [...(v.y || []), ...(v.i || [])].filter(Number.isInteger).sort((x, y) => x - y) : [];
-      if (hours.length) add(row, { kind: 'answer', date: d, hours });
+      // ifn = those of the hours marked "if needed" (the page colours them differently)
+      const ifn = v === 'i' ? hours : v && typeof v === 'object' ? hours.filter((h) => (v.i || []).includes(h)) : [];
+      if (hours.length) add(row, { kind: 'answer', date: d, hours, ...(ifn.length ? { ifn } : {}) });
     }
   }
   return json({ polls: [...used.values()].map((r) => ({ id: r.pid, title: r.title, icon: r.icon || '' })), items });
@@ -5580,7 +5582,7 @@ SIGNING IN. Type your email, you get a 6-digit code by email (valid 10 minutes).
 ANSWERING (Availability tab → Mine). Paint days with the brush: Yes (green), If needed (amber), No (red). Tap or range: tap marks one day, range marks from one day to another. Open a day to fine-tune hours. Quick fill… sets rules like "weekdays 18–22". Fill with AI (✨): type "weekdays after 6, not Fridays" and it marks it for you. Undo ↶ / redo ↷ (also Cmd/Ctrl+Z). Then press Send/Save. Guests give a name (and optionally an email); they can come back with the same browser, or with a personal link the organiser sends. Group view: see everyone's answers and the best days/times.
 POLL GROUPS (Account page): make groups of your polls (for example Work or Choir); a poll can be in several groups. Add polls in the group's editor or from a poll card's ⋯ menu on the overview (Add to poll group). Each group has one live calendar link: subscribe to it once (Apple, Google, Outlook or copy the link) and your calendar app shows the meetings you're in across all the group's polls, kept up to date. Anyone with the link sees those meetings, so keep it private; ⋯ New link makes a new one and the old one stops working. Above the groups, the All polls row has one link for everything from all your polls (not hidden ones).
 SUBSCRIBE (calendar links): the Subscribe button in the Calendar tab, in Next up and on the Account page (All polls and each poll group) puts your polls into your calendar app and keeps it up to date. In its menu: Events or Busy only (a second link with only the times as "Busy", to share when you're booked without details), Apple / Google / Outlook / Copy link / Show me how, and Include: Meetings, Reply-by dates (open rounds you haven't answered, or your own polls), Votes (proposed times, shown as tentative). Include is saved with the link, so calendars that already subscribed follow at their next update (usually within a few hours). New calendar link makes a new one and both old links stop working.
-Calendars (Account page): connect Google or Outlook, or paste an iCal link; your busy hours show greyed out while answering (Busy ▾ in My answer). To see which events block a day: Check days (eye button next to Your days in My answer), then tap one or more days; a panel lists their events and free hours and can mark all of them at once. Looking doesn't change the answer; picking a colour ends it. You can share when you're busy with the poll's people (Share switch); only the busy hours are shared, never event titles. Busy ▾ → Other polls (signed in) also greys out meetings you're in and hours you marked available / if needed in your other open polls; only you see that. It is off at first: switch it on there or in Account → Calendars (Show my busy hours from other polls). The Busy ▾ menu can limit it to My answers or Meetings, and to certain polls.
+Calendars (Account page): connect Google or Outlook, or paste an iCal link; your busy hours show greyed out while answering (Busy ▾ in My answer). To see which events block a day: Check days (the eye next to the colours in My answer), then tap a day; a popup shows its events in their calendar's colour and the free hours, and can mark the day. Looking doesn't change the answer; picking a colour ends it. You can share when you're busy with the poll's people (Share switch); only the busy hours are shared, never event titles. Busy ▾ → Other polls (signed in) also greys out meetings you're in and hours you marked available / if needed in your other open polls; only you see that. It is off at first: switch it on there or in Account → Calendars (Show my busy hours from other polls). The Busy ▾ menu can limit it to My answers or Meetings, and to certain polls.
 
 MEETINGS tab. The organiser (and editors) plan meetings: Plan new, pick times from the answers (Free days, Weeks or Month view; in Month tap a day, drag across the bars to pick the hours, then Add), Quick Suggest (⚡) proposes the best times, Suggest with AI (✨) from a sentence like "2 evening meetings a week, not Fridays". Let people vote = propose several options and people vote. A meeting can have a place (place search), a note, repeat, and show answers from the poll. Everyone can add meetings to their calendar (.ics / subscribe), and the organiser can email everyone. At the top of the Meetings tab, "Get these meetings in your calendar" has one-tap buttons to subscribe in Apple Calendar (iPhone, iPad, Mac), Google Calendar or Outlook, Copy link for other apps, and Show me how (a short animated guide per app). A subscribed calendar updates by itself when meetings are added, changed or cancelled (calendar apps check every few hours). When the meetings already exist, Settings → Meetings → Create automatically makes one meeting per offered day for each run of hours without a break (also in every new round).
 
