@@ -551,7 +551,7 @@
   #grid .slot.obusy{background-image:var(--obusy-hatch)}
   .day .obm{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:3px;background:var(--obusy-hatch),var(--card);border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));pointer-events:none}
   .day .bzm~.obm{right:22px} .day:has(.star) .obm{top:auto;bottom:6px}
-  @media (max-width:560px){ .day :is(.bzm,.obm),.day .ocnt~.bzm{top:auto;bottom:6px;right:6px} .day .bzm~.obm{right:19px} } /* at the top they would cover the date */
+  @media (max-width:560px){ .day :is(.bzm,.obm),.day .ocnt~.bzm{top:auto;bottom:6px;right:6px} .day .bzm~.obm{right:19px} .day .ratio{margin-top:3px} } /* at the top they would cover the date */
   .vtsplit .vtdd .ddp .ddh{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;font-size:11.5px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 2px}
   .vtsplit .vtdd .ddp .ddh .ddb{margin:0;padding:0;border:0;text-transform:none;letter-spacing:0;font-weight:500}
   .vtsplit .vtdd .ddp .ddsec+.ddsec{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
@@ -1600,12 +1600,12 @@
   .list.best li.everyone .sc{background:var(--yes);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--yes)}
   .day .t .om,.day .oth .om{color:var(--maybe-ink);margin-left:3px}
   .dpanel{margin-top:var(--s4);padding:10px 14px 12px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--sunken)} .dpanel.anim{animation:chipIn .14s ease-out}
-  /* Check days (My answer): what blocks the day. Popup beside the day, a bottom sheet on phones: day + free hours · day bar · events · my answer */
+  /* Check days (My answer): what blocks the day. Popup beside the day, a bottom sheet on phones: day + free hours · events · my answer (colours, then a strip of the day's hours under the events' bars) */
   .dgridp .day.lk,.dgridp .day.lk:hover{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)} .grid .hd.lk{background:var(--accent-weak);color:var(--accent-ink);border-radius:8px} .grid .hd.lk b{color:var(--accent-ink)}
   .looking .slot{cursor:pointer} .calsec:has(.look){position:relative}
   .seg.brush button.eye{color:var(--muted)} .seg.brush button.eye svg{width:17px;height:17px;flex:none} .seg.brush button.eye.on{background:var(--accent-weak);color:var(--accent-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,var(--line))}
-  .dpanel.look{position:absolute;z-index:6;width:340px;margin:0;padding:var(--s3) var(--s4) var(--s4);background:var(--card);border-color:var(--line-strong);box-shadow:var(--shadow-pop);display:flex;flex-direction:column}
-  .look .dp-h{display:flex;align-items:flex-start;gap:var(--s2)} .look .dp-h h3{margin:0;font-size:16px;line-height:22px;font-weight:650} .look .dp-h .qb{margin:-4px -6px 0 auto;flex:none}
+  .dpanel.look{position:absolute;z-index:6;width:360px;margin:0;padding:var(--s3) var(--s4) var(--s4);background:var(--card);border-color:var(--line-strong);box-shadow:var(--shadow-pop);display:flex;flex-direction:column}
+  .look .dp-h{display:flex;align-items:flex-start;gap:var(--s2)} .look .dp-h h3{margin:0;font-size:16px;line-height:22px;font-weight:650} .look .dp-h .minw{flex:1} .look .dp-h .qb{margin:-4px 0 0;flex:none} .look .dp-h .qb:last-child{margin-right:-6px} .look .dp-h .qb:disabled{opacity:.3;cursor:default}
   .lk-f{display:flex;gap:5px;font-size:13px;line-height:18px;font-weight:600;color:var(--yes-dark);margin-top:2px} .lk-f svg{width:15px;height:15px;flex:none;margin-top:1px} .lk-f.no{color:var(--muted);font-weight:500}
   .lk-bar{position:relative;height:10px;border-radius:5px;background:var(--empty);overflow:hidden;margin-top:var(--s3);flex:none} .lk-bar i{position:absolute;inset-block:0;background:var(--k)} .lk-bar i.oth{background:var(--obusy-hatch)}
   .lk-ax{display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:2px}
@@ -1616,6 +1616,22 @@
   .lk-e b,.lk-e small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .lk-e b{flex:0 1 auto;font-size:14px;font-weight:600} .lk-e small{flex:1 1000 0;min-width:0;font-size:12px;color:var(--muted)}
   .lk-e .tm{flex:none;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
   .lk-m{border-top:1px solid var(--line);padding-top:var(--s3);margin-top:var(--s4)} .lk-ml{display:flex;gap:var(--s2);font-size:12px;line-height:16px;font-weight:600;color:var(--muted);margin-bottom:var(--s2)} .lk-ml b{margin-left:auto;color:var(--ink-2)}
+  /* polls with hours: pick a colour, then tap or drag over the hours. The events' bars share the strip's time axis: what is above an hour blocks it */
+  .lk-ah{display:flex;align-items:center;gap:6px;min-height:30px} .lk-ah>span{flex:1;min-width:0;font-size:13px;font-weight:650;white-space:nowrap}
+  .lk-ah button{height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink-2);white-space:nowrap;cursor:pointer} .lk-ah button:hover{background:var(--sunken)} .lk-ah button:disabled{opacity:.4;cursor:default}
+  .lk-c{display:grid;grid-template-columns:1.1fr 1.14fr 1.02fr .74fr;gap:2px;padding:2px;margin-top:var(--s2);background:var(--empty);border:1px solid var(--line);border-radius:var(--r)}
+  .lk-c button{--c:var(--yes);display:flex;align-items:center;justify-content:center;gap:5px;height:34px;min-width:0;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .lk-c [data-lookbrush=i]{--c:var(--ifn)} .lk-c [data-lookbrush=m]{--c:var(--maybe)} .lk-c i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c)} .lk-c [data-lookbrush=x] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+  .lk-c button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line-strong)}
+  .lk-tb{position:relative;height:16px;margin:var(--s3) 0 3px} .lk-tb i{position:absolute;top:0;height:9px;border-radius:3px;background:var(--k);box-shadow:0 0 0 1px var(--card)}
+  .lk-tb i.oth{top:10px;height:6px;background:color-mix(in srgb,var(--k) 22%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--k) 60%,transparent)}
+  .lk-t{position:relative;display:flex;height:44px;margin-top:var(--s3);border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--card);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none} .lk-tb+.lk-t{margin-top:0}
+  .lk-t button{flex:1 1 0;min-width:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;cursor:pointer} .lk-t button:first-child{border-left:0} .lk-t .b{--busy-hatch:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 40%,transparent) 0 1px,transparent 1px 5px);background:var(--busy-hatch),var(--sunken)} .lk-t .off{background:var(--empty);cursor:default}
+  .lk-t button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px;z-index:1}
+  .lk-r{--c:var(--yes);position:absolute;inset-block:0;display:flex;align-items:center;justify-content:center;border:2px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 32%,var(--card));font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;pointer-events:none} .lk-r.i{--c:var(--ifn)} .lk-r.m{--c:var(--maybe)}
+  .lk-tip{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--muted);pointer-events:none} .lk-tip span{padding:2px 8px;border-radius:var(--r-sm);background:var(--card)}
+  .lk-x{position:relative;height:14px;margin-top:3px;font-size:11px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums} .lk-x span{position:absolute;translate:-50%} .lk-x span:first-child{translate:none} .lk-x span:last-child{translate:-100%}
+  /* polls that only ask for whole days: four buttons */
   .lk-as{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .lk-as button{--c:var(--yes);--cb:var(--yes-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:50px;padding:0 2px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--card);color:var(--ink-2);font-size:12px;line-height:14px;font-weight:600;white-space:nowrap;cursor:pointer}
   .lk-as [data-lookmark=i]{--c:var(--ifn);--cb:var(--ifn-bg)} .lk-as [data-lookmark=m]{--c:var(--maybe);--cb:var(--maybe-bg)} .lk-as [data-lookmark=x]{--c:var(--line-strong);--cb:var(--empty)}
@@ -2617,7 +2633,7 @@
     .dp-h{position:sticky;top:0;z-index:1;background:var(--card);padding:12px 0 4px;margin:0 -2px}
     .dp-h::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-strong)}
     .dp-h .qb{width:30px;height:30px} .dp-h .btn.sm{padding:0 10px;height:30px}
-.dpanel.look{position:fixed;width:auto;z-index:62;overflow:hidden;max-height:min(56dvh,440px);padding:0 var(--s4) calc(var(--s3) + env(safe-area-inset-bottom))} .look>*{flex:none} .look>.lk-b{flex:0 1 auto;min-height:0;max-height:none} .look .dp-h{padding:16px 0 0;margin:0} .lk-m{margin-top:var(--s3);padding-top:10px}
+.dpanel.look{position:fixed;width:auto;z-index:62;overflow:hidden;max-height:min(56dvh,440px);padding:0 var(--s4) calc(var(--s3) + env(safe-area-inset-bottom))} .look>*{flex:none} .look>.lk-b{flex:0 1 auto;min-height:0;max-height:128px} .look .dp-h{padding:16px 0 0;margin:0} .lk-m{margin-top:var(--s3);padding-top:10px}
     body.dsheet:has(.dpanel.look) .chatdock{visibility:hidden} /* it would cover days you may want to pick */
     .dpanel{--dpn:6.5em} .dp-rows{column-gap:8px} .dp-n{font-size:12.5px} .dp-best{flex-direction:column;align-items:stretch;gap:5px;margin-top:6px}
     .dpanel .bars{height:44px;background:var(--sunken)} .dpanel .barl span:nth-child(even):not(.in){visibility:hidden}
@@ -4191,7 +4207,7 @@ document.addEventListener('click',e=>{ if(moOff()||!e.target.closest||!e.target.
 const swReduce=()=>moOff();
 document.addEventListener('touchstart',e=>{
   SW=null; if(e.touches.length!==1) return;
-  const tg=e.target; if(!tg||!tg.closest||tg.closest('input,textarea,select,[contenteditable],[data-qgrip],.qfl-g,.bars.pick')) return;
+  const tg=e.target; if(!tg||!tg.closest||tg.closest('input,textarea,select,[contenteditable],[data-qgrip],.qfl-g,.bars.pick,.lk-t')) return;
   for(const k of SHEETS){ const el=tg.closest(k.sel); if(!el||!k.on(el)) continue;
     const sc=[]; for(let n=tg;n&&n!==el.parentNode;n=n.parentNode){ if(n.nodeType===1&&n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(getComputedStyle(n).overflowY)) sc.push(n); }
     const t=e.touches[0]; SW={k,el,sc,head:!!tg.closest(k.head)||t.clientY-el.getBoundingClientRect().top<56,x0:t.clientX,y0:t.clientY,dy:0,ly:0,lt:e.timeStamp,v:0,go:false}; return; }
@@ -12117,12 +12133,56 @@ function lookPanel(){
   const k=P.lday; if(!P.look||!k||!P.data.dates.includes(k)){ P.lookShown=false; return ''; }
   const anim=!P.lookShown, rows=lookRows(k), H=hours(k), h0=H[0]*60, h1=(H[H.length-1]+1)*60, st=statusOf(P.mine.entries[k],k), cur=st.cls||'x'; P.lookShown=true;
   const pc=m=>Math.round((Math.min(h1,Math.max(h0,m))-h0)/(h1-h0)*1000)/10;
-  const bar=H.length>1&&rows.length?`<div class="lk-bar" aria-hidden="true">${rows.map(r=>`<i class="${r.oth?'oth':''}" data-lkc="${r.k}|${pc(r.a)}|${pc(r.z)-pc(r.a)}"></i>`).join('')}</div><div class="lk-ax" aria-hidden="true"><span>${hh24(h0/60)}</span><span>${hh24(h1/60)}</span></div>`:'';
+  const ed=editable()&&ongFut(k), hrs=ed&&ansMode()!=='days'&&H.length>1; // hrs = hours can be drawn
+  const bar=!hrs&&H.length>1&&rows.length?`<div class="lk-bar" aria-hidden="true">${rows.map(r=>`<i class="${r.oth?'oth':''}" data-lkc="${r.k}|${pc(r.a)}|${pc(r.z)-pc(r.a)}"></i>`).join('')}</div><div class="lk-ax" aria-hidden="true"><span>${hh24(h0/60)}</span><span>${hh24(h1/60)}</span></div>`:'';
   const mark=(b,lb,full=lb)=>`<button type="button" data-lookmark="${b}" class="${cur===b?'on':''}" aria-pressed="${cur===b}" title="${full}" aria-label="${full}"><i></i>${lb}</button>`;
   return `<div class="dpanel look${anim?' anim':''}" id="dpanel" role="region" aria-label="${esc(dLabel(k))}" data-lkd="${k}">
-    <div class="dp-h"><div class="minw"><h3>${esc(dLabel(k))}</h3>${lookFree(k,rows)}</div><button type="button" class="qb" data-lookclear title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>${bar}
+    <div class="dp-h"><div class="minw"><h3>${esc(dLabel(k))}</h3>${lookFree(k,rows)}</div>${ed?`<button type="button" class="qb" data-hist="ans:-1" title="${t('Undo')}" aria-label="${t('Undo')}" ${histCan('ans',-1)?'':'disabled'}>${ICON.undo}</button>`:''}<button type="button" class="qb" data-lookclear title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>${bar}
     ${rows.length?`<div class="lk-b" id="lkb">${rows.map(r=>`<div class="lk-e${r.oth?' oth':''}" data-lkc="${r.k}" title="${esc([r.tm,r.b,r.s].filter(Boolean).join(' · '))}"><span class="lk-i">${r.em?esc(r.em):ICON[r.ic]}</span><b>${esc(r.b)}</b><small>${esc(r.s)}</small><span class="tm">${r.tm}</span></div>`).join('')}</div>`:''}
-    ${editable()&&ongFut(k)?`<div class="lk-m"><div class="lk-ml"><span>${t('Your answer')}</span>${st.cls==='part'?`<b>${esc(st.t)}</b>`:''}</div><div class="lk-as" role="group" aria-label="${t('Your answer')}">${mark('y',t('Available'))}${mark('i',t('If needed'))}${mark('m',t('Maybe'))}${mark('x',t('No'),t('Not available'))}</div></div>`:''}</div>`;
+    ${hrs?lookDraw(k,rows,pc):ed?`<div class="lk-m"><div class="lk-ml"><span>${t('Your answer')}</span>${st.cls==='part'?`<b>${esc(st.t)}</b>`:''}</div><div class="lk-as" role="group" aria-label="${t('Your answer')}">${mark('y',t('Available'))}${mark('i',t('If needed'))}${mark('m',t('Maybe'))}${mark('x',t('No'),t('Not available'))}</div></div>`:''}</div>`;
+}
+// My answer by the hour: a colour (the same brush as the toolbar's), then tap or drag over the strip.
+const lookKnown=()=>busyOn()&&!((ME.user&&ME.user.calendarsAuto&&(BUSY.loading||!BUSY.list||!BUSY.ok))||(pbOn()&&(PBUSY.loading||PBUSY.bad)));
+const lookFreeHours=k=>lookKnown()?hours(k).filter(h=>!busyFor(k,h).length):[];
+function lookDraw(k,rows,pc){
+  const H=hours(k), a=H[0], z=H[H.length-1]+1, n=z-a, step=n<=8?1:n<=16?2:4, ax=[];
+  for(let h=a;h<z-step/2;h+=step) ax.push(h); ax.push(z);
+  const lab=[['y',t('Available')],['i',t('If needed')],['m',t('Maybe')],['x',t('No'),t('Not available')]];
+  return `<div class="lk-m"><div class="lk-ah"><span>${t('Your answer')}</span><button type="button" data-lookfill="free" title="${t('Give all your free hours the chosen colour')}" ${lookFreeHours(k).length?'':'disabled'}>${t('Free time')}</button><button type="button" data-lookfill="all" title="${t('Give the whole day the chosen colour')}">${t('Whole day')}</button></div>
+    <div class="lk-c" role="group" aria-label="${t('Brush')}">${lab.map(([b,l,full=l])=>`<button type="button" data-lookbrush="${b}" class="${P.brush===b?'on':''}" aria-pressed="${P.brush===b}" title="${full}" aria-label="${full}"><i></i>${l}</button>`).join('')}</div>
+    ${rows.length?`<div class="lk-tb" aria-hidden="true">${rows.filter(r=>pc(r.z)>pc(r.a)).map(r=>`<i class="${r.oth?'oth':''}" data-lkc="${r.k}|${pc(r.a)}|${pc(r.z)-pc(r.a)}"></i>`).join('')}</div>`:''}<div class="lk-t" id="lkt" role="group" aria-label="${t('Hours')}">${lookCells(k,hourMap(P.mine.entries[k],k))}</div>
+    <div class="lk-x" aria-hidden="true">${ax.map(h=>`<span data-lkc="|${(h-a)/n*100}|">${h}</span>`).join('')}</div></div>`;
+}
+// The strip: one cell per hour (busy ones hatched), the marked runs on top. A drag redraws only the runs, so the pressed cell stays.
+const lookName=v=>({y:t('Available'),i:t('If needed'),m:t('Maybe')})[v];
+function lookCells(k,map){
+  const H=hours(k), ok=new Set(H), a=H[0], n=H[H.length-1]+1-a;
+  return Array.from({length:n},(_,i)=>a+i).map(h=>ok.has(h)?`<button type="button" data-lkh="${h}" tabindex="${h===a?0:-1}" class="${busyOn()&&busyFor(k,h).length?'b':''}" aria-pressed="${!!lookName(map.get(h))}" aria-label="${h}–${h+1}: ${lookName(map.get(h))||t('Not available')}"></button>`:'<button type="button" class="off" disabled tabindex="-1"></button>').join('')+lookRuns(k,map);
+}
+function lookRuns(k,map){
+  const H=hours(k), a=H[0], n=H[H.length-1]+1-a, runs=[];
+  H.forEach(h=>{ const v=map.get(h), l=runs[runs.length-1]; if(!lookName(v)) return; if(l&&l.v===v&&l.z===h) l.z=h+1; else runs.push({v,a:h,z:h+1}); });
+  return runs.map(r=>`<div class="lk-r ${r.v}" data-lkc="|${(r.a-a)/n*100}|${(r.z-r.a)/n*100}">${(r.z-r.a)/n>=.14?`${r.a}–${r.z}`:''}</div>`).join('')||`<div class="lk-tip"><span>${t('Tap or drag')}</span></div>`;
+}
+// Colours and places that come from data (a style attribute per event would need inline styles).
+const lookCss=root=>root.querySelectorAll('[data-lkc]').forEach(e=>{ const [c,l,w]=e.dataset.lkc.split('|'); if(c) e.style.setProperty('--k',c); if(l) e.style.left=l+'%'; if(w) e.style.width=w+'%'; });
+function lookSave(k,map,focus){ setEntry(k,fromMap(map,k)); changed(); renderBody(); const n=focus&&document.querySelector('.look '+focus); if(n) n.focus({preventScroll:true}); }
+// A tap sets one hour (again with the same colour clears it), a drag fills everything between, dragging back shrinks it again.
+function lookHour(k,a,b,base){ const map=new Map(base), clr=P.brush==='x'||base.get(a)===P.brush, ok=new Set(hours(k));
+  for(let h=Math.min(a,b);h<=Math.max(a,b);h++) if(ok.has(h)){ if(clr) map.delete(h); else map.set(h,P.brush); } return map; }
+function wireLookStrip(){
+  const st=$('lkt'), k=P.lday; if(!st) return;
+  st.addEventListener('pointerdown',e=>{ if(e.button||!editable()) return; e.preventDefault();
+    const H=hours(k), h0=H[0], n=H[H.length-1]+1-h0, R=st.getBoundingClientRect(), base=hourMap(P.mine.entries[k],k);
+    const at=x=>h0+Math.max(0,Math.min(n-1,Math.floor((x-R.left)/R.width*n))), a=at(e.clientX); if(!H.includes(a)) return;
+    let b=a, map=lookHour(k,a,a,base); const show=()=>{ st.querySelectorAll('.lk-r,.lk-tip').forEach(x=>x.remove()); st.insertAdjacentHTML('beforeend',lookRuns(k,map)); lookCss(st); }; show();
+    const mv=v=>{ if(v.pointerId!==e.pointerId) return; const x=at(v.clientX); if(x!==b){ b=x; map=lookHour(k,a,b,base); show(); } };
+    const end=v=>{ if(v.pointerId!==e.pointerId) return; if(v.type==='pointerup') mv(v); window.removeEventListener('pointermove',mv); window.removeEventListener('pointerup',end); window.removeEventListener('pointercancel',end);
+      if(P.look&&P.lday===k&&editable()) lookSave(k,map); };
+    window.addEventListener('pointermove',mv); window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end); });
+  st.addEventListener('keydown',e=>{ const c=e.target.closest('[data-lkh]'); if(!c) return; const h=+c.dataset.lkh, d={ArrowLeft:-1,ArrowRight:1}[e.key];
+    if(d){ e.preventDefault(); const H=hours(k), to=H[H.indexOf(h)+d], n=to===undefined?null:st.querySelector(`[data-lkh="${to}"]`); if(n){ c.tabIndex=-1; n.tabIndex=0; n.focus({preventScroll:true}); } }
+    else if((e.key==='Enter'||e.key===' ')&&editable()){ e.preventDefault(); lookSave(k,lookHour(k,h,h,hourMap(P.mine.entries[k],k)),`[data-lkh="${h}"]`); } });
 }
 const lookCell=k=>document.querySelector(`#dgrid [data-day="${CSS.escape(k)}"],#grid [data-fday="${CSS.escape(k)}"]`);
 // Desktop: beside the picked day (right, else left), kept inside the calendar's height where it fits. Phones: the sheet's CSS places it.
@@ -12146,7 +12206,7 @@ function lookPick(k){
 }
 function wireLook(){
   const grid=$('dgrid')||$('grid'); if(!grid) return;
-  document.querySelectorAll('.look [data-lkc]').forEach(e=>{ const [c,l,w]=e.dataset.lkc.split('|'); e.style.setProperty('--k',c); if(l){ e.style.left=l+'%'; e.style.width=w+'%'; } });
+  document.querySelectorAll('.look').forEach(lookCss); wireLookStrip();
   lookPlace();
   const cellAt=(x,y)=>{ const el=document.elementFromPoint(x,y), c=el&&el.closest&&el.closest('.day[data-day],.slot[data-k]'); return c&&grid.contains(c)?c:null; };
   let k=null; gridGestures(grid,cellAt,{start:c=>{ k=c.dataset.day||c.dataset.k; },move:()=>{},end:()=>lookPick(k),cancel:()=>{}});
@@ -12154,7 +12214,7 @@ function wireLook(){
   grid.addEventListener('keydown',e=>{ const c=e.target.closest('[data-fday],[data-day]'); if(!c||(e.key!=='Enter'&&e.key!==' ')) return;
     e.preventDefault(); const d=c.dataset.fday||c.dataset.day; lookPick(d); const n=lookCell(d); if(n) n.focus({preventScroll:true}); });
 }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-look],[data-lookclear],[data-lookmark]'); if(!b||!P.data) return; const ds=b.dataset;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-look],[data-lookclear],[data-lookmark],[data-lookbrush],[data-lookfill]'); if(!b||!P.data) return; const ds=b.dataset;
   if(ds.look!==undefined){ const on=!P.look; lookOff(); P.look=on; P.aanchor=null;
     if(on&&!showBusy()) try{ localStorage.setItem('showBusy','true'); }catch(ex){} // the days' hatching belongs to it
     if(on&&ME.user&&ME.user.calendarsAuto&&!CALS.list) loadCals().then(()=>{ if(P.lday) renderBody(); }); // the calendars' colours and icons
@@ -12162,6 +12222,8 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-look],[da
   if(Date.now()-(P.lookT||0)<400) return; // the click that follows the tap which opened the sheet under the finger
   if(ds.lookclear!==undefined){ P.lday=null; renderBody(); return; }
   const k=P.lday; if(!k||!editable()||!ongFut(k)) return;
+  if(ds.lookbrush!==undefined){ P.brush=ds.lookbrush; renderBody(); const n=document.querySelector(`.look [data-lookbrush="${ds.lookbrush}"]`); if(n) n.focus({preventScroll:true}); return; }
+  if(ds.lookfill!==undefined){ const map=hourMap(P.mine.entries[k],k); (ds.lookfill==='all'?hours(k):lookFreeHours(k)).forEach(h=>{ if(P.brush==='x') map.delete(h); else map.set(h,P.brush); }); lookSave(k,map,`[data-lookfill="${ds.lookfill}"]`); return; }
   setEntry(k,ds.lookmark==='x'?null:ds.lookmark); changed(); renderBody(); const n=document.querySelector(`.look [data-lookmark="${ds.lookmark}"]`); if(n) n.focus({preventScroll:true}); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Escape'||e.defaultPrevented||!P.look||P.tab!=='mine'||P.atab!=='answers') return;
   if(document.querySelector('dialog[open],.pigeon-ov,.dmenu')||(P.data&&chatState().open)) return;
@@ -19818,6 +19880,11 @@ function germanText(){ return {
 "All caught up": "Alles gelesen",
 "Nothing new in the last two weeks": "Nichts Neues in den letzten zwei Wochen",
 "Check days": "Ansehen",
+"Free time": "Freie Zeit",
+"Whole day": "Ganzer Tag",
+"Tap or drag": "Tippen oder ziehen",
+"Give all your free hours the chosen colour": "Alle freien Stunden in der gewählten Farbe markieren",
+"Give the whole day the chosen colour": "Den ganzen Tag in der gewählten Farbe markieren",
 "See what’s on in your calendars on the day you tap. Your answer stays the same.": "Zeigt, was am angetippten Tag in deinen Kalendern steht. Deine Antwort bleibt gleich.",
 "Tap a day to see what’s on. Your answer stays the same.": "Tippe auf einen Tag, um zu sehen, was los ist. Deine Antwort bleibt gleich.",
 "What’s on: {day}": "Was steht an: {day}",

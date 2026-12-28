@@ -12,7 +12,7 @@ const ICS = ['BEGIN:VCALENDAR', 'VERSION:2.0',
   ...ev('b', `:${at(5, 18)}`, `:${at(5, 20)}`, 'Dentist'),
   ...ev('c', `;VALUE=DATE:${day(7).replace(/-/g, '')}`, `;VALUE=DATE:${day(8).replace(/-/g, '')}`, 'Trip'), 'END:VCALENDAR'].join('\r\n');
 
-async function open(browser, baseURL, { lang = 'en', width = 1100, height = 812, touch = false, dark = false, fail = false } = {}) {
+async function open(browser, baseURL, { lang = 'en', width = 1100, height = 812, touch = false, dark = false, fail = false, answerMode = 'both' } = {}) {
   const headers = { origin: baseURL };
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
   await signIn(ctx, baseURL, 'Cleo');
@@ -21,7 +21,7 @@ async function open(browser, baseURL, { lang = 'en', width = 1100, height = 812,
   expect(add.ok(), await add.text()).toBeTruthy();
   const cal = (await (await ctx.request.get('/api/me/calendars')).json()).calendars[0];
   expect((await ctx.request.patch(`/api/me/calendars/${cal.id}`, { headers, data: { icon: '💼', color: '#db2777' } })).ok()).toBe(true);
-  const { id } = await (await ctx.request.post('/api/polls', { headers, data: { title: 'E2E check days', kind: 'single', startDate: day(2), endDate: day(26), answerMode: 'both', hourStart: 8, hourEnd: 22 } })).json();
+  const { id } = await (await ctx.request.post('/api/polls', { headers, data: { title: 'E2E check days', kind: 'single', startDate: day(2), endDate: day(26), answerMode, hourStart: 8, hourEnd: 22 } })).json();
   await ctx.addInitScript(([l, d]) => { localStorage.setItem('lang', JSON.stringify(l)); if (d) localStorage.setItem('theme', '"dark"'); }, [lang, dark]);
   const page = await ctx.newPage(), errs = watchErrors(page);
   await page.route('**/api/me/calendars/*/busy*', (r) => (fail ? r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"nope"}' })
@@ -32,6 +32,10 @@ async function open(browser, baseURL, { lang = 'en', width = 1100, height = 812,
   await expect(page.locator('#dgrid .day[data-day]').first()).toBeVisible();
   return { ctx, page, errs, look: page.locator('[data-look]'), panel: page.locator('#body .dpanel.look'), cell: (n) => page.locator(`#dgrid [data-day="${day(n)}"]`), group: (n) => page.locator(`[data-lkd="${day(n)}"]`) };
 }
+// Drawing on the hour strip (8–22): from the middle of one hour to the middle of another, by way of the others.
+const drag = async (page, ...hs) => { const b = await page.locator('#lkt').boundingBox(), x = (h) => b.x + (h - 8 + 0.5) * b.width / 14, y = b.y + b.height / 2;
+  await page.mouse.move(x(hs[0]), y); await page.mouse.down(); for (const h of hs.slice(1)) await page.mouse.move(x(h), y, { steps: 4 }); await page.mouse.up(); };
+const runs = (page) => page.locator('#lkt .lk-r').evaluateAll((l) => l.map((e) => e.className.slice(-1) + Math.round(parseFloat(e.style.left) * 0.14 + 8) + '-' + Math.round((parseFloat(e.style.left) + parseFloat(e.style.width)) * 0.14 + 8)));
 const shot = (page, name) => process.env.SHOTS && page.waitForTimeout(700).then(() => page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }));
 
 test('check days: shows what is on, never changes the answer, marks the day', async ({ browser, baseURL }) => {
@@ -48,8 +52,8 @@ test('check days: shows what is on, never changes the answer, marks the day', as
   // The calendar's own colour and icon, on the rows and in the day bar (9:30 of 8–22 = 10.7 %).
   await expect(panel.locator('.lk-e').first()).toHaveCSS('border-left-color', 'rgb(219, 39, 119)');
   await expect(panel.locator('.lk-e').first().locator('.lk-i')).toHaveText('💼');
-  await expect(panel.locator('.lk-bar i')).toHaveCount(2);
-  expect(await panel.locator('.lk-bar i').first().evaluate((e) => e.style.left)).toBe('10.7%');
+  await expect(panel.locator('.lk-tb i')).toHaveCount(2);
+  expect(await panel.locator('.lk-tb i').first().evaluate((e) => e.style.left)).toBe('10.7%');
   await shot(page, 'desk');
   // One day at a time: another day replaces it.
   await cell(12).click();
@@ -67,17 +71,50 @@ test('check days: shows what is on, never changes the answer, marks the day', as
   const pb = await panel.boundingBox(), cb = await cell(7).boundingBox();
   expect(pb.x >= cb.x + cb.width || pb.x + pb.width <= cb.x).toBe(true);
 
-  // Marking: the pressed answer is filled, the popup stays, undo works.
-  await expect(panel.locator('[data-lookmark="x"]')).toHaveAttribute('aria-pressed', 'true');
-  await panel.locator('[data-lookmark="i"]').click();
+  // No free hours: Free time is off, the whole day still works, undo in the popup takes it back.
+  await expect(panel.locator('[data-lookfill="free"]')).toBeDisabled();
+  await panel.locator('[data-lookbrush="i"]').click();
+  await expect(look).toHaveAttribute('aria-pressed', 'true'); // a colour in the popup doesn't end Check days
+  await panel.locator('[data-lookfill="all"]').click();
   await expect(cell(7)).toHaveClass(/\bi\b/);
-  await expect(panel.locator('[data-lookmark="i"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#dgrid .day.i')).toHaveCount(1);
+  expect(await runs(page)).toEqual(['i8-22']);
   await expect(page.locator('#saveBtn')).toBeEnabled();
+  await panel.locator('[data-hist="ans:-1"]').click();
+  await expect(page.locator('#dgrid .day.i')).toHaveCount(0);
+  await expect(panel).toBeVisible();
+
+  // Drawing hours: busy ones are hatched, a drag fills (back = shrinks), a tap sets one hour and clears it again.
+  await cell(5).click();
+  expect(await panel.locator('#lkt .b').evaluateAll((l) => l.map((e) => +e.dataset.lkh))).toEqual([9, 10, 18, 19]);
+  await panel.locator('[data-lookbrush="y"]').click();
+  await drag(page, 11, 20, 17);
+  expect(await runs(page)).toEqual(['y11-18']);
+  await expect(panel.locator('.lk-r')).toHaveText('11–18');
+  await expect(cell(5)).toHaveClass(/\bpart\b/);
+  await panel.locator('[data-lookbrush="i"]').click();
+  await drag(page, 8);
+  expect(await runs(page)).toEqual(['i8-9', 'y11-18']);
+  await drag(page, 8);
+  expect(await runs(page)).toEqual(['y11-18']);
+  await panel.locator('[data-lookfill="free"]').click();
+  expect(await runs(page)).toEqual(['i8-9', 'i11-18', 'i20-22']);
+  await panel.locator('[data-lookbrush="x"]').click();
+  await drag(page, 21, 14);
+  expect(await runs(page)).toEqual(['i8-9', 'i11-14']);
+  await shot(page, 'desk-drawn');
+  // By keyboard: arrows move, Enter marks and the focus stays.
+  await panel.locator('[data-lookbrush="m"]').click();
+  await panel.locator('[data-lkh="8"]').focus();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
+  expect(await runs(page)).toEqual(['i8-9', 'm9-10', 'i11-14']);
+  await expect(panel.locator('[data-lkh="9"]')).toBeFocused();
+  await panel.locator('[data-lookfill="all"]').click();
+  await expect(cell(5)).toHaveClass(/\bm\b/);
+  await panel.locator('[data-lookbrush="x"]').click();
+  await panel.locator('[data-lookfill="all"]').click();
+  await expect(cell(5)).not.toHaveClass(/\bm\b/);
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await page.locator('.calsec [data-hist="ans:-1"]').click();
-  await expect(page.locator('#dgrid .day.i')).toHaveCount(0);
 
   // The same day again closes it; a colour ends Check days and paints again.
   await cell(14).click();
@@ -127,20 +164,34 @@ for (const [lang, width, dark] of [['de', 360, false], ['de', 375, true]]) {
     await page.waitForTimeout(500);
     // Every day stays above the sheet, nothing is cut off sideways, the answer buttons stay in the sheet.
     const m = await page.evaluate(() => { const p = document.querySelector('.dpanel.look').getBoundingClientRect(), days = [...document.querySelectorAll('#dgrid [data-day]')].map((e) => e.getBoundingClientRect());
-      return { page: document.documentElement.scrollWidth, top: p.top, low: Math.max(...days.map((r) => r.bottom)), high: Math.min(...days.map((r) => r.top)), mark: document.querySelector('.lk-as').getBoundingClientRect().bottom,
-        cut: [...document.querySelectorAll('.look h3,.lk-f,.lk-e .tm,.lk-as button,.sech')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.textContent) }; });
+      return { page: document.documentElement.scrollWidth, top: p.top, low: Math.max(...days.map((r) => r.bottom)), high: Math.min(...days.map((r) => r.top)), mark: document.querySelector('.lk-x').getBoundingClientRect().bottom,
+        cut: [...document.querySelectorAll('.look h3,.lk-f,.lk-e .tm,.lk-ah>*,.lk-c button,.lk-r,.sech')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className || e.textContent) }; });
     await shot(page, `sheet-${width}`);
     expect(m.page).toBeLessThanOrEqual(width);
     expect(m.cut).toEqual([]);
     expect(m.mark).toBeLessThanOrEqual(812);
     expect(m.high).toBeGreaterThanOrEqual(48);
     expect(m.low).toBeLessThanOrEqual(m.top);
-    await panel.locator('[data-lookmark="y"]').tap();
-    await expect(page.locator('#dgrid .day.y')).toHaveCount(1);
-    await expect(panel.locator('[data-lookmark="y"]')).toHaveAttribute('aria-pressed', 'true');
+    // A finger draws hours, also when it slips far down: the sheet stays and the page doesn't scroll.
+    const cdp = await ctx.newCDPSession(page), sb = await panel.locator('#lkt').boundingBox(), y0 = await page.evaluate(() => scrollY);
+    const pt = (h, dy) => [{ x: sb.x + (h - 7.5) * sb.width / 14, y: sb.y + 10 + dy }];
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(11, 0) });
+    for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(11 + i, i * 8) });
+    await expect.poll(() => runs(page)).toEqual(['y11-18']); // drawn while the finger moves
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(await runs(page)).toEqual(['y11-18']);
+    expect(await page.evaluate(() => scrollY)).toBe(y0);
+    await panel.locator('[data-lookbrush="i"]').tap();
+    await panel.locator('[data-lkh="20"]').tap();
+    await panel.locator('[data-lkh="21"]').tap();
+    expect(await runs(page)).toEqual(['y11-18', 'i20-22']);
+    expect(await panel.locator('.lk-r').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);
+    await expect(page.locator('#dgrid .day.part')).toHaveCount(1);
+    // The busy square doesn't cover the day's bar.
+    expect(await cell(5).evaluate((c) => c.querySelector('.bzm').getBoundingClientRect().top - c.querySelector('.ratio').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(0);
     await shot(page, `marked-${width}`);
     // The sheet closes with a swipe down on its header.
-    const hb = await panel.locator('.dp-h').boundingBox(), cdp = await ctx.newCDPSession(page), at0 = (y) => [{ x: hb.x + 60, y }];
+    const hb = await panel.locator('.dp-h').boundingBox(), at0 = (y) => [{ x: hb.x + 60, y }];
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at0(hb.y + 20) });
     for (let d = 20; d <= 260; d += 40) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at0(hb.y + 20 + d) });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -152,12 +203,31 @@ for (const [lang, width, dark] of [['de', 360, false], ['de', 375, true]]) {
   });
 }
 
+test('check days: a poll for whole days has four buttons instead of the hour strip', async ({ browser, baseURL }) => {
+  const { ctx, page, errs, look, panel, cell, group } = await open(browser, baseURL, { answerMode: 'days', lang: 'de', width: 360, touch: true });
+  await look.tap();
+  await cell(5).tap();
+  await expect(group(5)).toContainText('Quarterly planning');
+  await expect(panel.locator('#lkt')).toHaveCount(0);
+  await expect(panel.locator('[data-lookmark="x"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(450); // the sheet ignores the click that opened it
+  await panel.locator('[data-lookmark="i"]').tap();
+  await expect(cell(5)).toHaveClass(/\bi\b/);
+  await expect(panel.locator('[data-lookmark="i"]')).toHaveAttribute('aria-pressed', 'true');
+  await shot(page, 'days');
+  await panel.locator('[data-hist="ans:-1"]').tap();
+  await expect(page.locator('#dgrid .day.i')).toHaveCount(0);
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
 test('check days: a calendar that fails to load is not shown as free', async ({ browser, baseURL }) => {
   const { ctx, look, cell, group } = await open(browser, baseURL, { fail: true });
   await look.click();
   await cell(5).click();
   await expect(group(5)).toContainText('Not all calendars could be loaded');
   await expect(group(5)).not.toContainText('nothing on this day');
+  await expect(group(5).locator('[data-lookfill="free"]')).toBeDisabled(); // unknown isn't free
   await ctx.close();
 });
 
