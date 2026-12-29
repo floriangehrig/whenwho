@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>when-who · Check days: hour view (mockup)</title>
+<!-- Mockup only, example data. Follow-up to busy-day-draw.html (built): eye first, compact / hour view, change an overlapping answer in another poll. -->
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(../../public/fonts/inter-latin.woff2) format('woff2')}
+:root{
+  --brand:#0B1F3A; --accent:#1F5EFF; --accent-weak:#E8EFFF; --accent-ink:#1640B8;
+  --bg:#F5F7FB; --card:#fff; --sunken:#F8FAFC; --ink:#0F172A; --ink-2:#334155; --muted:#5B6578;
+  --line:#E2E8F0; --line-strong:#CBD5E1; --empty:#EDF1F7;
+  --yes:#12A150; --yes-dark:#0B7A3B; --yes-bg:#E3F6EA; --maybe:#E8A317; --maybe-ink:#946500; --maybe-bg:#FDF3DC;
+  --ifn:#3BA9A0; --ifn-ink:#1F716B; --ifn-bg:#E0F3F1;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --r-sm:6px; --r:10px; --r-lg:14px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.04); --shadow-pop:0 16px 40px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.06);
+  --ring:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --brand:#0A1830; --accent:#4C7DFF; --accent-weak:#1A2747; --accent-ink:#A9C0FF;
+  --bg:#0E1525; --card:#151E31; --sunken:#111A2C; --ink:#E6EAF2; --ink-2:#C3CBDA; --muted:#94A0B8;
+  --line:#26324A; --line-strong:#34425E; --empty:#1E2940;
+  --yes:#1FB463; --yes-dark:#5FD38F; --yes-bg:#123526; --maybe-ink:#F2C25B; --maybe-bg:#3A2E12;
+  --ifn:#3BB5AB; --ifn-ink:#6FD3C9; --ifn-bg:#123332;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3); --shadow-pop:0 16px 40px rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit} svg{width:16px;height:16px;flex:none}
+:focus-visible{outline:none;box-shadow:var(--ring)}
+.top{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);background:var(--brand);color:#fff}
+.top h1{font-size:15px;line-height:1.3;margin:0;flex:1;min-width:0}
+.top button{font-size:13px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.cols{display:flex;flex-wrap:wrap;gap:var(--s6);justify-content:center;padding:var(--s5) 0}
+.col{width:375px;max-width:100%;display:flex;flex-direction:column;gap:var(--s3)}
+.col>h2{margin:0;font-size:16px;line-height:1.35;padding:0 var(--s4)} .col>h2 small{display:block;font-weight:500;color:var(--muted);font-size:13px;margin-top:2px}
+.notes{font-size:13px;color:var(--ink-2);margin:0;padding:0 var(--s4) 0 34px} .notes li{margin:3px 0}
+.screen{position:relative;overflow:hidden;background:var(--bg);border:1px solid var(--line-strong);border-radius:18px;padding:var(--s4);height:800px;display:flex;flex-direction:column}
+.scroll{overflow:auto;margin:calc(-1*var(--s4));padding:var(--s4);flex:1;scrollbar-width:none} .scroll::-webkit-scrollbar{display:none}
+
+/* controls as in the app */
+.seg{display:inline-flex;gap:2px;background:var(--empty);border:1px solid var(--line);padding:2px;border-radius:10px;flex:none}
+.seg button{border:0;background:none;color:var(--muted);height:30px;min-width:30px;padding:0;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line)}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 22%,transparent)}
+.brush button.on .dot{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.tbar,.vrow,.sech{display:flex;align-items:center;gap:6px}
+.grow{flex:1;min-width:0}
+.btn{font-size:12.5px;font-weight:600;border:1px solid var(--line-strong);background:var(--card);min-height:32px;padding:4px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent-ink)}
+.qb{border:0;background:none;color:var(--muted);width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;flex:none}
+.qb:hover{background:var(--empty)} .qb:disabled{opacity:.25;cursor:default}
+.sech{margin-top:var(--s5);min-height:32px} .sech h3{margin:0;font-size:17px;font-weight:650;display:flex;gap:8px;align-items:center} .sech h3 svg{color:var(--accent);width:18px;height:18px}
+.vrow{margin-top:var(--s2);justify-content:space-between} .vrow b{font-size:13px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:var(--s3);font-size:12px;color:var(--muted)} .legend span{display:inline-flex;align-items:center;gap:5px}
+.lg{width:11px;height:11px;border-radius:3px;background:var(--c);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+:root{--hatch:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 40%,transparent) 0 1px,transparent 1px 5px);
+  --ohatch:repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 45%,transparent) 0 1.5px,transparent 1.5px 5px)}
+.lg.b{background:var(--hatch),var(--sunken)} .lg.o{background:var(--ohatch),var(--card)}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:var(--s3)}
+.wd{font-size:11px;color:var(--muted);text-align:center;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.day{position:relative;min-height:54px;border:1px solid var(--line);border-radius:12px;padding:6px 7px;background:var(--card);text-align:left;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;width:100%}
+.day .n{display:block;font-weight:650;font-size:14px;line-height:1.3}
+.day.off{background:transparent;border-style:dashed;opacity:.4;cursor:default}
+.day.y{background:var(--yes-bg);border-color:color-mix(in srgb,var(--yes) 55%,transparent)} .day.i{background:var(--ifn-bg);border-color:color-mix(in srgb,var(--ifn) 55%,transparent)} .day.m{background:var(--maybe-bg);border-color:color-mix(in srgb,var(--maybe) 60%,transparent)}
+.day.full{background-image:var(--hatch)} .day.full:not(.y):not(.i):not(.m){background-color:var(--sunken)}
+.day.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.day.cur{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 45%,transparent);border-color:var(--accent)}
+.mk{position:absolute;left:7px;bottom:6px;display:flex;gap:3px} .mk i{width:10px;height:10px;border-radius:3px;border:1px solid var(--line-strong)}
+.mk .b{background:var(--hatch),var(--sunken)} .mk .o{background:var(--ohatch),var(--card);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+
+
+.brush .sep{width:1px;margin:5px 3px;background:var(--line-strong)}
+.seg button.eye.on{background:var(--accent-weak);color:var(--accent-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn.ic{width:32px;padding:0;justify-content:center}
+.tools{display:flex;gap:6px;margin-left:auto} .fake{color:var(--muted)}
+
+/* ---- new: the popup with an hour strip ---- */
+.cols{display:flex;flex-wrap:wrap;gap:var(--s5);align-items:flex-start;justify-content:center}
+.col{width:375px;max-width:100%} .col.d{width:760px}
+.screen{position:relative;height:780px;overflow:hidden} .screen .scroll{height:100%;overflow:auto;scrollbar-width:none}
+.has-sheet .scroll{padding-bottom:440px}
+.day{user-select:none;-webkit-user-select:none} .mini{display:flex;width:100%;height:5px;border-radius:3px;overflow:hidden;background:var(--empty);margin-top:3px} .mini i{flex:1;background:var(--c,transparent)}
+.day.part{border-color:var(--line-strong)}
+.p{background:var(--card);z-index:3;position:absolute;display:flex;flex-direction:column;box-shadow:var(--shadow-pop)}
+.ph .p{left:0;right:0;bottom:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px var(--s4) var(--s4)}
+.ph .p::before{content:'';position:absolute;top:5px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line-strong)}
+.d .p{width:360px;border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:var(--s3) var(--s4) var(--s4)}
+.p-h{display:flex;align-items:flex-start} .p-h div{flex:1;min-width:0} .p-h h4{margin:0;font-size:16px;line-height:22px;font-weight:650} .p-h .qb{margin-top:-4px} .p-h .qb:last-child{margin-right:-6px} .p-h svg{width:18px;height:18px}
+.fr{display:flex;gap:5px;font-size:13px;line-height:18px;font-weight:600;color:var(--yes-dark);margin-top:2px} .fr svg{width:15px;height:15px;flex:none;margin-top:1px} .fr.no{color:var(--muted);font-weight:500}
+.evl{display:grid;gap:var(--s1);margin-top:var(--s3);max-height:186px;overflow:auto} .ph .evl{max-height:128px}
+.e{display:flex;align-items:center;gap:var(--s2);min-width:0;height:34px;padding:0 10px 0 8px;border-left:3px solid var(--k);border-radius:var(--r-sm);background:color-mix(in srgb,var(--k) 15%,var(--card))}
+.e.o{background:var(--card);border-left-style:dashed;box-shadow:inset 0 0 0 1px var(--line)}
+.e .em{flex:none;width:18px;text-align:center;font-size:15px;line-height:1;color:var(--k)} .e .em svg{width:16px;height:16px;display:block;margin:auto}
+.e b,.e small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .e b{font-size:14px;font-weight:600} .e small{flex:1 1000 0;min-width:0;font-size:12px;color:var(--muted)} .e .tm{flex:none;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.an{border-top:1px solid var(--line);margin-top:var(--s4);padding-top:var(--s3)}
+.an-h{display:flex;align-items:center;gap:6px;min-height:30px} .an-h span{flex:1;font-size:13px;font-weight:650;white-space:nowrap}
+.q{height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);font-size:12.5px;font-weight:600;color:var(--ink-2);cursor:pointer;white-space:nowrap} .q:hover{background:var(--sunken)} .q:disabled{opacity:.4;cursor:default}
+.pal{display:grid;grid-template-columns:1.1fr 1.14fr 1.02fr .74fr;gap:2px;padding:2px;background:var(--empty);border:1px solid var(--line);border-radius:10px;margin-top:var(--s2)}
+.pal button{height:34px;padding:0;border:0;border-radius:7px;background:none;color:var(--muted);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;cursor:pointer}
+.pal i{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none} .pal [data-b=x] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+.pal .on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line-strong)}
+/* events and answer share one time axis: what is above a cell is what blocks it */
+.tl{margin-top:var(--s3);user-select:none;-webkit-user-select:none}
+.tl-e{position:relative;height:16px;margin-bottom:3px} .tl-e i{position:absolute;top:0;height:9px;border-radius:3px;background:var(--k);box-shadow:0 0 0 1px var(--card)} .tl-e i.o{top:10px;height:6px;background:color-mix(in srgb,var(--accent) 22%,var(--card));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent)}
+.tl-a{position:relative;display:flex;height:44px;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--card);cursor:pointer;touch-action:none}
+.tl-a .c{flex:1;border-left:1px solid var(--line)} .tl-a .c:first-child{border-left:0} .tl-a .c.b{background:var(--hatch),var(--sunken)}
+.tl-a .r{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 32%,var(--card));border:2px solid var(--c);border-radius:8px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink);pointer-events:none;white-space:nowrap}
+.tl-a .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;color:var(--muted);pointer-events:none} .tl-a .hint span{background:var(--card);border-radius:6px;padding:2px 8px}
+.tl-x{position:relative;height:14px;margin-top:3px;font-size:11px;line-height:14px;color:var(--muted);font-variant-numeric:tabular-nums} .tl-x span{position:absolute;transform:translateX(-50%)} .tl-x span:first-child{transform:none} .tl-x span:last-child{transform:translateX(-100%)}
+:focus-visible{outline:none;box-shadow:var(--ring)}
+@media (max-width:420px){ body{padding:0;margin:0} .cols{padding:0;margin:0;gap:0} .screen{margin:0} .top{padding:8px 16px;margin:0;height:56px;box-sizing:border-box} .cols h2{display:none} .screen{height:calc(100vh - 56px);min-height:600px} .col.d{display:none} }
+
+/* ---- new in this mockup: eye first, hour view, same time in another poll ---- */
+body{padding-bottom:var(--s6)} .opt{max-width:1200px;margin:0 auto;padding:var(--s5) var(--s4) 0} .opt>h2{margin:0;font-size:18px} .opt>p{margin:4px 0 var(--s4);color:var(--ink-2);font-size:14px;max-width:760px}
+.cols{padding:0} .screen{height:760px} .col h3.cap{margin:0;font-size:13px;color:var(--muted);font-weight:600}
+.has-sheet .scroll{padding-bottom:520px} .d .day{min-height:76px}
+.seg.brush button{gap:7px} .seg.brush button.eye{width:32px} .d .seg.brush button.w{padding:0 10px;font-size:13px;font-weight:600}
+.pal{flex:none} .p-h .qb{width:32px}
+.day .mk{pointer-events:none}
+.hv{margin-top:var(--s3);border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden}
+.hv-h,.hv-all,.hv-g{display:grid;grid-template-columns:34px minmax(0,1fr) 96px} .hv-h{font-size:11px;line-height:14px;font-weight:600;color:var(--muted);background:var(--sunken);border-bottom:1px solid var(--line)} .hv-h span{padding:5px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .hv-h span:last-child{border-left:1px solid var(--line);color:var(--ink-2)}
+.hv-all{border-bottom:1px solid var(--line)} .hv-all>div{padding:3px;display:grid;gap:3px;grid-column:2} .hv-all .hb{position:static;height:22px;padding:0 6px;align-items:center}
+.hv-s{max-height:216px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.hv-g{position:relative;height:calc(var(--n)*36px)}
+.hv-x{position:relative;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums} .hv-x span{position:absolute;right:6px;line-height:14px;margin-top:2px}
+.hv-e,.hv-a{position:relative;background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 36px)} .hv-e{margin-right:3px}
+.hv-a{border-left:1px solid var(--line)}
+.hv-a .out{position:absolute;inset-inline:0;background:var(--empty)}
+.hv-p{position:absolute;inset-inline:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column} .hv-p .c{flex:1;border-top:1px solid var(--line)} .hv-p .c.b{background:var(--hatch),var(--sunken)}
+.hv-p .r{position:absolute;inset-inline:2px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 32%,var(--card));border:2px solid var(--c);border-radius:8px;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums;pointer-events:none}
+.hv-p .hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:15px;color:var(--muted);pointer-events:none} .hv-p .hint span{background:var(--card);border-radius:6px;padding:3px 6px;max-width:80px}
+.hb{position:absolute;display:flex;gap:5px;min-width:0;overflow:hidden;padding:3px 6px;border:0;border-left:3px solid var(--k);border-radius:var(--r-sm);background:color-mix(in srgb,var(--k) 16%,var(--card));box-shadow:0 0 0 1px var(--card);font-size:12px;line-height:15px;text-align:left} .hb .em{flex:none;color:var(--k)} .hb .em svg{width:14px;height:14px;display:block}
+.hb div{min-width:0} .hb b,.hb small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .hb b{font-weight:600} .hb small{font-size:11px;color:var(--muted)} .hb.o{border-left-style:dashed;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+button.hb,button.e{cursor:pointer;color:inherit} button.e{width:100%;border-width:0 0 0 3px;text-align:left} button.e .car,button.hb .car{flex:none;color:var(--muted);display:flex;margin-left:auto} button.e .car svg,button.hb .car svg{width:14px;height:14px} [aria-expanded=true] .car{rotate:180deg}
+/* the other poll's answer */
+.ov{margin-top:var(--s3);padding:var(--s2) var(--s2) var(--s2) 10px;border-radius:var(--r);background:var(--maybe-bg);border:1px solid color-mix(in srgb,var(--maybe) 45%,transparent)} .ov>span{display:block;font-size:12px;line-height:16px;font-weight:650;color:var(--maybe-ink)}
+.ov-r{margin-top:6px} .ov-r>div:first-child{display:flex;align-items:baseline;gap:var(--s2);margin-bottom:6px;font-size:13px;line-height:18px} .ov-r .os button{flex:1} .ov-r small{flex:none} .ov-r b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ov-r b{font-weight:600} .ov-r small{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums}
+.os{display:flex;gap:2px;padding:2px;border-radius:var(--r);background:var(--empty);border:1px solid var(--line);flex:none} .os button{height:30px;border:0;border-radius:7px;background:none;padding:0 7px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;cursor:pointer} .os i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none} .os [data-o=x] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+.os .on{background:var(--card);color:var(--ink);box-shadow:var(--shadow-sm),0 0 0 1px var(--line-strong)}
+.in{padding:6px 0 4px 10px;border-left:3px solid var(--k)} .in>span{display:block;font-size:12px;line-height:16px;color:var(--ink-2);margin-bottom:5px} .in .os button{flex:1}
+.evl+.in,.hv+.in{margin-top:var(--s2)} button.hb .car{align-self:flex-start}
+.sendn{font-size:12px;line-height:16px;color:var(--muted);margin-top:6px}
+@media (max-width:420px){ .opt{padding:var(--s4) 0 0} .opt>h2,.opt>p{padding:0 var(--s4)} .screen{height:760px;border-radius:0;border-inline:0} .col h3.cap{display:none} .top h1{font-size:13px} }
+</style>
+</head>
+<body>
+<div class="top"><h1>Check days: hour view</h1><button id="lang">Deutsch</button><button id="theme">Light / Dark</button></div>
+<section class="opt"><h2 id="ha"></h2><p id="pa"></p><div class="cols"><div class="col d"><div class="screen" id="AD"></div></div><div class="col"><div class="screen ph" id="AP"></div></div></div></section>
+<section class="opt"><h2 id="hb"></h2><p id="pb"></p><div class="cols"><div class="col d"><div class="screen" id="BD"></div></div><div class="col"><div class="screen ph" id="BP"></div></div></div></section>
+<script>
+const I=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={cal:I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),eye:I('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
+ x:I('<path d="M6 6l12 12M18 6L6 18"/>'),user:I('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),ok:I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),undo:I('<path d="M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+ tap:I('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11l5 1.2a2 2 0 0 1 1.5 2.3L17.700 18a4 4 0 0 1-4 3h-1.500a4 4 0 0 1-3.200-1.600L5.500 15a1.500 1.500 0 0 1 2.300-1.900L9 14"/>'),brush:I('<path d="M20 4L10.500 13.500M9 13a3.500 3.500 0 0 0-3.500 3.500c0 1.500-1 2.500-2 3 4 1 8 0 8-3.500A3 3 0 0 0 9 13z"/>'),
+ hours:I('<rect x="4" y="3.500" width="16" height="17" rx="2.500"/><path d="M4 9h16M4 15h16M9 3.500v17"/>'),list:I('<rect x="4" y="4" width="16" height="4.500" rx="1.500"/><rect x="4" y="11" width="16" height="4.500" rx="1.500"/><path d="M4 20h16"/>'),down:I('<path d="M6 9l6 6 6-6"/>')};
+const TX={en:{y:'Available',i:'If needed',m:'Maybe',x:'Not available',no:'No',look:'Check days',days:'Your days',month:'Dec 2026 – Jan 2027',undo:'Undo',close:'Close',hour:'Hour view',comp:'Compact view',none:'You have nothing on this day',free:'Still free: ',nofree:'No free hours left',all:'All day',ans:'Your answer',ft:'Free time',wd:'Whole day',hint:'Tap or drag',cal:'Calendar',busy:'Busy',tapm:'Tap',rng:'Range',
+  same:'Same time in another poll',there:(n,h)=>`Your answer in ${n}, ${h}`,send:'Changes there when you send.',WD:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],M:['Dec','Jan'],
+  ha:'A · My proposal: it asks when hours overlap',pa:'Mark hours here that you already gave another poll, and a line shows up with your answer there. Change it in one tap, or leave it.',
+  hb:'B · Your idea: change it on the other poll’s entry',pb:'Every entry from another poll has an arrow. Tap it to set your answer there to Maybe or No, whether or not you have marked anything here.'},
+ de:{y:'Verfügbar',i:'Wenn nötig',m:'Vielleicht',x:'Nicht verfügbar',no:'Nein',look:'Ansehen',days:'Deine Tage',month:'Dez. 2026 – Jan. 2027',undo:'Rückgängig',close:'Schließen',hour:'Stundenansicht',comp:'Kompakte Ansicht',none:'Du hast an dem Tag nichts',free:'Noch frei: ',nofree:'Keine freien Stunden',all:'Ganztägig',ans:'Deine Antwort',ft:'Freie Zeit',wd:'Ganzer Tag',hint:'Tippen oder ziehen',cal:'Kalender',busy:'Belegt',tapm:'Tippen',rng:'Bereich',
+  same:'Gleiche Zeit in einer anderen Umfrage',there:(n,h)=>`Deine Antwort in ${n}, ${h}`,send:'Ändert sich dort, wenn du sendest.',WD:['Mo','Di','Mi','Do','Fr','Sa','So'],M:['Dez.','Jan.'],
+  ha:'A · Mein Vorschlag: fragt bei Überschneidung',pa:'Markierst du hier Stunden, die du schon einer anderen Umfrage gegeben hast, erscheint eine Zeile mit deiner Antwort dort. Ein Tipp ändert sie, oder du lässt sie so.',
+  hb:'B · Deine Idee: direkt am Eintrag ändern',pb:'Jeder Eintrag aus einer anderen Umfrage hat einen Pfeil. Damit setzt du deine Antwort dort auf Vielleicht oder Nein, auch ohne hier etwas zu markieren.'}};
+let L='en'; const t=k=>TX[L][k];
+// Two weeks from Mon 28 Dec 2026 (index 0). The poll asks for 18–24, from Wed 30 Dec.
+const FROM=18,TO=24,N=TO-FROM,OFFER=2,HS=Array.from({length:N},(_,i)=>FROM+i),C={y:'var(--yes)',i:'var(--ifn)',m:'var(--maybe)'};
+const num=d=>d<4?28+d:d-3, wd=d=>t('WD')[d%7], lab=d=>`${wd(d)} ${num(d)} ${t('M')[d<4?0:1]}`;
+const CALS={work:{k:'#D0342C',n:'Work'},gen:{k:'#3560E0',n:'General'}};
+const EV={3:[{all:1,f:'work'},{s:7,e:15.5,f:'work'},{s:19.5,e:22,f:'gen'}],4:[{all:1,t:'New Year',f:'gen'}],7:[{s:18,e:20,t:'Alex',o:1}],8:[{s:9,e:10,t:'Team round',f:'work'},{s:18,e:19,t:'Physio',f:'gen'}],10:[{s:17,e:19.5,t:'Workshop',f:'work'}]};
+const rng=(a,z,b)=>Object.fromEntries(HS.filter(h=>h>=a&&h<z).map(h=>[h,b]));
+// My answers in other polls, by the hour; o0 = what they were when the page opened.
+const OTH=()=>({8:[{id:'v',n:'Volleyball',em:'🏐',h:rng(19,22,'y')}],9:[{id:'k',n:'Cinema night',em:'🎬',h:rng(20,23,'i')},{id:'v',n:'Volleyball',em:'🏐',h:rng(19,22,'y')}],12:[{id:'b',n:'Book club',em:'📚',h:rng(18,21,'y')}]}), O0=OTH();
+const mk=(opt,view)=>({opt,view,brush:'y',look:true,sel:8,open:null,un:[],ans:{5:rng(18,24,'y'),8:rng(20,23,'y'),11:rng(18,24,'i')},oth:OTH()});
+const ST={AD:mk('A','hour'),AP:mk('A','comp'),BD:mk('B','hour'),BP:mk('B','comp')};
+const snap=s=>s.un.push(JSON.stringify([s.ans,s.oth])), runs=f=>{ const o=[]; HS.forEach(h=>{ const v=f(h),l=o[o.length-1]; if(!v) return; if(l&&l.v===v&&l.z===h) l.z=h+1; else o.push({v,a:h,z:h+1}); }); return o; };
+const tm=x=>`${String(Math.floor(x)).padStart(2,'0')}:${String(x%1*60).padStart(2,'0')}`, hrs=(a,z)=>`${a}–${z}`, list=f=>runs(f).map(r=>hrs(r.a,r.z)).join(', ');
+function rows(s,d){ const R=(EV[d]||[]).map(e=>e.o?{...e,k:'var(--accent)',b:e.t,n:t('busy'),ic:IC.user}:{...e,k:CALS[e.f].k,b:e.t||t('busy'),n:CALS[e.f].n,ic:IC.cal});
+  (s.oth[d]||[]).forEach(p=>{ runs(h=>p.h[h]).forEach(r=>R.push({s:r.a,e:r.z,k:C[r.v],b:p.n,n:t(r.v),ic:p.em,p:p.id,v:r.v})); });
+  return R.sort((a,b)=>(b.all?1:0)-(a.all?1:0)||a.s-b.s); }
+const busy=(s,d,h)=>rows(s,d).some(e=>!e.o&&e.v!=='m'&&(e.all||(e.s<h+1&&e.e>h)));
+const mine=(s,d,h)=>{ const v=(s.ans[d]||{})[h]; return v==='y'||v==='i'; };
+// Hours to change in the other poll: those I marked here too; B without any overlap: all its hours that day.
+const orig=(d,id)=>O0[d].find(p=>p.id===id).h;
+const over=(s,d,id)=>HS.filter(h=>orig(d,id)[h]&&mine(s,d,h));
+const target=(s,d,id)=>{ const o=over(s,d,id); return o.length?o:HS.filter(h=>orig(d,id)[h]); };
+function oseg(s,d,p,hs){ const v0=orig(d,p.id)[hs[0]],now=new Set(hs.map(h=>p.h[h]||'x')),c=now.size===1?[...now][0]:'';
+  return `<div class="os" role="group" aria-label="${p.n}">${[v0,'m','x'].map(b=>`<button data-o="${b}" data-p="${p.id}" class="${c===b?'on':''}" aria-pressed="${c===b}" style="--c:${C[b]||'none'}"><i></i>${b==='x'?t('no'):t(b)}</button>`).join('')}</div>`; }
+const inl=(s,d,id)=>{ const p=s.oth[d].find(q=>q.id===id),hs=target(s,d,id); return `<div class="in" style="--k:${C[orig(d,id)[hs[0]]]}"><span>${t('there')(p.n,list(h=>hs.includes(h)&&1))}</span>${oseg(s,d,p,hs)}<div class="sendn">${t('send')}</div></div>`; };
+function ovBox(s,d){ if(s.opt!=='A') return ''; const P=(s.oth[d]||[]).filter(p=>over(s,d,p.id).length); if(!P.length) return '';
+  return `<div class="ov" role="status"><span>${t('same')}</span>${P.map(p=>{ const hs=over(s,d,p.id); return `<div class="ov-r"><div title="${p.n}"><b>${p.em} ${p.n}</b><small>${list(h=>hs.includes(h)&&1)}</small></div>${oseg(s,d,p,hs)}</div>`; }).join('')}<div class="sendn">${t('send')}</div></div>`; }
+const cells=(s,d)=>HS.map(h=>`<div class="c${busy(s,d,h)?' b':''}"></div>`).join('');
+const marks=(s,d,vert)=>{ const a=s.ans[d]||{},R=runs(h=>a[h]); return R.map(r=>`<div class="r" style="--c:${C[r.v]};${vert?'top':'left'}:${(r.a-FROM)/N*100}%;${vert?'height':'width'}:${(r.z-r.a)/N*100}%">${vert||r.z-r.a>1?hrs(r.a,r.z):''}</div>`).join('')||`<div class="hint"><span>${t('hint')}</span></div>`; };
+const tog=(s,e)=>s.opt==='B'&&e.p;
+function compact(s,d,E){ const op1=s.open&&(s.oth[d]||[]).some(p=>p.id===s.open); if(!E.length&&!op1) return ''; return `<div class="evl">${E.map(e=>{ const b=tog(s,e),op=b&&s.open===e.p;
+  return `<${b?`button data-open="${e.p}" aria-expanded="${op}"`:'div'} class="e${e.o?' o':''}" style="--k:${e.k}"><span class="em">${e.ic}</span><b>${e.b}</b><small>${e.n}</small><span class="tm">${e.all?t('all'):`${tm(e.s)}–${tm(e.e)}`}</span>${b?`<span class="car">${IC.down}</span></button>`:'</div>'}`; }).join('')}</div>${op1?inl(s,d,s.open):''}`; }
+function hourView(s,d,E){ const tl=E.filter(e=>!e.all),a=Math.floor(Math.min(FROM,...tl.map(e=>e.s))),n=TO-a,col=[];
+  tl.forEach(e=>{ let c=0; while(col[c]>e.s) c++; col[c]=e.e; e.c=c; }); 
+  tl.forEach(e=>{ e.w=Math.max(...tl.filter(q=>q.s<e.e&&q.e>e.s).map(q=>q.c))+1; });
+  const blk=(e,st)=>{ const b=tog(s,e); return `<${b?`button data-open="${e.p}" aria-expanded="${s.open===e.p}"`:'div'} class="hb${e.o?' o':''}" style="--k:${e.k};${st}" title="${e.b} · ${e.n}"><span class="em">${e.ic}</span><div><b>${e.b}</b>${e.all||e.e-e.s<1?'':`<small>${e.n}</small>`}</div>${b?`<span class="car">${IC.down}</span></button>`:'</div>'}`; };
+  return `<div class="hv"><div class="hv-h"><span></span><span>${t('cal')}</span><span>${t('ans')}</span></div>${E.some(e=>e.all)?`<div class="hv-all"><div>${E.filter(e=>e.all).map(e=>blk({...e,b:`${e.b} · ${t('all')}`},'')).join('')}</div></div>`:''}
+   <div class="hv-s" data-at="${(FROM-a)*36}"><div class="hv-g" style="--n:${n}"><div class="hv-x">${Array.from({length:n},(_,i)=>`<span style="top:${i*36}px">${a+i}</span>`).join('')}</div>
+   <div class="hv-e">${tl.map(e=>blk(e,`top:${(e.s-a)*36+1}px;height:${(e.e-e.s)*36-2}px;left:${e.c/e.w*100}%;width:${100/e.w}%`)).join('')}</div>
+   <div class="hv-a">${a<FROM?`<div class="out" style="top:0;height:${(FROM-a)*36}px"></div>`:''}<div class="hv-p" data-strip="v" style="top:${(FROM-a)*36}px;height:${N*36}px">${cells(s,d)}${marks(s,d,1)}</div></div></div></div></div>${s.opt==='B'&&s.open&&(s.oth[d]||[]).some(p=>p.id===s.open)?inl(s,d,s.open):''}`; }
+function strip(s,d,E){ const pc=h=>(Math.min(TO,Math.max(FROM,h))-FROM)/N*100,B=E.map(e=>({...e,l:e.all?0:pc(e.s),r:e.all?100:pc(e.e)})).filter(e=>e.r>e.l);
+  return `<div class="tl">${B.length?`<div class="tl-e" aria-hidden="true">${B.map(e=>`<i class="${e.o?'o':''}" style="--k:${e.k};left:${e.l}%;width:${e.r-e.l}%"></i>`).join('')}</div>`:''}<div class="tl-a" data-strip="h">${cells(s,d)}${marks(s,d)}</div><div class="tl-x" aria-hidden="true">${[...HS,TO].map(h=>`<span style="left:${pc(h)}%">${h}</span>`).join('')}</div></div>`; }
+function pop(s,d){ const E=rows(s,d),free=list(h=>busy(s,d,h)?0:1),hv=s.view==='hour',sw=hv?t('comp'):t('hour');
+  const head=`<div class="p-h"><div><h4>${lab(d)}</h4>${!E.some(e=>!e.o)?`<div class="fr">${IC.ok}${t('none')}</div>`:free?`<div class="fr">${IC.ok}${t('free')+free}</div>`:`<div class="fr no">${t('nofree')}</div>`}</div><button class="qb" data-view title="${sw}" aria-label="${sw}">${hv?IC.list:IC.hours}</button><button class="qb" data-undo ${s.un.length?'':'disabled'} title="${t('undo')}" aria-label="${t('undo')}">${IC.undo}</button><button class="qb" data-x title="${t('close')}" aria-label="${t('close')}">${IC.x}</button></div>`;
+  const pal=`<div class="an"><div class="an-h"><span>${t('ans')}</span><button class="q" data-fill="free" ${free?'':'disabled'}>${t('ft')}</button><button class="q" data-fill="all">${t('wd')}</button></div><div class="pal" role="group">${['y','i','m','x'].map(b=>`<button data-b="${b}" class="${s.brush===b?'on':''}" aria-pressed="${s.brush===b}" style="--c:${C[b]||'none'}"><i></i>${b==='x'?t('no'):t(b)}</button>`).join('')}</div>`;
+  return `<div class="p" role="region" aria-label="${lab(d)}">${head}${hv?pal+hourView(s,d,E):compact(s,d,E)+pal+strip(s,d,E)}${ovBox(s,d)}</div></div>`; }
+function draw(id){ const s=ST[id],el=document.getElementById(id),ph=id[1]==='P',d=s.look?s.sel:null; let g='';
+  for(let n=0;n<14;n++){ if(n<OFFER){ g+=`<div class="day off"><span class="n">${num(n)}</span></div>`; continue; }
+    const a=s.ans[n]||{},v=new Set(HS.map(h=>a[h]||'')),one=v.size===1?[...v][0]:'',full=HS.every(h=>busy(s,n,h)),some=!full&&HS.some(h=>busy(s,n,h));
+    g+=`<button class="day ${one}${v.size>1?' part':''}${full?' full':''}${d===n?' sel':''}" data-d="${n}"><span class="n">${num(n)}</span>${v.size>1?`<span class="mini">${HS.map(h=>`<i style="--c:${C[a[h]]||'transparent'}"></i>`).join('')}</span>`:''}${some?'<span class="mk"><i class="b"></i></span>':''}</button>`; }
+  const old=el.querySelector('.hv-s'),y=old&&s.last===d+s.view?old.scrollTop:null,y0=(el.querySelector('.scroll')||{scrollTop:0}).scrollTop;
+  el.classList.toggle('has-sheet',ph&&d!==null);
+  el.innerHTML=`<div class="scroll"><div class="tbar"><div class="seg brush"><button class="eye${s.look?' on':''}" data-look aria-pressed="${s.look}" title="${t('look')}" aria-label="${t('look')}">${IC.eye}</button><span class="sep"></span><button class="${s.look?'':'on'}" title="${t('tapm')}" aria-label="${t('tapm')}">${IC.tap}</button><button title="${t('rng')}" aria-label="${t('rng')}">${IC.brush}</button><span class="sep"></span>${[['y','yes'],['i','ifn'],['m','maybe'],['x','empty']].map(([b,c])=>`<button data-b="${b}" data-tool class="w${!s.look&&s.brush===b?' on':''}" title="${t(b)}" aria-label="${t(b)}"><span class="dot" style="--c:var(--${c})"></span>${ph?'':t(b)}</button>`).join('')}</div></div>
+   <div class="sech"><h3>${IC.cal}${t('days')}</h3></div><div class="vrow"><b>${t('month')}</b></div><div class="cal">${t('WD').map(w=>`<div class="wd">${w}</div>`).join('')}${g}</div></div>${d!==null?pop(s,d):''}`;
+  el.querySelector('.scroll').scrollTop=y0; const hs=el.querySelector('.hv-s'); if(hs) hs.scrollTop=y===null?+hs.dataset.at:y; s.last=d+s.view;
+  if(d!==null&&!ph){ const p=el.querySelector('.p'),R=el.getBoundingClientRect(),c=el.querySelector('.day.sel').getBoundingClientRect(),r=c.right-R.left+10;
+    p.style.left=(r+p.offsetWidth<=el.clientWidth-8?r:Math.max(8,c.left-R.left-p.offsetWidth-10))+'px'; p.style.top=Math.max(8,Math.min(c.top-R.top,el.clientHeight-p.offsetHeight-12))+'px'; } }
+const drawAll=()=>{ document.documentElement.lang=L; ['ha','pa','hb','pb'].forEach(k=>document.getElementById(k).textContent=t(k)); document.getElementById('lang').textContent=L==='en'?'Deutsch':'English'; Object.keys(ST).forEach(draw); };
+document.addEventListener('click',e=>{ const b=e.target.closest('button'),box=e.target.closest('.screen'); if(!b) return;
+  if(b.id==='theme'){ const r=document.documentElement; r.dataset.theme=r.dataset.theme==='dark'?'':'dark'; return; } if(b.id==='lang'){ L=L==='en'?'de':'en'; drawAll(); return; }
+  if(!box) return; const s=ST[box.id],D=b.dataset,d=s.sel;
+  if('o' in D){ snap(s); const p=s.oth[d].find(q=>q.id===D.p); (s.opt==='A'?over(s,d,D.p):target(s,d,D.p)).forEach(h=>{ if(D.o==='x') delete p.h[h]; else p.h[h]=D.o; }); }
+  else if(D.b){ s.brush=D.b; if('tool' in D){ s.look=false; s.sel=null; } } else if('look' in D){ s.look=!s.look; s.sel=null; } else if('x' in D) s.sel=null;
+  else if('view' in D) s.view=s.view==='hour'?'comp':'hour'; else if(D.open) s.open=s.open===D.open?null:D.open;
+  else if('undo' in D){ if(s.un.length) [s.ans,s.oth]=JSON.parse(s.un.pop()); }
+  else if(D.fill){ const hs=HS.filter(h=>D.fill==='all'||!busy(s,d,h)); snap(s); const a={...s.ans[d]}; hs.forEach(h=>{ if(s.brush==='x') delete a[h]; else a[h]=s.brush; }); s.ans[d]=a; }
+  else if(D.d){ const n=+D.d; if(s.look){ s.sel=d===n?null:n; s.open=null; } else { snap(s); const a=s.ans[n]||{}; s.ans[n]=s.brush==='x'||HS.every(h=>a[h]===s.brush)?{}:rng(FROM,TO,s.brush); } } else return;
+  draw(box.id); });
+document.addEventListener('pointerdown',e=>{ const st=e.target.closest('[data-strip]'); if(!st) return; e.preventDefault(); const id=st.closest('.screen').id,s=ST[id],d=s.sel,V=st.dataset.strip==='v',base={...s.ans[d]};
+  const at=v=>{ const r=st.getBoundingClientRect(),q=V?(v.clientY-r.top)/r.height:(v.clientX-r.left)/r.width; return Math.max(FROM,Math.min(TO-1,FROM+Math.floor(q*N))); },a=at(e),clr=s.brush==='x'||base[a]===s.brush; snap(s);
+  const go=v=>{ const b=at(v),n={...base}; for(let h=Math.min(a,b);h<=Math.max(a,b);h++){ if(clr) delete n[h]; else n[h]=s.brush; } s.ans[d]=n; st.innerHTML=cells(s,d)+marks(s,d,V); }; go(e);
+  const mv=v=>{ if(v.pointerId===e.pointerId) go(v); },up=v=>{ if(v.pointerId!==e.pointerId) return; removeEventListener('pointermove',mv); removeEventListener('pointerup',up); removeEventListener('pointercancel',up); draw(id); };
+  addEventListener('pointermove',mv); addEventListener('pointerup',up); addEventListener('pointercancel',up); });
+drawAll();
+</script>
+</body>
+</html>

@@ -33,6 +33,7 @@ import { costsRoute, costMergeStmts, costCount, costLines } from './costs.js';
 import { tplAssignDiffs, applyTplAssigns, notifyBring, TO_MAX } from './bring.js';
 import { HORIZON_DEF, HORIZON_MIN, HORIZON_MAX, PAST_MODES, RECHECK_AUTO, parseRules, rulesOf, ruleNext, rollOngoing, ongoingCron, shownFrom, mondayOf, pushSaved, savedOf,
   recheckNow, confirmResponse, convertPoll } from './ongoing.js';
+import { changeOverlaps } from './overlap.js';
 import { remindOngoing, ongoingRemindText, GREET } from './remind-ongoing.js';
 
 const MAX_RANGE_DAYS = 365;
@@ -81,7 +82,7 @@ function servePage(request, env) {
 // Security headers on every response. Poll and admin keys travel in URLs, so never leak them as a Referer.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-fBwXkQLqIfLip6nkrDgurX0M2nT+b1GpqChHykIIIOY=' https://challenges.cloudflare.com",
+  "script-src 'self' 'sha256-XAd/sGcZN/kWybbVwyIz6aeoTAX9B70ZFsscSfdr3f8=' 'sha256-26EzDilW8ryywSYjqk5Rh6n2KHyOcTn2BDJVJ7eVxvM=' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
@@ -194,6 +195,7 @@ async function route(request, env, ctx, url) {
     if (parts[2] === 'polls' && parts[3] && parts[4] === 'hidden' && !parts[5] && m === 'PUT') return setPollHidden(request, env, parts[3]);
     if (parts[2] === 'polls' && parts[3] && parts[4] === 'leave' && !parts[5] && m === 'POST') return leavePoll(request, env, parts[3]);
     if (parts[2] === 'poll-busy' && !parts[3] && m === 'GET') return pollBusy(request, env, url);
+    if (parts[2] === 'poll-busy' && !parts[3] && m === 'PATCH') return changeOverlaps(request, env, ctx, OVERLAP_HELPERS); // src/overlap.js
     if (parts[2] === 'upcoming' && !parts[3] && m === 'GET') return upcoming(request, env, url);
     if (parts[2] === 'todo' && !parts[3] && m === 'GET') return myTodo(request, env);
     if (parts[2] === 'badge' && !parts[3] && m === 'GET') return myBadge(request, env);
@@ -2886,7 +2888,8 @@ async function myTodo(request, env) {
 // GET /api/me/poll-busy?from=&to=&skip= — when I'm busy because of my other polls (Busy ▾ → Other polls on the answer page):
 // confirmed meetings I'm in (any round), and hours I marked available / if needed in rounds that are still open
 // (weekly polls' answers have no real dates, so only their meetings count). Read only, nothing stored.
-// items: { poll, title, kind: 'meeting', date, allDay, hs?, he? } | { poll, title, kind: 'answer', date, hours, ifn? }.
+// items: { poll, title, kind: 'meeting', date, allDay, hs?, he? } | { poll, title, kind: 'answer', iid, date, hours, ifn?, days? }
+// (days = that poll only takes whole days). PATCH lowers my answers there (src/overlap.js).
 async function pollBusy(request, env, url) {
   const user = requireUser(request);
   const from = url.searchParams.get('from'), to = url.searchParams.get('to'), skip = url.searchParams.get('skip') || '';
@@ -2915,7 +2918,7 @@ async function pollBusy(request, env, url) {
       const hours = v === 'y' || v === 'i' ? hoursOn(row, pat, d) : v && typeof v === 'object' ? [...(v.y || []), ...(v.i || [])].filter(Number.isInteger).sort((x, y) => x - y) : [];
       // ifn = those of the hours marked "if needed" (the page colours them differently)
       const ifn = v === 'i' ? hours : v && typeof v === 'object' ? hours.filter((h) => (v.i || []).includes(h)) : [];
-      if (hours.length) add(row, { kind: 'answer', date: d, hours, ...(ifn.length ? { ifn } : {}) });
+      if (hours.length) add(row, { kind: 'answer', iid: row.iid, date: d, hours, ...(ifn.length ? { ifn } : {}), ...(row.answer_mode === 'days' ? { days: 1 } : {}) });
     }
   }
   return json({ polls: [...used.values()].map((r) => ({ id: r.pid, title: r.title, icon: r.icon || '' })), items });
@@ -5582,7 +5585,7 @@ SIGNING IN. Type your email, you get a 6-digit code by email (valid 10 minutes).
 ANSWERING (Availability tab → Mine). Paint days with the brush: Yes (green), If needed (amber), No (red). Tap or range: tap marks one day, range marks from one day to another. Open a day to fine-tune hours. Quick fill… sets rules like "weekdays 18–22". Fill with AI (✨): type "weekdays after 6, not Fridays" and it marks it for you. Undo ↶ / redo ↷ (also Cmd/Ctrl+Z). Then press Send/Save. Guests give a name (and optionally an email); they can come back with the same browser, or with a personal link the organiser sends. Group view: see everyone's answers and the best days/times.
 POLL GROUPS (Account page): make groups of your polls (for example Work or Choir); a poll can be in several groups. Add polls in the group's editor or from a poll card's ⋯ menu on the overview (Add to poll group). Each group has one live calendar link: subscribe to it once (Apple, Google, Outlook or copy the link) and your calendar app shows the meetings you're in across all the group's polls, kept up to date. Anyone with the link sees those meetings, so keep it private; ⋯ New link makes a new one and the old one stops working. Above the groups, the All polls row has one link for everything from all your polls (not hidden ones).
 SUBSCRIBE (calendar links): the Subscribe button in the Calendar tab, in Next up and on the Account page (All polls and each poll group) puts your polls into your calendar app and keeps it up to date. In its menu: Events or Busy only (a second link with only the times as "Busy", to share when you're booked without details), Apple / Google / Outlook / Copy link / Show me how, and Include: Meetings, Reply-by dates (open rounds you haven't answered, or your own polls), Votes (proposed times, shown as tentative). Include is saved with the link, so calendars that already subscribed follow at their next update (usually within a few hours). New calendar link makes a new one and both old links stop working.
-Calendars (Account page): connect Google or Outlook, or paste an iCal link; your busy hours show greyed out while answering (Busy ▾ in My answer). To see which events block a day: Check days (the eye next to the colours in My answer), then tap a day; a popup shows its events in their calendar's colour and the free hours. In the popup, under Your answer, pick a colour and tap or drag over the hour strip to mark hours right below what blocks them; Free time marks all free hours, Whole day the whole day (polls that only ask for whole days have four buttons instead). Looking doesn't change the answer; picking a colour in the bar above the calendar goes back to drawing in the calendar. You can share when you're busy with the poll's people (Share switch); only the busy hours are shared, never event titles. Busy ▾ → Other polls (signed in) also greys out meetings you're in and hours you marked available / if needed in your other open polls; only you see that. It is off at first: switch it on there or in Account → Calendars (Show my busy hours from other polls). The Busy ▾ menu can limit it to My answers or Meetings, and to certain polls.
+Calendars (Account page): connect Google or Outlook, or paste an iCal link; your busy hours show greyed out while answering (Busy ▾ in My answer). To see which events block a day: Check days (the eye next to the colours in My answer), then tap a day; a popup shows its events in their calendar's colour and the free hours. In the popup, under Your answer, pick a colour and tap or drag over the hour strip to mark hours right below what blocks them; Free time marks all free hours, Whole day the whole day (polls that only ask for whole days have four buttons instead). The button next to undo in the popup switches between the compact view and the hour view (the day like in a calendar, your answer in a column beside it). When you mark hours you already gave another open poll, the popup shows Same time in another poll: set your answer there to Maybe or No for just those hours; it changes there when you send your answer here (needs Busy ▾ → Other polls on). Looking doesn't change the answer; picking a colour in the bar above the calendar goes back to drawing in the calendar. You can share when you're busy with the poll's people (Share switch); only the busy hours are shared, never event titles. Busy ▾ → Other polls (signed in) also greys out meetings you're in and hours you marked available / if needed in your other open polls; only you see that. It is off at first: switch it on there or in Account → Calendars (Show my busy hours from other polls). The Busy ▾ menu can limit it to My answers or Meetings, and to certain polls.
 
 MEETINGS tab. The organiser (and editors) plan meetings: Plan new, pick times from the answers (Free days, Weeks or Month view; in Month tap a day, drag across the bars to pick the hours, then Add), Quick Suggest (⚡) proposes the best times, Suggest with AI (✨) from a sentence like "2 evening meetings a week, not Fridays". Let people vote = propose several options and people vote. A meeting can have a place (place search), a note, repeat, and show answers from the poll. Everyone can add meetings to their calendar (.ics / subscribe), and the organiser can email everyone. At the top of the Meetings tab, "Get these meetings in your calendar" has one-tap buttons to subscribe in Apple Calendar (iPhone, iPad, Mac), Google Calendar or Outlook, Copy link for other apps, and Show me how (a short animated guide per app). A subscribed calendar updates by itself when meetings are added, changed or cancelled (calendar apps check every few hours). When the meetings already exist, Settings → Meetings → Create automatically makes one meeting per offered day for each run of hours without a break (also in every new round).
 
@@ -7132,6 +7135,8 @@ async function pushReach(env, poll, uids) {
 const REMIND_ONGOING_HELPERS = { HttpError, json, body, str, now, today, loadPoll, requireAdmin, adoptLang, userOf, siteUrl, participantRows,
   emailEnabled, pushOn, pushReach, notifyEvent, personalLinks, sendMail, mailBlocks, recordFail, EMAIL_RE,
   rollOngoing: (env, poll) => rollOngoing(env, ONGOING_HELPERS, poll) };
+// Worker helpers handed to src/overlap.js (my answers in other polls).
+const OVERLAP_HELPERS = { HttpError, json, body, now, ID_RE, isDate, requireUser, loadPoll, loadInstance, effStatus, isAdmin, requireInvited, patternOf, hoursOn, pushSaved, fireEvent };
 // Worker helpers handed to src/costs.js (Costs tab).
 const COST_HELPERS = { HttpError, json, body, str, int, randomId, now, isDate, ID_RE, loadPoll, isAdmin, checkPassword, requireInvited, userOf,
   accountParticipant, personByKey, canEditResponse, fireEvent, notifyEvent, participantRows, personalLinks, sendMail, emailEnabled, siteUrl,

@@ -22,8 +22,8 @@ Linked calendars, shared busy hours and busy hours from other polls.
 
 ## Check days (what blocks a day)
 Mockups: `docs/mockups/busy-day-details.html` (first version), `docs/mockups/busy-day-popup.html` (compact version, 2026-12-28: the eye from A, the rows from B),
-`docs/mockups/busy-day-draw.html` (hours drawn in the popup).
-Page only: nothing is stored or sent. In My answer, the **eye** (Check days, German "Ansehen", `lookBtn`) sits last in the colour bar as one more tool; tapping a day
+`docs/mockups/busy-day-draw.html` (hours drawn in the popup), `docs/mockups/busy-day-views.html` (hour view + same time in another poll; option A was built).
+Page only: nothing is stored or sent. In My answer, the **eye** (Check days, German "Ansehen", `lookBtn`) comes first in the colour bar, icon only, with a separator after it; tapping a day
 then shows what is on that day. Undo / redo / clear sit in the Your days header, so the colour bar fits one row at 360 px.
 State: `P.look` (on), `P.lday` (the one picked day), both forgotten on reload (`lookOff`). Code: `lookRows`, `lookFree`, `lookPanel`, `lookPlace`, `lookPick`, `wireLook`;
 the hour strip: `lookDraw`, `lookCells`, `lookRuns`, `lookHour`, `wireLookStrip`.
@@ -31,8 +31,12 @@ the hour strip: `lookDraw`, `lookCells`, `lookRuns`, `lookHour`, `wireLookStrip`
 - While on, a tap on a day (Hours view: the day's name or any of its hours) picks it; another day switches, the same day closes. The answer never changes by this.
 - The popup (`.dpanel.look`: beside the day on desktop, bottom sheet on phones), top to bottom: day and free hours (undo, ✕) · one row per event
   (phones: about three, then it scrolls) · Your answer.
+- **Compact / hour view:** the button left of undo (`data-lookview`) swaps them, remembered per device (localStorage `lookView`: `hours` / `compact`). The hour view (`lookHours`) shows the day
+  like a calendar, from the first event to the last (at least the poll's hours): all-day events on top, overlapping ones side by side, and the same strip standing upright (`.lk-t.v`) as the
+  "Your answer" column. It opens at the poll's first hour and keeps its scroll position (`P.lkS`); dragging to its edge scrolls on. Polls for whole days show the calendar part only.
+- On desktop a popup taller than the calendar pushes Send down (`lookPlace`); on phones the taller sheet (`.big`) scrolls inside, and the picked day stays in view (`lookSeen`).
 - Colours and icons: calendar events in the calendar's colour and icon (`CALS`), other polls with their icon in the colour of my answer there (available / if needed), meetings in blue,
-  others dashed with only their name. `GET /api/me/poll-busy` sends `ifn` (the "if needed" hours) next to `hours` for this.
+  others dashed with only their name. `GET /api/me/poll-busy` sends `iid`, `ifn` (the "if needed" hours) and `days` (whole days only) next to `hours` for this.
 - The Busy ▾ picks apply. Loading and failed calendars are said, never shown as free.
 - Your answer, polls with hours: a colour (`P.brush`, the same one as in the colour bar), then the **hour strip**: a tap sets one hour (again clears it), a drag fills, dragging back
   shrinks. The events' bars sit right above it on the same time axis; my busy hours are hatched but can be marked. **Free time** gives all my free hours the colour (off while calendars
@@ -40,4 +44,13 @@ the hour strip: `lookDraw`, `lookCells`, `lookRuns`, `lookHour`, `wireLookStrip`
 - Your answer, polls for whole days only (`answerMode: 'days'`): the day bar on top and four labelled buttons, the current one filled.
 - ✕, Escape or a swipe down closes the popup. Picking a colour in the colour bar, the tap / range switch or Results turns the eye off.
 - Weekly polls list the events that make the weekday count as busy (`busyHit`).
-Tests: `e2e/check-days.spec.mjs`.
+
+### Same time in another poll
+Hours I mark available / if needed here that I also gave another open poll: an amber box under Your answer (`lookOver`) shows my answer there, with Maybe and No next to it.
+- Needs Busy ▾ → Other polls (and its My answers kind); polls left out there don't ask. Not in weekly polls. Meetings can't be changed this way.
+- State: `P.ovc` = `{"<round id>|<date>": 'm'|'x'}`, part of undo and of the unsent marks kept over a sign-in. A choice covers the hours marked in both polls (`ovItems`, `ovHours`), so clearing them here
+  takes it back. An other poll for whole days changes its whole day. The popup, the hatching and "Still free" already show the result (`pbList`; maybe there = free here).
+- Send saves my answer here first, then `PATCH /api/me/poll-busy { changes: [{ poll, iid, date, hours, to: 'm'|'x' }] }` (`src/overlap.js`) → `{ done, failed: [{ poll, title, error }] }`. Only my own answers in open
+  rounds, and only hours that are available / if needed (it never adds availability); Quick fill's top layer and the ongoing polls' earlier versions follow, and the poll gets the usual "answer changed" event.
+  A poll that fails stays unsent, so Send tries it again. After sending, undo here no longer reaches the other poll (`ovForget`).
+Tests: `e2e/check-days.spec.mjs`, `test/overlap.test.js`.

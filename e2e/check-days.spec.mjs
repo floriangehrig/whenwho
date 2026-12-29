@@ -251,7 +251,7 @@ test('check days: other polls by name, other people only as busy', async ({ brow
   const mine = g.locator('.lk-e', { hasText: 'Book club' });
   await expect(mine).toHaveCount(2);
   await expect(mine.nth(0)).toContainText('19:00–21:00');
-  await expect(mine.nth(0)).toContainText('Your answer');
+  await expect(mine.nth(0)).toContainText('Available');
   await expect(mine.nth(0)).toHaveCSS('border-left-color', 'rgb(18, 161, 80)');
   await expect(mine.nth(1)).toContainText('21:00–22:00');
   await expect(mine.nth(1)).toHaveCSS('border-left-color', 'rgb(59, 169, 160)');
@@ -264,6 +264,132 @@ test('check days: other polls by name, other people only as busy', async ({ brow
   expect(await page.locator(`#dgrid [data-day="${day(5)}"]`).evaluate((c) => { const r = document.createRange(); r.selectNodeContents(c.querySelector('.n')); const n = r.getBoundingClientRect();
     return [...c.querySelectorAll('.bzm,.obm')].map((e) => e.getBoundingClientRect()).filter((b) => b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top).length; })).toBe(0);
   await shot(page, 'others');
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
+// Two polls with the same evening: this one, and Volleyball where I'm available 19–22 (and Book club, if needed 20–23).
+async function twoPolls(browser, baseURL, { lang = 'en', width = 1100, height = 812, touch = false, view = 'compact', answerMode = 'both' } = {}) {
+  const headers = { origin: baseURL }, ctx = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+  await signIn(ctx, baseURL, 'Cleo');
+  await quiet(ctx);
+  await ctx.request.patch('/api/me', { headers, data: { busyPolls: true } });
+  const make = async (title, icon, data) => { const { id } = await (await ctx.request.post('/api/polls', { headers, data: { title, icon, kind: 'single', answerMode: 'both', hourStart: 18, hourEnd: 24, startDate: day(2), endDate: day(26), ...data } })).json();
+    return { id, iid: (await (await ctx.request.get(`/api/polls/${id}`)).json()).instance.id }; };
+  const vol = await make('Volleyball', '🏐', {}), club = await make('Book club', '📚', {}), here = await make('E2E overlap', '', { answerMode });
+  const put = (p, entries) => ctx.request.post(`/api/polls/${p.id}/instances/${p.iid}/responses`, { headers, data: { name: 'Cleo', entries } });
+  expect((await put(vol, { [day(5)]: { y: [19, 20, 21] }, [day(6)]: 'y' })).ok()).toBe(true);
+  expect((await put(club, { [day(5)]: { i: [20, 21, 22] } })).ok()).toBe(true);
+  await ctx.addInitScript(([l, v]) => { localStorage.setItem('lang', JSON.stringify(l)); localStorage.getItem('lookView') || localStorage.setItem('lookView', JSON.stringify(v)); }, [lang, view]);
+  const page = await ctx.newPage(), errs = watchErrors(page);
+  await page.goto(`/?p=${here.id}`);
+  await page.locator('[data-look]').click();
+  const mine = async (p) => { const d = await (await ctx.request.get(`/api/polls/${p.id}`)).json(); const en = (await (await ctx.request.get(`/api/polls/${p.id}/responses/${d.me.responseId}`)).json()).entries;
+    return Object.fromEntries(Object.entries(en).map(([k, v]) => [k, typeof v === 'string' ? v : Object.fromEntries(Object.entries(v).filter(([, h]) => h.length))])); }; // without empty lists
+  return { ctx, page, errs, vol, club, mine, panel: page.locator('#body .dpanel.look'), cell: (n) => page.locator(`#dgrid [data-day="${day(n)}"]`) };
+}
+// In the hour view, the strip stands upright (18–24).
+const dragV = async (page, a, b) => { const r = await page.locator('#lkt').boundingBox(), y = (h) => r.y + (h - 18 + 0.5) * r.height / 6, x = r.x + r.width / 2;
+  await page.mouse.move(x, y(a)); await page.mouse.down(); await page.mouse.move(x, y(b), { steps: 5 }); await page.mouse.up(); };
+
+test('check days: the eye comes first, icon only; hour view draws like the strip and is remembered', async ({ browser, baseURL }) => {
+  const { ctx, page, errs, panel, cell } = await twoPolls(browser, baseURL);
+  expect(await page.locator('.brush').evaluate((e) => [e.children[0].matches('.eye'), e.children[1].matches('.asep'), e.children[0].textContent.trim()])).toEqual([true, true, '']);
+  await cell(5).click();
+  await expect(panel.locator('.lk-hs')).toHaveCount(0);
+  await panel.locator('[data-lookview]').click();
+  await expect(panel.locator('.lk-hb .lk-he')).toHaveCount(2);
+  await dragV(page, 19, 21);
+  await expect(panel.locator('.lk-r')).toHaveText('19–22');
+  await expect(cell(5)).toHaveClass(/\bpart\b/);
+  await panel.locator('[data-lkh="19"]').focus();
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await expect(panel.locator('.lk-r')).toHaveText(['19–20', '21–22']);
+  // An event sits beside its hours.
+  const top = (sel) => panel.locator(sel).first().evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  expect(Math.abs(await top('.lk-he') - await top('[data-lkh="19"]'))).toBeLessThanOrEqual(1);
+  await shot(page, 'hour-desk');
+  page.once('dialog', (d) => d.accept());
+  await page.reload();
+  await page.locator('[data-look]').click();
+  await cell(6).click();
+  await expect(panel.locator('.lk-hs')).toBeVisible();
+  await panel.locator('[data-lookview]').click();
+  await expect(panel.locator('.lk-hs')).toHaveCount(0);
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
+for (const view of ['compact', 'hours']) test(`same time in another poll (${view}): asks, changes only the shared hours, on Send, with undo`, async ({ browser, baseURL }) => {
+  const { ctx, page, errs, vol, club, mine, panel, cell } = await twoPolls(browser, baseURL, { view });
+  await cell(5).click();
+  await expect(panel.locator('.lk-o')).toHaveCount(0); // nothing marked here yet
+  await panel.locator('[data-lkh="21"]').click(); await panel.locator('[data-lkh="22"]').click();
+  const row = (n) => panel.locator('.lk-or', { hasText: n });
+  await expect(row('Volleyball')).toContainText('21–22');
+  await expect(row('Book club')).toContainText('21–23');
+  await expect(row('Book club').locator('.on')).toHaveText('If needed');
+  // Send moves below a tall popup instead of covering it.
+  expect(await page.evaluate(() => document.querySelector('.calsec').getBoundingClientRect().bottom - document.querySelector('.dpanel.look').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(-1);
+  await row('Volleyball').locator('[data-lkov="m"]').click();
+  await row('Book club').locator('[data-lkov="x"]').click();
+  await expect(row('Volleyball').locator('.on')).toHaveText('Maybe');
+  await expect(panel).toContainText('Still free: 18–19, 21–24');
+  await shot(page, `overlap-${view}`);
+  // Undo takes back one choice at a time; clearing the hour here drops the question.
+  await panel.locator('[data-hist="ans:-1"]').click();
+  await expect(row('Book club').locator('.on')).toHaveText('If needed');
+  await expect(row('Volleyball').locator('.on')).toHaveText('Maybe');
+  await panel.locator('[data-lkh="21"]').click();
+  await expect(row('Volleyball')).toHaveCount(0);
+  await panel.locator('[data-lkh="21"]').click();
+  await expect(row('Volleyball').locator('.on')).toHaveText('Maybe');
+  expect(await mine(vol)).toEqual({ [day(5)]: { y: [19, 20, 21] }, [day(6)]: 'y' }); // not before Send
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('.toast')).toContainText('Also changed in Volleyball');
+  expect(await mine(vol)).toEqual({ [day(5)]: { y: [19, 20], m: [21] }, [day(6)]: 'y' });
+  expect(await mine(club)).toEqual({ [day(5)]: { i: [20, 21, 22] } });
+  await expect(row('Volleyball')).toHaveCount(0);
+  await expect(row('Book club')).toHaveCount(1);
+  await expect(page.locator('#saveBtn')).toBeDisabled();
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
+
+test('same time in another poll: a failed change stays unsent and can be sent again', async ({ browser, baseURL }) => {
+  const { ctx, page, vol, mine, panel, cell } = await twoPolls(browser, baseURL);
+  await cell(6).click();
+  await panel.locator('[data-lkh="20"]').click();
+  await panel.locator('[data-lkov="x"]').click();
+  await page.route('**/api/me/poll-busy', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"nope"}' }) : r.continue()));
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('.toast')).toContainText('Not changed in Volleyball');
+  await expect(page.locator('#saveBtn')).toBeEnabled();
+  await page.unroute('**/api/me/poll-busy');
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('.toast')).toContainText('Also changed in Volleyball');
+  expect((await mine(vol))[day(6)]).toEqual({ y: [18, 19, 21, 22, 23] });
+  await ctx.close();
+});
+
+for (const [view, width, height, answerMode] of [['hours', 360, 740, 'both'], ['compact', 375, 667, 'both'], ['hours', 360, 740, 'days']]) test(`same time in another poll on a phone (de, ${view}, ${answerMode}, ${width}px)`, async ({ browser, baseURL }) => {
+  const { ctx, page, errs, panel, cell } = await twoPolls(browser, baseURL, { lang: 'de', width, height, touch: true, view, answerMode });
+  await cell(5).tap();
+  await page.waitForTimeout(500);
+  if (answerMode === 'days') await panel.locator('[data-lookmark="y"]').tap(); else { await panel.locator('[data-lkh="20"]').tap(); await panel.locator('[data-lkh="21"]').tap(); }
+  await expect(panel.locator('.lk-or')).toHaveCount(2);
+  await page.waitForTimeout(700);
+  const m = await page.evaluate(() => { const p = document.querySelector('.dpanel.look'), r = p.getBoundingClientRect(), d = document.querySelector('#dgrid .lk').getBoundingClientRect();
+    return { page: document.documentElement.scrollWidth, top: r.top, day: [d.top, d.bottom], wide: p.scrollWidth - p.clientWidth, cut: [...p.querySelectorAll('h3,.lk-f,.lk-ah>*,.lk-c button,.lk-hh span,.lk-r,.lk-o>*,.lk-or b')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent) }; });
+  await shot(page, `overlap-phone-${view}-${answerMode}`);
+  expect(m.page).toBeLessThanOrEqual(width);
+  expect(m.wide).toBe(0);
+  expect(m.cut).toEqual([]);
+  expect(m.day[0]).toBeGreaterThanOrEqual(48); // the picked day stays between the app bar and the sheet
+  expect(m.day[1]).toBeLessThanOrEqual(m.top);
+  await panel.locator('[data-lkov="m"]').last().scrollIntoViewIfNeeded();
+  await panel.locator('[data-lkov="m"]').last().tap();
+  await expect(panel.locator('.lk-or').last().locator('.on')).toHaveText('Vielleicht');
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });
