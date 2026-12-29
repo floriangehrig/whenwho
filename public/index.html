@@ -1645,6 +1645,14 @@
   .lk-o{margin-top:var(--s3);padding:var(--s2) 10px;border:1px solid color-mix(in srgb,var(--maybe) 45%,transparent);border-radius:var(--r);background:var(--maybe-bg)} .lk-o>b{display:block;font-size:12px;line-height:16px;font-weight:650;color:var(--maybe-ink)} .lk-o>small{display:block;margin-top:6px;font-size:12px;line-height:16px;color:var(--ink-2)}
   .lk-or{margin-top:6px} .lk-or>div:first-child{display:flex;align-items:baseline;gap:var(--s2);margin-bottom:6px;font-size:13px;line-height:18px} .lk-or b{min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lk-or small{flex:none;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
   .lk-c.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0} .lk-c.three button{height:32px} .lk-c [data-lkov=i]{--c:var(--ifn)} .lk-c [data-lkov=m]{--c:var(--maybe)} .lk-c [data-lkov=x] i{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+  /* the same for all days at once: a line under the calendar, and the Review list (#ovdlg) */
+  .ovline{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s4);padding:var(--s2) var(--s2) var(--s2) var(--s3);border:1px solid color-mix(in srgb,var(--maybe) 45%,transparent);border-radius:var(--r);background:var(--maybe-bg);font-size:13px;line-height:17px} .ovline>svg{flex:none;width:18px;height:18px;color:var(--maybe-ink)} .ovline>div{flex:1;min-width:0;overflow-wrap:anywhere} .ovline b{display:block;font-weight:650} .ovline span{color:var(--ink-2)} .ovline .btn{flex:none} .ovline.set{background:var(--sunken);border-color:var(--line)} .ovline.set>svg{color:var(--yes-dark)} .ovline{cursor:pointer}
+  @media (max-width:560px){ .ovline{display:grid;grid-template-columns:18px minmax(0,1fr);padding:10px var(--s3)} .ovline>svg{align-self:start} .ovline .btn{grid-column:2;justify-self:start} } /* Review on the left: the chat button floats over the right edge */
+  .ov-l{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 var(--s4) var(--s2)} .ov-w{display:flex;align-items:center;gap:var(--s2);min-height:52px;padding:6px 0} .ov-p+.ov-p{border-top:1px solid var(--line)}
+  .ov-w.all{flex:none;margin:var(--s3) var(--s4) var(--s2);padding:6px var(--s2) 6px var(--s3);border-radius:var(--r);background:var(--sunken)} .ov-w.dy{min-height:46px;padding-left:22px;border-top:1px dashed var(--line)}
+  .ov-x{flex:1;min-width:0;font-size:14px;line-height:18px;overflow-wrap:anywhere} .ov-w.dy .ov-x{font-size:13px} .ov-x b{font-weight:650} .ov-x small{display:block;font-size:12px;line-height:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ov-f{display:flex;align-items:center;gap:6px;flex:1;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer} .ov-f>svg{flex:none;width:16px;height:16px;color:var(--muted);transition:rotate var(--m2) var(--ease)} .ov-f[aria-expanded=false]>svg{rotate:-90deg}
+  .ov-w .seg{flex:none;flex-wrap:nowrap;padding:2px} .ov-w .seg button{height:32px;padding:0 8px;font-size:12px;white-space:nowrap} #ovdlg .dlg-f small{flex:1;font-size:12px;line-height:16px;color:var(--muted)}
   /* polls that only ask for whole days: four buttons */
   .lk-as{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
   .lk-as button{--c:var(--yes);--cb:var(--yes-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:50px;padding:0 2px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--card);color:var(--ink-2);font-size:12px;line-height:14px;font-weight:600;white-space:nowrap;cursor:pointer}
@@ -4125,7 +4133,7 @@ const moNext=(tg,row,sel)=>{ const r=tg.closest(row), n=r&&r.nextElementSibling;
 const MO_FOLDS=[['[data-mcd]',tg=>tg.closest('.mcd').querySelector(':scope>.mcd-b')],['[data-qgtog]',tg=>tg.closest('.qgroup').querySelector(':scope>.qg-b')],['[data-qopen]',tg=>tg.closest('.qrw').querySelector(':scope>.qrw-b')],
   ['[data-cvgshut]',tg=>tg.closest('.cv-grp').querySelector('.cv-gi')],['[data-pdgx]',tg=>moNext(tg,'li','.grp-subw')],['[data-pgrpx]',tg=>moNext(tg,'li','.pg-w')],
   ['[data-psrow]',tg=>tg.querySelector(':scope>.ps-prev')],['[data-pktog]',()=>$('pkwrap')],['[data-chatfind]',()=>$('chatfind')],
-  ['[data-chatreply],[data-chatnoreply]',()=>$('chatreply')],['[data-sugopen]',()=>$('sugp')]];
+  ['[data-chatreply],[data-chatnoreply]',()=>$('chatreply')],['[data-sugopen]',()=>$('sugp')],['[data-ovfold]',tg=>tg.closest('.ov-p').querySelector(':scope>.ov-ds')]];
 // Parts whose content changes size in place (an editor opens, more rows show): [toggle, the box that grows or shrinks].
 const MO_GROW=[['[data-mqopen],[data-mansopen]',tg=>tg.closest('[data-mqx],.mcd,.meet')],['[data-tdmore]',tg=>tg.parentElement],
   ['[data-qedit],[data-qecancel],[data-qgadd]',tg=>tg.closest('.qgroup')||tg.closest('.qlist')],['[data-mdesc],[data-mdesccancel]',tg=>tg.closest('.mcd,.meet')]];
@@ -4324,6 +4332,7 @@ Object.assign(ICON,{
   chevr:svgI('<path d="m9 6 6 6-6 6"/>'),
   chevl:svgI('<path d="m15 6-6 6 6 6"/>'),
   poll:svgI('<path d="M5 20v-9M12 20V4M19 20v-6"/>'),
+  overlap:svgI('<rect x="3.5" y="4" width="11" height="11" rx="2.5"/><rect x="9.5" y="9" width="11" height="11" rx="2.5"/>'),
   hourv:svgI('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 9h16M4 15h16M9 3.5v17"/>'),
   rowsv:svgI('<rect x="4" y="4" width="16" height="4.5" rx="1.5"/><rect x="4" y="11" width="16" height="4.5" rx="1.5"/><path d="M4 20h16"/>'),
   eye:svgI('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -8800,7 +8809,7 @@ function renderBody(){
   // (often to the top). Hold the old height until the next frame and put the scroll position back.
   const y0=window.scrollY, h0=b.offsetHeight; if(h0) b.style.minHeight=h0+'px';
   try{ renderBodyInner(b); } finally {
-    syncDSheet(); todoSync();
+    syncDSheet(); todoSync(); ovDraw();
     if(Math.abs(window.scrollY-y0)>1) window.scrollTo(0,y0);
     requestAnimationFrame(()=>{ b.style.minHeight=''; });
   }
@@ -11481,7 +11490,7 @@ function renderMine(el){
         h+=`<div class="slot${pos}${st?' s'+st:''}${busyFor(k,hr).length?' busy':''}${ob.length?' obusy':''}${extra}" data-k="${k}" data-h="${hr}"></div>`; }); });
     h+='</div>';
   }
-  h+=lookPanel()+'</div></div>';
+  h+=ovLine()+lookPanel()+'</div></div>';
   el.innerHTML=h;
   if(lkY&&$('lkb')) $('lkb').scrollTop=lkY;
   if(lkP&&$('dpanel')) $('dpanel').scrollTop=lkP;
@@ -11981,8 +11990,8 @@ function pbRuns(it,ch=[],to=''){ const out=[], at=h=>{ const x=parseD(it.date); 
 // It counts only for hours I mark available / if needed here too, so clearing them here takes it back.
 const ovKey=it=>it.iid+'|'+it.date;
 function ovHours(it){ const m=hourMap(P.mine.entries[it.date],it.date), hs=(it.hours||[]).filter(h=>m.get(h)==='y'||m.get(h)==='i'); return hs.length&&it.days?it.hours:hs; } // a poll for whole days changes the whole day
-function ovItems(k){ if(!busyOn()||!pbOn()||!P.mine||isWeekly()||PBUSY.key!==busyKey()) return []; const off=pbOff(); if(pbKOff().has('answer')) return [];
-  return PBUSY.ans.filter(it=>it.iid&&(!k||it.date===k)&&!off.has(it.poll)&&P.data.dates.includes(it.date)).map(it=>({it,hs:ovHours(it)})).filter(x=>x.hs.length); }
+function ovItems(k){ if(!pbOn()||!P.data||!editable()||!P.mine||isWeekly()||PBUSY.key!==busyKey()) return []; const off=pbOff(); if(pbKOff().has('answer')) return [];
+  const td=isoL(new Date()); return PBUSY.ans.filter(it=>it.iid&&it.date>=td&&(!k||it.date===k)&&!off.has(it.poll)&&P.data.dates.includes(it.date)).map(it=>({it,hs:ovHours(it)})).filter(x=>x.hs.length); }
 const ovChanges=()=>Object.keys(P.ovc||{}).length?ovItems().filter(x=>P.ovc[ovKey(x.it)]).map(({it,hs})=>({poll:it.poll,iid:it.iid,date:it.date,hours:hs,to:P.ovc[ovKey(it)]})):[];
 // The other polls' hours as they will be once I send.
 let PBL={l:null,c:null,e:null,out:null};
@@ -11991,11 +12000,43 @@ function pbList(){ const c=P.ovc; if(!c||!Object.keys(c).length||!P.mine||isWeek
   return PBL.out; }
 async function ovSend(ch){
   const names=ids=>[...new Set(ids)].map(id=>(PBUSY.ans.find(x=>x.poll===id)||{}).title||'').filter(Boolean).join(', ');
-  try{ const r=await api('PATCH','/me/poll-busy',{changes:ch}), bad=(r.failed||[]).map(x=>x.poll), sent=ch.filter(x=>!bad.includes(x.poll)).map(x=>x.iid+'|'+x.date);
+  // A few rounds per request: each costs several database queries, and the free plan caps those per request.
+  const rounds=[...new Set(ch.map(x=>x.iid))], r={done:[],failed:[]};
+  try{ for(let i=0;i<rounds.length;i+=3){ const part=ch.filter(x=>rounds.slice(i,i+3).includes(x.iid));
+      for(let j=0;j<part.length;j+=400) try{ const q=await api('PATCH','/me/poll-busy',{changes:part.slice(j,j+400)}); r.done.push(...q.done); r.failed.push(...q.failed); }
+        catch(e){ part.slice(j,j+400).forEach(x=>r.failed.push({poll:x.poll,error:e.message})); } }
+    const bad=(r.failed||[]).map(x=>x.poll), sent=ch.filter(x=>!bad.includes(x.poll)).map(x=>x.iid+'|'+x.date);
     const text=(sent.length?' · '+t('Also changed in {polls}',{polls:names(r.done||[])}):'')+(bad.length?' · '+t('Not changed in {polls}: {msg}',{polls:names(bad),msg:tErr(r.failed[0].error)}):'');
     if(sent.length) loadPollBusy(true).then(()=>ovForget(sent));
     return {bad:bad.length>0,text};
   }catch(e){ return {bad:true,text:' · '+t('Not changed in {polls}: {msg}',{polls:names(ch.map(x=>x.poll)),msg:e.message})}; } }
+// All days at once: the line under the calendar and its Review list. Same choices (P.ovc) as the box in the Check days popup.
+const OVD={open:new Set(),un:0};
+const ovDays=l=>new Set(l.map(x=>x.it.date)).size, ovN=n=>n===1?t('{n} day',{n}):t('{n} days',{n});
+function ovPolls(l){ const m=new Map(); l.forEach(x=>{ if(!m.has(x.it.poll)) m.set(x.it.poll,{id:x.it.poll,title:x.it.title||t('Poll'),icon:(PBUSY.polls.find(p=>p.id===x.it.poll)||{}).icon||'',l:[]}); m.get(x.it.poll).l.push(x); });
+  const o=[...m.values()]; o.forEach(p=>p.l.sort((a,b)=>a.it.date.localeCompare(b.it.date))); return o; }
+function ovLine(){ const l=ovItems(); if(!l.length) return ''; const k=ovDays(l), n=ovDays(l.filter(x=>(P.ovc||{})[ovKey(x.it)]));
+  return `<div class="ovline${n?' set':''}" data-ovreview>${n?ICON.check:ICON.overlap}<div><b>${n?(k===1?t('1 day will change in other polls'):t('{n} of {k} days will change in other polls',{n,k})):k===1?t('1 day is also in other polls'):t('{n} days are also in other polls',{n:k})}</b><span>${ovPolls(l).map(p=>(p.icon?esc(p.icon)+' ':'')+esc(p.title)).join(', ')}</span></div><button type="button" class="btn sm">${t('Review')}</button></div>`; }
+function ovDlg(){ let d=$('ovdlg');
+  if(!d){ d=document.createElement('dialog'); d.id='ovdlg'; d.className='dlg'; d.setAttribute('aria-labelledby','ovd_h'); document.body.appendChild(d);
+    d.addEventListener('click',e=>{ if(e.target===d||e.target.closest('[data-ovclose]')){ d.close(); return; }
+      const f=e.target.closest('[data-ovfold]'), b=e.target.closest('[data-ovset]');
+      if(f){ const id=f.dataset.ovfold; if(!OVD.open.delete(id)) OVD.open.add(id); ovDraw(); return; }
+      if(!b||!P.data||!editable()) return; const [at,to]=b.dataset.ovset.split('='), n={...(P.ovc||{})};
+      ovItems().filter(x=>at==='*'||at===x.it.poll||at===ovKey(x.it)).forEach(x=>{ if(to==='k') delete n[ovKey(x.it)]; else n[ovKey(x.it)]=to; });
+      if(JSON.stringify(n)!==JSON.stringify(P.ovc||{})){ P.ovc=n; changed(); renderBody(); } }); }
+  OVD.open=new Set(ovPolls(ovItems()).length===1?[ovItems()[0].it.poll]:[]); OVD.un=HIST.ans?HIST.ans.un.length:0; d.innerHTML=''; d.showModal(); ovDraw(); }
+function ovDraw(){ const d=$('ovdlg'); if(!d||!d.open) return; const l=P.data&&P.mine?ovItems():[]; if(!l.length){ d.close(); return; }
+  const seg=(at,xs,nm)=>{ const v=new Set(xs.map(x=>(P.ovc||{})[ovKey(x.it)]||'k')), c=v.size===1?[...v][0]:''; // different answers: none is lit
+    return `<div class="seg" role="group" aria-label="${esc(nm)}">${[['k',t('Keep')],['m',t('Maybe')],['x',t('No'),t('Not available')]].map(([b,s,full=s])=>`<button type="button" data-ovset="${esc(at)}=${b}" class="${c===b?'on':''}" aria-pressed="${c===b}" title="${full}" aria-label="${full}">${s}</button>`).join('')}</div>`; };
+  const ls=d.querySelector('.ov-l'), y=ls?ls.scrollTop:0, a=document.activeElement, fk=a&&d.contains(a)?['ovset','ovfold','hist'].filter(k=>a.dataset[k]).map(k=>`[data-${k}="${CSS.escape(a.dataset[k])}"]`)[0]:'';
+  const undo=!!(HIST.ans&&HIST.ans.un.length>OVD.un&&histCan('ans',-1)), ps=ovPolls(l); // only what was chosen in here
+  d.innerHTML=`<div class="dlg-h"><h2 id="ovd_h">${t('Same time in other polls')}</h2><button type="button" class="qb" data-hist="ans:-1" title="${t('Undo')}" aria-label="${t('Undo')}" ${undo?'':'disabled'}>${ICON.undo}</button><button type="button" class="qb" data-ovclose title="${t('Close')}" aria-label="${t('Close')}">${ICON.x}</button></div>
+    ${ps.length>1?`<div class="ov-w all"><div class="ov-x"><b>${t('All polls')}</b><small>${ovN(ovDays(l))}</small></div>${seg('*',l,t('All polls'))}</div>`:''}
+    <div class="ov-l">${ps.map(p=>{ const o=OVD.open.has(p.id); return `<div class="ov-p"><div class="ov-w"><button type="button" class="ov-f" data-ovfold="${esc(p.id)}" aria-expanded="${o}">${ICON.chevd}<span class="ov-x"><b>${p.icon?esc(p.icon)+' ':''}${esc(p.title)}</b><small>${ovN(ovDays(p.l))}</small></span></button>${seg(p.id,p.l,p.title)}</div>${o?`<div class="ov-ds">${p.l.map(x=>{ const ifn=x.it.ifn||[], was=x.hs.every(h=>ifn.includes(h))?'i':'y'; return `<div class="ov-w dy"><div class="ov-x">${esc(dLabel(x.it.date))}<small>${x.it.days?t('All day'):hoursText(x.hs)} · ${lookName(was)}</small></div>${seg(ovKey(x.it),[x],p.title+', '+dLabel(x.it.date))}</div>`; }).join('')}</div>`:''}</div>`; }).join('')}</div>
+    <div class="dlg-f"><small>${t('Changes there when you send.')}</small><button type="button" class="btn primary" data-ovclose>${t('Done')}</button></div>`;
+  d.querySelector('.ov-l').scrollTop=y; const f=fk&&d.querySelector(fk); if(f) f.focus({preventScroll:true}); }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-ovreview]')&&P.data) ovDlg(); });
 // Sent: the choice is done, also in the undo steps (undo here can't take it back there).
 function ovForget(keys){ const cut=o=>{ const n={...(o||{})}; keys.forEach(k=>delete n[k]); return n; }; P.ovc=cut(P.ovc);
   const h=HIST.ans; if(h){ const f=s=>{ const o=JSON.parse(s); o.ov=cut(o.ov); return JSON.stringify(o); }; h.cur=f(h.cur);
@@ -16331,7 +16372,7 @@ function costOpen(c,kind){
       else if(e.target.id==='cf_cur'||e.target.id==='cf_by'){ ckRead(); if(e.target.id==='cf_cur'&&!F.coverWas) F.fromK=null; ckSheet(); } });
     dl.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches('input')){ e.preventDefault(); costSave(); } }); }
   dl.setAttribute('aria-label',c?t('Edit cost'):t('Add'));
-  ckSheet(); dl.showModal(); if(!c) setTimeout(()=>{ const a=$('cf_amt'); if(a&&!matchMedia('(pointer:coarse)').matches) a.focus(); },50);
+  ckSheet(); dl.showModal(); if(!c) setTimeout(()=>{ const a=$('cf_amt'); if(a&&!matchMedia('(pointer:coarse)').matches&&!(dl.contains(document.activeElement)&&document.activeElement.matches('input,select'))) a.focus(); },50); // not away from a field already in use
 }
 function ckRead(){ const F=costsFor().F, v=id=>$(id)&&$(id).value; if(!F||!$('cf_amt')) return;
   F.amt=v('cf_amt'); F.cur=v('cf_cur')||F.cur; if($('cf_t')) F.title=v('cf_t'); F.paidBy=v('cf_by')||F.paidBy; if($('cf_on')) F.on=v('cf_on')||'';
@@ -19957,6 +19998,13 @@ function germanText(){ return {
 "Check days": "Ansehen",
 "Hour view": "Stundenansicht",
 "Compact view": "Kompakte Ansicht",
+"Same time in other polls": "Gleiche Zeit in anderen Umfragen",
+"1 day is also in other polls": "1 Tag ist auch in anderen Umfragen",
+"{n} days are also in other polls": "{n} Tage sind auch in anderen Umfragen",
+"1 day will change in other polls": "1 Tag ändert sich in anderen Umfragen",
+"{n} of {k} days will change in other polls": "{n} von {k} Tagen ändern sich in anderen Umfragen",
+"Review": "Prüfen",
+"Keep": "Lassen",
 "Same time in another poll": "Gleiche Zeit in einer anderen Umfrage",
 "Changes there when you send.": "Ändert sich dort, wenn du sendest.",
 "Also changed in {polls}": "Auch geändert in {polls}",

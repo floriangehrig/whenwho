@@ -393,3 +393,64 @@ for (const [view, width, height, answerMode] of [['hours', 360, 740, 'both'], ['
   expect(errs, errs.join('\n')).toEqual([]);
   await ctx.close();
 });
+
+// The line under the calendar and its Review list: all polls, one poll, single days.
+for (const [lang, width, touch] of [['en', 1100, false], ['de', 360, true]]) test(`all overlaps at once: line, Review with three levels, undo, Send (${lang}, ${width}px)`, async ({ browser, baseURL }) => {
+  const { ctx, page, errs, vol, club, mine } = await twoPolls(browser, baseURL, { lang, width, height: touch ? 740 : 812, touch });
+  const T = lang === 'de' ? { line: '2 Tage sind auch in anderen Umfragen', some: '1 von 2 Tagen ändern sich', all: '2 von 2 Tagen ändern sich', sent: 'Auch geändert in' } : { line: '2 days are also in other polls', some: '1 of 2 days will change', all: '2 of 2 days will change', sent: 'Also changed in' };
+  const line = page.locator('.ovline'), dlg = page.locator('#ovdlg'), set = (at, to) => dlg.locator(`[data-ovset="${at}=${to}"]`), on = (at) => dlg.locator(`.on[data-ovset^="${at}="]`);
+  await expect(line).toHaveCount(0);
+  await page.locator('.brush [data-brush="y"]').click(); // no eye needed
+  for (const n of [5, 6, 9]) await page.locator(`#dgrid [data-day="${day(n)}"]`).click();
+  await expect(line).toContainText(T.line);
+  await expect(line).toContainText('Volleyball');
+  await shot(page, `line-${width}`);
+  // The chat button floats at the right edge: never over Review, however far the page is scrolled.
+  expect(await page.evaluate(async () => { const b = document.querySelector('.ovline button'), c = document.querySelector('.chatdock'); let hit = 0;
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += 40) { scrollTo(0, y); await new Promise(requestAnimationFrame); const r = b.getBoundingClientRect(), q = c && c.getBoundingClientRect();
+      if (q && q.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) hit++; } return hit; })).toBe(0);
+  await line.locator('button').click();
+  await expect(dlg.locator('.ov-p')).toHaveCount(2);
+  await expect(dlg.locator('.ov-w.dy')).toHaveCount(0);
+  await expect(on('\\*')).toHaveAttribute('data-ovset', '*=k');
+  await expect(dlg.locator('[data-hist]')).toBeDisabled(); // the marks from before aren't undone in here
+  // All, then one day differently: neither the poll nor All is lit.
+  await set('*', 'm').click();
+  await expect(dlg.locator('.on')).toHaveCount(3);
+  await dlg.locator(`[data-ovfold="${vol.id}"]`).click();
+  const k = `${vol.iid}|${day(6)}`;
+  await set(k, 'x').click();
+  await expect(set('*', 'm')).not.toHaveClass(/on/);
+  await expect(set(vol.id, 'm')).not.toHaveClass(/on/);
+  await expect(set(club.id, 'm')).toHaveClass(/on/);
+  await set(club.id, 'k').click(); // one poll
+  await page.waitForTimeout(500);
+  await shot(page, `review-${width}`);
+  const m = await page.evaluate(() => { const d = document.getElementById('ovdlg'), r = d.getBoundingClientRect(); return { page: document.documentElement.scrollWidth, low: r.bottom, h: innerHeight,
+    cut: [...d.querySelectorAll('h2,.ov-x,.seg,.seg button,.dlg-f *')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > r.right).map((e) => e.textContent),
+    tall: [...d.querySelectorAll('.seg')].filter((e) => e.offsetHeight > 42).length }; });
+  expect(m.page).toBeLessThanOrEqual(width); expect(m.low).toBeLessThanOrEqual(m.h); expect(m.cut).toEqual([]); expect(m.tall).toBe(0);
+  // Undo step by step, a whole batch at once; it stops where the list was opened.
+  const undo = dlg.locator('[data-hist]');
+  await undo.click(); await expect(set(club.id, 'm')).toHaveClass(/on/);
+  await undo.click(); await expect(set('*', 'm')).toHaveClass(/on/);
+  await undo.click(); await expect(set('*', 'k')).toHaveClass(/on/);
+  await expect(undo).toBeDisabled();
+  await set(k, 'x').click();
+  await dlg.locator('.dlg-f [data-ovclose]').click();
+  await expect(dlg).not.toBeVisible();
+  await expect(line).toContainText(T.some);
+  await line.locator('button').click();
+  await set(club.id, 'm').click();
+  await page.keyboard.press('Escape');
+  await expect(line).toContainText(T.all);
+  await page.locator('[data-busytoggle]').click(); // hiding busy times doesn't drop the choice
+  await expect(line).toContainText(T.all);
+  await page.locator('#saveBtn').click();
+  await expect(page.locator('.toast')).toContainText(T.sent);
+  expect(await mine(vol)).toEqual({ [day(5)]: { y: [19, 20, 21] } });
+  expect(await mine(club)).toEqual({ [day(5)]: { m: [20, 21, 22] } });
+  await expect(line).toContainText(lang === 'de' ? '1 Tag ist auch' : '1 day is also'); // Volleyball on the 5th was kept
+  expect(errs, errs.join('\n')).toEqual([]);
+  await ctx.close();
+});
